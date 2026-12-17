@@ -6,3 +6,5 @@ dist
 coverage
 docs/design/canvas
 docs/design/system
+packages/ui/src/styles/tokens.css
+storybook-static

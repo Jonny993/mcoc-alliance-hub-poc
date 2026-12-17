@@ -1,0 +1,62 @@
+# UI package (`@mcoc/ui`)
+
+`packages/ui` is the design system in code ([ADR 0007](../adr/0007-design-system-shadcn-storybook.md)). It follows the design system in [`docs/design/system/`](../design/system/README.md): same tokens, same six themes, same components.
+
+## Using it in an app
+
+Import the stylesheet once, in the app's global CSS, instead of Tailwind itself:
+
+```css
+@import "@mcoc/ui/styles.css";
+```
+
+It brings Tailwind CSS 4, `tw-animate-css`, the self-hosted fonts (Fontsource: Inter, Oxanium, Space Grotesk, Inter Tight), the tokens and the theme mapping, and tells Tailwind to scan the package sources.
+
+Components are imported one by one:
+
+```tsx
+import { Button } from "@mcoc/ui/button";
+```
+
+Next.js must transpile the package (`transpilePackages: ["@mcoc/ui"]`).
+
+## Themes
+
+Six themes, set with `data-theme` on `<html>`: `cosmic-dark` (default, also applied when the attribute is missing), `cosmic-light`, `command-dark`, `command-light`, `clean-light`, `clean-dark`. The list and a type guard live in `@mcoc/ui/themes`.
+
+Each theme changes the colour tokens and, through `src/styles/theme.css`, the heading face, heading case and tracking (`--heading-*`) and the card radius (`--card-radius`). Components never check the theme name.
+
+## Tokens
+
+- Source of truth: `src/tokens/tokens.json`, a copy of `docs/design/system/tokens.json`. When the design system changes, copy the file again.
+- `pnpm --filter @mcoc/ui tokens` regenerates `src/styles/tokens.css`. A unit test fails when the CSS is out of date. The generated file is excluded from Prettier.
+
+Tailwind utilities available from the tokens:
+
+| Kind     | Utilities                                                                                                                                                                                                                                                                     |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surfaces | `bg-bg`, `bg-surface`, `bg-surface-2`, `border-line`                                                                                                                                                                                                                          |
+| Text     | `text-fg`, `text-fg-muted`, `text-accent-ink`, `text-danger`, `text-on-accent`                                                                                                                                                                                                |
+| Accent   | `bg-accent`, `bg-accent-soft`, `border-accent-ink`                                                                                                                                                                                                                            |
+| Classes  | `text-class-cosmic` … `bg-class-mystic` (Cosmic, Tech, Mutant, Skill, Science, Mystic)                                                                                                                                                                                        |
+| Type     | `text-page-title`, `text-stat`, `text-initials`, `text-section-label`, `text-body`, `text-body-strong`, `text-control`, `text-small`, `text-caption`, `text-overline`, `text-micro`; `font-sans`, `font-heading`; `heading` (heading face with the theme's case and tracking) |
+| Shape    | `rounded-sm` 6px, `rounded-md` 10px, `rounded-lg` 14px, `rounded-pill`, `rounded-card` (per theme)                                                                                                                                                                            |
+| Sizes    | spacing on a 4px grid (`p-4` = 16px); `h-touch-target`, `h-nav-bottom`, `w-nav-rail`, `w-nav-sidebar`                                                                                                                                                                         |
+
+## Components
+
+Components follow shadcn/ui conventions (`components.json`): source owned by the project in `src/components/`, Radix primitives from `radix-ui`, variants with `class-variance-authority`, class merging with `cn()` from `@mcoc/ui/lib/cn`, icons from `lucide-react`. Each component has:
+
+- `<name>.tsx` with a `data-slot` attribute and a short doc comment
+- `<name>.test.tsx` (Vitest + Testing Library, jsdom)
+- `<name>.stories.tsx` covering its variants and states
+- an entry in `package.json` `exports`
+
+## Storybook
+
+```sh
+pnpm storybook          # http://localhost:6006
+pnpm build-storybook    # static build in packages/ui/storybook-static
+```
+
+The phone viewport (390px) is the default; tablet (834px) and desktop (1440px) are in the viewport menu. The theme menu switches between the six themes, and a theme can be set from the URL, for example `&globals=theme:Clean Ops Light`. The accessibility addon checks every story.
