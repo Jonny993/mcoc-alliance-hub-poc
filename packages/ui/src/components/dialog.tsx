@@ -12,15 +12,20 @@ export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
 /**
- * Full-screen sheet on phone, centred panel from the tablet breakpoint up.
+ * Full-screen sheet on phone. From the tablet breakpoint up: a centred panel (`center`) or a
+ * full-height panel on the right (`side`, for detail editors next to the page).
  * Put a DialogTitle inside; DialogDescription is optional.
  */
 export function DialogContent({
   className,
   children,
   closeLabel = "Close",
+  variant = "center",
   ...props
-}: ComponentProps<typeof DialogPrimitive.Content> & { closeLabel?: string }) {
+}: ComponentProps<typeof DialogPrimitive.Content> & {
+  closeLabel?: string;
+  variant?: "center" | "side";
+}) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
@@ -31,8 +36,9 @@ export function DialogContent({
         data-slot="dialog-content"
         className={cn(
           "border-line bg-surface text-fg fixed inset-0 z-50 flex flex-col overflow-hidden shadow-2xl outline-none",
-          "md:rounded-card md:inset-auto md:top-1/2 md:left-1/2 md:max-h-[min(88dvh,900px)] md:w-[min(92vw,960px)] md:-translate-x-1/2 md:-translate-y-1/2 md:border",
-          "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 md:data-[state=open]:zoom-in-95 md:data-[state=open]:slide-in-from-bottom-0",
+          variant === "center"
+            ? "md:rounded-card data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 md:data-[state=open]:zoom-in-95 md:data-[state=open]:slide-in-from-bottom-0 md:inset-auto md:top-1/2 md:left-1/2 md:max-h-[min(88dvh,900px)] md:w-[min(92vw,960px)] md:-translate-x-1/2 md:-translate-y-1/2 md:border"
+            : "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 md:data-[state=open]:slide-in-from-right-8 md:data-[state=open]:slide-in-from-bottom-0 md:inset-y-0 md:right-0 md:left-auto md:w-[min(100vw,560px)] md:border-l",
           className,
         )}
         {...props}

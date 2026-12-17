@@ -87,4 +87,16 @@ describe("Dialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("renders the side variant", async () => {
+    const { Dialog, DialogContent, DialogTitle } = await import("./dialog");
+    render(
+      <Dialog open>
+        <DialogContent variant="side" aria-describedby={undefined}>
+          <DialogTitle>Node 50</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+    expect(screen.getByRole("dialog", { name: "Node 50" }).className).toContain("md:right-0");
+  });
 });
