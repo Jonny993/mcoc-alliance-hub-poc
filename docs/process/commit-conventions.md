@@ -14,18 +14,18 @@ Commits and pull request titles follow [Conventional Commits 1.0](https://www.co
 
 ## Types
 
-| Type | Use for | Version bump |
-|---|---|---|
-| `feat` | A new user-facing feature | minor |
-| `fix` | A bug fix | patch |
-| `perf` | A performance improvement | patch |
-| `refactor` | Code change with no behaviour change | – |
-| `docs` | Documentation only | – |
-| `test` | Tests only | – |
-| `build` | Build system, dependencies | – |
-| `ci` | CI/CD configuration | – |
-| `chore` | Anything else (tooling, housekeeping) | – |
-| `style` | Formatting only | – |
+| Type       | Use for                               | Version bump |
+| ---------- | ------------------------------------- | ------------ |
+| `feat`     | A new user-facing feature             | minor        |
+| `fix`      | A bug fix                             | patch        |
+| `perf`     | A performance improvement             | patch        |
+| `refactor` | Code change with no behaviour change  | –            |
+| `docs`     | Documentation only                    | –            |
+| `test`     | Tests only                            | –            |
+| `build`    | Build system, dependencies            | –            |
+| `ci`       | CI/CD configuration                   | –            |
+| `chore`    | Anything else (tooling, housekeeping) | –            |
+| `style`    | Formatting only                       | –            |
 
 A `!` after the type (`feat!:`) or a `BREAKING CHANGE:` footer produces a **major** version.
 
