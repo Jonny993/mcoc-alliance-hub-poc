@@ -18,7 +18,9 @@ const databaseUrlSchema = z
  * Create a Drizzle client over the Neon serverless HTTP driver.
  * Works on Vercel and in environments without raw TCP access.
  */
-export function createDatabase(databaseUrl: string | undefined = process.env.DATABASE_URL): Database {
+export function createDatabase(
+  databaseUrl: string | undefined = process.env.DATABASE_URL,
+): Database {
   const url = databaseUrlSchema.parse(databaseUrl);
   return drizzle({ client: neon(url), schema, casing: "snake_case" });
 }

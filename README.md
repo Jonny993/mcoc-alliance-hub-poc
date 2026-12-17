@@ -1,6 +1,6 @@
 # MCOC Alliance Hub (POC)
 
-A mobile-first web app that helps a *Marvel Contest of Champions* alliance plan Alliance War: rosters, war maps, defense placement, attack paths, counters and fight videos.
+A mobile-first web app that helps a _Marvel Contest of Champions_ alliance plan Alliance War: rosters, war maps, defense placement, attack paths, counters and fight videos.
 
 This is a **personal proof of concept**. It is built and maintained by AI agents; a human maintainer reviews and merges every pull request.
 
@@ -10,19 +10,20 @@ This is a **personal proof of concept**. It is built and maintained by AI agents
 
 Everything about the project lives in [`docs/`](docs/README.md).
 
-| Topic | Document |
-|---|---|
-| Where the project is going | [Roadmap](docs/ROADMAP.md) |
-| How the system is built | [Architecture overview](docs/architecture/overview.md) |
-| Why it is built that way | [Architecture Decision Records](docs/adr/README.md) |
-| How to set up and run the project | [Getting started](docs/development/getting-started.md) |
-| How the database is managed | [Database](docs/development/database.md) |
-| How we work with Git | [Git workflow](docs/process/git-workflow.md) |
-| How commits are written | [Commit conventions](docs/process/commit-conventions.md) |
-| How versions and changelogs are produced | [Release process](docs/process/release.md) |
-| Where the app runs | [Environments](docs/process/environments.md) |
-| What we learned from the reference app | [Reverse engineering notes](docs/research/reference-app.md) |
-| Rules for AI agents | [AGENTS.md](AGENTS.md) |
+| Topic                                    | Document                                                    |
+| ---------------------------------------- | ----------------------------------------------------------- |
+| Where the project is going               | [Roadmap](docs/ROADMAP.md)                                  |
+| How the system is built                  | [Architecture overview](docs/architecture/overview.md)      |
+| Why it is built that way                 | [Architecture Decision Records](docs/adr/README.md)         |
+| How to set up and run the project        | [Getting started](docs/development/getting-started.md)      |
+| How the database is managed              | [Database](docs/development/database.md)                    |
+| How code is written and formatted        | [Coding standards](docs/development/coding-standards.md)    |
+| How we work with Git                     | [Git workflow](docs/process/git-workflow.md)                |
+| How commits are written                  | [Commit conventions](docs/process/commit-conventions.md)    |
+| How versions and changelogs are produced | [Release process](docs/process/release.md)                  |
+| Where the app runs                       | [Environments](docs/process/environments.md)                |
+| What we learned from the reference app   | [Reverse engineering notes](docs/research/reference-app.md) |
+| Rules for AI agents                      | [AGENTS.md](AGENTS.md)                                      |
 
 ## Tech stack (planned)
 
@@ -41,4 +42,4 @@ Details: [Git workflow](docs/process/git-workflow.md).
 
 ## Legal
 
-*Marvel Contest of Champions* and all related names and images belong to Marvel and Kabam. This is an unofficial, non-commercial fan project. Game data credits are listed in the data documentation as sources are added.
+_Marvel Contest of Champions_ and all related names and images belong to Marvel and Kabam. This is an unofficial, non-commercial fan project. Game data credits are listed in the data documentation as sources are added.

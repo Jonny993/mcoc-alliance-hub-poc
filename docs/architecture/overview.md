@@ -36,6 +36,7 @@ docs/             Documentation
 ```
 
 Rules:
+
 - `packages/*` never import from `apps/*`.
 - `packages/ui` has no data-access code; it receives data through props.
 - Only `packages/db` talks to the database driver.

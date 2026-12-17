@@ -2,11 +2,11 @@
 
 ## Prerequisites
 
-| Tool | Version | Notes |
-|---|---|---|
-| Node.js | 26 LTS | Pinned in `.nvmrc`. Use a version manager: [nvm-windows](https://github.com/coreybutler/nvm-windows), [nvm](https://github.com/nvm-sh/nvm) (macOS, Linux) or [fnm](https://github.com/Schniz/fnm) (any OS) |
-| pnpm | 12.x | Pinned in `package.json` (`packageManager`). Install it globally with `npm install -g pnpm@12` (Corepack is no longer bundled with Node.js 25+) |
-| Git | any recent | |
+| Tool    | Version    | Notes                                                                                                                                                                                                      |
+| ------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js | 26 LTS     | Pinned in `.nvmrc`. Use a version manager: [nvm-windows](https://github.com/coreybutler/nvm-windows), [nvm](https://github.com/nvm-sh/nvm) (macOS, Linux) or [fnm](https://github.com/Schniz/fnm) (any OS) |
+| pnpm    | 12.x       | Pinned in `package.json` (`packageManager`). Install it globally with `npm install -g pnpm@12` (Corepack is no longer bundled with Node.js 25+)                                                            |
+| Git     | any recent |                                                                                                                                                                                                            |
 
 Install Node with a version manager:
 
@@ -44,14 +44,14 @@ See the [architecture overview](../architecture/overview.md) for the role of eac
 
 Run from the repository root; Turborepo runs the task in every workspace that defines it, in dependency order, with caching.
 
-| Script | Description |
-|---|---|
-| `pnpm dev` | Start every app in development mode |
-| `pnpm build` | Build all workspaces |
-| `pnpm lint` | Lint all workspaces |
-| `pnpm typecheck` | Type-check all workspaces |
-| `pnpm test` | Run unit tests |
-| `pnpm clean` | Remove build outputs, caches and `node_modules` |
+| Script           | Description                                     |
+| ---------------- | ----------------------------------------------- |
+| `pnpm dev`       | Start every app in development mode             |
+| `pnpm build`     | Build all workspaces                            |
+| `pnpm lint`      | Lint all workspaces                             |
+| `pnpm typecheck` | Type-check all workspaces                       |
+| `pnpm test`      | Run unit tests                                  |
+| `pnpm clean`     | Remove build outputs, caches and `node_modules` |
 
 Run a task in a single workspace with a filter, e.g. `pnpm --filter web dev`.
 
