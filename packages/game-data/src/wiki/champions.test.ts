@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { firstBatch, secondBatch } from "./__fixtures__/champion-pages";
-import { championQuery, fetchChampionPages } from "./api";
+import { championQuery, fetchChampionPages, fetchSubcategories } from "./api";
 import { selectChampions, slugify, toChampionRecord } from "./champions";
 
 function fakeFetch(...bodies: unknown[]) {
@@ -55,10 +55,29 @@ describe("fetchChampionPages", () => {
     ).rejects.toThrow("maxlag");
   });
 
-  it("asks only for the categories it needs", () => {
+  it("asks for every visible category of the champion pages", () => {
     const query = championQuery();
     expect(query.get("gcmtitle")).toBe("Category:Champion");
-    expect(query.get("clcategories")).toContain("Category:Unplayable");
+    expect(query.get("clshow")).toBe("!hidden");
+    expect(query.has("clcategories")).toBe(false);
+  });
+});
+
+describe("fetchSubcategories", () => {
+  it("lists subcategory names across batches", async () => {
+    const fetchImpl = fakeFetch(
+      {
+        continue: { cmcontinue: "next", continue: "-||" },
+        query: { categorymembers: [{ title: "Category:Fury" }] },
+      },
+      { query: { categorymembers: [{ title: "Category:Bleed Immunity" }] } },
+    );
+    expect(await fetchSubcategories("Category:Ability", fetchImpl, { delayMs: 0 })).toEqual([
+      "Fury",
+      "Bleed Immunity",
+    ]);
+    const firstUrl = new URL(fetchImpl.mock.calls[0]![0] as string);
+    expect(firstUrl.searchParams.get("cmtype")).toBe("subcat");
   });
 });
 
@@ -100,6 +119,36 @@ describe("selectChampions", () => {
       sourceId: "5317",
       sourceUrl: "https://marvel-contestofchampions.fandom.com/wiki/Captain_America_(Infinity_War)",
       imageUrl: null,
+      tags: [],
+      abilities: [],
+    });
+  });
+
+  it("splits the wiki categories into tags and abilities", () => {
+    const record = toChampionRecord(
+      {
+        pageid: 10527,
+        title: "Adam Warlock",
+        categories: [
+          "Category:Cosmic",
+          "Category:Tier 7",
+          "Category:Hero",
+          "Category:Offensive: Raw Damage",
+          "Category:Marvel Cinematic Universe",
+          "Category:Fury",
+          "Category:Stun Resistance",
+          "Category:Incinerate Immunity",
+          "Category:10 Year Challenge",
+        ],
+      },
+      {
+        tags: new Set(["Hero", "Offensive: Raw Damage", "Marvel Cinematic Universe"]),
+        abilities: new Set(["Fury", "Stun Resistance", "Incinerate Immunity"]),
+      },
+    );
+    expect(record).toMatchObject({
+      tags: ["Hero", "Marvel Cinematic Universe", "Offensive: Raw Damage"],
+      abilities: ["Fury", "Incinerate Immunity", "Stun Resistance"],
     });
   });
 

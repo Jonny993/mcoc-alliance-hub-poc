@@ -7,8 +7,14 @@ import { Chip, ChipCount, ChipDot } from "@mcoc/ui/chip";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { championClasses } from "@mcoc/db/schema";
 
+import { ChampionDialog, type Neighbour } from "@/features/catalog/champion-dialog";
 import { catalogQuery, parseCatalogFilters } from "@/features/catalog/filters";
-import { getCatalog, type CatalogPage } from "@/features/catalog/queries";
+import {
+  getCatalog,
+  getChampionDetail,
+  type CatalogPage,
+  type ChampionDetail,
+} from "@/features/catalog/queries";
 
 export const metadata: Metadata = { title: "Champions" };
 
@@ -17,12 +23,27 @@ const WIKI_URL = "https://marvel-contestofchampions.fandom.com";
 export default async function ChampionsPage({ searchParams }: PageProps<"/champions">) {
   const filters = parseCatalogFilters(await searchParams);
 
+  const listFilters = { championClass: filters.championClass, query: filters.query };
   let catalog: CatalogPage | undefined;
+  let detail: ChampionDetail | null = null;
   try {
-    catalog = await getCatalog(filters);
+    [catalog, detail] = await Promise.all([
+      getCatalog(listFilters),
+      filters.champion ? getChampionDetail(filters.champion) : Promise.resolve(null),
+    ]);
   } catch (error) {
     console.error("Champion catalog unavailable", error);
   }
+
+  const hrefFor = (champion?: string) => {
+    const query = new URLSearchParams(catalogQuery({ ...listFilters, champion })).toString();
+    return query ? `/champions?${query}` : "/champions";
+  };
+  const index = detail && catalog ? catalog.champions.findIndex((c) => c.slug === detail.slug) : -1;
+  const neighbour = (offset: number): Neighbour | undefined => {
+    const champion = index >= 0 ? catalog?.champions[index + offset] : undefined;
+    return champion ? { name: champion.name, href: hrefFor(champion.slug) } : undefined;
+  };
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
@@ -61,6 +82,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
         <Chip asChild>
           <Link
             href={{ pathname: "/champions", query: catalogQuery({ query: filters.query }) }}
+            scroll={false}
             aria-current={filters.championClass ? undefined : "true"}
           >
             All
@@ -100,11 +122,13 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(128px,1fr))]">
           {catalog.champions.map((champion) => (
             <li key={champion.slug}>
-              <a
-                href={champion.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${champion.name}, ${championClassLabels[champion.championClass]}: open on the MCOC Wiki`}
+              <Link
+                href={{
+                  pathname: "/champions",
+                  query: catalogQuery({ ...listFilters, champion: champion.slug }),
+                }}
+                scroll={false}
+                aria-label={`${champion.name}, ${championClassLabels[champion.championClass]}: show details`}
                 className="rounded-card focus-visible:outline-accent-ink block focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <ChampionCard
@@ -114,10 +138,20 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
                   imageUrl={champion.imageUrl}
                   className="hover:border-accent-ink transition-colors"
                 />
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
+      )}
+
+      {detail && (
+        <ChampionDialog
+          key={detail.slug}
+          champion={detail}
+          closeHref={hrefFor(undefined)}
+          previous={neighbour(-1)}
+          next={neighbour(1)}
+        />
       )}
 
       <p className="text-caption text-fg-muted">

@@ -19,6 +19,27 @@ export interface ChampionRecord {
   sourceUrl: string;
   /** Portrait hosted by the wiki (Kabam art, shown with attribution). */
   imageUrl: string | null;
+  /** Wiki "Champion Tags" and "Origin" categories: alignment, size, playstyle, affiliations. */
+  tags: string[];
+  /** Wiki "Ability" categories: abilities, immunities and resistances. */
+  abilities: string[];
+}
+
+/** How the wiki groups its categories; categories in neither list are ignored. */
+export interface CategoryGroups {
+  tags: ReadonlySet<string>;
+  abilities: ReadonlySet<string>;
+}
+
+const NO_GROUPS: CategoryGroups = { tags: new Set(), abilities: new Set() };
+
+function groupCategories(categories: string[], groups: CategoryGroups) {
+  const names = categories.map((category) => category.replace(/^Category:/, ""));
+  const sorted = (list: string[]) => [...new Set(list)].sort((a, b) => a.localeCompare(b, "en"));
+  return {
+    tags: sorted(names.filter((name) => groups.tags.has(name))),
+    abilities: sorted(names.filter((name) => groups.abilities.has(name))),
+  };
 }
 
 export type SkipReason = "unplayable" | "no-class" | "several-classes" | "trophy-recruit";
@@ -38,7 +59,10 @@ export function slugify(name: string): string {
  * class category (generic pages and NPCs such as Adaptoid list all six). Trophy champions with
  * no 6★/7★ tier are generic recruits (Doombot, Henchpool, Sentinelbot, Symbioid…) and are left out.
  */
-export function toChampionRecord(page: WikiPage): ChampionRecord | { skipped: SkipReason } {
+export function toChampionRecord(
+  page: WikiPage,
+  groups: CategoryGroups = NO_GROUPS,
+): ChampionRecord | { skipped: SkipReason } {
   if (page.categories.includes(UNPLAYABLE_CATEGORY)) return { skipped: "unplayable" };
 
   const classes = Object.entries(CLASS_CATEGORIES)
@@ -64,6 +88,7 @@ export function toChampionRecord(page: WikiPage): ChampionRecord | { skipped: Sk
     sourceId: String(page.pageid),
     sourceUrl: wikiPageUrl(page.title),
     imageUrl: page.imageUrl ?? null,
+    ...groupCategories(page.categories, groups),
   };
 }
 
@@ -73,11 +98,14 @@ export interface ChampionSelection {
 }
 
 /** Splits wiki pages into champion records and skipped pages, sorted by name. */
-export function selectChampions(pages: WikiPage[]): ChampionSelection {
+export function selectChampions(
+  pages: WikiPage[],
+  groups: CategoryGroups = NO_GROUPS,
+): ChampionSelection {
   const champions: ChampionRecord[] = [];
   const skipped: ChampionSelection["skipped"] = [];
   for (const page of pages) {
-    const result = toChampionRecord(page);
+    const result = toChampionRecord(page, groups);
     if ("skipped" in result) skipped.push({ title: page.title, reason: result.skipped });
     else champions.push(result);
   }

@@ -73,7 +73,7 @@ export function ChampionCard({
       {...props}
     >
       <div
-        className="relative flex h-[92px] items-center justify-center border-b-2 border-[var(--cls)]"
+        className="relative flex aspect-square items-center justify-center overflow-hidden border-b-2 border-[var(--cls)]"
         style={{
           background:
             "linear-gradient(180deg, color-mix(in srgb, var(--cls) 26%, var(--surface)) 0%, var(--surface) 100%)",
@@ -89,7 +89,7 @@ export function ChampionCard({
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
-            className="absolute inset-0 size-full object-cover object-top"
+            className="absolute inset-0 size-full object-contain"
           />
         )}
         {rarity && (

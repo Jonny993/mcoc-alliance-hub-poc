@@ -19,6 +19,10 @@ The import stops without writing when fewer than 300 champions come back, so a b
 
 CI runs it after the migrations on every push to `develop` and `main` (job _Database migrations and game data_), so each environment refreshes its catalog on deploy.
 
+## Tags and abilities
+
+The wiki groups its champion categories: subcategories of `Category:Champion Tags` and `Category:Origin` become `champions.tags` (alignment, size, playstyle, affiliations, origin), subcategories of `Category:Ability` become `champions.abilities` (abilities, immunities, resistances). Everything else (class, tiers, maintenance categories) is ignored. The champion dialog in the app splits them into Playstyle, Abilities, Immunities, Resistances and Tags.
+
 ## Portraits
 
 Each champion row stores `image_url`, the portrait the wiki shows on the champion page (Kabam art). The app loads it from the wiki's image host and falls back to the initials.

@@ -7,6 +7,7 @@ describe("parseCatalogFilters", () => {
     expect(parseCatalogFilters({ class: "mystic", q: "  doom " })).toEqual({
       championClass: "mystic",
       query: "doom",
+      champion: undefined,
     });
   });
 
@@ -14,6 +15,7 @@ describe("parseCatalogFilters", () => {
     expect(parseCatalogFilters({ class: "superior", q: "" })).toEqual({
       championClass: undefined,
       query: undefined,
+      champion: undefined,
     });
     expect(parseCatalogFilters({ class: ["tech", "skill"] }).championClass).toBe("tech");
   });
@@ -23,9 +25,22 @@ describe("parseCatalogFilters", () => {
   });
 });
 
+describe("champion param", () => {
+  it("accepts a slug and rejects anything else", () => {
+    expect(parseCatalogFilters({ champion: "captain-america-wwii" }).champion).toBe(
+      "captain-america-wwii",
+    );
+    expect(parseCatalogFilters({ champion: "<script>" }).champion).toBeUndefined();
+  });
+});
+
 describe("catalogQuery", () => {
   it("keeps only the filters that are set", () => {
     expect(catalogQuery({ championClass: "tech" })).toEqual({ class: "tech" });
     expect(catalogQuery({ query: "spider", championClass: undefined })).toEqual({ q: "spider" });
+    expect(catalogQuery({ championClass: "skill", champion: "okoye" })).toEqual({
+      class: "skill",
+      champion: "okoye",
+    });
   });
 });

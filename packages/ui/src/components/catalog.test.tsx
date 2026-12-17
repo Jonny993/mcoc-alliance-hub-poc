@@ -66,3 +66,25 @@ describe("Chip", () => {
     expect(link).toHaveClass("rounded-pill");
   });
 });
+
+describe("Dialog", () => {
+  it("is a labelled modal that closes with its button", async () => {
+    const { Dialog, DialogContent, DialogTitle } = await import("./dialog");
+    const userEvent = (await import("@testing-library/user-event")).default;
+    const { useState } = await import("react");
+    function Demo() {
+      const [open, setOpen] = useState(true);
+      return (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Angela</DialogTitle>
+          </DialogContent>
+        </Dialog>
+      );
+    }
+    render(<Demo />);
+    expect(screen.getByRole("dialog", { name: "Angela" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});

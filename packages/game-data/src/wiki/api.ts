@@ -18,7 +18,7 @@ interface ApiPage {
 
 interface ApiResponse {
   continue?: Record<string, string>;
-  query?: { pages?: ApiPage[] };
+  query?: { pages?: ApiPage[]; categorymembers?: { title: string }[] };
   error?: { code: string; info: string };
 }
 
@@ -36,16 +36,9 @@ export const UNPLAYABLE_CATEGORY = "Category:Unplayable";
 export const TROPHY_CATEGORY = "Category:Trophy Champion";
 export const RARITY_CATEGORIES = { "Category:Tier 7": 7, "Category:Tier 6": 6 } as const;
 
-const WANTED_CATEGORIES = [
-  ...Object.keys(CLASS_CATEGORIES),
-  UNPLAYABLE_CATEGORY,
-  TROPHY_CATEGORY,
-  ...Object.keys(RARITY_CATEGORIES),
-];
-
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** Query string for one page of `Category:Champion` members with the wanted categories. */
+/** Query string for one page of `Category:Champion` members with all their visible categories. */
 export function championQuery(cont: Record<string, string> = {}): URLSearchParams {
   return new URLSearchParams({
     action: "query",
@@ -56,7 +49,7 @@ export function championQuery(cont: Record<string, string> = {}): URLSearchParam
     gcmnamespace: "0",
     gcmlimit: "50",
     prop: "categories|pageimages",
-    clcategories: WANTED_CATEGORIES.join("|"),
+    clshow: "!hidden",
     cllimit: "max",
     piprop: "thumbnail",
     pithumbsize: "256",
@@ -64,6 +57,53 @@ export function championQuery(cont: Record<string, string> = {}): URLSearchParam
     maxlag: "5",
     ...cont,
   });
+}
+
+async function getJson(fetchImpl: Fetch, params: URLSearchParams): Promise<ApiResponse> {
+  const url = `${WIKI_API}?${params.toString()}`;
+  const response = await fetchImpl(url, {
+    headers: { "User-Agent": USER_AGENT, "Api-User-Agent": USER_AGENT, Accept: "application/json" },
+  });
+  if (!response.ok) throw new Error(`Wiki API answered ${response.status} for ${url}`);
+  const body = (await response.json()) as ApiResponse;
+  if (body.error) throw new Error(`Wiki API error ${body.error.code}: ${body.error.info}`);
+  return body;
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Names of the subcategories of a wiki category, without the "Category:" prefix.
+ * The wiki groups champion categories under `Category:Ability` and `Category:Champion Tags`.
+ */
+export async function fetchSubcategories(
+  parent: string,
+  fetchImpl: Fetch = fetch,
+  { delayMs = 250 }: { delayMs?: number } = {},
+): Promise<string[]> {
+  const names: string[] = [];
+  let cont: Record<string, string> | undefined = {};
+  while (cont) {
+    const body = await getJson(
+      fetchImpl,
+      new URLSearchParams({
+        action: "query",
+        format: "json",
+        formatversion: "2",
+        list: "categorymembers",
+        cmtitle: parent,
+        cmtype: "subcat",
+        cmlimit: "max",
+        maxlag: "5",
+        ...cont,
+      }),
+    );
+    for (const member of body.query?.categorymembers ?? [])
+      names.push(member.title.replace(/^Category:/, ""));
+    cont = body.continue;
+    if (cont && delayMs > 0) await pause(delayMs);
+  }
+  return names;
 }
 
 /**
@@ -104,7 +144,7 @@ export async function fetchChampionPages(
     }
 
     cont = body.continue;
-    if (cont && delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+    if (cont && delayMs > 0) await pause(delayMs);
   }
 
   return [...pages.values()];

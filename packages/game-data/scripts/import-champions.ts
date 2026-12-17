@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createDatabase } from "@mcoc/db";
 
 import { upsertChampions } from "../src/import";
-import { fetchChampionPages } from "../src/wiki/api";
+import { fetchChampionPages, fetchSubcategories } from "../src/wiki/api";
 import { selectChampions } from "../src/wiki/champions";
 
 try {
@@ -20,8 +20,15 @@ try {
 
 const dryRun = process.argv.includes("--dry-run");
 
+const groups = {
+  tags: new Set([
+    ...(await fetchSubcategories("Category:Champion Tags")),
+    ...(await fetchSubcategories("Category:Origin")),
+  ]),
+  abilities: new Set(await fetchSubcategories("Category:Ability")),
+};
 const pages = await fetchChampionPages();
-const { champions, skipped } = selectChampions(pages);
+const { champions, skipped } = selectChampions(pages, groups);
 console.warn(
   `Wiki: ${pages.length} pages in Category:Champion, ${champions.length} playable champions.`,
 );
