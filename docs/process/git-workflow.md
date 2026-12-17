@@ -18,13 +18,13 @@ There are no `release/*` branches: a release is a pull request from `develop` to
 
 ## Rules
 
-- `main` and `develop` are protected: no direct pushes, no force pushes, linear history, conversations must be resolved.
+- `main` and `develop` are protected: no direct pushes, no force pushes, conversations must be resolved. `develop` requires linear history (squash merges); `main` accepts the merge commits of release pull requests.
 - Every branch refers to an issue; every issue belongs to a milestone.
 - One issue per pull request whenever possible.
 
 ## Pull requests
 
-1. Title follows [Conventional Commits](commit-conventions.md); it becomes the squash commit message.
+1. Title follows [Conventional Commits](commit-conventions.md); it becomes the squash commit message. Release pull requests (`develop` → `main`) are merged with a merge commit instead (see [Release process](release.md)).
 2. The body uses the PR template and links the issue with `Closes #<n>`.
 3. Code, tests and documentation change together.
 4. **Approval = merge.** The maintainer reviews and squash-merges. Agents never merge their own pull requests.

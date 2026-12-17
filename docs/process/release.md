@@ -15,8 +15,8 @@ feature/* ──PR──▶ develop ──(merge)──▶ CI + deploy to test
 ```
 
 1. Feature pull requests are squash-merged into `develop`. GitHub Actions runs lint, type-check, tests and build; Vercel deploys the test environment.
-2. At the end of a milestone (or when needed) an agent opens a **release pull request** from `develop` to `main`, listing the changes.
-3. The maintainer merges it. On `main`, GitHub Actions runs the checks, then **semantic-release**:
+2. At the end of a milestone (or when needed) an agent opens a **release pull request** from `develop` to `main`, titled `chore(release): <milestone>`, listing the changes.
+3. The maintainer merges it with **"Create a merge commit"** (not squash). semantic-release reads the individual commits that reach `main`; a squash would collapse them into one `chore(release)` commit and no version would be released. The merge commit also keeps `develop` and `main` from diverging. On `main`, GitHub Actions runs the checks, then **semantic-release**:
    - calculates the next version from the commits since the last tag;
    - creates the git tag `vX.Y.Z`;
    - publishes a **GitHub Release** whose notes are the changelog for that version.
@@ -37,6 +37,22 @@ Runs for the same branch are queued, never cancelled, so migrations are not inte
 Every version on `main` has its changelog in the corresponding [GitHub Release](https://github.com/Jonny993/mcoc-alliance-hub-poc/releases), grouped by type (Features, Bug Fixes, Performance…).
 
 semantic-release does **not** commit a `CHANGELOG.md` or a version bump back to `main`: `main` is protected without bypass, and keeping it read-only for automation is intended.
+
+## Configuration
+
+- `release.config.js`: branch `main`, tag format `vX.Y.Z`, plugins `commit-analyzer` and `release-notes-generator` (Conventional Commits preset) and `github` (no comments or labels on issues and pull requests).
+- The `release` job of `.github/workflows/ci.yml` runs only on `main`, after `checks`, `migrate` and `e2e` succeed, with the workflow's `GITHUB_TOKEN` (`contents: write`).
+- Release notes list Features, Bug Fixes, Performance improvements and Reverts; `docs`, `ci`, `test`, `chore`… commits do not trigger a release on their own and are not listed.
+
+## Repository settings required
+
+| Setting                                              | Value   | Why                                                                 |
+| ---------------------------------------------------- | ------- | ------------------------------------------------------------------- |
+| General → Pull Requests → Allow merge commits        | On      | Release pull requests are merged with a merge commit                |
+| General → Pull Requests → Allow squash merging       | On      | Feature pull requests into `develop`                                |
+| Branch protection `main` → Require linear history    | Off     | Merge commits must be accepted on `main`                            |
+| Branch protection `develop` → Require linear history | On      | `develop` keeps one squash commit per pull request                  |
+| Tag `v0.0.0` on the initial commit                   | Present | Baseline, so that the first release is `v0.1.0` instead of `v1.0.0` |
 
 ## Versioning
 
