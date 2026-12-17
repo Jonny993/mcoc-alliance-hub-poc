@@ -21,9 +21,10 @@ Neon project: `blue-queen-34785208` (region `aws-eu-central-1`, PostgreSQL 18).
 
 Secrets never appear in issues, pull requests, chat or logs.
 
-| Name                 | Where                                            | Purpose                      |
-| -------------------- | ------------------------------------------------ | ---------------------------- |
-| `DATABASE_URL`       | Vercel (per environment), GitHub Actions secrets | PostgreSQL connection string |
-| `TELEGRAM_BOT_TOKEN` | Vercel, GitHub Actions secrets (M7)              | Telegram bot                 |
+| Name                 | Where                                            | Purpose                           |
+| -------------------- | ------------------------------------------------ | --------------------------------- |
+| `DATABASE_URL`       | Vercel (per environment), GitHub Actions secrets | PostgreSQL connection string      |
+| `APP_VERSION`        | Vercel (per environment, optional)               | Version reported by `/api/health` |
+| `TELEGRAM_BOT_TOKEN` | Vercel, GitHub Actions secrets (M7)              | Telegram bot                      |
 
 Further variables are documented here as they are introduced; the app validates them at startup.
