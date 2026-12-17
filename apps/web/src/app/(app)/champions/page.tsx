@@ -111,6 +111,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
                   name={champion.name}
                   championClass={champion.championClass}
                   rarity={champion.maxRarity ? `${champion.maxRarity}★` : undefined}
+                  imageUrl={champion.imageUrl}
                   className="hover:border-accent-ink transition-colors"
                 />
               </a>

@@ -15,6 +15,13 @@
       "when": 1797539918825,
       "tag": "0001_champions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797540748229,
+      "tag": "0002_champion_portraits",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,12 @@ export const firstBatch = {
         pageid: 2223,
         ns: 0,
         title: "Black Bolt",
+        thumbnail: {
+          source:
+            "https://static.wikia.nocookie.net/marvel-contestofchampions/images/x/xx/Black_Bolt_portrait.png/revision/latest/scale-to-width-down/256",
+          width: 256,
+          height: 256,
+        },
         categories: [
           { ns: 14, title: "Category:Cosmic" },
           { ns: 14, title: "Category:Tier 6" },

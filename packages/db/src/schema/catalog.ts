@@ -32,6 +32,8 @@ export const champions = pgTable(
     source: text().notNull(),
     sourceId: text().notNull(),
     sourceUrl: text().notNull(),
+    /** Portrait URL from the source (Kabam art hosted by the wiki); null when the source has none. */
+    imageUrl: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

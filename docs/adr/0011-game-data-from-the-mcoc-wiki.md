@@ -17,10 +17,12 @@ The app needs the full, current champion list without manual data entry (M3). Ca
 - A playable champion is a page not in `Category:Unplayable`, with exactly one class category; trophy champions with no 6★/7★ tier (Doombot, Henchpool, Sentinelbot, Symbioid, Anti-Venomoid) are generic recruits and are left out.
 - Each row keeps its source (`mcoc-wiki`, page id, page URL). The app credits the wiki on every page that shows its data.
 - CI runs the import after the migrations on `develop` and `main`. It upserts by source id, never deletes, and writes nothing if fewer than 300 champions come back.
-- Portraits (Kabam art) are not imported: champions are shown by their initials in their class colour.
+- Portraits: the app shows the champion portrait the wiki publishes on each page (`pageimages`, 256px), loaded from the wiki's image host, with a copyright notice (© Kabam and Marvel). The initials in the class colour remain as the fallback. No image is extracted from the game client.
+- The portraits are never committed to this public repository. `pnpm --filter @mcoc/game-data portraits:backup` keeps a private copy in the git-ignored `.data/portraits/` on the maintainer's machine, in case the wiki removes them.
 
 ## Consequences
 
 - The catalog follows the wiki within one deploy; wiki mistakes show up in the app until the wiki is fixed.
 - The import needs internet access to Fandom, so it runs in GitHub Actions, not in the agents' sandbox.
-- Abilities, synergies, relics and images will need more sources and their own decisions.
+- If the wiki's images go away, the private backup can be served from storage the maintainer controls, after reviewing the licence question again.
+- Abilities, synergies and relics will need more sources and their own decisions.

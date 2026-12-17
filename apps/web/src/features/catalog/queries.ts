@@ -13,6 +13,7 @@ export interface CatalogChampion {
   championClass: ChampionClass;
   maxRarity: number | null;
   sourceUrl: string;
+  imageUrl: string | null;
 }
 
 export interface CatalogPage {
@@ -44,6 +45,7 @@ export async function getCatalog(filters: CatalogFilters): Promise<CatalogPage> 
         championClass: champions.championClass,
         maxRarity: champions.maxRarity,
         sourceUrl: champions.sourceUrl,
+        imageUrl: champions.imageUrl,
       })
       .from(champions)
       .where(where)

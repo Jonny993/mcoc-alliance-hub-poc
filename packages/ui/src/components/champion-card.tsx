@@ -39,11 +39,13 @@ export interface ChampionCardProps extends Omit<ComponentProps<"article">, "chil
   ascension?: "A1" | "A2" | "A3" | "A4" | undefined;
   /** Second line; defaults to the class name. */
   subtitle?: string | undefined;
+  /** Portrait URL. Without it (or if it fails to load) the initials are shown. */
+  imageUrl?: string | null | undefined;
 }
 
 /**
  * A champion in a roster or the database. The class colour drives initials, stripe and ascension tag.
- * Initials stand in for portraits.
+ * Shows the portrait when there is one, the initials in the class colour otherwise.
  */
 export function ChampionCard({
   name,
@@ -52,6 +54,7 @@ export function ChampionCard({
   rank,
   ascension,
   subtitle,
+  imageUrl,
   className,
   style,
   ...props
@@ -77,6 +80,19 @@ export function ChampionCard({
         <span aria-hidden className="heading text-initials text-[var(--cls)] normal-case">
           {championInitials(name)}
         </span>
+        {imageUrl && (
+          <img
+            src={imageUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 size-full object-cover object-top"
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
+          />
+        )}
         {rarity && (
           <span className="bg-bg/80 text-micro text-fg absolute top-1.5 left-1.5 rounded-sm px-1.5 py-0.5">
             {rarity}

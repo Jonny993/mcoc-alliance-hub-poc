@@ -17,6 +17,8 @@ export interface ChampionRecord {
   source: string;
   sourceId: string;
   sourceUrl: string;
+  /** Portrait hosted by the wiki (Kabam art, shown with attribution). */
+  imageUrl: string | null;
 }
 
 export type SkipReason = "unplayable" | "no-class" | "several-classes" | "trophy-recruit";
@@ -61,6 +63,7 @@ export function toChampionRecord(page: WikiPage): ChampionRecord | { skipped: Sk
     source: WIKI_SOURCE,
     sourceId: String(page.pageid),
     sourceUrl: wikiPageUrl(page.title),
+    imageUrl: page.imageUrl ?? null,
   };
 }
 

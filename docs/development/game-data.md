@@ -6,7 +6,7 @@
 
 Source: the [Marvel Contest of Champions Wiki](https://marvel-contestofchampions.fandom.com) (text under CC BY-SA), through its MediaWiki API.
 
-1. `fetchChampionPages()` lists `Category:Champion` with the class, tier, unplayable and trophy categories, following the API's continuation.
+1. `fetchChampionPages()` lists `Category:Champion` with the class, tier, unplayable and trophy categories and the page image, following the API's continuation.
 2. `selectChampions()` keeps playable champions with exactly one class and reports the skipped pages with a reason (`unplayable`, `no-class`, `several-classes`, `trophy-recruit`).
 3. `upsertChampions()` inserts or updates rows matched by `(source, source_id)`. Rows are never deleted.
 
@@ -18,6 +18,19 @@ pnpm --filter @mcoc/game-data import:champions             # write to DATABASE_U
 The import stops without writing when fewer than 300 champions come back, so a broken source cannot shrink the catalog.
 
 CI runs it after the migrations on every push to `develop` and `main` (job _Database migrations and game data_), so each environment refreshes its catalog on deploy.
+
+## Portraits
+
+Each champion row stores `image_url`, the portrait the wiki shows on the champion page (Kabam art). The app loads it from the wiki's image host and falls back to the initials.
+
+A private copy can be kept on your machine, never in git:
+
+```sh
+pnpm --filter @mcoc/game-data portraits:backup           # downloads missing portraits to .data/portraits/
+pnpm --filter @mcoc/game-data portraits:backup --force   # downloads them all again
+```
+
+`.data/` is git-ignored. Do not commit or upload these files.
 
 ## Tests
 

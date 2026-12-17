@@ -16,6 +16,20 @@ describe("ChampionCard", () => {
     expect(screen.getByRole("article")).toHaveAttribute("data-class", "mutant");
   });
 
+  it("shows the portrait and keeps the initials behind it", () => {
+    const { container } = render(
+      <ChampionCard
+        name="Photon"
+        championClass="cosmic"
+        imageUrl="https://example.test/photon.png"
+      />,
+    );
+    const img = container.querySelector("img");
+    expect(img).toHaveAttribute("src", "https://example.test/photon.png");
+    expect(img).toHaveAttribute("alt", "");
+    expect(screen.getByText("P")).toBeInTheDocument();
+  });
+
   it("uses the subtitle when given", () => {
     render(<ChampionCard name="Photon" championClass="cosmic" subtitle="Cosmic · Sig 120" />);
     expect(screen.getByText("Cosmic · Sig 120")).toBeInTheDocument();

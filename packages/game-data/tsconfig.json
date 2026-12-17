@@ -1,8 +1,7 @@
 {
   "extends": "@mcoc/config/typescript/library.json",
   "compilerOptions": {
-    "types": ["node"],
-    "allowImportingTsExtensions": true
+    "types": ["node"]
   },
   "include": ["src", "scripts", "vitest.config.ts"]
 }

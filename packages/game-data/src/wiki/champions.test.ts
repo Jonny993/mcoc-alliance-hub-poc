@@ -29,6 +29,14 @@ describe("fetchChampionPages", () => {
     ]);
   });
 
+  it("keeps the page's portrait", async () => {
+    const pages = await fetchChampionPages(fakeFetch(firstBatch, secondBatch), { delayMs: 0 });
+    expect(pages.find((page) => page.title === "Black Bolt")?.imageUrl).toMatch(
+      /Black_Bolt_portrait\.png/,
+    );
+    expect(championQuery().get("prop")).toBe("categories|pageimages");
+  });
+
   it("identifies itself to the wiki", async () => {
     const fetchImpl = fakeFetch(secondBatch);
     await fetchChampionPages(fetchImpl, { delayMs: 0 });
@@ -91,6 +99,7 @@ describe("selectChampions", () => {
       source: "mcoc-wiki",
       sourceId: "5317",
       sourceUrl: "https://marvel-contestofchampions.fandom.com/wiki/Captain_America_(Infinity_War)",
+      imageUrl: null,
     });
   });
 

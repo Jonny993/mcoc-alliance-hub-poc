@@ -8,9 +8,9 @@ import { fileURLToPath } from "node:url";
 
 import { createDatabase } from "@mcoc/db";
 
-import { upsertChampions } from "../src/import.ts";
-import { fetchChampionPages } from "../src/wiki/api.ts";
-import { selectChampions } from "../src/wiki/champions.ts";
+import { upsertChampions } from "../src/import";
+import { fetchChampionPages } from "../src/wiki/api";
+import { selectChampions } from "../src/wiki/champions";
 
 try {
   process.loadEnvFile(fileURLToPath(new URL("../../../.env", import.meta.url)));

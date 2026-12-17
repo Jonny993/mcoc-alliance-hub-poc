@@ -5,12 +5,15 @@ export interface WikiPage {
   pageid: number;
   title: string;
   categories: string[];
+  /** The page's lead image (the champion portrait on champion pages), 256px wide. */
+  imageUrl?: string | undefined;
 }
 
 interface ApiPage {
   pageid: number;
   title: string;
   categories?: { title: string }[];
+  thumbnail?: { source: string };
 }
 
 interface ApiResponse {
@@ -52,9 +55,12 @@ export function championQuery(cont: Record<string, string> = {}): URLSearchParam
     gcmtitle: "Category:Champion",
     gcmnamespace: "0",
     gcmlimit: "50",
-    prop: "categories",
+    prop: "categories|pageimages",
     clcategories: WANTED_CATEGORIES.join("|"),
     cllimit: "max",
+    piprop: "thumbnail",
+    pithumbsize: "256",
+    pilimit: "50",
     maxlag: "5",
     ...cont,
   });
@@ -93,6 +99,7 @@ export async function fetchChampionPages(
       for (const category of page.categories ?? []) {
         if (!entry.categories.includes(category.title)) entry.categories.push(category.title);
       }
+      if (page.thumbnail?.source) entry.imageUrl = page.thumbnail.source;
       pages.set(page.pageid, entry);
     }
 
