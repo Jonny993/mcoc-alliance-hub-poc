@@ -1,0 +1,39 @@
+{
+  "name": "@mcoc/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared configuration (TypeScript, ESLint, Prettier, Vitest) for all workspaces",
+  "exports": {
+    "./typescript/base.json": "./typescript/base.json",
+    "./typescript/library.json": "./typescript/library.json",
+    "./typescript/nextjs.json": "./typescript/nextjs.json",
+    "./eslint/base": "./eslint/base.js",
+    "./eslint/next": "./eslint/next.js",
+    "./prettier": "./prettier/index.js",
+    "./vitest": "./vitest/base.ts"
+  },
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.0",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "typescript-eslint": "8.76.0"
+  },
+  "peerDependencies": {
+    "eslint": "^9.39.0",
+    "prettier": "^3.10.0",
+    "typescript": "~6.0.0",
+    "vitest": "^5.1.0"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

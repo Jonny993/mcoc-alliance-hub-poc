@@ -1,0 +1,42 @@
+# Agent instructions
+
+Rules for AI agents working on this repository. Read this file and [`docs/README.md`](docs/README.md) before starting any task.
+
+## Roles
+
+- **Maintainer** (human): sets priorities, reviews and merges pull requests. The merge is the approval.
+- **Agents**: plan, track and implement the work: issues, branches, code, tests, docs, release pull requests.
+
+## Language
+
+- English everywhere in the repository and on GitHub: code, identifiers, database objects, UI copy, commits, issues, pull requests, docs ([ADR 0010](docs/adr/0010-english-only.md)).
+- Conversations with the maintainer may be in Italian.
+
+## Workflow
+
+1. Work only on issues that belong to the current milestone in the [roadmap](docs/ROADMAP.md). Do not start work without an issue.
+2. Create issues for a milestone only when it is about to start, using the templates.
+3. Branch from `develop`: `feature/<issue>-<slug>` or `bugfix/<issue>-<slug>` ([Git workflow](docs/process/git-workflow.md)).
+4. Commit with [Conventional Commits](docs/process/commit-conventions.md).
+5. Before opening a pull request, run lint, type-check, tests and build locally and paste the results in the PR description (CI only runs after merge).
+6. Open the pull request against `develop` with a Conventional Commits title and `Closes #<issue>`.
+7. **Never** merge a pull request, push to `main` or `develop`, force-push, or change repository settings. The maintainer's merge is the approval.
+   - When the maintainer asks to "merge" without further detail, it means **updating the pull request branch with `develop`** (merge `develop` into the branch, resolve conflicts, re-run checks).
+   - If the maintainer explicitly asks an agent to merge a pull request, ask for confirmation first.
+8. Before every commit, review `git status` and the staged diff; stage only files that belong to the change.
+9. Update documentation in the same pull request as the change. A new significant decision requires a new ADR.
+
+## Safety
+
+- Never write secrets in code, issues, pull requests, logs or chat. Reference them by name.
+- Database schema changes go through Drizzle migrations; never edit the `production` Neon branch by hand.
+- Keep dependencies on their latest stable versions compatible with the toolchain (see [ADR 0005](docs/adr/0005-node-26-and-typescript-6.md)).
+- Game assets and community data must keep their source attribution and are never redistributed.
+
+## Definition of done
+
+- Acceptance criteria of the issue are met.
+- Tests cover the new behaviour.
+- Lint, type-check, tests and build pass locally.
+- Docs are updated.
+- UI is mobile-first and uses `packages/ui` components (from M2).

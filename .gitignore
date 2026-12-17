@@ -1,0 +1,18 @@
+node_modules/
+.pnpm-store/
+.turbo/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+.env*
+!.env.example
+.DS_Store
+
+# Next.js (generated, see https://nextjs.org/docs/app/api-reference/config/typescript)
+next-env.d.ts
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/

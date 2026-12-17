@@ -1,0 +1,40 @@
+{
+  "name": "mcoc-alliance-hub-poc",
+  "private": true,
+  "description": "Mobile-first Alliance War planning hub for Marvel Contest of Champions (POC)",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "clean": "turbo run clean && rm -rf node_modules .turbo",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky",
+    "test:e2e": "turbo run test:e2e",
+    "release": "semantic-release"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@mcoc/config": "workspace:*",
+    "@semantic-release/commit-analyzer": "14.0.0",
+    "@semantic-release/github": "13.0.0",
+    "@semantic-release/release-notes-generator": "15.0.1",
+    "conventional-changelog-conventionalcommits": "10.4.1",
+    "eslint": "9.39.5",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "semantic-release": "26.0.2",
+    "turbo": "2.11.17",
+    "typescript": "6.0.3"
+  },
+  "type": "module"
+}
