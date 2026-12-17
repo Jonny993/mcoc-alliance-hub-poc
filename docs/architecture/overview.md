@@ -1,6 +1,8 @@
 # Architecture overview
 
 > Planned architecture. Sections are updated as milestones land.
+>
+> Implemented so far: `packages/config`, `packages/db`, `apps/web` (skeleton with `/api/health`).
 
 ## System context
 
@@ -57,8 +59,11 @@ apps/web/src/
     roster/
     alliance/
     catalog/
-  lib/                    Cross-cutting helpers (auth, env, logging)
+  lib/                    Cross-cutting helpers (env, db, later auth and logging)
+  instrumentation.ts      Validates environment variables at server start
 ```
+
+See [`apps/web/README.md`](../../apps/web/README.md) for the conventions in place.
 
 ## Data model (draft)
 
