@@ -50,13 +50,12 @@ While no `v*` tag exists, the `release` job creates a **local-only** `v0.0.0` ta
 
 ## Repository settings required
 
-| Setting                                              | Value   | Why                                                                 |
-| ---------------------------------------------------- | ------- | ------------------------------------------------------------------- |
-| General → Pull Requests → Allow merge commits        | On      | Release pull requests are merged with a merge commit                |
-| General → Pull Requests → Allow squash merging       | On      | Feature pull requests into `develop`                                |
-| Branch protection `main` → Require linear history    | Off     | Merge commits must be accepted on `main`                            |
-| Branch protection `develop` → Require linear history | On      | `develop` keeps one squash commit per pull request                  |
-| Tag `v0.0.0` on the initial commit                   | Present | Baseline, so that the first release is `v0.1.0` instead of `v1.0.0` |
+| Setting                                              | Value | Why                                                  |
+| ---------------------------------------------------- | ----- | ---------------------------------------------------- |
+| General → Pull Requests → Allow merge commits        | On    | Release pull requests are merged with a merge commit |
+| General → Pull Requests → Allow squash merging       | On    | Feature pull requests into `develop`                 |
+| Branch protection `main` → Require linear history    | Off   | Merge commits must be accepted on `main`             |
+| Branch protection `develop` → Require linear history | On    | `develop` keeps one squash commit per pull request   |
 
 ## Versioning
 
