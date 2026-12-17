@@ -5,6 +5,7 @@ The UI is designed in **Claude Design** before it is built. This folder keeps a 
 - Live canvas (owner only): <https://claude.ai/artifact/PA4MiMDUcxbXVy1F36U6CF>
 - Snapshot in this repo: [`canvas/`](canvas/) – one `*.dc.html` file per artboard plus `canvas.json` (pages, layout, notes)
 - Generators: [`tools/`](tools/) – the Python scripts that produced the artboards
+- Design system (owner only): <https://claude.ai/artifact/EmSL9k8ViCTZeoeCtHvzoN>, snapshot in [`system/`](system/) – brand book ([`system/README.md`](system/README.md)), `tokens.json` for six themes, 19 components with guidelines and previews
 
 The live canvas is the source of truth. When it changes, copy the files again into `canvas/` in the same pull request as the related work.
 

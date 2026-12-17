@@ -1,0 +1,12 @@
+<!-- @dsCard group="Status" height=72 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Badge — preview</title></head>
+<body>
+<div id="root" class="mh-demo"></div>
+<script>
+  var M = window.MCOC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment,null,h(M.Badge,{tone:'outline'},'Leader'),h(M.Badge,{tone:'outline'},'Officer'),h(M.Badge,null,'Player'),h(M.Badge,null,'BG1'),h(M.Badge,{tone:'accent'},'Planner BG1–3')));
+</script>
+</body>
+</html>
