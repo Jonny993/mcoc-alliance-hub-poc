@@ -17,6 +17,7 @@ Everything about the project lives in [`docs/`](docs/README.md).
 | Why it is built that way                 | [Architecture Decision Records](docs/adr/README.md)         |
 | How to set up and run the project        | [Getting started](docs/development/getting-started.md)      |
 | How the database is managed              | [Database](docs/development/database.md)                    |
+| How the app is tested                    | [Testing](docs/development/testing.md)                      |
 | How code is written and formatted        | [Coding standards](docs/development/coding-standards.md)    |
 | How we work with Git                     | [Git workflow](docs/process/git-workflow.md)                |
 | How commits are written                  | [Commit conventions](docs/process/commit-conventions.md)    |

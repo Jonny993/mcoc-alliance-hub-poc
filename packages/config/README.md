@@ -9,6 +9,7 @@ Shared configuration for every workspace.
 | `@mcoc/config/typescript/nextjs.json`  | Next.js apps                                            |
 | `@mcoc/config/eslint/base`             | ESLint flat config for TypeScript workspaces            |
 | `@mcoc/config/eslint/next`             | ESLint flat config for Next.js apps                     |
+| `@mcoc/config/vitest`                  | Shared Vitest config (`baseVitestConfig`)               |
 | `@mcoc/config/prettier`                | Prettier config (used by the root `prettier.config.js`) |
 
 Usage in a workspace `tsconfig.json`:
