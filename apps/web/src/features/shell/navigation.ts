@@ -1,0 +1,152 @@
+import {
+  ChartColumn,
+  Ellipsis,
+  Gem,
+  LayoutGrid,
+  Map,
+  Shield,
+  Star,
+  Target,
+  Users,
+  Video,
+} from "lucide-react";
+import type { NavGroup, NavItem } from "@mcoc/ui/app-nav";
+
+export interface Section {
+  id: string;
+  href: string;
+  title: string;
+  /** Milestone that delivers the section (see docs/ROADMAP.md). */
+  milestone: string;
+  summary: string;
+}
+
+/** The nine sections of the app, grouped as in the design system's sidebar. */
+export const navGroups: NavGroup[] = [
+  {
+    label: "War",
+    items: [
+      { id: "war", href: "/war", label: "War plan", shortLabel: "War", icon: Map },
+      { id: "defense", href: "/defense", label: "Defense", icon: Shield },
+      { id: "counters", href: "/counters", label: "Counters", icon: Target },
+      { id: "videos", href: "/videos", label: "Fight videos", shortLabel: "Videos", icon: Video },
+    ],
+  },
+  {
+    label: "Alliance",
+    items: [
+      { id: "roster", href: "/roster", label: "Roster", icon: LayoutGrid },
+      {
+        id: "members",
+        href: "/members",
+        label: "Members & invites",
+        shortLabel: "Members",
+        icon: Users,
+      },
+      { id: "stats", href: "/stats", label: "Stats", icon: ChartColumn },
+    ],
+  },
+  {
+    label: "Database",
+    items: [
+      { id: "champions", href: "/champions", label: "Champions", icon: Star },
+      { id: "relics", href: "/relics", label: "Relics", icon: Gem },
+    ],
+  },
+];
+
+const allItems = navGroups.flatMap((group) => group.items);
+
+function item(id: string): NavItem {
+  const found = allItems.find((entry) => entry.id === id);
+  if (!found) throw new Error(`Unknown section ${id}`);
+  return found;
+}
+
+/** Phone bottom bar: four sections and More (the rest, plus settings). */
+export const bottomItems: NavItem[] = [
+  item("war"),
+  item("defense"),
+  item("roster"),
+  item("counters"),
+  { id: "more", href: "/more", label: "More", icon: Ellipsis },
+];
+
+/** Sections reached from More on phone. */
+export const moreIds = ["videos", "members", "stats", "champions", "relics", "settings"];
+
+export const sections: Record<string, Section> = {
+  war: {
+    id: "war",
+    href: "/war",
+    title: "War plan",
+    milestone: "M6",
+    summary:
+      "Pick a battlegroup, see the map, the bans for the war and your fights, and assign paths and nodes.",
+  },
+  defense: {
+    id: "defense",
+    href: "/defense",
+    title: "Defense",
+    milestone: "M6",
+    summary: "Place defenders on the map for each battlegroup.",
+  },
+  counters: {
+    id: "counters",
+    href: "/counters",
+    title: "Counters",
+    milestone: "M7",
+    summary: "Which champions in the alliance beat a defender on a node.",
+  },
+  videos: {
+    id: "videos",
+    href: "/videos",
+    title: "Fight videos",
+    milestone: "M7",
+    summary: "Fight videos shared through Telegram, by node and defender.",
+  },
+  roster: {
+    id: "roster",
+    href: "/roster",
+    title: "Roster",
+    milestone: "M5",
+    summary:
+      "Every member's champions with rarity, rank, ascension and signature level, with filters.",
+  },
+  members: {
+    id: "members",
+    href: "/members",
+    title: "Members & invites",
+    milestone: "M4",
+    summary: "Members, roles, battlegroups and planners; invite players to the alliance.",
+  },
+  stats: {
+    id: "stats",
+    href: "/stats",
+    title: "Alliance stats",
+    milestone: "M5",
+    summary: "Class distribution, most owned champions and war coverage.",
+  },
+  champions: {
+    id: "champions",
+    href: "/champions",
+    title: "Champions",
+    milestone: "M3",
+    summary: "The champion database from community sources, with abilities and synergies.",
+  },
+  relics: {
+    id: "relics",
+    href: "/relics",
+    title: "Relics",
+    milestone: "M3",
+    summary: "The relic database, filterable by class, type and runes.",
+  },
+};
+
+/** The section a path belongs to, for the active navigation item. */
+export function sectionIdForPath(pathname: string): string | undefined {
+  const first = pathname.split("/").filter(Boolean)[0];
+  if (!first) return undefined;
+  if (first === "more" || first === "settings") return first;
+  return allItems.some((entry) => entry.id === first) ? first : undefined;
+}
