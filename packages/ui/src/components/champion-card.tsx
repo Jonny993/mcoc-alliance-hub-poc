@@ -45,7 +45,9 @@ export interface ChampionCardProps extends Omit<ComponentProps<"article">, "chil
 
 /**
  * A champion in a roster or the database. The class colour drives initials, stripe and ascension tag.
- * Shows the portrait when there is one, the initials in the class colour otherwise.
+ * Shows the portrait when there is one, the initials in the class colour otherwise. The initials
+ * sit behind the portrait, so a portrait that fails to load (empty alt, nothing drawn) leaves them
+ * visible without any script: the card renders on the server.
  */
 export function ChampionCard({
   name,
@@ -88,9 +90,6 @@ export function ChampionCard({
             decoding="async"
             referrerPolicy="no-referrer"
             className="absolute inset-0 size-full object-cover object-top"
-            onError={(event) => {
-              event.currentTarget.hidden = true;
-            }}
           />
         )}
         {rarity && (
