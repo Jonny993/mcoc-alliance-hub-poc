@@ -4,7 +4,7 @@ A mobile-first web app that helps a *Marvel Contest of Champions* alliance plan 
 
 This is a **personal proof of concept**. It is built and maintained by AI agents; a human maintainer reviews and merges every pull request.
 
-> Status: **M0 – Docs & governance**. No application code yet. See the [roadmap](docs/ROADMAP.md).
+> Status: **M1 – Platform** in progress. See the [roadmap](docs/ROADMAP.md).
 
 ## Documentation
 
@@ -15,6 +15,7 @@ Everything about the project lives in [`docs/`](docs/README.md).
 | Where the project is going | [Roadmap](docs/ROADMAP.md) |
 | How the system is built | [Architecture overview](docs/architecture/overview.md) |
 | Why it is built that way | [Architecture Decision Records](docs/adr/README.md) |
+| How to set up and run the project | [Getting started](docs/development/getting-started.md) |
 | How we work with Git | [Git workflow](docs/process/git-workflow.md) |
 | How commits are written | [Commit conventions](docs/process/commit-conventions.md) |
 | How versions and changelogs are produced | [Release process](docs/process/release.md) |
