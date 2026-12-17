@@ -1,0 +1,25 @@
+# Documentation
+
+Index of the project documentation. Keep this page in sync when a document is added, moved or removed.
+
+## Product
+- [Roadmap](ROADMAP.md) – milestones, goals and exit criteria
+
+## Architecture
+- [Overview](architecture/overview.md) – system context, monorepo layout, main building blocks
+- [Architecture Decision Records](adr/README.md) – why things are the way they are
+
+## Process
+- [Git workflow](process/git-workflow.md) – branches, pull requests, approvals
+- [Commit conventions](process/commit-conventions.md) – Conventional Commits rules
+- [Release process](process/release.md) – semantic-release, versions, changelog
+- [Environments](process/environments.md) – Vercel and Neon environments
+
+## Research
+- [Reference app](research/reference-app.md) – reverse engineering notes on MCOC Alliance Hub
+
+## Writing documentation
+- English only.
+- One topic per file; link instead of duplicating.
+- Update docs in the same pull request as the change they describe.
+- A new significant decision gets a new ADR (see [ADR README](adr/README.md)).
