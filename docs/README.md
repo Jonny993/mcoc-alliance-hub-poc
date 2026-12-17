@@ -9,6 +9,9 @@ Index of the project documentation. Keep this page in sync when a document is ad
 - [Overview](architecture/overview.md) – system context, monorepo layout, main building blocks
 - [Architecture Decision Records](adr/README.md) – why things are the way they are
 
+## Development
+- [Getting started](development/getting-started.md) – prerequisites, setup, workspace scripts
+
 ## Process
 - [Git workflow](process/git-workflow.md) – branches, pull requests, approvals
 - [Commit conventions](process/commit-conventions.md) – Conventional Commits rules

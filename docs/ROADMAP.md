@@ -6,8 +6,8 @@ Each milestone maps to a GitHub milestone. Issues are created only for the miles
 
 | # | Milestone | Status |
 |---|---|---|
-| M0 | Docs & governance | In progress |
-| M1 | Platform | Planned |
+| M0 | Docs & governance | Done |
+| M1 | Platform | In progress |
 | M2 | Design system & UI kit | Planned |
 | M3 | Game data | Planned |
 | M4 | Accounts & alliances | Planned |
