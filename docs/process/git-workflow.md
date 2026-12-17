@@ -29,6 +29,7 @@ There are no `release/*` branches: a release is a pull request from `develop` to
 3. Code, tests and documentation change together.
 4. **Approval = merge.** The maintainer reviews and squash-merges. Agents never merge their own pull requests.
 5. CI and deployments run **after** the merge (see [Release process](release.md)).
+6. Keeping a branch up to date: when `develop` moves and a pull request conflicts, the agent merges `develop` into the PR branch, resolves conflicts, re-runs the local checks and comments the result on the PR.
 
 > Agents act on GitHub through the maintainer's account, so GitHub's "required approvals" setting cannot be used (nobody can approve their own pull request). The maintainer's merge is the approval.
 
