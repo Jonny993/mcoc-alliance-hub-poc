@@ -30,6 +30,13 @@ pnpm install
 
 `engineStrict` is enabled: installing with a Node version older than 26 fails on purpose.
 
+Then configure the environment and start the web app:
+
+```bash
+cp .env.example .env   # set DATABASE_URL (see docs/development/database.md)
+pnpm --filter web dev  # http://localhost:3000
+```
+
 ## Workspace layout
 
 ```
