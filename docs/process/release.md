@@ -44,15 +44,18 @@ semantic-release does **not** commit a `CHANGELOG.md` or a version bump back to 
 - The `release` job of `.github/workflows/ci.yml` runs only on `main`, after `checks`, `migrate` and `e2e` succeed, with the workflow's `GITHUB_TOKEN` (`contents: write`).
 - Release notes list Features, Bug Fixes, Performance improvements and Reverts; `docs`, `ci`, `test`, `chore`… commits do not trigger a release on their own and are not listed.
 
+## First release
+
+While no `v*` tag exists, the `release` job creates a **local-only** `v0.0.0` tag on the initial commit before running semantic-release, so the first version is `v0.1.0` instead of `v1.0.0`. The baseline tag is never pushed.
+
 ## Repository settings required
 
-| Setting                                              | Value   | Why                                                                 |
-| ---------------------------------------------------- | ------- | ------------------------------------------------------------------- |
-| General → Pull Requests → Allow merge commits        | On      | Release pull requests are merged with a merge commit                |
-| General → Pull Requests → Allow squash merging       | On      | Feature pull requests into `develop`                                |
-| Branch protection `main` → Require linear history    | Off     | Merge commits must be accepted on `main`                            |
-| Branch protection `develop` → Require linear history | On      | `develop` keeps one squash commit per pull request                  |
-| Tag `v0.0.0` on the initial commit                   | Present | Baseline, so that the first release is `v0.1.0` instead of `v1.0.0` |
+| Setting                                              | Value | Why                                                  |
+| ---------------------------------------------------- | ----- | ---------------------------------------------------- |
+| General → Pull Requests → Allow merge commits        | On    | Release pull requests are merged with a merge commit |
+| General → Pull Requests → Allow squash merging       | On    | Feature pull requests into `develop`                 |
+| Branch protection `main` → Require linear history    | Off   | Merge commits must be accepted on `main`             |
+| Branch protection `develop` → Require linear history | On    | `develop` keeps one squash commit per pull request   |
 
 ## Versioning
 
