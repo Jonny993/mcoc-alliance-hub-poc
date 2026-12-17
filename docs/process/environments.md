@@ -11,11 +11,22 @@ Neon project: `blue-queen-34785208` (region `aws-eu-central-1`, PostgreSQL 18).
 
 ## Deployment rules
 
-- Vercel builds only `main` and `develop`. Other branches are skipped through the project's _Ignored Build Step_:
-  ```bash
-  if [ "$VERCEL_GIT_COMMIT_REF" = "main" ] || [ "$VERCEL_GIT_COMMIT_REF" = "develop" ]; then exit 1; else exit 0; fi
-  ```
-- Database migrations are applied to `develop` after a merge into `develop`, and to `production` after a merge into `main`.
+- Vercel project root directory: `apps/web`. Build settings live in [`apps/web/vercel.json`](../../apps/web/vercel.json):
+  - `installCommand` pins pnpm 12 (`npx --yes pnpm@12.29.0 install --frozen-lockfile`); Vercel would otherwise pick pnpm 9/10 from the lockfile format.
+  - `ignoreCommand` builds only `main` and `develop`; every other branch is skipped.
+- Node.js 26 is Vercel's default and matches `engines`.
+- `main` is the Vercel **production branch**; `develop` deploys as a preview with a stable branch URL.
+- Database migrations run in GitHub Actions after the merge, in parallel with the Vercel build. A schema change that the new code needs can therefore be live a few seconds after the code. Acceptable for the POC; moving deployments into the CI after `migrate` is a future improvement.
+
+## Vercel setup (maintainer, once)
+
+1. **Add New → Project → Import** `Jonny993/mcoc-alliance-hub-poc` (grant the Vercel GitHub App access to this repository only).
+2. **Root Directory:** `apps/web`. Framework, install and build commands come from `vercel.json`; leave the overrides off.
+3. **Environment Variables** (before the first deploy):
+   - `DATABASE_URL` for **Production**: connection string of the Neon branch `production`.
+   - `DATABASE_URL` for **Preview**, limited to the branch `develop`: connection string of the Neon branch `develop`.
+4. **Deploy**, then **Settings → Environments → Production → Branch Tracking**: set the production branch to `main`.
+5. Redeploy `develop` and open `https://<develop-branch-url>/api/health`: it must answer `"status":"ok"`.
 
 ## GitHub Actions environments
 
