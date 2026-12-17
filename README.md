@@ -16,6 +16,7 @@ Everything about the project lives in [`docs/`](docs/README.md).
 | How the system is built | [Architecture overview](docs/architecture/overview.md) |
 | Why it is built that way | [Architecture Decision Records](docs/adr/README.md) |
 | How to set up and run the project | [Getting started](docs/development/getting-started.md) |
+| How the database is managed | [Database](docs/development/database.md) |
 | How we work with Git | [Git workflow](docs/process/git-workflow.md) |
 | How commits are written | [Commit conventions](docs/process/commit-conventions.md) |
 | How versions and changelogs are produced | [Release process](docs/process/release.md) |
