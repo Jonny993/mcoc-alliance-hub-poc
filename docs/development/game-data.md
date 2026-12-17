@@ -15,6 +15,8 @@ pnpm --filter @mcoc/game-data import:champions --dry-run   # fetch and print, wr
 pnpm --filter @mcoc/game-data import:champions             # write to DATABASE_URL (root .env)
 ```
 
+After pulling changes, `pnpm db:refresh` from the repository root runs `pnpm install`, the migrations and this import in one go.
+
 The import stops without writing when fewer than 300 champions come back, so a broken source cannot shrink the catalog.
 
 CI runs it after the migrations on every push to `develop` and `main` (job _Database migrations and game data_), so each environment refreshes its catalog on deploy.

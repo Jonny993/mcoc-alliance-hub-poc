@@ -19,7 +19,8 @@
     "test:e2e": "turbo run test:e2e",
     "release": "semantic-release",
     "storybook": "turbo run storybook --filter=@mcoc/ui",
-    "build-storybook": "turbo run build-storybook"
+    "build-storybook": "turbo run build-storybook",
+    "db:refresh": "pnpm install && pnpm --filter @mcoc/db db:migrate && pnpm --filter @mcoc/game-data import:champions"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
