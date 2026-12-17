@@ -10,7 +10,7 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["DATABASE_URL", "APP_VERSION"]
+      "passThroughEnv": ["DATABASE_URL", "APP_VERSION", "PORT"]
     },
     "lint": {
       "dependsOn": ["^build"]
