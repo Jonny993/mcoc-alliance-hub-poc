@@ -2,7 +2,7 @@
 
 > Planned architecture. Sections are updated as milestones land.
 >
-> Implemented so far: `packages/config`, `packages/db`, `packages/ui` (tokens, themes, Storybook), `apps/web` (skeleton with `/api/health`).
+> Implemented so far: `packages/config`, `packages/db`, `packages/ui` (tokens, themes, Storybook), `packages/game-data` (champion import), `apps/web` (app shell, champion catalog, `/api/health`).
 
 ## System context
 

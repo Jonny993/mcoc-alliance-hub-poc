@@ -1,0 +1,32 @@
+{
+  "name": "@mcoc/game-data",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Game data ingestion: imports the champion catalog from community sources into the database",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "import:champions": "tsx scripts/import-champions.ts",
+    "portraits:backup": "tsx scripts/backup-portraits.ts"
+  },
+  "dependencies": {
+    "@mcoc/db": "workspace:*",
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "@mcoc/config": "workspace:*",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "9.39.5",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -19,3 +19,6 @@ blob-report/
 
 # Storybook
 storybook-static/
+
+# Private local data (game art backups): never commit
+/.data/

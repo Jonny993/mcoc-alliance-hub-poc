@@ -51,7 +51,7 @@ jobs:
         run: pnpm build
 
   migrate:
-    name: Database migrations
+    name: Database migrations and game data
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -71,6 +71,13 @@ jobs:
 
       - name: Apply migrations
         run: pnpm --filter @mcoc/db db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      # Refreshes the champion catalog from the MCOC Wiki. It never deletes rows and
+      # stops without writing if the source looks incomplete.
+      - name: Import champions
+        run: pnpm --filter @mcoc/game-data import:champions
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
