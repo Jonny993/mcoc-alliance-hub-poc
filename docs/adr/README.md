@@ -14,6 +14,7 @@ An ADR records one significant decision: the context, the decision and its conse
 | [0008](0008-git-flow-conventional-commits-semantic-release.md) | Git flow, Conventional Commits and semantic-release | Accepted |
 | [0009](0009-hosting-on-vercel-hobby.md)                        | Hosting on Vercel Hobby                             | Accepted |
 | [0010](0010-english-only.md)                                   | English as the project language                     | Accepted |
+| [0011](0011-game-data-from-the-mcoc-wiki.md)                   | Champion catalog from the MCOC Wiki                 | Accepted |
 
 ## Template
 

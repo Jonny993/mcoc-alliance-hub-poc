@@ -12,7 +12,9 @@
     "./app-nav": "./src/components/app-nav.tsx",
     "./badge": "./src/components/badge.tsx",
     "./avatar": "./src/components/avatar.tsx",
-    "./page-title": "./src/components/page-title.tsx"
+    "./page-title": "./src/components/page-title.tsx",
+    "./champion-card": "./src/components/champion-card.tsx",
+    "./chip": "./src/components/chip.tsx"
   },
   "scripts": {
     "lint": "eslint .",

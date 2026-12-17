@@ -1,0 +1,54 @@
+import { Slot } from "radix-ui";
+import type { ComponentProps } from "react";
+
+import { cn } from "../lib/cn";
+import { classColor, type ChampionClass } from "./champion-card";
+
+export const chipClassName =
+  "inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border border-line bg-surface-2 px-3.5 text-control whitespace-nowrap text-fg hover:border-accent-ink aria-pressed:border-accent-ink aria-pressed:bg-accent-soft aria-pressed:text-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft aria-[current=true]:text-accent-ink";
+
+/** The small class swatch shown before a class name in a chip. */
+export function ChipDot({ championClass }: { championClass: ChampionClass }) {
+  return (
+    <span
+      aria-hidden
+      data-slot="chip-dot"
+      className="size-[9px] shrink-0 rounded-[2px]"
+      style={{ background: classColor(championClass) }}
+    />
+  );
+}
+
+/** A count after the chip label, muted unless the chip is selected. */
+export function ChipCount({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="text-fg-muted text-[13px] [[aria-current=true]_&]:text-inherit [[aria-pressed=true]_&]:text-inherit">
+      {children}
+    </span>
+  );
+}
+
+export interface ChipProps extends ComponentProps<"button"> {
+  /** Toggle state (sets aria-pressed). Ignored with asChild: mark the child with aria-current instead. */
+  selected?: boolean;
+  /**
+   * Render the single child (for example a link that applies a filter) with the chip styles.
+   * Put the label, ChipDot and ChipCount inside the child.
+   */
+  asChild?: boolean;
+}
+
+/** Filter toggle in a row of chips. Selected: accent-soft fill, accent-ink border and label. */
+export function Chip({ selected = false, asChild = false, className, type, ...props }: ChipProps) {
+  if (asChild)
+    return <Slot.Root data-slot="chip" className={cn(chipClassName, className)} {...props} />;
+  return (
+    <button
+      type={type ?? "button"}
+      data-slot="chip"
+      aria-pressed={selected}
+      className={cn(chipClassName, className)}
+      {...props}
+    />
+  );
+}

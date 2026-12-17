@@ -7,7 +7,7 @@ test("home opens the war plan", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "War plan" })).toBeVisible();
 });
 
-for (const path of ["/war", "/roster", "/more", "/settings"]) {
+for (const path of ["/war", "/roster", "/champions", "/more", "/settings"]) {
   test(`${path} fits the viewport without horizontal scroll`, async ({ page }) => {
     await page.goto(path);
     const overflow = await page.evaluate(

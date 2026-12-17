@@ -16,7 +16,7 @@ Neon project: `blue-queen-34785208` (region `aws-eu-central-1`, PostgreSQL 18).
   - `ignoreCommand` builds only `main` and `develop`; every other branch is skipped.
 - Node.js 26 is Vercel's default and matches `engines`.
 - `main` is the Vercel **production branch**; `develop` deploys as a preview with a stable branch URL.
-- Database migrations run in GitHub Actions after the merge, in parallel with the Vercel build. A schema change that the new code needs can therefore be live a few seconds after the code. Acceptable for the POC; moving deployments into the CI after `migrate` is a future improvement.
+- Database migrations, then the champion import, run in GitHub Actions after the merge, in parallel with the Vercel build. A schema change that the new code needs can therefore be live a few seconds after the code. Acceptable for the POC; moving deployments into the CI after `migrate` is a future improvement.
 
 ## Vercel setup (maintainer, once)
 
