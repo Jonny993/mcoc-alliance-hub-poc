@@ -3,14 +3,17 @@
 Rules for AI agents working on this repository. Read this file and [`docs/README.md`](docs/README.md) before starting any task.
 
 ## Roles
+
 - **Maintainer** (human): sets priorities, reviews and merges pull requests. The merge is the approval.
 - **Agents**: plan, track and implement the work: issues, branches, code, tests, docs, release pull requests.
 
 ## Language
+
 - English everywhere in the repository and on GitHub: code, identifiers, database objects, UI copy, commits, issues, pull requests, docs ([ADR 0010](docs/adr/0010-english-only.md)).
 - Conversations with the maintainer may be in Italian.
 
 ## Workflow
+
 1. Work only on issues that belong to the current milestone in the [roadmap](docs/ROADMAP.md). Do not start work without an issue.
 2. Create issues for a milestone only when it is about to start, using the templates.
 3. Branch from `develop`: `feature/<issue>-<slug>` or `bugfix/<issue>-<slug>` ([Git workflow](docs/process/git-workflow.md)).
@@ -21,12 +24,14 @@ Rules for AI agents working on this repository. Read this file and [`docs/README
 8. Update documentation in the same pull request as the change. A new significant decision requires a new ADR.
 
 ## Safety
+
 - Never write secrets in code, issues, pull requests, logs or chat. Reference them by name.
 - Database schema changes go through Drizzle migrations; never edit the `production` Neon branch by hand.
 - Keep dependencies on their latest stable versions compatible with the toolchain (see [ADR 0005](docs/adr/0005-node-26-and-typescript-6.md)).
 - Game assets and community data must keep their source attribution and are never redistributed.
 
 ## Definition of done
+
 - Acceptance criteria of the issue are met.
 - Tests cover the new behaviour.
 - Lint, type-check, tests and build pass locally.

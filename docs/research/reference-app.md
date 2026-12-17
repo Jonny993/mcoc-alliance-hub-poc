@@ -6,21 +6,21 @@ The goal is to understand the product, not to copy its code or visual identity.
 
 ## Product
 
-A multi-alliance platform for *Marvel Contest of Champions* Alliance War, sold per season per alliance (Élite €15, Leggenda €50 with an expert-made plan). Invite-only accounts; one private space per alliance.
+A multi-alliance platform for _Marvel Contest of Champions_ Alliance War, sold per season per alliance (Élite €15, Leggenda €50 with an expert-made plan). Invite-only accounts; one private space per alliance.
 
 ### Screens (per alliance, `/a/[slug]/…`)
 
-| Route | Purpose |
-|---|---|
-| `plan` | War plan: war selector (Prep 1–12, wars), season archive, BG1–3 with filled-node counters, 50-node map grouped in steps (Step 1, Step 2, Islands, Diamonds, Boss), per-player paths, "my fights", copyable chat message, Telegram share, season global node, bans |
-| `difesa` | Defense planning: import previous season's defense, saved defenses, defender diversity, "placed by", R5/R4 count per player |
-| `counter` | Alliance counters per defender and node, 4-step wizard |
-| `video` | Fight video archive (season, map, node, counter vs defender, author) via Telegram |
-| `roster` | Rosters per member, filters by stars, rank, ascension, class |
-| `membri` | Members and invites, BG assignment, planners per BG, roles |
-| `stats` | Roster statistics: class radar, top champions, war & groups |
-| `campioni`, `reliquie` | Champion (334) and relic (145) catalogs |
-| `aiuto`, `guida` | Staff chat (tickets) and onboarding guide |
+| Route                  | Purpose                                                                                                                                                                                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plan`                 | War plan: war selector (Prep 1–12, wars), season archive, BG1–3 with filled-node counters, 50-node map grouped in steps (Step 1, Step 2, Islands, Diamonds, Boss), per-player paths, "my fights", copyable chat message, Telegram share, season global node, bans |
+| `difesa`               | Defense planning: import previous season's defense, saved defenses, defender diversity, "placed by", R5/R4 count per player                                                                                                                                       |
+| `counter`              | Alliance counters per defender and node, 4-step wizard                                                                                                                                                                                                            |
+| `video`                | Fight video archive (season, map, node, counter vs defender, author) via Telegram                                                                                                                                                                                 |
+| `roster`               | Rosters per member, filters by stars, rank, ascension, class                                                                                                                                                                                                      |
+| `membri`               | Members and invites, BG assignment, planners per BG, roles                                                                                                                                                                                                        |
+| `stats`                | Roster statistics: class radar, top champions, war & groups                                                                                                                                                                                                       |
+| `campioni`, `reliquie` | Champion (334) and relic (145) catalogs                                                                                                                                                                                                                           |
+| `aiuto`, `guida`       | Staff chat (tickets) and onboarding guide                                                                                                                                                                                                                         |
 
 Plus `/dashboard` (my alliances), `/account` (profile, push notifications, Telegram link, linked accounts) and a hidden `/admin` area (alliances, users, season, champions, counters, requests, videos, live analytics).
 

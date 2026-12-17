@@ -4,13 +4,13 @@ The project follows a lightweight **git flow**.
 
 ## Branches
 
-| Branch | Purpose | Created from | Merges into |
-|---|---|---|---|
-| `main` | Stable releases, production | – | – |
-| `develop` | Integration, test environment | – | `main` (release PR) |
-| `feature/<issue>-<slug>` | New functionality | `develop` | `develop` |
-| `bugfix/<issue>-<slug>` | Non-urgent fixes | `develop` | `develop` |
-| `hotfix/<issue>-<slug>` | Urgent production fixes | `main` | `main`, then back to `develop` |
+| Branch                   | Purpose                       | Created from | Merges into                    |
+| ------------------------ | ----------------------------- | ------------ | ------------------------------ |
+| `main`                   | Stable releases, production   | –            | –                              |
+| `develop`                | Integration, test environment | –            | `main` (release PR)            |
+| `feature/<issue>-<slug>` | New functionality             | `develop`    | `develop`                      |
+| `bugfix/<issue>-<slug>`  | Non-urgent fixes              | `develop`    | `develop`                      |
+| `hotfix/<issue>-<slug>`  | Urgent production fixes       | `main`       | `main`, then back to `develop` |
 
 Examples: `feature/12-war-map`, `bugfix/31-roster-filter-reset`.
 
