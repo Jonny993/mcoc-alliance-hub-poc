@@ -4,18 +4,18 @@ The goal of this proof of concept (POC) is to rebuild the core of an Alliance Wa
 
 Each milestone maps to a GitHub milestone. Issues are created only for the milestone that is about to start, so the backlog reflects real, near-term work.
 
-| #     | Milestone                      | Status      |
-| ----- | ------------------------------ | ----------- |
-| M0    | Docs & governance              | Done        |
-| M1    | Platform                       | In progress |
-| M2    | Design system & UI kit         | Planned     |
-| M3    | Game data                      | Planned     |
-| M4    | Accounts & alliances           | Planned     |
-| M5    | Rosters                        | Planned     |
-| M6    | War planning (**POC success**) | Planned     |
-| M7    | Counters & Telegram videos     | Planned     |
-| M8    | Beyond the reference app       | Planned     |
-| Spike | Game assets extraction         | Parked      |
+| #     | Milestone                      | Status  |
+| ----- | ------------------------------ | ------- |
+| M0    | Docs & governance              | Done    |
+| M1    | Platform                       | Done    |
+| M2    | Design system & UI kit         | Planned |
+| M3    | Game data                      | Planned |
+| M4    | Accounts & alliances           | Planned |
+| M5    | Rosters                        | Planned |
+| M6    | War planning (**POC success**) | Planned |
+| M7    | Counters & Telegram videos     | Planned |
+| M8    | Beyond the reference app       | Planned |
+| Spike | Game assets extraction         | Parked  |
 
 ---
 
