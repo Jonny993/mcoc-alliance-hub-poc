@@ -40,6 +40,10 @@ Every workspace defines a `lint` script (`eslint .`) so that `pnpm lint` runs it
 | `pnpm format`       | Format the whole repository with Prettier |
 | `pnpm format:check` | Fail if any file is not formatted         |
 
+## On commit
+
+Staged files are formatted and lint-fixed automatically by the `pre-commit` hook (see [commit conventions](../process/commit-conventions.md#enforcement)). ESLint runs with `v10_config_lookup_from_file`, so each file uses the `eslint.config.js` of its own workspace; the root `eslint.config.js` covers only root-level files.
+
 ## Rules worth knowing
 
 - Formatting is Prettier's job; ESLint formatting rules are disabled (`eslint-config-prettier`).
