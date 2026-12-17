@@ -1,4 +1,14 @@
+import { resolve } from "node:path";
+
 import type { NextConfig } from "next";
+
+// One .env for the whole monorepo: load the repository-root file for local development.
+// Variables already set (shell, Vercel, CI) are never overridden.
+try {
+  process.loadEnvFile(resolve(import.meta.dirname, "../../.env"));
+} catch {
+  // No root .env file: rely on the environment.
+}
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },

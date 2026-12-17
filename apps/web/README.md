@@ -9,7 +9,7 @@ cp .env.example .env          # at the repository root, then set DATABASE_URL
 pnpm --filter web dev         # http://localhost:3000
 ```
 
-The app loads `.env` from the repository root through Turborepo's environment pass-through; you can also export variables in your shell. Use `PORT=3001` to change the port.
+`next.config.ts` loads the repository-root `.env`, so one file serves every workspace (the database scripts read the same file). Variables already set in the shell, on Vercel or in CI always win over the file. Use `PORT=3001` to change the port.
 
 ## Structure
 
