@@ -1,0 +1,21 @@
+/*
+ * Entry stylesheet of @mcoc/ui. Apps import only this file:
+ *   @import "@mcoc/ui/styles.css";
+ * It brings Tailwind CSS 4, the animation utilities, the self-hosted fonts,
+ * the generated tokens (six themes) and the theme mapping.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/oxanium";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/inter-tight";
+
+@import "./tokens.css";
+@import "./theme.css";
+
+/* Scan the component sources so their classes are generated in every consumer. */
+@source "../";
+@source not "../**/*.stories.tsx";
+@source not "../**/*.test.tsx";

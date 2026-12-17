@@ -51,14 +51,16 @@ See the [architecture overview](../architecture/overview.md) for the role of eac
 
 Run from the repository root; Turborepo runs the task in every workspace that defines it, in dependency order, with caching.
 
-| Script           | Description                                     |
-| ---------------- | ----------------------------------------------- |
-| `pnpm dev`       | Start every app in development mode             |
-| `pnpm build`     | Build all workspaces                            |
-| `pnpm lint`      | Lint all workspaces                             |
-| `pnpm typecheck` | Type-check all workspaces                       |
-| `pnpm test`      | Run unit tests                                  |
-| `pnpm clean`     | Remove build outputs, caches and `node_modules` |
+| Script                 | Description                                                    |
+| ---------------------- | -------------------------------------------------------------- |
+| `pnpm dev`             | Start every app in development mode                            |
+| `pnpm build`           | Build all workspaces                                           |
+| `pnpm lint`            | Lint all workspaces                                            |
+| `pnpm typecheck`       | Type-check all workspaces                                      |
+| `pnpm test`            | Run unit tests                                                 |
+| `pnpm clean`           | Remove build outputs, caches and `node_modules`                |
+| `pnpm storybook`       | Start Storybook for `@mcoc/ui` on port 6006                    |
+| `pnpm build-storybook` | Build the static Storybook into `packages/ui/storybook-static` |
 
 Run a task in a single workspace with a filter, e.g. `pnpm --filter web dev`.
 

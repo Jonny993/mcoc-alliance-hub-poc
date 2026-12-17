@@ -2,7 +2,7 @@
 
 > Planned architecture. Sections are updated as milestones land.
 >
-> Implemented so far: `packages/config`, `packages/db`, `apps/web` (skeleton with `/api/health`).
+> Implemented so far: `packages/config`, `packages/db`, `packages/ui` (tokens, themes, Storybook), `apps/web` (skeleton with `/api/health`).
 
 ## System context
 

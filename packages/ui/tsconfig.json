@@ -1,0 +1,10 @@
+{
+  "extends": "@mcoc/config/typescript/library.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["node", "vitest/globals"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "scripts", ".storybook", "vitest.config.ts", "vitest.setup.ts"]
+}
