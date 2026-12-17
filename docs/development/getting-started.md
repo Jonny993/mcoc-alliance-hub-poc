@@ -4,16 +4,21 @@
 
 | Tool | Version | Notes |
 |---|---|---|
-| Node.js | 26 LTS | Pinned in `.nvmrc`. Use a version manager: [fnm](https://github.com/Schniz/fnm) (Windows, macOS, Linux) or [nvm](https://github.com/nvm-sh/nvm) |
-| pnpm | 12.x | Pinned in `package.json` (`packageManager`). Enable it with `corepack enable` or install it globally |
+| Node.js | 26 LTS | Pinned in `.nvmrc`. Use a version manager: [nvm-windows](https://github.com/coreybutler/nvm-windows), [nvm](https://github.com/nvm-sh/nvm) (macOS, Linux) or [fnm](https://github.com/Schniz/fnm) (any OS) |
+| pnpm | 12.x | Pinned in `package.json` (`packageManager`). Install it globally with `npm install -g pnpm@12` (Corepack is no longer bundled with Node.js 25+) |
 | Git | any recent | |
 
-Install Node with fnm:
+Install Node with a version manager:
 
 ```bash
-fnm install      # reads .nvmrc
-fnm use
+# fnm (any OS) – reads .nvmrc
+fnm install && fnm use
+
+# nvm-windows (run as administrator)
+nvm install 26.15.0 && nvm use 26.15.0
 ```
+
+Remove any system-wide Node.js installation first: it conflicts with version managers on Windows.
 
 ## Setup
 
