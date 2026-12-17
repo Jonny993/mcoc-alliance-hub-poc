@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import type { ReactNode } from "react";
 
 import { defaultTheme } from "@mcoc/ui/themes";
@@ -27,10 +28,13 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     // The inline script may switch data-theme before hydration: that difference is expected.
     <html lang="en" data-theme={defaultTheme} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
-      <body className="bg-bg text-fg min-h-dvh">{children}</body>
+      <body className="bg-bg text-fg min-h-dvh">
+        {/* Next.js puts beforeInteractive scripts in <head>, ahead of hydration: no theme flash. */}
+        <Script id="theme" strategy="beforeInteractive">
+          {themeScript}
+        </Script>
+        {children}
+      </body>
     </html>
   );
 }
