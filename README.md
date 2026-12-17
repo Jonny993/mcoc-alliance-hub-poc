@@ -4,7 +4,7 @@ A mobile-first web app that helps a _Marvel Contest of Champions_ alliance plan 
 
 This is a **personal proof of concept**. It is built and maintained by AI agents; a human maintainer reviews and merges every pull request.
 
-> Status: **M1 – Platform** in progress. See the [roadmap](docs/ROADMAP.md).
+> Status: **M1 – Platform** done; next up **M2 – Design system & UI kit**. See the [roadmap](docs/ROADMAP.md).
 
 ## Documentation
 
