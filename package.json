@@ -15,7 +15,8 @@
     "clean": "turbo run clean && rm -rf node_modules .turbo",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:e2e": "turbo run test:e2e"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
