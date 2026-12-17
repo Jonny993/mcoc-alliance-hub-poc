@@ -44,4 +44,13 @@ ci: run semantic-release on main
 
 ## Enforcement
 
-From M1, `commitlint` runs on every local commit through a `husky` hook. Pull requests are squash-merged, so the **PR title** must also follow these rules.
+Git hooks are installed automatically by `pnpm install` (husky, `prepare` script):
+
+| Hook         | Runs                                    | Effect                                                                                                                         |
+| ------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `commit-msg` | `commitlint` (`commitlint.config.js`)   | Rejects messages that are not Conventional Commits, use an unknown scope, start with a capital letter or exceed 100 characters |
+| `pre-commit` | `lint-staged` (`lint-staged.config.js`) | Formats staged files with Prettier and fixes them with ESLint; the commit fails on remaining lint errors                       |
+
+Allowed scopes are listed in `commitlint.config.js`; add a new scope there when a new workspace or feature area is introduced.
+
+Pull requests are squash-merged, so the **PR title** must also follow these rules.
