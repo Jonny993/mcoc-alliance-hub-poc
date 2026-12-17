@@ -1,4 +1,3 @@
-import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -9,6 +8,7 @@ import { championClasses } from "@mcoc/db/schema";
 
 import { ChampionDialog, type Neighbour } from "@/features/catalog/champion-dialog";
 import { catalogQuery, parseCatalogFilters } from "@/features/catalog/filters";
+import { SearchBox } from "@/features/catalog/search-box";
 import {
   getCatalog,
   getChampionDetail,
@@ -46,7 +46,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
       <div className="flex items-end justify-between gap-3">
         <PageTitle>Champions</PageTitle>
         {catalog && (
@@ -57,23 +57,11 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
         )}
       </div>
 
-      <form role="search" action="/champions" className="flex">
-        {filters.championClass && (
-          <input type="hidden" name="class" value={filters.championClass} />
-        )}
-        <label className="rounded-card border-line bg-surface text-fg-muted focus-within:border-accent-ink flex h-11 flex-1 items-center gap-2.5 border px-3.5">
-          <Search aria-hidden className="size-[18px]" />
-          <span className="sr-only">Search by name</span>
-          <input
-            type="search"
-            name="q"
-            defaultValue={filters.query ?? ""}
-            placeholder="Search by name"
-            maxLength={60}
-            className="text-body text-fg placeholder:text-fg-muted min-w-0 flex-1 bg-transparent outline-none"
-          />
-        </label>
-      </form>
+      <SearchBox
+        key={`${filters.championClass ?? "all"}`}
+        defaultValue={filters.query ?? ""}
+        championClass={filters.championClass}
+      />
 
       <nav
         aria-label="Filter by class"
@@ -154,7 +142,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
         />
       )}
 
-      <p className="text-caption text-fg-muted">
+      <footer className="text-caption text-fg-muted mt-auto pt-6">
         Champion list from the{" "}
         <a
           href={WIKI_URL}
@@ -164,9 +152,9 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
         >
           Marvel Contest of Champions Wiki
         </a>{" "}
-        (CC BY-SA), updated on every deploy. Rarity is the highest available. Not affiliated with
-        Kabam or Marvel.
-      </p>
+        (CC BY-SA), updated on every deploy. Rarity is the highest available. Champion portraits ©
+        Kabam and Marvel, as published by the wiki. Not affiliated with Kabam or Marvel.
+      </footer>
     </div>
   );
 }

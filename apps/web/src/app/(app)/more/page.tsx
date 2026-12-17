@@ -15,7 +15,7 @@ export default function MorePage() {
     .filter((group) => group.items.length > 0);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <PageTitle>More</PageTitle>
       {[
         ...groups,
