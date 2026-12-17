@@ -22,6 +22,16 @@ feature/* ──PR──▶ develop ──(merge)──▶ CI + deploy to test
    - publishes a **GitHub Release** whose notes are the changelog for that version.
 4. Vercel deploys production from `main`.
 
+## CI workflow
+
+`.github/workflows/ci.yml` runs on every push to `develop` and `main` (that is, after a merge) and can be started manually:
+
+1. **checks** – format, lint, type-check, unit tests, build.
+2. **migrate** – applies database migrations to the Neon branch of the matching GitHub environment.
+3. **e2e** – Playwright on mobile and desktop projects against a production build connected to the same database; `/api/health` must report `ok`. The HTML report is uploaded when tests fail.
+
+Runs for the same branch are queued, never cancelled, so migrations are not interrupted.
+
 ## Changelog
 
 Every version on `main` has its changelog in the corresponding [GitHub Release](https://github.com/Jonny993/mcoc-alliance-hub-poc/releases), grouped by type (Features, Bug Fixes, Performance…).

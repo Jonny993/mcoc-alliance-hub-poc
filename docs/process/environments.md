@@ -17,6 +17,15 @@ Neon project: `blue-queen-34785208` (region `aws-eu-central-1`, PostgreSQL 18).
   ```
 - Database migrations are applied to `develop` after a merge into `develop`, and to `production` after a merge into `main`.
 
+## GitHub Actions environments
+
+The CI workflow uses two GitHub environments, created by the maintainer in **Settings → Environments**:
+
+| GitHub environment | Used for pushes to | Secret `DATABASE_URL` points to |
+| ------------------ | ------------------ | ------------------------------- |
+| `develop`          | `develop`          | Neon branch `develop`           |
+| `production`       | `main`             | Neon branch `production`        |
+
 ## Secrets
 
 Secrets never appear in issues, pull requests, chat or logs.

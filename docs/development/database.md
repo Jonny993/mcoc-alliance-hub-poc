@@ -29,6 +29,12 @@ Never change the `production` branch by hand: every change goes through a migrat
 
 Generated migrations are never edited after they have been merged; fix mistakes with a new migration.
 
+## Applying migrations
+
+`pnpm --filter @mcoc/db db:migrate` runs `packages/db/scripts/migrate.ts`, which applies pending migrations over the same Neon HTTP driver as the app (Node.js runs the TypeScript file directly). It reads `DATABASE_URL` from the environment or the root `.env` and prints the target host before applying anything, so you can check you are not pointing at `production`.
+
+In CI the `migrate` job of `.github/workflows/ci.yml` runs the same command with the `DATABASE_URL` secret of the GitHub environment that matches the branch (`develop` or `production`).
+
 ## Naming conventions
 
 - English names only.
