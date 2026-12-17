@@ -1,0 +1,12 @@
+<!-- @dsCard group="Inputs" height=160 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SegmentedControl — preview</title></head>
+<body>
+<div id="root" class=""></div>
+<script>
+  var M = window.MCOC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'mh-demo-col'},h(M.SegmentedControl,{label:'Battlegroup',value:'bg1',items:[{value:'bg1',label:'BG1',hint:'50/50'},{value:'bg2',label:'BG2',hint:'50/50'},{value:'bg3',label:'BG3',hint:'0/50'}]}),h(M.SegmentedControl,{fit:true,label:'Members view',value:'m',items:[{value:'m',label:'Members 20'},{value:'i',label:'Invites 1'}]})));
+</script>
+</body>
+</html>

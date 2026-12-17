@@ -1,0 +1,12 @@
+<!-- @dsCard group="Display" height=232 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ClassBar — preview</title></head>
+<body>
+<div id="root" class="mh-demo-col"></div>
+<script>
+  var M = window.MCOC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{width:'100%',display:'grid',gap:8}},[['Cosmic',238],['Tech',201],['Mutant',264],['Skill',189],['Science',215],['Mystic',238]].map(function(r){return h(M.ClassBar,{key:r[0],championClass:r[0],value:r[1],max:264})})));
+</script>
+</body>
+</html>
