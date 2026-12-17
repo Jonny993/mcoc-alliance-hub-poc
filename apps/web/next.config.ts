@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   typedRoutes: true,
   // Workspace packages are consumed as TypeScript source.
-  transpilePackages: ["@mcoc/db"],
+  transpilePackages: ["@mcoc/db", "@mcoc/ui"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -8,7 +8,11 @@
     "./styles.css": "./src/styles/styles.css",
     "./lib/cn": "./src/lib/cn.ts",
     "./themes": "./src/tokens/themes.ts",
-    "./button": "./src/components/button.tsx"
+    "./button": "./src/components/button.tsx",
+    "./app-nav": "./src/components/app-nav.tsx",
+    "./badge": "./src/components/badge.tsx",
+    "./avatar": "./src/components/avatar.tsx",
+    "./page-title": "./src/components/page-title.tsx"
   },
   "scripts": {
     "lint": "eslint .",
