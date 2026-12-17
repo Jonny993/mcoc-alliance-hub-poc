@@ -11,6 +11,10 @@ Index of the project documentation. Keep this page in sync when a document is ad
 - [Overview](architecture/overview.md) – system context, monorepo layout, main building blocks
 - [Architecture Decision Records](adr/README.md) – why things are the way they are
 
+## Design
+
+- [Design](design/README.md) – Claude Design canvas, themes, screen inventory and generators
+
 ## Development
 
 - [Getting started](development/getting-started.md) – prerequisites, setup, workspace scripts
