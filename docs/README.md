@@ -14,6 +14,7 @@ Index of the project documentation. Keep this page in sync when a document is ad
 ## Development
 
 - [Getting started](development/getting-started.md) – prerequisites, setup, workspace scripts
+- [Database](development/database.md) – Neon branches, migrations, naming conventions
 - [Coding standards](development/coding-standards.md) – ESLint, Prettier, TypeScript rules and conventions
 
 ## Process
