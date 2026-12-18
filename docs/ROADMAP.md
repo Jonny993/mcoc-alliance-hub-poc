@@ -83,7 +83,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 
 - An alliance has up to 30 members, in 3 groups of 10 (one group per person)
 - Members are first entered locally by the admin, with no email. Each member has two fields: in-game name and Telegram name
-- Admin page `/admin` to create the alliance, add members and assign groups (local only at first)
+- Admin page `/admin` to create the alliance, add members and assign groups (local only at first, #48)
 
 **Accounts and invites**
 
@@ -94,7 +94,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 
 **Roles**
 
-- `admin`: the alliance creator; sees and manages everything
+- `admin`: the account that owns the alliance (the creator); sees and manages everything. It is not a member role: the admin takes none of the 30 seats and needs no group. An admin who also plays has a normal member row too
 - `officer`: plans the war
 - `member`: reads decisions and cannot change anything except their own roster (M5)
 
