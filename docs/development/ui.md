@@ -52,6 +52,24 @@ Components follow shadcn/ui conventions (`components.json`): source owned by the
 - `<name>.stories.tsx` covering its variants and states
 - an entry in `package.json` `exports`
 
+### Base components
+
+Import each from its own entry, for example `@mcoc/ui/select`.
+
+| Entry                  | Components                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `badge`                | `Badge`, `SeasonBadge`                                                                             |
+| `chip`                 | `Chip`, `ChipDot`, `ChipCount`                                                                     |
+| `icon`                 | `Icon` (17 design system names mapped to lucide-react), `iconNames`                                |
+| `input`                | `Input`, `SearchField`                                                                             |
+| `select`               | `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem` (Radix, keyboard friendly) |
+| `tabs`                 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`, `SegmentedControl` (accent-filled tab list)      |
+| `card`                 | `Card` (optional section title)                                                                    |
+| `stat-tile`            | `StatTile`                                                                                         |
+| `progress-bar`         | `ProgressBar` (`role="progressbar"`, optional class colour)                                        |
+| `list-row`             | `ListRow`                                                                                          |
+| `avatar`, `page-title` | `Avatar`, `PageTitle`                                                                              |
+
 ## Storybook
 
 ```sh

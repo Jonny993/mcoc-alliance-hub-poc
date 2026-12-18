@@ -15,7 +15,15 @@
     "./page-title": "./src/components/page-title.tsx",
     "./champion-card": "./src/components/champion-card.tsx",
     "./chip": "./src/components/chip.tsx",
-    "./dialog": "./src/components/dialog.tsx"
+    "./dialog": "./src/components/dialog.tsx",
+    "./icon": "./src/components/icon.tsx",
+    "./input": "./src/components/input.tsx",
+    "./select": "./src/components/select.tsx",
+    "./tabs": "./src/components/tabs.tsx",
+    "./card": "./src/components/card.tsx",
+    "./stat-tile": "./src/components/stat-tile.tsx",
+    "./progress-bar": "./src/components/progress-bar.tsx",
+    "./list-row": "./src/components/list-row.tsx"
   },
   "scripts": {
     "lint": "eslint .",
