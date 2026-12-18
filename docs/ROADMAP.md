@@ -107,7 +107,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 - Roster entries: champion, stars, rank, ascension, signature level
 - Filters by member, stars, rank, ascension, class
 - Fast bulk entry
-- Research spike: add a roster by uploading screenshots (image recognition). Free and open-source tools only, built as a reusable module. Results documented before any build
+- Research spike: add a roster by uploading screenshots (image recognition). Free and open-source tools only, built as a reusable module. Results documented before any build ([research note](research/roster-import-from-screenshots.md))
 
 **Exit criteria:** all members of a test alliance have their rosters in the app.
 
