@@ -84,7 +84,12 @@ export default async function AdminPage() {
 
       <section className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4">
         <h2 className="heading text-fg text-[17px] font-bold">Import and export</h2>
-        <ImportExport allianceId={alliance.id} canEdit={canEdit} hasMembers={members.length > 0} />
+        <ImportExport
+          allianceId={alliance.id}
+          canEdit={canEdit}
+          hasMembers={members.length > 0}
+          full={members.length >= MAX_ALLIANCE_MEMBERS}
+        />
       </section>
 
       {BATTLEGROUPS.map((bg) => {
