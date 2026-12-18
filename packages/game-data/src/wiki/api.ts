@@ -5,7 +5,7 @@ export interface WikiPage {
   pageid: number;
   title: string;
   categories: string[];
-  /** The page's lead image (the champion portrait on champion pages), 256px wide. */
+  /** The page's lead image (the champion portrait on champion pages): 256px wide, or the original file with `original: true`. */
   imageUrl?: string | undefined;
 }
 
@@ -14,6 +14,9 @@ interface ApiPage {
   title: string;
   categories?: { title: string }[];
   thumbnail?: { source: string };
+  original?: { source: string };
+  images?: { title: string }[];
+  imageinfo?: { url: string }[];
 }
 
 interface ApiResponse {
@@ -39,7 +42,10 @@ export const RARITY_CATEGORIES = { "Category:Tier 7": 7, "Category:Tier 6": 6 } 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** Query string for one page of `Category:Champion` members with all their visible categories. */
-export function championQuery(cont: Record<string, string> = {}): URLSearchParams {
+export function championQuery(
+  cont: Record<string, string> = {},
+  { original = false }: { original?: boolean } = {},
+): URLSearchParams {
   return new URLSearchParams({
     action: "query",
     format: "json",
@@ -51,8 +57,7 @@ export function championQuery(cont: Record<string, string> = {}): URLSearchParam
     prop: "categories|pageimages",
     clshow: "!hidden",
     cllimit: "max",
-    piprop: "thumbnail",
-    pithumbsize: "256",
+    ...(original ? { piprop: "original" } : { piprop: "thumbnail", pithumbsize: "256" }),
     pilimit: "50",
     maxlag: "5",
     ...cont,
@@ -112,13 +117,13 @@ export async function fetchSubcategories(
  */
 export async function fetchChampionPages(
   fetchImpl: Fetch = fetch,
-  { delayMs = 250 }: { delayMs?: number } = {},
+  { delayMs = 250, original = false }: { delayMs?: number; original?: boolean } = {},
 ): Promise<WikiPage[]> {
   const pages = new Map<number, WikiPage>();
   let cont: Record<string, string> | undefined = {};
 
   while (cont) {
-    const url = `${WIKI_API}?${championQuery(cont).toString()}`;
+    const url = `${WIKI_API}?${championQuery(cont, { original }).toString()}`;
     const response = await fetchImpl(url, {
       headers: {
         "User-Agent": USER_AGENT,
@@ -139,7 +144,8 @@ export async function fetchChampionPages(
       for (const category of page.categories ?? []) {
         if (!entry.categories.includes(category.title)) entry.categories.push(category.title);
       }
-      if (page.thumbnail?.source) entry.imageUrl = page.thumbnail.source;
+      const image = original ? page.original?.source : page.thumbnail?.source;
+      if (image) entry.imageUrl = image;
       pages.set(page.pageid, entry);
     }
 
@@ -148,4 +154,50 @@ export async function fetchChampionPages(
   }
 
   return [...pages.values()];
+}
+
+/**
+ * Original-size lead image of each page title, or of the first file on the page whose name
+ * matches `fileHint` when the page has no lead image. Used to back up the class icons.
+ */
+export async function fetchOriginalImage(
+  titles: string[],
+  fileHint: RegExp,
+  fetchImpl: Fetch = fetch,
+): Promise<{ title: string; url: string } | null> {
+  for (const title of titles) {
+    const lead = await getJson(
+      fetchImpl,
+      new URLSearchParams({
+        action: "query",
+        format: "json",
+        formatversion: "2",
+        titles: title,
+        prop: "pageimages|images",
+        piprop: "original",
+        imlimit: "max",
+        maxlag: "5",
+      }),
+    );
+    const page = lead.query?.pages?.[0];
+    if (!page) continue;
+    if (page.original?.source) return { title, url: page.original.source };
+    const file = page.images?.find((image) => fileHint.test(image.title));
+    if (!file) continue;
+    const info = await getJson(
+      fetchImpl,
+      new URLSearchParams({
+        action: "query",
+        format: "json",
+        formatversion: "2",
+        titles: file.title,
+        prop: "imageinfo",
+        iiprop: "url",
+        maxlag: "5",
+      }),
+    );
+    const url = info.query?.pages?.[0]?.imageinfo?.[0]?.url;
+    if (url) return { title: file.title, url };
+  }
+  return null;
 }

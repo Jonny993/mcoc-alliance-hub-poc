@@ -36,6 +36,15 @@ pnpm --filter @mcoc/game-data portraits:backup           # downloads missing por
 pnpm --filter @mcoc/game-data portraits:backup --force   # downloads them all again
 ```
 
+For the original art, full size (champion portraits and the six class icons):
+
+```sh
+pnpm --filter @mcoc/game-data assets:backup           # downloads what is missing to .data/assets/
+pnpm --filter @mcoc/game-data assets:backup --force   # downloads everything again
+```
+
+It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, each folder with a `manifest.json`. The script prints the classes whose icon it could not find on the wiki.
+
 `.data/` is git-ignored. Do not commit or upload these files.
 
 ## Tests

@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "import:champions": "tsx scripts/import-champions.ts",
-    "portraits:backup": "tsx scripts/backup-portraits.ts"
+    "portraits:backup": "tsx scripts/backup-portraits.ts",
+    "assets:backup": "tsx scripts/backup-assets.ts"
   },
   "dependencies": {
     "@mcoc/db": "workspace:*",
