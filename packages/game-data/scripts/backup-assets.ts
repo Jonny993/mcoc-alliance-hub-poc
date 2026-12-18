@@ -34,7 +34,13 @@ async function save(
   const ext = /\.(png|jpe?g|webp|gif)/i.exec(url)?.[1]?.toLowerCase() ?? "png";
   const file = `${base}.${ext}`;
   if (!force && existsSync(dir + file)) return { file, saved: false };
-  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } }).catch(
+    (error: unknown) => {
+      console.warn(`  ${base}: ${error instanceof Error ? error.message : String(error)}`);
+      return null;
+    },
+  );
+  if (!response) return null;
   if (!response.ok) {
     console.warn(`  ${base}: ${response.status}, skipped`);
     return null;
@@ -73,10 +79,15 @@ const classesDir = `${root}classes/`;
 await mkdir(classesDir, { recursive: true });
 const classManifest: Entry[] = [];
 for (const name of ["Cosmic", "Tech", "Mutant", "Skill", "Science", "Mystic"]) {
-  const found = await fetchOriginalImage(
-    [name, `${name} Class`, `Category:${name}`],
-    new RegExp(`${name}.*(icon|class)|(icon|class).*${name}`, "i"),
-  );
+  let found: { title: string; url: string } | null = null;
+  try {
+    found = await fetchOriginalImage(
+      [name, `${name} Class`],
+      new RegExp(`${name}.*(icon|class)|(icon|class).*${name}`, "i"),
+    );
+  } catch (error) {
+    console.warn(`  ${name}: ${error instanceof Error ? error.message : String(error)}`);
+  }
   const result = found ? await save(classesDir, name.toLowerCase(), found.url) : null;
   classManifest.push({ name, file: result?.file ?? null, source: found?.url ?? null });
   console.warn(`  ${name}: ${result ? result.file : "no icon found on the wiki"}`);
