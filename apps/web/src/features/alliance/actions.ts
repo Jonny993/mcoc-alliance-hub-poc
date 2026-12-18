@@ -36,22 +36,6 @@ function isUniqueViolation(error: unknown): boolean {
   return false;
 }
 
-const LAST_ADMIN = "The only admin cannot be removed or demoted. Make someone else admin first.";
-
-/**
- * SQL condition: the change does not take away the alliance's last admin. `newRole` is the role
- * the member will have after the change (null when the member is deleted).
- */
-function notLastAdmin(memberId: number, newRole: string | null) {
-  return sql`(
-    ${newRole}::text = 'admin'
-    or (select role from ${allianceMembers} where id = ${memberId}) <> 'admin'
-    or (select count(*) from ${allianceMembers}
-        where role = 'admin'
-          and alliance_id = (select alliance_id from ${allianceMembers} where id = ${memberId})) > 1
-  )`;
-}
-
 function firstIssue(error: { issues: { message: string }[] }): ActionState {
   return { ok: false, message: error.issues[0]?.message ?? FORM_ERROR.message };
 }
@@ -190,7 +174,6 @@ export async function updateMember(
             and (select battlegroup from ${allianceMembers} where id = ${id.data}) <> ${battlegroup}
             and (select alliance_id from ${allianceMembers} where id = ${id.data})
               = (select alliance_id from ${allianceMembers} where id = ${swap.data})
-            and ${notLastAdmin(id.data, role)}
           returning m.id
         `)
       : await db().execute(sql`
@@ -203,7 +186,6 @@ export async function updateMember(
               or (select count(*) from ${allianceMembers} o
                   where o.alliance_id = m.alliance_id and o.battlegroup = ${battlegroup}) < ${MEMBERS_PER_BATTLEGROUP}
             )
-            and ${notLastAdmin(id.data, role)}
           returning m.id
         `);
   } catch (error) {
@@ -217,14 +199,14 @@ export async function updateMember(
       ok: false,
       message: swap
         ? "Could not swap: the members changed in the meantime. Reload and try again."
-        : `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members), this member no longer exists, or ${inGameName} is the only admin and cannot be demoted.`,
+        : `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members), or this member no longer exists.`,
     };
   }
   revalidatePath("/admin");
   return { ok: true, message: `${inGameName} saved.`, savedAt: Date.now() };
 }
 
-/** Removes a member from the alliance. The only admin cannot be removed. */
+/** Removes a member from the alliance. */
 export async function removeMember(
   _previous: ActionState,
   formData: FormData,
@@ -232,14 +214,7 @@ export async function removeMember(
   if (!canManageAlliance()) return READ_ONLY;
   const id = memberIdSchema.safeParse(formData.get("memberId"));
   if (!id.success) return FORM_ERROR;
-  const removed = await db().execute(sql`
-    delete from ${allianceMembers}
-    where id = ${id.data} and ${notLastAdmin(id.data, null)}
-    returning id
-  `);
-  if (removed.rows.length === 0) {
-    return { ok: false, message: LAST_ADMIN };
-  }
+  await db().delete(allianceMembers).where(eq(allianceMembers.id, id.data));
   revalidatePath("/admin");
   return { ok: true, savedAt: Date.now() };
 }
@@ -253,13 +228,10 @@ export async function setMemberRole(
   const id = memberIdSchema.safeParse(formData.get("memberId"));
   const role = memberInputSchema.shape.role.safeParse(formData.get("role"));
   if (!id.success || !role.success) return FORM_ERROR;
-  const updated = await db().execute(sql`
-    update ${allianceMembers}
-    set role = ${role.data}::member_role, updated_at = now()
-    where id = ${id.data} and ${notLastAdmin(id.data, role.data)}
-    returning id
-  `);
-  if (updated.rows.length === 0) return { ok: false, message: LAST_ADMIN };
+  await db()
+    .update(allianceMembers)
+    .set({ role: role.data, updatedAt: sql`now()` })
+    .where(eq(allianceMembers.id, id.data));
   revalidatePath("/admin");
   return { ok: true, savedAt: Date.now() };
 }

@@ -43,7 +43,7 @@ describe("parseMembersCsv", () => {
       inGameName: "Aegis",
       telegramName: "aegis_tg",
       battlegroup: 1,
-      role: "admin",
+      role: "officer",
     });
     expect(result.members[2]?.telegramName).toBeUndefined();
   });

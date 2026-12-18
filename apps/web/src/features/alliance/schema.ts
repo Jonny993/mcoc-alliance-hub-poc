@@ -79,7 +79,6 @@ export function checkLimits(
 }
 
 export const roleLabels: Record<(typeof memberRoles)[number], string> = {
-  admin: "Admin",
   officer: "Officer",
   member: "Member",
 };

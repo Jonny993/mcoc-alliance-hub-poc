@@ -17,8 +17,12 @@ export type Battlegroup = (typeof BATTLEGROUPS)[number];
 export const MEMBERS_PER_BATTLEGROUP = 10;
 export const MAX_ALLIANCE_MEMBERS = BATTLEGROUPS.length * MEMBERS_PER_BATTLEGROUP;
 
-/** Roles inside an alliance: the admin created it, officers plan the war, members edit their roster. */
-export const memberRoles = ["admin", "officer", "member"] as const;
+/**
+ * Roles of a member: officers plan the war, members only edit their own roster. The admin is not a
+ * member role: it is the account that owns the alliance (`alliances.ownerUserId`), takes no seat
+ * and needs no battlegroup. An admin who also plays has a normal member row too.
+ */
+export const memberRoles = ["officer", "member"] as const;
 export type MemberRole = (typeof memberRoles)[number];
 
 export const memberRole = pgEnum("member_role", memberRoles);
@@ -28,6 +32,8 @@ export const alliances = pgTable(
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     name: text().notNull(),
+    /** Future link to the account that owns (administers) the alliance; empty until accounts exist. */
+    ownerUserId: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

@@ -6,8 +6,8 @@ export const CSV_HEADER = ["in_game_name", "telegram_name", "battlegroup", "role
 
 /** Rows shown in the downloadable template. */
 export const TEMPLATE_ROWS: string[][] = [
-  ["Aegis", "@aegis_tg", "1", "admin"],
-  ["Blaze", "@blaze_tg", "1", "officer"],
+  ["Aegis", "@aegis_tg", "1", "officer"],
+  ["Blaze", "@blaze_tg", "1", "member"],
   ["Cinder", "", "2", "member"],
 ];
 

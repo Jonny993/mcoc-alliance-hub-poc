@@ -267,7 +267,7 @@ export function MemberRow({
       {canEdit && (
         <div className="flex items-center gap-1">
           <div className="flex w-[6.5rem] shrink-0 justify-end">
-            {member.role !== "admin" && (
+            {
               <form action={changeRole}>
                 <input type="hidden" name="memberId" value={member.id} />
                 <input
@@ -279,7 +279,7 @@ export function MemberRow({
                   {member.role === "officer" ? "Make member" : "Make officer"}
                 </Button>
               </form>
-            )}
+            }
           </div>
           <Button
             variant="ghost"

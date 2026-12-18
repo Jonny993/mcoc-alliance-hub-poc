@@ -20,8 +20,8 @@ export async function getAlliance(): Promise<AllianceOverview | null> {
     .where(eq(allianceMembers.allianceId, alliance.id))
     .orderBy(
       asc(allianceMembers.battlegroup),
-      // admin, then officer, then member; then by name, ignoring case
-      sql`case ${allianceMembers.role} when 'admin' then 0 when 'officer' then 1 else 2 end`,
+      // officers first, then members; then by name, ignoring case
+      sql`case ${allianceMembers.role} when 'officer' then 0 else 1 end`,
       sql`lower(${allianceMembers.inGameName})`,
     );
   return { alliance, members };

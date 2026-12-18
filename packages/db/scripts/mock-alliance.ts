@@ -1,6 +1,6 @@
 /**
- * Development mock data: a fictitious alliance with 30 members (3 battlegroups of 10; one admin
- * and one officer in battlegroup 1, one officer in each other battlegroup).
+ * Development mock data: a fictitious alliance with 30 members (3 battlegroups of 10; one officer
+ * per battlegroup; the admin is the owner account, not a member).
  *
  * Usage:
  *   pnpm --filter @mcoc/db db:mock:seed    create the mock alliance (refuses if an alliance exists)
@@ -72,15 +72,8 @@ if (command === "clear") {
   for (const [index, group] of names.entries()) {
     const battlegroup = index + 1;
     for (const [position, name] of group.entries()) {
-      // Position 0 is admin in BG1, officer elsewhere; position 1 of BG1 is an officer too.
-      const role =
-        position === 0
-          ? battlegroup === 1
-            ? "admin"
-            : "officer"
-          : battlegroup === 1 && position === 1
-            ? "officer"
-            : "member";
+      // The first member of each battlegroup is an officer.
+      const role = position === 0 ? "officer" : "member";
       await sql`
         insert into alliance_members (alliance_id, in_game_name, telegram_name, battlegroup, role)
         values (${created.id}, ${name}, ${`${name.toLowerCase()}_tg`}, ${battlegroup}::smallint, ${role}::member_role)`;
