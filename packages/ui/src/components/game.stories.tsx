@@ -41,7 +41,7 @@ export const Bans: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-overline text-fg-muted">All battlegroups</span>
-      <BanChip championClass="science">Hercules</BanChip>
+      <BanChip championClass="cosmic">Hercules</BanChip>
       <BanChip championClass="skill">Kate Bishop</BanChip>
       <BanChip championClass="mutant">Onslaught</BanChip>
     </div>
@@ -90,7 +90,7 @@ const sample: PickerChampion[] = [
   ["Photon", "cosmic"],
   ["Vision", "tech"],
   ["Okoye", "skill"],
-  ["Hercules", "science"],
+  ["Hercules", "cosmic"],
   ["Phoenix", "cosmic"],
   ["Onslaught", "mutant"],
   ["Kate Bishop", "skill"],

@@ -47,7 +47,7 @@ describe("ClassIcon", () => {
 
 describe("BanChip", () => {
   it("says the champion is banned", () => {
-    render(<BanChip championClass="science">Hercules</BanChip>);
+    render(<BanChip championClass="cosmic">Hercules</BanChip>);
     expect(screen.getByRole("img", { name: "Banned" })).toBeInTheDocument();
     expect(screen.getByText("Hercules")).toBeInTheDocument();
   });
