@@ -29,11 +29,11 @@ describe("war nodes", () => {
       }
     });
 
-    it("keeps the three values that could not be read marked as missing", () => {
+    it("keeps the value that could not be read marked as missing", () => {
       const missing = nodes
         .filter((node) => node.abilities.some((ability) => ability.effect.includes("[missing]")))
         .map((node) => node.id);
-      expect(missing).toEqual([12, 21, 45]);
+      expect(missing).toEqual([45]);
     });
   });
 });

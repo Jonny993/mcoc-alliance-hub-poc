@@ -5,7 +5,7 @@ import type { WarNode } from "./types";
  *
  * Entered by the maintainer by hand, from their own observation. No external source is cited.
  * A few entries were visibly garbled and were corrected only where the intended word was
- * unambiguous. Two values could not be read and are marked as missing.
+ * unambiguous. One value could not be read and is marked as missing.
  */
 export const TIER_1_NODES: readonly WarNode[] = [
   {
@@ -215,7 +215,7 @@ export const TIER_1_NODES: readonly WarNode[] = [
       {
         title: "Strike Counter - Combat Power Rate",
         effect:
-          "The Attacker starts with 5 Light Charge(s), 4 Medium Charge(s), and 2 Heavy Charge(s). A Charge is removed whenever the Attacker lands a corresponding Attack, and all Charges are reset when the Attacker lands a Special Attack. When any Charge reaches [missing], the Attacker's Combat Power Rate decreases over time until Charges are reset.",
+          "The Attacker starts with 5 Light Charge(s), 4 Medium Charge(s), and 2 Heavy Charge(s). A Charge is removed whenever the Attacker lands a corresponding Attack, and all Charges are reset when the Attacker lands a Special Attack. When any Charge reaches 0, the Attacker's Combat Power Rate decreases over time until Charges are reset.",
       },
       {
         title: "Sixth Sense - 3",
@@ -386,7 +386,7 @@ export const TIER_1_NODES: readonly WarNode[] = [
       {
         title: "Encroaching Stun - 3",
         effect:
-          "Every 20 seconds the Attacker is inflicted with a Stun Debuff for [missing] seconds, unless they are performing a Special Attack when the timer expires. While this Stun is active, the Attacker's Armor Rating is doubled.",
+          "Every 20 seconds the Attacker is inflicted with a Stun Debuff for 3 seconds, unless they are performing a Special Attack when the timer expires. While this Stun is active, the Attacker's Armor Rating is doubled.",
       },
       {
         title: "Reluctant Retaliation - 3",

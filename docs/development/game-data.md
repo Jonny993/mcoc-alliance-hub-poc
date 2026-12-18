@@ -44,4 +44,4 @@ Unit tests use trimmed real API responses in `src/wiki/__fixtures__/`: continuat
 
 ## War nodes
 
-`src/war/` holds the Alliance War node lists per tier: `TIER_1_NODES` in `tier-1.ts` (50 nodes). The app asks for a tier when a war opens and loads its nodes with `getWarNodes(tier)`. Only tier 1 is entered so far; `getWarNodes` throws for the others. Node data was entered by hand by the maintainer and has no external source. Three values that could not be read are marked `[missing]` (nodes 12, 21 and 45) and a test keeps them visible.
+`src/war/` holds the Alliance War node lists per tier: `TIER_1_NODES` in `tier-1.ts` (50 nodes). The app asks for a tier when a war opens and loads its nodes with `getWarNodes(tier)`. Only tier 1 is entered so far; `getWarNodes` throws for the others. Node data was entered by hand by the maintainer and has no external source. One value that could not be read is marked `[missing]` (node 45, the cooldown of Conflictor) and a test keeps it visible.
