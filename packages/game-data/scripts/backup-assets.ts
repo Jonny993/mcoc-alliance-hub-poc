@@ -1,6 +1,7 @@
 /**
  * Saves a private, full-size copy of the original art the app shows: champion portraits and the
- * six class icons, as published by the MCOC Wiki. The files are Kabam's art: they go to a
+ * six class icons. Portraits come from the MCOC Wiki, with mcoc.gg as a fallback; class icons come
+ * from mcoc.gg. The files are Kabam's art: they go to a
  * git-ignored folder on this machine and must never be committed or redistributed.
  *
  * Usage: pnpm --filter @mcoc/game-data assets:backup [--force]
@@ -11,10 +12,11 @@ import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { fetchChampionPages, fetchOriginalImage } from "../src/wiki/api";
+import { fetchChampionPages } from "../src/wiki/api";
 import { selectChampions } from "../src/wiki/champions";
 import { USER_AGENT, WIKI_ORIGIN } from "../src/wiki/source";
 
+const MCOC_GG = "https://mcoc.gg";
 const root = fileURLToPath(new URL("../../../.data/assets/", import.meta.url));
 const force = process.argv.includes("--force");
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -35,7 +37,11 @@ function scaled(url: string): string {
 
 async function download(url: string): Promise<Response | null> {
   return fetch(url, {
-    headers: { "User-Agent": USER_AGENT, Referer: `${WIKI_ORIGIN}/`, Accept: "image/*,*/*;q=0.8" },
+    headers: {
+      "User-Agent": USER_AGENT,
+      Referer: url.startsWith(MCOC_GG) ? `${MCOC_GG}/` : `${WIKI_ORIGIN}/`,
+      Accept: "image/*,*/*;q=0.8",
+    },
   }).catch((error: unknown) => {
     console.warn(`  ${error instanceof Error ? error.message : String(error)}`);
     return null;
@@ -48,7 +54,7 @@ async function save(
   base: string,
   url: string,
 ): Promise<{ file: string; saved: boolean } | null> {
-  const ext = /\.(png|jpe?g|webp|gif)/i.exec(url)?.[1]?.toLowerCase() ?? "png";
+  const ext = /\.(png|jpe?g|webp|gif|svg)/i.exec(url)?.[1]?.toLowerCase() ?? "png";
   const file = `${base}.${ext}`;
   if (!force && existsSync(dir + file)) return { file, saved: false };
   let response = await download(url);
@@ -79,7 +85,7 @@ for (const champion of champions) {
   championManifest.push({
     name: champion.name,
     file: result?.file ?? null,
-    source: champion.imageUrl,
+    source,
   });
   if (result?.saved) downloaded++;
   else if (result) kept++;
@@ -89,23 +95,15 @@ console.warn(
   `Portraits in ${championsDir}: ${downloaded} downloaded, ${kept} already there, ${champions.length} champions.`,
 );
 
-// Class icons: the wiki page of each class, its lead image or a file named like the class.
+// Class icons: the colour SVGs mcoc.gg shows next to each champion.
 const classesDir = `${root}classes/`;
 await mkdir(classesDir, { recursive: true });
 const classManifest: Entry[] = [];
 for (const name of ["Cosmic", "Tech", "Mutant", "Skill", "Science", "Mystic"]) {
-  let found: { title: string; url: string } | null = null;
-  try {
-    found = await fetchOriginalImage(
-      [name, `${name} Class`],
-      new RegExp(`${name}.*(icon|class)|(icon|class).*${name}`, "i"),
-    );
-  } catch (error) {
-    console.warn(`  ${name}: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  const result = found ? await save(classesDir, name.toLowerCase(), found.url) : null;
-  classManifest.push({ name, file: result?.file ?? null, source: found?.url ?? null });
-  console.warn(`  ${name}: ${result ? result.file : "no icon found on the wiki"}`);
+  const url = `${MCOC_GG}/images/icons/${name.toLowerCase()}-color.svg`;
+  const result = await save(classesDir, name.toLowerCase(), url);
+  classManifest.push({ name, file: result?.file ?? null, source: result ? url : null });
+  console.warn(`  ${name}: ${result ? result.file : "not downloaded"}`);
 }
 await writeFile(`${classesDir}manifest.json`, `${JSON.stringify(classManifest, null, 2)}\n`);
 console.warn(`Class icons in ${classesDir}.`);

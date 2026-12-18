@@ -43,7 +43,7 @@ pnpm --filter @mcoc/game-data assets:backup           # downloads what is missin
 pnpm --filter @mcoc/game-data assets:backup --force   # downloads everything again
 ```
 
-It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, each folder with a `manifest.json`. The script prints the classes whose icon it could not find on the wiki.
+It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, each folder with a `manifest.json`. Portraits come from the wiki, with mcoc.gg as a fallback when the wiki refuses a file; the class icons are the colour SVGs from mcoc.gg. The script lists every file it could not download.
 
 `.data/` is git-ignored. Do not commit or upload these files.
 
