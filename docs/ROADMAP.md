@@ -78,6 +78,7 @@ Each milestone maps to a GitHub milestone. Issues are created only for the miles
 **Goal:** people can sign in and organise an alliance.
 
 - Authentication
+- Create alliance and members without accounts first (admin page, #48); the admin enters the 30 players (in-game and Telegram name) in 3 groups of 10
 - Create alliance, invite members with expiring links
 - Roles: leader, officer, member; planner flag per battlegroup
 - Battlegroup (BG) assignment

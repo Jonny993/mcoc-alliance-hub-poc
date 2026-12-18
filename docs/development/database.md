@@ -50,3 +50,7 @@ The Neon serverless **HTTP** driver is used everywhere (Vercel, CI, local). It n
 ## Health check
 
 `checkDatabase(db)` runs `select 1` and returns `{ ok, latencyMs }` or `{ ok: false, error }` without throwing. The web app exposes it through `/api/health` (#5).
+
+## Alliance and members
+
+`alliances` and `alliance_members` (`packages/db/src/schema/alliance.ts`). A member has an in-game name (required, unique per alliance, case-insensitive), an optional Telegram name (no email), exactly one battlegroup (1 to 3), a role (`admin`, `officer`, `member`) and a nullable `user_id` reserved for linking a member to an account later. The limits (30 members, 10 per battlegroup) are enforced by the conditional `insert`/`update` statements in `apps/web/src/features/alliance/actions.ts`, because the HTTP driver has no interactive transactions. The `/admin` page is writable locally and on preview deployments, and read-only in production until accounts exist.

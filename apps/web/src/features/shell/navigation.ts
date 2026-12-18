@@ -5,6 +5,7 @@ import {
   LayoutGrid,
   Map,
   Shield,
+  ShieldCheck,
   Star,
   Target,
   Users,
@@ -44,6 +45,7 @@ export const navGroups: NavGroup[] = [
         icon: Users,
       },
       { id: "stats", href: "/stats", label: "Stats", icon: ChartColumn },
+      { id: "admin", href: "/admin", label: "Admin", icon: ShieldCheck },
     ],
   },
   {
@@ -73,7 +75,7 @@ export const bottomItems: NavItem[] = [
 ];
 
 /** Sections reached from More on phone. */
-export const moreIds = ["videos", "members", "stats", "champions", "relics", "settings"];
+export const moreIds = ["videos", "members", "stats", "admin", "champions", "relics", "settings"];
 
 export const sections: Record<string, Section> = {
   war: {
