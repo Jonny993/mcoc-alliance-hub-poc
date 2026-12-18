@@ -19,6 +19,10 @@ interface ApiPage {
   imageinfo?: { url: string }[];
 }
 
+interface SearchResponse {
+  query?: { search?: { title: string }[] };
+}
+
 interface ApiResponse {
   continue?: Record<string, string>;
   query?: { pages?: ApiPage[]; categorymembers?: { title: string }[] };
@@ -184,20 +188,44 @@ export async function fetchOriginalImage(
     if (page.original?.source) return { title, url: page.original.source };
     const file = page.images?.find((image) => fileHint.test(image.title));
     if (!file) continue;
-    const info = await getJson(
-      fetchImpl,
-      new URLSearchParams({
-        action: "query",
-        format: "json",
-        formatversion: "2",
-        titles: file.title,
-        prop: "imageinfo",
-        iiprop: "url",
-        maxlag: "5",
-      }),
-    );
-    const url = info.query?.pages?.[0]?.imageinfo?.[0]?.url;
+    const url = await fileUrl(file.title, fetchImpl);
     if (url) return { title: file.title, url };
   }
+  // No class page had it: search the wiki's files (namespace 6) for a matching name.
+  const query = titles[0] ?? "";
+  const search = (await getJson(
+    fetchImpl,
+    new URLSearchParams({
+      action: "query",
+      format: "json",
+      formatversion: "2",
+      list: "search",
+      srsearch: `${query} class icon`,
+      srnamespace: "6",
+      srlimit: "20",
+      maxlag: "5",
+    }),
+  )) as SearchResponse;
+  for (const hit of search.query?.search ?? []) {
+    if (!fileHint.test(hit.title) || !/\.(png|jpe?g|webp|gif)$/i.test(hit.title)) continue;
+    const url = await fileUrl(hit.title, fetchImpl);
+    if (url) return { title: hit.title, url };
+  }
   return null;
+}
+
+async function fileUrl(fileTitle: string, fetchImpl: Fetch): Promise<string | undefined> {
+  const info = await getJson(
+    fetchImpl,
+    new URLSearchParams({
+      action: "query",
+      format: "json",
+      formatversion: "2",
+      titles: fileTitle,
+      prop: "imageinfo",
+      iiprop: "url",
+      maxlag: "5",
+    }),
+  );
+  return info.query?.pages?.[0]?.imageinfo?.[0]?.url;
 }

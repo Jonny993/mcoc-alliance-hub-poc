@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import { fetchChampionPages, fetchOriginalImage } from "../src/wiki/api";
 import { selectChampions } from "../src/wiki/champions";
-import { USER_AGENT } from "../src/wiki/source";
+import { USER_AGENT, WIKI_ORIGIN } from "../src/wiki/source";
 
 const root = fileURLToPath(new URL("../../../.data/assets/", import.meta.url));
 const force = process.argv.includes("--force");
@@ -25,6 +25,23 @@ interface Entry {
   source: string | null;
 }
 
+/** The same wiki image scaled by the CDN: a second way to ask for it when the original is refused. */
+function scaled(url: string): string {
+  return url.replace(
+    /\/revision\/latest(?:\/[^?]*)?(\?|$)/,
+    "/revision/latest/scale-to-width-down/2000$1",
+  );
+}
+
+async function download(url: string): Promise<Response | null> {
+  return fetch(url, {
+    headers: { "User-Agent": USER_AGENT, Referer: `${WIKI_ORIGIN}/`, Accept: "image/*,*/*;q=0.8" },
+  }).catch((error: unknown) => {
+    console.warn(`  ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  });
+}
+
 /** Downloads `url` to `dir/<base>.<ext>` unless it is already there. Returns the file name. */
 async function save(
   dir: string,
@@ -34,15 +51,13 @@ async function save(
   const ext = /\.(png|jpe?g|webp|gif)/i.exec(url)?.[1]?.toLowerCase() ?? "png";
   const file = `${base}.${ext}`;
   if (!force && existsSync(dir + file)) return { file, saved: false };
-  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } }).catch(
-    (error: unknown) => {
-      console.warn(`  ${base}: ${error instanceof Error ? error.message : String(error)}`);
-      return null;
-    },
-  );
-  if (!response) return null;
-  if (!response.ok) {
-    console.warn(`  ${base}: ${response.status}, skipped`);
+  let response = await download(url);
+  if (response && !response.ok) {
+    const retry = await download(scaled(url));
+    if (retry?.ok) response = retry;
+  }
+  if (!response?.ok) {
+    console.warn(`  ${base}: ${response ? response.status : "no answer"}, skipped (${url})`);
     return null;
   }
   await writeFile(dir + file, new Uint8Array(await response.arrayBuffer()));
