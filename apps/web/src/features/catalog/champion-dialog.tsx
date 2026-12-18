@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { championClassLabels, championInitials, classColor } from "@mcoc/ui/champion-card";
+import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@mcoc/ui/dialog";
 
 import { championSections } from "./groups";
@@ -41,11 +42,14 @@ function Section({ title, items }: { title: string; items: string[] }) {
  */
 export function ChampionDialog({
   champion,
+  portraitUrl,
   closeHref,
   previous,
   next,
 }: {
   champion: ChampionDetail;
+  /** Our own copy of the portrait; the source-site image is the fallback. */
+  portraitUrl: string;
   closeHref: string;
   previous?: Neighbour | undefined;
   next?: Neighbour | undefined;
@@ -92,15 +96,12 @@ export function ChampionDialog({
               >
                 {championInitials(champion.name)}
               </span>
-              {champion.imageUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- remote portrait shown as is: no optimizer, no quota
-                <img
-                  src={champion.imageUrl}
-                  alt={`${champion.name} portrait`}
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 size-full object-contain"
-                />
-              )}
+              <ChampionPortrait
+                src={portraitUrl}
+                fallbackSrc={champion.imageUrl}
+                alt={`${champion.name} portrait`}
+                className="absolute inset-0 size-full object-contain"
+              />
             </div>
             <a
               href={champion.sourceUrl}

@@ -8,6 +8,15 @@ const serverEnvSchema = z.object({
     .string({ error: "is required" })
     .url("must be a valid URL")
     .refine((value) => /^postgres(ql)?:\/\//.test(value), "must be a PostgreSQL connection string"),
+  /**
+   * Base URL of the champion portraits and class icons (`<base>/champions/<slug>.webp`,
+   * `<base>/classes/<class>.svg`). Defaults to the local `/assets` route.
+   */
+  ASSET_BASE_URL: z
+    .string()
+    .url("must be a valid URL")
+    .or(z.literal("").transform(() => undefined))
+    .optional(),
   /** Release version, set by the deployment (falls back to "dev"). */
   APP_VERSION: z.string().default("dev"),
   /** Git commit of the deployment; Vercel provides VERCEL_GIT_COMMIT_SHA. */

@@ -20,6 +20,15 @@ describe("parseServerEnv", () => {
     );
   });
 
+  it("treats an empty ASSET_BASE_URL as unset and rejects a bad one", () => {
+    expect(parseServerEnv({ DATABASE_URL: validUrl, ASSET_BASE_URL: "" }).ASSET_BASE_URL).toBe(
+      undefined,
+    );
+    expect(() => parseServerEnv({ DATABASE_URL: validUrl, ASSET_BASE_URL: "nope" })).toThrow(
+      /ASSET_BASE_URL/,
+    );
+  });
+
   it("rejects a non-PostgreSQL connection string", () => {
     expect(() => parseServerEnv({ DATABASE_URL: "https://example.com" })).toThrow(
       /DATABASE_URL: must be a PostgreSQL connection string/,
