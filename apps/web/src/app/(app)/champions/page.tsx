@@ -9,6 +9,7 @@ import { championClasses } from "@mcoc/db/schema";
 import { ChampionDialog, type Neighbour } from "@/features/catalog/champion-dialog";
 import { catalogQuery, parseCatalogFilters } from "@/features/catalog/filters";
 import { SearchBox } from "@/features/catalog/search-box";
+import { championPortraitUrl } from "@/lib/assets";
 import {
   getCatalog,
   getChampionDetail,
@@ -123,7 +124,8 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
                   name={champion.name}
                   championClass={champion.championClass}
                   rarity={champion.maxRarity ? `${champion.maxRarity}★` : undefined}
-                  imageUrl={champion.imageUrl}
+                  imageUrl={championPortraitUrl(champion.slug)}
+                  fallbackImageUrl={champion.imageUrl}
                   className="hover:border-accent-ink transition-colors"
                 />
               </Link>
@@ -136,6 +138,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
         <ChampionDialog
           key={detail.slug}
           champion={detail}
+          portraitUrl={championPortraitUrl(detail.slug)}
           closeHref={hrefFor(undefined)}
           previous={neighbour(-1)}
           next={neighbour(1)}

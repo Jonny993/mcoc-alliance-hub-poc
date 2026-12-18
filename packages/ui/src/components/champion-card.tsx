@@ -1,6 +1,8 @@
 import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
+import { ChampionPortrait } from "./champion-portrait";
+import { ClassIcon } from "./class-icon";
 
 export type ChampionClass = "cosmic" | "tech" | "mutant" | "skill" | "science" | "mystic";
 
@@ -41,6 +43,8 @@ export interface ChampionCardProps extends Omit<ComponentProps<"article">, "chil
   subtitle?: string | undefined;
   /** Portrait URL. Without it (or if it fails to load) the initials are shown. */
   imageUrl?: string | null | undefined;
+  /** Tried when `imageUrl` fails to load (for example the source site). */
+  fallbackImageUrl?: string | null | undefined;
 }
 
 /**
@@ -57,6 +61,7 @@ export function ChampionCard({
   ascension,
   subtitle,
   imageUrl,
+  fallbackImageUrl,
   className,
   style,
   ...props
@@ -83,12 +88,9 @@ export function ChampionCard({
           {championInitials(name)}
         </span>
         {imageUrl && (
-          <img
+          <ChampionPortrait
             src={imageUrl}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
+            fallbackSrc={fallbackImageUrl}
             className="absolute inset-0 size-full object-contain"
           />
         )}
@@ -112,8 +114,9 @@ export function ChampionCard({
         <h3 className="truncate text-[14px] leading-[18px] font-semibold" title={name}>
           {name}
         </h3>
-        <span className="text-caption text-fg-muted truncate">
-          {subtitle ?? championClassLabels[championClass]}
+        <span className="text-caption text-fg-muted flex min-w-0 items-center gap-1.5">
+          <ClassIcon championClass={championClass} size={9} className="rounded-[3px]" />
+          <span className="truncate">{subtitle ?? championClassLabels[championClass]}</span>
         </span>
       </div>
     </article>

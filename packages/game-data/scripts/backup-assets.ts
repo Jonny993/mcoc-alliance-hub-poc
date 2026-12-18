@@ -71,10 +71,43 @@ async function save(
   return { file, saved: true };
 }
 
+/** Letters and digits only, lowercase, accents removed: "Falcon (Joaquín Torres)". */
+const key = (name: string) =>
+  name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+/** Wiki names that mcoc.gg lists under another name: wiki key -> mcoc.gg key. */
+const mcocAliases: Record<string, string> = {
+  gon: key("Aegon"), // "Ægon": the Æ has no plain-letter form
+  [key("Cassandra Nova")]: key("Cassandra"),
+  [key("Kang the Conqueror")]: key("Kang"),
+  [key("Hobgoblin (Phil Urich)")]: key("Hobgoblin"),
+  [key("Maestro (Cosmic)")]: key("Maestro"),
+  [key("Spider-Woman (Jessica Drew)")]: key("Spider-Woman"),
+};
+
+/** mcoc.gg's own list gives each champion's portrait file name, which is not always the name. */
+async function mcocPortraitNames(): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  try {
+    const response = await download(`${MCOC_GG}/json/champions.json`);
+    if (!response?.ok) throw new Error(response ? `${response.status}` : "no answer");
+    const json = (await response.json()) as { data: { name: string; image: string }[] };
+    for (const item of json.data) names.set(key(item.name), item.image);
+  } catch (error) {
+    console.warn(`  mcoc.gg champion list not available: ${String(error)}`);
+  }
+  return names;
+}
+
 // Champion portraits, original size.
 const championsDir = `${root}champions/`;
 await mkdir(championsDir, { recursive: true });
 const { champions } = selectChampions(await fetchChampionPages(fetch, { original: true }));
+const mcocNames = await mcocPortraitNames();
 const championManifest: Entry[] = [];
 let downloaded = 0;
 let kept = 0;
@@ -84,8 +117,10 @@ for (const champion of champions) {
     : null;
   let source = champion.imageUrl;
   if (!result) {
-    // mcoc.gg names portraits after the champion with only letters and digits.
-    const fallback = `${MCOC_GG}/images/portraits/${champion.name.toLowerCase().replace(/[^a-z0-9]/g, "")}.webp`;
+    // mcoc.gg's own file name for the champion, else the name with only letters and digits.
+    const wikiKey = key(champion.name);
+    const image = mcocNames.get(wikiKey) ?? mcocNames.get(mcocAliases[wikiKey] ?? "") ?? wikiKey;
+    const fallback = `${MCOC_GG}/images/portraits/${image}.webp`;
     result = await save(championsDir, champion.slug, fallback);
     if (result) source = fallback;
   }

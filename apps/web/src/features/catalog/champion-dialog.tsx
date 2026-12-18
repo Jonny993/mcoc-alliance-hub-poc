@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { championClassLabels, championInitials, classColor } from "@mcoc/ui/champion-card";
+import { ClassIcon } from "@mcoc/ui/class-icon";
+import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@mcoc/ui/dialog";
 
 import { championSections } from "./groups";
@@ -41,11 +43,14 @@ function Section({ title, items }: { title: string; items: string[] }) {
  */
 export function ChampionDialog({
   champion,
+  portraitUrl,
   closeHref,
   previous,
   next,
 }: {
   champion: ChampionDetail;
+  /** Our own copy of the portrait; the source-site image is the fallback. */
+  portraitUrl: string;
   closeHref: string;
   previous?: Neighbour | undefined;
   next?: Neighbour | undefined;
@@ -70,7 +75,7 @@ export function ChampionDialog({
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         <header className="border-line flex items-center gap-3 border-b py-3 pr-14 pl-4 md:px-5">
-          <span aria-hidden className="size-3 shrink-0 rounded-[3px] bg-[var(--cls)]" />
+          <ClassIcon championClass={champion.championClass} size={14} className="rounded-[5px]" />
           <div className="flex min-w-0 flex-col">
             <DialogTitle className="truncate">{champion.name}</DialogTitle>
             <DialogDescription>{facts.join(" · ")}</DialogDescription>
@@ -92,15 +97,12 @@ export function ChampionDialog({
               >
                 {championInitials(champion.name)}
               </span>
-              {champion.imageUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- remote portrait shown as is: no optimizer, no quota
-                <img
-                  src={champion.imageUrl}
-                  alt={`${champion.name} portrait`}
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 size-full object-contain"
-                />
-              )}
+              <ChampionPortrait
+                src={portraitUrl}
+                fallbackSrc={champion.imageUrl}
+                alt={`${champion.name} portrait`}
+                className="absolute inset-0 size-full object-contain"
+              />
             </div>
             <a
               href={champion.sourceUrl}
