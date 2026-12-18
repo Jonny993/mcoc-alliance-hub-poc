@@ -258,7 +258,7 @@ export function MemberRow({
         <div className="flex items-center gap-2">
           <p className="text-body-strong text-fg truncate">{member.inGameName}</p>
           {member.role !== "member" && (
-            <Badge tone="outline" className="shrink-0">
+            <Badge tone="outline" className="shrink-0 md:hidden">
               {roleLabels[member.role]}
             </Badge>
           )}
@@ -268,23 +268,31 @@ export function MemberRow({
         </p>
         <Feedback state={roleState} />
       </div>
+      {/* Tablet and up: role in a fixed column so every row lines up. */}
+      <div className="hidden w-20 shrink-0 md:flex">
+        {member.role !== "member" && <Badge tone="outline">{roleLabels[member.role]}</Badge>}
+      </div>
       {canEdit && (
         <div className="flex items-center gap-1">
           {/* Phone: change the role in the edit modal; the shortcut needs the room of a tablet. */}
-          <div className="hidden w-[6.5rem] shrink-0 justify-end md:flex">
-            {
-              <form action={changeRole}>
-                <input type="hidden" name="memberId" value={member.id} />
-                <input
-                  type="hidden"
-                  name="role"
-                  value={member.role === "officer" ? "member" : "officer"}
-                />
-                <Button type="submit" variant="ghost" size="sm" disabled={changingRole}>
-                  {member.role === "officer" ? "Make member" : "Make officer"}
-                </Button>
-              </form>
-            }
+          <div className="hidden w-28 shrink-0 md:flex">
+            <form action={changeRole} className="w-full">
+              <input type="hidden" name="memberId" value={member.id} />
+              <input
+                type="hidden"
+                name="role"
+                value={member.role === "officer" ? "member" : "officer"}
+              />
+              <Button
+                type="submit"
+                variant="ghost"
+                size="sm"
+                disabled={changingRole}
+                className="w-full"
+              >
+                {member.role === "officer" ? "Make member" : "Make officer"}
+              </Button>
+            </form>
           </div>
           <Button
             variant="ghost"
