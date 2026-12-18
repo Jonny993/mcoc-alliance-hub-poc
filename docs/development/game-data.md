@@ -47,6 +47,15 @@ pnpm --filter @mcoc/game-data assets:optimize --force   # converts everything ag
 
 `.data/` is git-ignored. Do not commit these files; they only leave your machine through the storage upload described in the issue "serve portraits and class icons from our own storage".
 
+### How the app serves the art
+
+The app asks for `<base>/champions/<slug>.webp` and `<base>/classes/<class>.svg`, where `<base>` is `ASSET_BASE_URL` (a storage URL with the same layout as `.data/assets/optimized`) or, when unset, the local `/assets` route that serves `.data/assets/optimized` straight from disk. Local and deployed code are the same; only the base URL differs.
+
+- A portrait that fails to load falls back to the wiki image stored in `champions.imageUrl`, then to the initials (`ChampionPortrait` in `@mcoc/ui`). A champion released after the last backup therefore still shows its portrait.
+- A class icon that fails to load falls back to the symbol of the class.
+- Deployed environments have no `.data/`: the `/assets` route answers 404 there until `ASSET_BASE_URL` points at storage.
+- Storybook serves the same folder, so the Game stories show the original class icons.
+
 ## Tests
 
 Unit tests use trimmed real API responses in `src/wiki/__fixtures__/`: continuation, categories split across batches, unplayable pages, trophy recruits and pages without a class.

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { BanChip } from "./ban-chip";
 import { AscensionBadge, ClassBadge, RankBadge, StarBadge } from "./champion-badges";
+import { ChampionPortrait } from "./champion-portrait";
 import { ChampionPicker, matchesName, type PickerChampion } from "./champion-picker";
 import { ClassIcon, ClassIconProvider, classIcons } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
@@ -151,5 +152,19 @@ describe("ChampionPicker", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Mojo" }));
     expect(onSelect).toHaveBeenCalledWith(champions[0]);
+  });
+});
+
+describe("ChampionPortrait", () => {
+  it("falls back to the second source, then to nothing", () => {
+    const { container } = render(
+      <ChampionPortrait src="/a.webp" fallbackSrc="https://example.test/b.png" />,
+    );
+    const img = () => container.querySelector("img");
+    expect(img()).toHaveAttribute("src", "/a.webp");
+    fireEvent.error(img() as HTMLImageElement);
+    expect(img()).toHaveAttribute("src", "https://example.test/b.png");
+    fireEvent.error(img() as HTMLImageElement);
+    expect(img()).toBeNull();
   });
 });
