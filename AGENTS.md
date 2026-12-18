@@ -20,9 +20,11 @@ Rules for AI agents working on this repository. Read this file and [`docs/README
 4. Commit with [Conventional Commits](docs/process/commit-conventions.md).
 5. Before opening a pull request, run lint, type-check, tests and build locally and paste the results in the PR description (CI only runs after merge).
 6. Open the pull request against `develop` with a Conventional Commits title and `Closes #<issue>`.
-7. **Never** merge a pull request, push to `main` or `develop`, force-push, or change repository settings. The maintainer's merge is the approval.
+7. **Never** push to `main` or `develop`, force-push, or change repository settings.
+   - **Documentation-only pull requests** (only `docs/`, `*.md` or other text that does not change how the app or its tooling behaves) may be merged by the agent once the local checks in the PR description pass (CI does not run on pull requests, only after merge). Squash-merge them into `develop`.
+   - **Everything else** is merged by the maintainer only. This includes any change that can be tested operationally (app code, UI, database, CI, dependencies, configuration). The maintainer's merge is the approval.
    - When the maintainer asks to "merge" without further detail, it means **updating the pull request branch with `develop`** (merge `develop` into the branch, resolve conflicts, re-run checks).
-   - If the maintainer explicitly asks an agent to merge a pull request, ask for confirmation first.
+   - If the maintainer explicitly asks an agent to merge a non-documentation pull request, ask for confirmation first.
 8. Before every commit, review `git status` and the staged diff; stage only files that belong to the change.
 9. Update documentation in the same pull request as the change. A new significant decision requires a new ADR.
 
