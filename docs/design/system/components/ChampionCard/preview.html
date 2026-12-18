@@ -1,45 +1,12 @@
 <!-- @dsCard group="Display" height=200 -->
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>ChampionCard — preview</title>
-  </head>
-  <body>
-    <div id="root" class="mh-demo"></div>
-    <script>
-      var M = window.MCOC,
-        h = React.createElement;
-      ReactDOM.createRoot(document.getElementById("root")).render(
-        h(
-          React.Fragment,
-          null,
-          h(M.ChampionCard, {
-            name: "Jean Grey",
-            championClass: "Mutant",
-            rarity: "7★",
-            rank: "R5",
-            ascension: "A1",
-            sig: 200,
-          }),
-          h(M.ChampionCard, {
-            name: "Photon",
-            championClass: "Cosmic",
-            rarity: "7★",
-            rank: "R4",
-            ascension: "A2",
-            sig: 120,
-          }),
-          h(M.ChampionCard, {
-            name: "Okoye",
-            championClass: "Skill",
-            rarity: "6★",
-            rank: "R4",
-            sig: 40,
-          }),
-          h(M.ChampionCard, { name: "Agatha Harkness", championClass: "Mystic" }),
-        ),
-      );
-    </script>
-  </body>
+<head><meta charset="utf-8"><title>ChampionCard — preview</title></head>
+<body>
+<div id="root" class="mh-demo"></div>
+<script>
+  var M = window.MCOC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment,null,h(M.ChampionCard,{name:'Jean Grey',championClass:'Mutant',rarity:'7★',rank:'R5',ascension:'A1',sig:200}),h(M.ChampionCard,{name:'Photon',championClass:'Cosmic',rarity:'7★',rank:'R4',ascension:'A2',sig:120}),h(M.ChampionCard,{name:'Okoye',championClass:'Skill',rarity:'6★',rank:'R4',sig:40}),h(M.ChampionCard,{name:'Agatha Harkness',championClass:'Mystic'})));
+</script>
+</body>
 </html>

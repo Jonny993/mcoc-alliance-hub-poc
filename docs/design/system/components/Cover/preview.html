@@ -1,124 +1,66 @@
 <!-- @dsCard height=288 -->
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>MCOC Alliance Hub</title>
-    <style>
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-      }
-      body {
-        background: var(--bg);
-        color: var(--text);
-        font-family: var(--font-body);
-        overflow: hidden;
-      }
-      .cover {
-        position: relative;
-        width: 960px;
-        height: 288px;
-        overflow: hidden;
-      }
-      .band {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 960px;
-        height: 112px;
-      }
-      .band svg {
-        display: block;
-      }
-      .accent {
-        fill: var(--accent);
-      }
-      .deep {
-        fill: var(--surface-2);
-      }
-      .gold {
-        fill: var(--class-mutant);
-      }
-      .cyan {
-        fill: var(--class-cosmic);
-      }
-      .rule {
-        fill: var(--line);
-      }
-      .tile {
-        fill: var(--line);
-      }
-      .mine {
-        fill: var(--accent);
-      }
-      .words {
-        position: absolute;
-        left: var(--space-6);
-        right: var(--space-6);
-        bottom: var(--space-6);
-      }
-      .name {
-        margin: 0;
-        font-family: var(--font-heading);
-        font-size: 64px;
-        line-height: 0.95;
-        font-weight: 700;
-        text-transform: var(--heading-case);
-        letter-spacing: var(--heading-tracking);
-        color: var(--text);
-      }
-      .tag {
-        margin: var(--space-2) 0 0 2px;
-        font-size: 14px;
-        line-height: 20px;
-        color: var(--text-muted);
-        max-width: 440px;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="cover">
-      <div class="band" aria-hidden="true">
-        <svg viewBox="0 0 960 112" width="960" height="112">
-          <!--
+<head>
+<meta charset="utf-8">
+<title>MCOC Alliance Hub</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font-body); overflow:hidden; }
+  .cover { position:relative; width:960px; height:288px; overflow:hidden; }
+  .band { position:absolute; left:0; top:0; width:960px; height:112px; }
+  .band svg { display:block; }
+  .accent { fill:var(--accent); }
+  .deep { fill:var(--surface-2); }
+  .gold { fill:var(--class-mutant); }
+  .cyan { fill:var(--class-cosmic); }
+  .rule { fill:var(--line); }
+  .tile { fill:var(--line); }
+  .mine { fill:var(--accent); }
+  .words { position:absolute; left:var(--space-6); right:var(--space-6); bottom:var(--space-6); }
+  .name { margin:0; font-family:var(--font-heading); font-size:64px; line-height:.95; font-weight:700; text-transform:var(--heading-case); letter-spacing:var(--heading-tracking); color:var(--text); }
+  .tag { margin:var(--space-2) 0 0 2px; font-size:14px; line-height:20px; color:var(--text-muted); max-width:440px; }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="band" aria-hidden="true">
+<svg viewBox="0 0 960 112" width="960" height="112">
+<!--
   blocks      accent 192×128 bled off the top (the one signal colour, largest) · surface-2 448×112 (the map) · class-mutant 96×56 and class-cosmic 56×56 (two class colours, small) · line 200×112 bled off the right edge (stays visible on both grounds)
   arrangement a strip of unequal bands across the top, bottoms on one line, space-4 gutters; the name sits beneath on bg
   pattern     tiles cut by radius tokens, from "dense UI on a phone in war": the war map's 40px nodes at a space-2 gap, two of them "mine" in accent
   scales      nodes 40px (space-10), gap space-2, gutters space-4; block corners radius-lg, node corners radius-md
 -->
-          <rect class="accent" x="0" y="-16" width="192" height="128" rx="14" />
-          <rect class="deep" x="208" y="0" width="448" height="112" rx="14" />
-          <rect class="tile nd" x="232" y="12" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="280" y="12" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="328" y="12" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="376" y="12" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="424" y="12" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="472" y="12" width="40" height="40" rx="10" />
-          <rect class="mine nd" x="520" y="12" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="568" y="12" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="616" y="12" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="232" y="60" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="280" y="60" width="40" height="40" rx="10" />
-          <rect class="mine nd" x="328" y="60" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="376" y="60" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="424" y="60" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="472" y="60" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="520" y="60" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="568" y="60" width="40" height="40" rx="10" />
-          <rect class="tile nd" x="616" y="60" width="40" height="40" rx="10" />
-          <rect class="gold" x="672" y="56" width="96" height="56" rx="14" />
-          <rect class="cyan" x="672" y="0" width="56" height="40" rx="14" />
-          <rect class="rule" x="784" y="0" width="200" height="112" rx="14" />
-        </svg>
-      </div>
-      <div class="words">
-        <h1 class="name">MCOC Alliance Hub</h1>
-        <p class="tag">
-          Rosters, war plans and counters for your alliance, built for the phone in your hand.
-        </p>
-      </div>
-    </div>
-  </body>
+<rect class="accent" x="0" y="-16" width="192" height="128" rx="14"/>
+<rect class="deep" x="208" y="0" width="448" height="112" rx="14"/>
+<rect class="tile nd" x="232" y="12" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="280" y="12" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="328" y="12" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="376" y="12" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="424" y="12" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="472" y="12" width="40" height="40" rx="10"/>
+<rect class="mine nd" x="520" y="12" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="568" y="12" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="616" y="12" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="232" y="60" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="280" y="60" width="40" height="40" rx="10"/>
+<rect class="mine nd" x="328" y="60" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="376" y="60" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="424" y="60" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="472" y="60" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="520" y="60" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="568" y="60" width="40" height="40" rx="10"/>
+<rect class="tile nd" x="616" y="60" width="40" height="40" rx="10"/>
+<rect class="gold" x="672" y="56" width="96" height="56" rx="14"/>
+<rect class="cyan" x="672" y="0" width="56" height="40" rx="14"/>
+<rect class="rule" x="784" y="0" width="200" height="112" rx="14"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">MCOC Alliance Hub</h1>
+<p class="tag">Rosters, war plans and counters for your alliance, built for the phone in your hand.</p>
+</div>
+</div>
+</body>
 </html>

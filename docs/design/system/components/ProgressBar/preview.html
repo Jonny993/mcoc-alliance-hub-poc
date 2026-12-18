@@ -1,23 +1,12 @@
 <!-- @dsCard group="Display" height=72 -->
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>ProgressBar — preview</title>
-  </head>
-  <body>
-    <div id="root" class="mh-demo-col"></div>
-    <script>
-      var M = window.MCOC,
-        h = React.createElement;
-      ReactDOM.createRoot(document.getElementById("root")).render(
-        h(
-          "div",
-          { style: { width: "100%", display: "grid", gap: 12 } },
-          h(M.ProgressBar, { value: 10, max: 10, label: "BG1" }),
-          h(M.ProgressBar, { value: 3, max: 10, label: "BG3" }),
-        ),
-      );
-    </script>
-  </body>
+<head><meta charset="utf-8"><title>ProgressBar — preview</title></head>
+<body>
+<div id="root" class="mh-demo-col"></div>
+<script>
+  var M = window.MCOC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{width:'100%',display:'grid',gap:12}},h(M.ProgressBar,{value:10,max:10,label:'BG1'}),h(M.ProgressBar,{value:3,max:10,label:'BG3'})));
+</script>
+</body>
 </html>

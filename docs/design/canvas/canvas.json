@@ -1,415 +1,415 @@
 {
-  "v": 3,
-  "createdOnFiles": {
-    "v": 1,
-    "at": "2026-12-17T18:35:00Z"
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-17T18:35:00Z"
+ },
+ "title": "MCOC Alliance Hub \u2013 visual directions",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [
+  {
+   "id": "directions",
+   "name": "Directions"
   },
-  "title": "MCOC Alliance Hub \u2013 visual directions",
-  "launch": {
-    "view": "canvas"
+  {
+   "id": "cosmic",
+   "name": "Cosmic Arena \u00b7 Screens"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 390,
+   "h": 844,
+   "title": "Command Center \u00b7 Roster",
+   "page": "directions"
   },
-  "pages": [
-    {
-      "id": "directions",
-      "name": "Directions"
-    },
-    {
-      "id": "cosmic",
-      "name": "Cosmic Arena \u00b7 Screens"
-    }
-  ],
-  "boards": {
-    "Main.dc.html": {
-      "x": 0,
-      "y": 300,
-      "w": 390,
-      "h": 844,
-      "title": "Command Center \u00b7 Roster",
-      "page": "directions"
-    },
-    "A-Warmap.dc.html": {
-      "x": 470,
-      "y": 300,
-      "w": 390,
-      "h": 844,
-      "title": "Command Center \u00b7 War map",
-      "page": "directions"
-    },
-    "B-Roster.dc.html": {
-      "x": 0,
-      "y": 1590,
-      "w": 390,
-      "h": 844,
-      "title": "Cosmic Arena \u00b7 Roster",
-      "page": "directions"
-    },
-    "B-Warmap.dc.html": {
-      "x": 470,
-      "y": 1590,
-      "w": 390,
-      "h": 844,
-      "title": "Cosmic Arena \u00b7 War map",
-      "page": "directions"
-    },
-    "C-Roster.dc.html": {
-      "x": 0,
-      "y": 2880,
-      "w": 390,
-      "h": 844,
-      "title": "Clean Ops \u00b7 Roster",
-      "page": "directions"
-    },
-    "C-Warmap.dc.html": {
-      "x": 470,
-      "y": 2880,
-      "w": 390,
-      "h": 844,
-      "title": "Clean Ops \u00b7 War map",
-      "page": "directions"
-    },
-    "S-Light-Roster.dc.html": {
-      "x": 0,
-      "y": 300,
-      "w": 390,
-      "h": 844,
-      "title": "Light \u00b7 Roster",
-      "page": "cosmic"
-    },
-    "S-Light-War.dc.html": {
-      "x": 470,
-      "y": 300,
-      "w": 390,
-      "h": 844,
-      "title": "Light \u00b7 War plan",
-      "page": "cosmic"
-    },
-    "S-Roster-Tablet.dc.html": {
-      "x": 470,
-      "y": 1524,
-      "w": 834,
-      "h": 1194,
-      "title": "Roster \u00b7 tablet",
-      "page": "cosmic"
-    },
-    "S-Roster-Desktop.dc.html": {
-      "x": 1384,
-      "y": 1524,
-      "w": 1440,
-      "h": 900,
-      "title": "Roster \u00b7 desktop",
-      "page": "cosmic"
-    },
-    "S-War-Tablet.dc.html": {
-      "x": 470,
-      "y": 3098,
-      "w": 834,
-      "h": 1194,
-      "title": "War plan \u00b7 tablet",
-      "page": "cosmic"
-    },
-    "S-War-Desktop.dc.html": {
-      "x": 1384,
-      "y": 3098,
-      "w": 1440,
-      "h": 900,
-      "title": "War plan \u00b7 desktop",
-      "page": "cosmic"
-    },
-    "S-Members-Phone.dc.html": {
-      "x": 0,
-      "y": 4672,
-      "w": 390,
-      "h": 844,
-      "title": "Members & invites \u00b7 phone",
-      "page": "cosmic"
-    },
-    "S-Members-Tablet.dc.html": {
-      "x": 470,
-      "y": 4672,
-      "w": 834,
-      "h": 1194,
-      "title": "Members & invites \u00b7 tablet",
-      "page": "cosmic"
-    },
-    "S-Members-Desktop.dc.html": {
-      "x": 1384,
-      "y": 4672,
-      "w": 1440,
-      "h": 900,
-      "title": "Members & invites \u00b7 desktop",
-      "page": "cosmic"
-    },
-    "S-Stats-Phone.dc.html": {
-      "x": 0,
-      "y": 6246,
-      "w": 390,
-      "h": 844,
-      "title": "Stats \u00b7 phone",
-      "page": "cosmic"
-    },
-    "S-Stats-Tablet.dc.html": {
-      "x": 470,
-      "y": 6246,
-      "w": 834,
-      "h": 1194,
-      "title": "Stats \u00b7 tablet",
-      "page": "cosmic"
-    },
-    "S-Stats-Desktop.dc.html": {
-      "x": 1384,
-      "y": 6246,
-      "w": 1440,
-      "h": 900,
-      "title": "Stats \u00b7 desktop",
-      "page": "cosmic"
-    },
-    "S-Champions-Phone.dc.html": {
-      "x": 0,
-      "y": 7820,
-      "w": 390,
-      "h": 844,
-      "title": "Champions \u00b7 phone",
-      "page": "cosmic"
-    },
-    "S-Champions-Tablet.dc.html": {
-      "x": 470,
-      "y": 7820,
-      "w": 834,
-      "h": 1194,
-      "title": "Champions \u00b7 tablet",
-      "page": "cosmic"
-    },
-    "S-Champions-Desktop.dc.html": {
-      "x": 1384,
-      "y": 7820,
-      "w": 1440,
-      "h": 900,
-      "title": "Champions \u00b7 desktop",
-      "page": "cosmic"
-    },
-    "S-Champion-Phone.dc.html": {
-      "x": 0,
-      "y": 9394,
-      "w": 390,
-      "h": 844,
-      "title": "Champion detail \u00b7 phone",
-      "page": "cosmic"
-    },
-    "S-Champion-Tablet.dc.html": {
-      "x": 470,
-      "y": 9394,
-      "w": 834,
-      "h": 1194,
-      "title": "Champion detail \u00b7 tablet",
-      "page": "cosmic"
-    },
-    "S-Champion-Desktop.dc.html": {
-      "x": 1384,
-      "y": 9394,
-      "w": 1440,
-      "h": 900,
-      "title": "Champion detail \u00b7 desktop",
-      "page": "cosmic"
-    },
-    "S-Relics-Phone.dc.html": {
-      "x": 0,
-      "y": 10968,
-      "w": 390,
-      "h": 844,
-      "title": "Relics \u00b7 phone",
-      "page": "cosmic"
-    },
-    "S-Relics-Tablet.dc.html": {
-      "x": 470,
-      "y": 10968,
-      "w": 834,
-      "h": 1194,
-      "title": "Relics \u00b7 tablet",
-      "page": "cosmic"
-    },
-    "S-Relics-Desktop.dc.html": {
-      "x": 1384,
-      "y": 10968,
-      "w": 1440,
-      "h": 900,
-      "title": "Relics \u00b7 desktop",
-      "page": "cosmic"
-    }
+  "A-Warmap.dc.html": {
+   "x": 470,
+   "y": 300,
+   "w": 390,
+   "h": 844,
+   "title": "Command Center \u00b7 War map",
+   "page": "directions"
   },
-  "order": [
-    "Main.dc.html",
-    "A-Warmap.dc.html",
-    "B-Roster.dc.html",
-    "B-Warmap.dc.html",
-    "C-Roster.dc.html",
-    "C-Warmap.dc.html",
-    "S-Light-Roster.dc.html",
-    "S-Light-War.dc.html",
-    "S-Roster-Tablet.dc.html",
-    "S-Roster-Desktop.dc.html",
-    "S-War-Tablet.dc.html",
-    "S-War-Desktop.dc.html",
-    "S-Members-Phone.dc.html",
-    "S-Members-Tablet.dc.html",
-    "S-Members-Desktop.dc.html",
-    "S-Stats-Phone.dc.html",
-    "S-Stats-Tablet.dc.html",
-    "S-Stats-Desktop.dc.html",
-    "S-Champions-Phone.dc.html",
-    "S-Champions-Tablet.dc.html",
-    "S-Champions-Desktop.dc.html",
-    "S-Champion-Phone.dc.html",
-    "S-Champion-Tablet.dc.html",
-    "S-Champion-Desktop.dc.html",
-    "S-Relics-Phone.dc.html",
-    "S-Relics-Tablet.dc.html",
-    "S-Relics-Desktop.dc.html"
-  ],
-  "notes": {
-    "ta": {
-      "x": 0,
-      "y": 40,
-      "text": "A \u00b7 Command Center",
-      "kind": "title1",
-      "maxW": 860,
-      "page": "directions"
-    },
-    "tb": {
-      "x": 0,
-      "y": 1330,
-      "text": "B \u00b7 Cosmic Arena",
-      "kind": "title1",
-      "maxW": 860,
-      "page": "directions"
-    },
-    "tc": {
-      "x": 0,
-      "y": 2620,
-      "text": "C \u00b7 Clean Ops",
-      "kind": "title1",
-      "maxW": 860,
-      "page": "directions"
-    },
-    "sa": {
-      "x": 940,
-      "y": 300,
-      "w": 360,
-      "text": "A \u00b7 Command Center\nTactical HUD feel. Graphite ground, amber accent.\nHeadings: Space Grotesk \u00b7 Body: Inter\nRadius 10 px, dense layout.",
-      "fill": "orange",
-      "page": "directions"
-    },
-    "sb": {
-      "x": 940,
-      "y": 1590,
-      "w": 360,
-      "text": "B \u00b7 Cosmic Arena\nCloser to the game's mood. Deep navy, violet accent, uppercase headings.\nHeadings: Oxanium \u00b7 Body: Inter\nRadius 14 px.",
-      "fill": "purple",
-      "page": "directions"
-    },
-    "sc": {
-      "x": 940,
-      "y": 2880,
-      "w": 360,
-      "text": "C \u00b7 Clean Ops\nLight productivity tool. Neutral ground, cobalt accent.\nHeadings: Inter Tight \u00b7 Body: Inter\nRadius 12 px.",
-      "fill": "blue",
-      "page": "directions"
-    },
-    "cls": {
-      "x": 940,
-      "y": 620,
-      "w": 360,
-      "text": "Class colours are shared by every direction: Cosmic cyan, Tech blue, Mutant yellow, Skill red, Science green, Mystic purple. Champion portraits are placeholders (initials on the class colour).",
-      "fill": "gray",
-      "page": "directions"
-    },
-    "r0": {
-      "x": 0,
-      "y": 40,
-      "text": "Theme \u00b7 Cosmic Arena light",
-      "kind": "title1",
-      "maxW": 2824,
-      "page": "cosmic"
-    },
-    "lightnote": {
-      "x": 940,
-      "y": 300,
-      "w": 420,
-      "page": "cosmic",
-      "fill": "purple",
-      "text": "Themes: Cosmic Arena (default), Command Center and Clean Ops, each with a dark and a light variant.\nCosmic Arena light: ground #F3F4FB, surface #FFFFFF, ink #12152E, violet #5B47E0 (darker than in dark mode, for 4.5:1 contrast). Class colours are darkened for text on light."
-    },
-    "r1": {
-      "x": 0,
-      "y": 1264,
-      "text": "Roster",
-      "kind": "title1",
-      "maxW": 2824,
-      "page": "cosmic"
-    },
-    "ph1": {
-      "x": 0,
-      "y": 1524,
-      "w": 390,
-      "page": "cosmic",
-      "fill": "gray",
-      "text": "Phone version: see Cosmic Arena on the Directions page."
-    },
-    "r2": {
-      "x": 0,
-      "y": 2838,
-      "text": "War plan",
-      "kind": "title1",
-      "maxW": 2824,
-      "page": "cosmic"
-    },
-    "ph2": {
-      "x": 0,
-      "y": 3098,
-      "w": 390,
-      "page": "cosmic",
-      "fill": "gray",
-      "text": "Phone version: see Cosmic Arena on the Directions page."
-    },
-    "r3": {
-      "x": 0,
-      "y": 4412,
-      "text": "Members & invites",
-      "kind": "title1",
-      "maxW": 2824,
-      "page": "cosmic"
-    },
-    "r4": {
-      "x": 0,
-      "y": 5986,
-      "text": "Stats",
-      "kind": "title1",
-      "maxW": 2824,
-      "page": "cosmic"
-    },
-    "r5": {
-      "x": 0,
-      "y": 7560,
-      "text": "Champions",
-      "kind": "title1",
-      "maxW": 2824,
-      "page": "cosmic"
-    },
-    "r6": {
-      "x": 0,
-      "y": 9134,
-      "text": "Champion detail",
-      "kind": "title1",
-      "maxW": 2824,
-      "page": "cosmic"
-    },
-    "r7": {
-      "x": 0,
-      "y": 10708,
-      "text": "Relics",
-      "kind": "title1",
-      "maxW": 2824,
-      "page": "cosmic"
-    }
+  "B-Roster.dc.html": {
+   "x": 0,
+   "y": 1590,
+   "w": 390,
+   "h": 844,
+   "title": "Cosmic Arena \u00b7 Roster",
+   "page": "directions"
   },
-  "designSystems": []
+  "B-Warmap.dc.html": {
+   "x": 470,
+   "y": 1590,
+   "w": 390,
+   "h": 844,
+   "title": "Cosmic Arena \u00b7 War map",
+   "page": "directions"
+  },
+  "C-Roster.dc.html": {
+   "x": 0,
+   "y": 2880,
+   "w": 390,
+   "h": 844,
+   "title": "Clean Ops \u00b7 Roster",
+   "page": "directions"
+  },
+  "C-Warmap.dc.html": {
+   "x": 470,
+   "y": 2880,
+   "w": 390,
+   "h": 844,
+   "title": "Clean Ops \u00b7 War map",
+   "page": "directions"
+  },
+  "S-Light-Roster.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 390,
+   "h": 844,
+   "title": "Light \u00b7 Roster",
+   "page": "cosmic"
+  },
+  "S-Light-War.dc.html": {
+   "x": 470,
+   "y": 300,
+   "w": 390,
+   "h": 844,
+   "title": "Light \u00b7 War plan",
+   "page": "cosmic"
+  },
+  "S-Roster-Tablet.dc.html": {
+   "x": 470,
+   "y": 1524,
+   "w": 834,
+   "h": 1194,
+   "title": "Roster \u00b7 tablet",
+   "page": "cosmic"
+  },
+  "S-Roster-Desktop.dc.html": {
+   "x": 1384,
+   "y": 1524,
+   "w": 1440,
+   "h": 900,
+   "title": "Roster \u00b7 desktop",
+   "page": "cosmic"
+  },
+  "S-War-Tablet.dc.html": {
+   "x": 470,
+   "y": 3098,
+   "w": 834,
+   "h": 1194,
+   "title": "War plan \u00b7 tablet",
+   "page": "cosmic"
+  },
+  "S-War-Desktop.dc.html": {
+   "x": 1384,
+   "y": 3098,
+   "w": 1440,
+   "h": 900,
+   "title": "War plan \u00b7 desktop",
+   "page": "cosmic"
+  },
+  "S-Members-Phone.dc.html": {
+   "x": 0,
+   "y": 4672,
+   "w": 390,
+   "h": 844,
+   "title": "Members & invites \u00b7 phone",
+   "page": "cosmic"
+  },
+  "S-Members-Tablet.dc.html": {
+   "x": 470,
+   "y": 4672,
+   "w": 834,
+   "h": 1194,
+   "title": "Members & invites \u00b7 tablet",
+   "page": "cosmic"
+  },
+  "S-Members-Desktop.dc.html": {
+   "x": 1384,
+   "y": 4672,
+   "w": 1440,
+   "h": 900,
+   "title": "Members & invites \u00b7 desktop",
+   "page": "cosmic"
+  },
+  "S-Stats-Phone.dc.html": {
+   "x": 0,
+   "y": 6246,
+   "w": 390,
+   "h": 844,
+   "title": "Stats \u00b7 phone",
+   "page": "cosmic"
+  },
+  "S-Stats-Tablet.dc.html": {
+   "x": 470,
+   "y": 6246,
+   "w": 834,
+   "h": 1194,
+   "title": "Stats \u00b7 tablet",
+   "page": "cosmic"
+  },
+  "S-Stats-Desktop.dc.html": {
+   "x": 1384,
+   "y": 6246,
+   "w": 1440,
+   "h": 900,
+   "title": "Stats \u00b7 desktop",
+   "page": "cosmic"
+  },
+  "S-Champions-Phone.dc.html": {
+   "x": 0,
+   "y": 7820,
+   "w": 390,
+   "h": 844,
+   "title": "Champions \u00b7 phone",
+   "page": "cosmic"
+  },
+  "S-Champions-Tablet.dc.html": {
+   "x": 470,
+   "y": 7820,
+   "w": 834,
+   "h": 1194,
+   "title": "Champions \u00b7 tablet",
+   "page": "cosmic"
+  },
+  "S-Champions-Desktop.dc.html": {
+   "x": 1384,
+   "y": 7820,
+   "w": 1440,
+   "h": 900,
+   "title": "Champions \u00b7 desktop",
+   "page": "cosmic"
+  },
+  "S-Champion-Phone.dc.html": {
+   "x": 0,
+   "y": 9394,
+   "w": 390,
+   "h": 844,
+   "title": "Champion detail \u00b7 phone",
+   "page": "cosmic"
+  },
+  "S-Champion-Tablet.dc.html": {
+   "x": 470,
+   "y": 9394,
+   "w": 834,
+   "h": 1194,
+   "title": "Champion detail \u00b7 tablet",
+   "page": "cosmic"
+  },
+  "S-Champion-Desktop.dc.html": {
+   "x": 1384,
+   "y": 9394,
+   "w": 1440,
+   "h": 900,
+   "title": "Champion detail \u00b7 desktop",
+   "page": "cosmic"
+  },
+  "S-Relics-Phone.dc.html": {
+   "x": 0,
+   "y": 10968,
+   "w": 390,
+   "h": 844,
+   "title": "Relics \u00b7 phone",
+   "page": "cosmic"
+  },
+  "S-Relics-Tablet.dc.html": {
+   "x": 470,
+   "y": 10968,
+   "w": 834,
+   "h": 1194,
+   "title": "Relics \u00b7 tablet",
+   "page": "cosmic"
+  },
+  "S-Relics-Desktop.dc.html": {
+   "x": 1384,
+   "y": 10968,
+   "w": 1440,
+   "h": 900,
+   "title": "Relics \u00b7 desktop",
+   "page": "cosmic"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "A-Warmap.dc.html",
+  "B-Roster.dc.html",
+  "B-Warmap.dc.html",
+  "C-Roster.dc.html",
+  "C-Warmap.dc.html",
+  "S-Light-Roster.dc.html",
+  "S-Light-War.dc.html",
+  "S-Roster-Tablet.dc.html",
+  "S-Roster-Desktop.dc.html",
+  "S-War-Tablet.dc.html",
+  "S-War-Desktop.dc.html",
+  "S-Members-Phone.dc.html",
+  "S-Members-Tablet.dc.html",
+  "S-Members-Desktop.dc.html",
+  "S-Stats-Phone.dc.html",
+  "S-Stats-Tablet.dc.html",
+  "S-Stats-Desktop.dc.html",
+  "S-Champions-Phone.dc.html",
+  "S-Champions-Tablet.dc.html",
+  "S-Champions-Desktop.dc.html",
+  "S-Champion-Phone.dc.html",
+  "S-Champion-Tablet.dc.html",
+  "S-Champion-Desktop.dc.html",
+  "S-Relics-Phone.dc.html",
+  "S-Relics-Tablet.dc.html",
+  "S-Relics-Desktop.dc.html"
+ ],
+ "notes": {
+  "ta": {
+   "x": 0,
+   "y": 40,
+   "text": "A \u00b7 Command Center",
+   "kind": "title1",
+   "maxW": 860,
+   "page": "directions"
+  },
+  "tb": {
+   "x": 0,
+   "y": 1330,
+   "text": "B \u00b7 Cosmic Arena",
+   "kind": "title1",
+   "maxW": 860,
+   "page": "directions"
+  },
+  "tc": {
+   "x": 0,
+   "y": 2620,
+   "text": "C \u00b7 Clean Ops",
+   "kind": "title1",
+   "maxW": 860,
+   "page": "directions"
+  },
+  "sa": {
+   "x": 940,
+   "y": 300,
+   "w": 360,
+   "text": "A \u00b7 Command Center\nTactical HUD feel. Graphite ground, amber accent.\nHeadings: Space Grotesk \u00b7 Body: Inter\nRadius 10 px, dense layout.",
+   "fill": "orange",
+   "page": "directions"
+  },
+  "sb": {
+   "x": 940,
+   "y": 1590,
+   "w": 360,
+   "text": "B \u00b7 Cosmic Arena\nCloser to the game's mood. Deep navy, violet accent, uppercase headings.\nHeadings: Oxanium \u00b7 Body: Inter\nRadius 14 px.",
+   "fill": "purple",
+   "page": "directions"
+  },
+  "sc": {
+   "x": 940,
+   "y": 2880,
+   "w": 360,
+   "text": "C \u00b7 Clean Ops\nLight productivity tool. Neutral ground, cobalt accent.\nHeadings: Inter Tight \u00b7 Body: Inter\nRadius 12 px.",
+   "fill": "blue",
+   "page": "directions"
+  },
+  "cls": {
+   "x": 940,
+   "y": 620,
+   "w": 360,
+   "text": "Class colours are shared by every direction: Cosmic cyan, Tech blue, Mutant yellow, Skill red, Science green, Mystic purple. Champion portraits are placeholders (initials on the class colour).",
+   "fill": "gray",
+   "page": "directions"
+  },
+  "r0": {
+   "x": 0,
+   "y": 40,
+   "text": "Theme \u00b7 Cosmic Arena light",
+   "kind": "title1",
+   "maxW": 2824,
+   "page": "cosmic"
+  },
+  "lightnote": {
+   "x": 940,
+   "y": 300,
+   "w": 420,
+   "page": "cosmic",
+   "fill": "purple",
+   "text": "Themes: Cosmic Arena (default), Command Center and Clean Ops, each with a dark and a light variant.\nCosmic Arena light: ground #F3F4FB, surface #FFFFFF, ink #12152E, violet #5B47E0 (darker than in dark mode, for 4.5:1 contrast). Class colours are darkened for text on light."
+  },
+  "r1": {
+   "x": 0,
+   "y": 1264,
+   "text": "Roster",
+   "kind": "title1",
+   "maxW": 2824,
+   "page": "cosmic"
+  },
+  "ph1": {
+   "x": 0,
+   "y": 1524,
+   "w": 390,
+   "page": "cosmic",
+   "fill": "gray",
+   "text": "Phone version: see Cosmic Arena on the Directions page."
+  },
+  "r2": {
+   "x": 0,
+   "y": 2838,
+   "text": "War plan",
+   "kind": "title1",
+   "maxW": 2824,
+   "page": "cosmic"
+  },
+  "ph2": {
+   "x": 0,
+   "y": 3098,
+   "w": 390,
+   "page": "cosmic",
+   "fill": "gray",
+   "text": "Phone version: see Cosmic Arena on the Directions page."
+  },
+  "r3": {
+   "x": 0,
+   "y": 4412,
+   "text": "Members & invites",
+   "kind": "title1",
+   "maxW": 2824,
+   "page": "cosmic"
+  },
+  "r4": {
+   "x": 0,
+   "y": 5986,
+   "text": "Stats",
+   "kind": "title1",
+   "maxW": 2824,
+   "page": "cosmic"
+  },
+  "r5": {
+   "x": 0,
+   "y": 7560,
+   "text": "Champions",
+   "kind": "title1",
+   "maxW": 2824,
+   "page": "cosmic"
+  },
+  "r6": {
+   "x": 0,
+   "y": 9134,
+   "text": "Champion detail",
+   "kind": "title1",
+   "maxW": 2824,
+   "page": "cosmic"
+  },
+  "r7": {
+   "x": 0,
+   "y": 10708,
+   "text": "Relics",
+   "kind": "title1",
+   "maxW": 2824,
+   "page": "cosmic"
+  }
+ },
+ "designSystems": []
 }

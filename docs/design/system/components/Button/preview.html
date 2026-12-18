@@ -1,26 +1,12 @@
 <!-- @dsCard group="Actions" height=80 -->
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Button — preview</title>
-  </head>
-  <body>
-    <div id="root" class="mh-demo"></div>
-    <script>
-      var M = window.MCOC,
-        h = React.createElement;
-      ReactDOM.createRoot(document.getElementById("root")).render(
-        h(
-          React.Fragment,
-          null,
-          h(M.Button, { variant: "primary", icon: "plus" }, "Invite"),
-          h(M.Button, null, "Edit roster"),
-          h(M.Button, { variant: "ghost" }, "← Champions"),
-          h(M.Button, { variant: "danger" }, "Remove member"),
-          h(M.Button, { size: "sm" }, "Manage"),
-        ),
-      );
-    </script>
-  </body>
+<head><meta charset="utf-8"><title>Button — preview</title></head>
+<body>
+<div id="root" class="mh-demo"></div>
+<script>
+  var M = window.MCOC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment,null,h(M.Button,{variant:'primary',icon:'plus'},'Invite'),h(M.Button,null,'Edit roster'),h(M.Button,{variant:'ghost'},'← Champions'),h(M.Button,{variant:'danger'},'Remove member'),h(M.Button,{size:'sm'},'Manage')));
+</script>
+</body>
 </html>
