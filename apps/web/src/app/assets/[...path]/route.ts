@@ -1,28 +1,58 @@
 import { readFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 
+import { get } from "@vercel/blob";
+
 const root = resolve(process.cwd(), "../../.data/assets/optimized");
 const types: Record<string, string> = { webp: "image/webp", svg: "image/svg+xml" };
+const cacheControl = "public, max-age=3600";
+
+function notFound(): Response {
+  return new Response(null, { status: 404 });
+}
 
 /**
- * Serves the private art backup (`pnpm --filter @mcoc/game-data assets:optimize`) from the git-ignored
- * `.data/assets/optimized` folder. Deployed environments do not have it and answer 404, so the app
- * falls back to the source site; set `ASSET_BASE_URL` there to serve from storage instead.
+ * Serves the art from `.data/assets/optimized` (local development). Where a Vercel Blob store is
+ * connected (`BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`), files that are not on disk are read from
+ * the private store (`pnpm --filter @mcoc/game-data assets:upload`) and streamed through here, so
+ * the Blob URLs stay closed. Champions missing from the store fall back to the source site in the UI.
  */
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ path: string[] }> },
 ): Promise<Response> {
   const { path } = await params;
+  if (path.some((segment) => segment === "" || segment === "." || segment === "..")) {
+    return notFound();
+  }
+  const pathname = path.join("/");
+  const type = types[pathname.split(".").pop() ?? ""];
+  if (!type) return notFound();
+
   const file = resolve(root, ...path);
-  const type = types[file.split(".").pop() ?? ""];
-  if (!file.startsWith(root + sep) || !type) return new Response(null, { status: 404 });
+  if (file.startsWith(root + sep)) {
+    try {
+      const body = await readFile(file);
+      return new Response(new Uint8Array(body), {
+        headers: { "Content-Type": type, "Cache-Control": cacheControl },
+      });
+    } catch {
+      // Not on disk: try the store below.
+    }
+  }
+
+  if (!process.env.BLOB_STORE_ID && !process.env.BLOB_READ_WRITE_TOKEN) return notFound();
   try {
-    const body = await readFile(file);
-    return new Response(new Uint8Array(body), {
-      headers: { "Content-Type": type, "Cache-Control": "public, max-age=3600" },
+    const result = await get(pathname, { access: "private" });
+    if (result?.statusCode !== 200) return notFound();
+    return new Response(result.stream, {
+      headers: {
+        "Content-Type": type,
+        "Cache-Control": cacheControl,
+        "X-Content-Type-Options": "nosniff",
+      },
     });
   } catch {
-    return new Response(null, { status: 404 });
+    return notFound();
   }
 }

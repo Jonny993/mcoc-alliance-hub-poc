@@ -15,7 +15,8 @@
     "test:coverage": "vitest run --coverage",
     "import:champions": "tsx scripts/import-champions.ts",
     "assets:backup": "tsx scripts/backup-assets.ts",
-    "assets:optimize": "tsx scripts/optimize-assets.ts"
+    "assets:optimize": "tsx scripts/optimize-assets.ts",
+    "assets:upload": "tsx scripts/upload-assets.ts"
   },
   "dependencies": {
     "@mcoc/db": "workspace:*",
@@ -24,7 +25,9 @@
   "devDependencies": {
     "@mcoc/config": "workspace:*",
     "@types/node": "26.6.12",
+    "@vercel/blob": "2.9.0",
     "@vitest/coverage-v8": "5.1.2",
+    "add": "^2.0.9",
     "eslint": "9.39.5",
     "sharp": "0.35.6",
     "tsx": "4.23.16",
