@@ -35,6 +35,10 @@ describe("fetchChampionPages", () => {
       /Black_Bolt_portrait\.png/,
     );
     expect(championQuery().get("prop")).toBe("categories|pageimages");
+    expect(championQuery().get("piprop")).toBe("thumbnail");
+    expect(championQuery().get("pithumbsize")).toBe("256");
+    expect(championQuery({}, { original: true }).get("piprop")).toBe("original");
+    expect(championQuery({}, { original: true }).has("pithumbsize")).toBe(false);
   });
 
   it("identifies itself to the wiki", async () => {
