@@ -1,3 +1,12 @@
 @import "@mcoc/ui/styles.css";
 
 /* The app's own sources are scanned automatically; @mcoc/ui adds its components. */
+
+/* War map: "My fights" marks the player's nodes and can dim the others (see features/war/my-fights). */
+[data-war-map] [data-node][data-mine] [data-node-number] {
+  color: var(--class-science);
+}
+
+[data-war-map][data-mine-only] [data-node]:not([data-mine]) {
+  opacity: 0.28;
+}
