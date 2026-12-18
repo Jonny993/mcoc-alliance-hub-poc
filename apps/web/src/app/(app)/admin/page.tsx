@@ -82,6 +82,11 @@ export default async function AdminPage() {
         canEdit={canEdit}
       />
 
+      <section className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4">
+        <h2 className="heading text-fg text-[17px] font-bold">Import and export</h2>
+        <ImportExport allianceId={alliance.id} canEdit={canEdit} hasMembers={members.length > 0} />
+      </section>
+
       {BATTLEGROUPS.map((bg) => {
         const inGroup = members.filter((member) => member.battlegroup === bg);
         const full = counts[bg] >= MEMBERS_PER_BATTLEGROUP;
@@ -124,11 +129,6 @@ export default async function AdminPage() {
           battlegroup={BATTLEGROUPS.find((bg) => counts[bg] < MEMBERS_PER_BATTLEGROUP) ?? 1}
           canEdit={canEdit}
         />
-      </section>
-
-      <section className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4">
-        <h2 className="heading text-fg text-[17px] font-bold">Import and export</h2>
-        <ImportExport allianceId={alliance.id} canEdit={canEdit} hasMembers={members.length > 0} />
       </section>
     </div>
   );
