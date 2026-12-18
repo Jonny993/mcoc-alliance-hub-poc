@@ -1,6 +1,7 @@
 import { BATTLEGROUPS, MAX_ALLIANCE_MEMBERS, MEMBERS_PER_BATTLEGROUP } from "@mcoc/db/schema";
 import { Badge } from "@mcoc/ui/badge";
 import { PageTitle } from "@mcoc/ui/page-title";
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ImportExport } from "@/features/alliance/import-export";
@@ -85,19 +86,22 @@ export default async function AdminPage() {
         const inGroup = members.filter((member) => member.battlegroup === bg);
         const full = counts[bg] >= MEMBERS_PER_BATTLEGROUP;
         return (
-          <section
+          <details
             key={bg}
-            aria-labelledby={`bg-${bg}`}
-            className="rounded-card border-line bg-surface overflow-hidden border"
+            className="group rounded-card border-line bg-surface overflow-hidden border"
           >
-            <header className="flex items-center justify-between gap-3 px-4 py-3">
-              <h3 id={`bg-${bg}`} className="heading text-fg text-[17px] font-bold">
+            <summary className="hover:bg-surface-2 min-h-touch-target flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+              <h3 className="heading text-fg flex items-center gap-2 text-[17px] font-bold">
+                <ChevronRight
+                  aria-hidden
+                  className="text-fg-muted size-4 transition-transform group-open:rotate-90"
+                />
                 Battlegroup {bg}
               </h3>
               <Badge tone={full ? "accent" : "neutral"}>
                 {counts[bg]} / {MEMBERS_PER_BATTLEGROUP}
               </Badge>
-            </header>
+            </summary>
             {inGroup.length === 0 ? (
               <p className="border-line text-small text-fg-muted border-t px-4 py-3">
                 No members yet.
@@ -109,7 +113,7 @@ export default async function AdminPage() {
                 ))}
               </ul>
             )}
-          </section>
+          </details>
         );
       })}
 

@@ -228,22 +228,26 @@ export function MemberRow({
         <Feedback state={removeState} />
         <Feedback state={roleState} />
       </div>
-      {member.role !== "member" && <Badge tone="outline">{roleLabels[member.role]}</Badge>}
+      <div className="flex w-[4.5rem] shrink-0 justify-end">
+        {member.role !== "member" && <Badge tone="outline">{roleLabels[member.role]}</Badge>}
+      </div>
       {canEdit && (
         <div className="flex items-center gap-1">
-          {member.role !== "admin" && (
-            <form action={changeRole}>
-              <input type="hidden" name="memberId" value={member.id} />
-              <input
-                type="hidden"
-                name="role"
-                value={member.role === "officer" ? "member" : "officer"}
-              />
-              <Button type="submit" variant="ghost" size="sm" disabled={changingRole}>
-                {member.role === "officer" ? "Make member" : "Make officer"}
-              </Button>
-            </form>
-          )}
+          <div className="flex w-[6.5rem] shrink-0 justify-end">
+            {member.role !== "admin" && (
+              <form action={changeRole}>
+                <input type="hidden" name="memberId" value={member.id} />
+                <input
+                  type="hidden"
+                  name="role"
+                  value={member.role === "officer" ? "member" : "officer"}
+                />
+                <Button type="submit" variant="ghost" size="sm" disabled={changingRole}>
+                  {member.role === "officer" ? "Make member" : "Make officer"}
+                </Button>
+              </form>
+            )}
+          </div>
           <Button
             variant="ghost"
             size="icon"
