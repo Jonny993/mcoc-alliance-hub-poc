@@ -8,6 +8,13 @@ import {
 } from "@mcoc/db/schema";
 import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@mcoc/ui/dialog";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
 
@@ -66,11 +73,14 @@ function MemberFields({
   member,
   defaultBattlegroup,
   disabled,
+  lockBattlegroup = false,
   onBattlegroupChange,
 }: {
   member?: AllianceMember | undefined;
   defaultBattlegroup?: number | undefined;
   disabled: boolean;
+  /** Show the battlegroup as fixed text instead of a choice (it is still submitted). */
+  lockBattlegroup?: boolean;
   onBattlegroupChange?: ((battlegroup: number) => void) | undefined;
 }) {
   return (
@@ -95,21 +105,34 @@ function MemberFields({
           className={inputClass}
         />
       </Field>
-      <Field label="Battlegroup">
-        <select
-          name="battlegroup"
-          defaultValue={member?.battlegroup ?? defaultBattlegroup ?? 1}
-          onChange={(event) => onBattlegroupChange?.(Number(event.target.value))}
-          disabled={disabled}
-          className={inputClass}
-        >
-          {BATTLEGROUPS.map((bg) => (
-            <option key={bg} value={bg}>
-              BG {bg}
-            </option>
-          ))}
-        </select>
-      </Field>
+      {lockBattlegroup ? (
+        <Field label="Battlegroup">
+          <input type="hidden" name="battlegroup" value={defaultBattlegroup} />
+          <input
+            readOnly
+            tabIndex={-1}
+            value={`BG ${defaultBattlegroup}`}
+            aria-label="Battlegroup"
+            className={`${inputClass} bg-surface-2 cursor-not-allowed`}
+          />
+        </Field>
+      ) : (
+        <Field label="Battlegroup">
+          <select
+            name="battlegroup"
+            defaultValue={member?.battlegroup ?? defaultBattlegroup ?? 1}
+            onChange={(event) => onBattlegroupChange?.(Number(event.target.value))}
+            disabled={disabled}
+            className={inputClass}
+          >
+            {BATTLEGROUPS.map((bg) => (
+              <option key={bg} value={bg}>
+                BG {bg}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <Field label="Role">
         <select
           name="role"
@@ -128,25 +151,67 @@ function MemberFields({
   );
 }
 
-export function AddMemberForm({
+/**
+ * The "+" of a battlegroup: opens a dialog to add a member to that group. Disabled when the group
+ * (or the alliance) is full, or when editing is off.
+ */
+export function AddMemberDialog({
   allianceId,
   battlegroup,
-  canEdit,
+  canAdd,
+  reason,
 }: {
   allianceId: number;
   battlegroup: number;
-  canEdit: boolean;
+  canAdd: boolean;
+  /** Why adding is not possible, shown as the button tooltip. */
+  reason?: string | undefined;
 }) {
-  const [state, action, pending] = useActionState(addMember, initial);
+  const [open, setOpen] = useState(false);
+  const [state, action, pending] = useActionState(
+    async (previous: ActionState, formData: FormData) => {
+      const result = await addMember(previous, formData);
+      if (result.ok) setOpen(false);
+      return result;
+    },
+    initial,
+  );
   return (
-    <form action={action} key={state.savedAt} className="flex flex-col gap-3">
-      <input type="hidden" name="allianceId" value={allianceId} />
-      <MemberFields defaultBattlegroup={battlegroup} disabled={!canEdit} />
-      <Feedback state={state} />
-      <Button type="submit" variant="primary" disabled={!canEdit || pending} className="self-start">
-        <Plus aria-hidden /> Add member
+    <>
+      <Button
+        variant="secondary"
+        size="icon"
+        aria-label={`Add a member to battlegroup ${battlegroup}`}
+        title={canAdd ? `Add a member to battlegroup ${battlegroup}` : reason}
+        disabled={!canAdd}
+        onClick={(event) => {
+          // The button sits in an accordion header: do not toggle the accordion.
+          event.preventDefault();
+          setOpen(true);
+        }}
+      >
+        <Plus aria-hidden />
       </Button>
-    </form>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="md:w-[min(92vw,560px)]">
+          <form action={action} className="flex flex-col gap-4 p-5">
+            <DialogTitle>Add to battlegroup {battlegroup}</DialogTitle>
+            <DialogDescription>The new member joins battlegroup {battlegroup}.</DialogDescription>
+            <input type="hidden" name="allianceId" value={allianceId} />
+            <MemberFields defaultBattlegroup={battlegroup} lockBattlegroup disabled={false} />
+            {!state.ok && <Feedback state={state} />}
+            <div className="flex gap-2">
+              <Button type="submit" variant="primary" disabled={pending}>
+                <Plus aria-hidden /> Add member
+              </Button>
+              <DialogClose asChild>
+                <Button>Cancel</Button>
+              </DialogClose>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 
 import { ImportExport } from "@/features/alliance/import-export";
 import { AllianceHeader } from "@/features/alliance/alliance-settings";
-import { AddMemberForm, CreateAllianceForm, MemberRow } from "@/features/alliance/forms";
+import { AddMemberDialog, CreateAllianceForm, MemberRow } from "@/features/alliance/forms";
 import { canManageAlliance } from "@/features/alliance/permissions";
 import { getAlliance, type AllianceOverview } from "@/features/alliance/queries";
 import { countByBattlegroup } from "@/features/alliance/schema";
@@ -108,9 +108,21 @@ export default async function AdminPage() {
                 />
                 Battlegroup {bg}
               </h3>
-              <Badge tone={full ? "accent" : "neutral"}>
-                {counts[bg]} / {MEMBERS_PER_BATTLEGROUP}
-              </Badge>
+              <span className="flex items-center gap-2">
+                <Badge tone={full ? "accent" : "neutral"}>
+                  {counts[bg]} / {MEMBERS_PER_BATTLEGROUP}
+                </Badge>
+                <AddMemberDialog
+                  allianceId={alliance.id}
+                  battlegroup={bg}
+                  canAdd={canEdit && !full}
+                  reason={
+                    !canEdit
+                      ? "The alliance is read-only here"
+                      : `Battlegroup ${bg} is full (${MEMBERS_PER_BATTLEGROUP} members)`
+                  }
+                />
+              </span>
             </summary>
             {inGroup.length === 0 ? (
               <p className="border-line text-small text-fg-muted border-t px-4 py-3">
@@ -126,20 +138,6 @@ export default async function AdminPage() {
           </details>
         );
       })}
-
-      <section className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4">
-        <h2 className="heading text-fg text-[17px] font-bold">Add a member</h2>
-        <AddMemberForm
-          allianceId={alliance.id}
-          battlegroup={BATTLEGROUPS.find((bg) => counts[bg] < MEMBERS_PER_BATTLEGROUP) ?? 1}
-          canEdit={canEdit && members.length < MAX_ALLIANCE_MEMBERS}
-        />
-        {members.length >= MAX_ALLIANCE_MEMBERS && (
-          <p className="text-small text-fg-muted">
-            The alliance is full ({MAX_ALLIANCE_MEMBERS} members): remove one to add another.
-          </p>
-        )}
-      </section>
     </div>
   );
 }
