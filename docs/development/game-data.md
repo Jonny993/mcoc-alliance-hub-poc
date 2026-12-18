@@ -41,3 +41,7 @@ pnpm --filter @mcoc/game-data portraits:backup --force   # downloads them all ag
 ## Tests
 
 Unit tests use trimmed real API responses in `src/wiki/__fixtures__/`: continuation, categories split across batches, unplayable pages, trophy recruits and pages without a class.
+
+## War nodes
+
+`src/war/` holds the Alliance War node lists per tier: `TIER_1_NODES` in `tier-1.ts` (50 nodes). The app asks for a tier when a war opens and loads its nodes with `getWarNodes(tier)`. Only tier 1 is entered so far; `getWarNodes` throws for the others. Node data was entered by hand by the maintainer and has no external source. A test fails if a `[missing]` placeholder is left in the data.

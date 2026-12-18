@@ -29,6 +29,20 @@
       "when": 1797541460770,
       "tag": "0003_champion_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797601680021,
+      "tag": "0004_alliance_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797629326473,
+      "tag": "0005_admin_outside_members",
+      "breakpoints": true
     }
   ]
 }
