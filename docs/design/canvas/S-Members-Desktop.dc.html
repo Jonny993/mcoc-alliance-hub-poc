@@ -1,25 +1,1835 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Members & invites</title>
-<script src="./support.js"></script>
-</head>
-<body>
-<x-dc>
-<helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;700&family=Inter:wght@400;500;600&display=swap">
-<style>
-body{margin:0}
-a{color:#A89CFF}a:hover{color:#EEF0FF}
-button,input,select{font:inherit}
-</style>
-</helmet>
-<div style="position:relative;width:1440px;height:900px;overflow:hidden;background:#0A0E24;color:#EEF0FF;font-family:'Inter',sans-serif;display:flex"><aside aria-label="Main" style="width:252px;flex:none;box-sizing:border-box;border-right:1px solid #2C356B;background:#121838;display:flex;flex-direction:column;gap:14px;padding:20px 14px"><div style="display:flex;align-items:center;gap:10px;padding:0 6px 6px"><div aria-hidden="true" style="width:36px;height:36px;border-radius:10px;background:#8B7BFF;color:#0A0E24;display:flex;align-items:center;justify-content:center;font-family:'Oxanium',sans-serif;font-weight:700">AH</div><div style="display:flex;flex-direction:column"><span style="font-family:'Oxanium',sans-serif;font-weight:700;letter-spacing:0.05em">ALLIANCE HUB</span><span style="font-size:12px;color:#A9B0D6">[ZA] Zanark Abes</span></div></div><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#A9B0D6;padding:6px 10px">War</span><a href="#" aria-current="false" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:500;color:#A9B0D6;background:transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A9B0D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>War plan</a><a href="#" aria-current="false" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:500;color:#A9B0D6;background:transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A9B0D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Defense</a><a href="#" aria-current="false" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:500;color:#A9B0D6;background:transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A9B0D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Counters</a><a href="#" aria-current="false" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:500;color:#A9B0D6;background:transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A9B0D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>Fight videos</a></div><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#A9B0D6;padding:6px 10px">Alliance</span><a href="#" aria-current="false" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:500;color:#A9B0D6;background:transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A9B0D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Roster</a><a href="#" aria-current="page" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:600;color:#EEF0FF;background:rgba(139,123,255,0.18)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A89CFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.5 3.6 5.2"/></svg>Members & invites</a><a href="#" aria-current="false" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:500;color:#A9B0D6;background:transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A9B0D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</a></div><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#A9B0D6;padding:6px 10px">Database</span><a href="#" aria-current="false" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:500;color:#A9B0D6;background:transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A9B0D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Champions</a><a href="#" aria-current="false" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:500;color:#A9B0D6;background:transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A9B0D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 18 3-18"/></svg>Relics</a></div><div style="margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:1px solid #2C356B"><span style="width:36px;height:36px;border-radius:999px;background:#1A2150;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px">IJ</span><span style="display:flex;flex-direction:column;font-size:13px"><b>IlJoo</b><span style="color:#A9B0D6;font-size:12px">Player · BG1</span></span></div></aside><div style="flex:1;min-width:0;display:flex;flex-direction:column"><header style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 32px;border-bottom:1px solid #2C356B"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px"><span style="padding:4px 10px;border-radius:999px;background:rgba(139,123,255,0.18);color:#A89CFF;font-weight:700;font-size:11px;letter-spacing:0.05em;text-transform:uppercase">Off season</span><b>Season 72</b><span style="color:#A9B0D6">Alliance</span></div><div style="display:flex;align-items:center;gap:10px"><label style="flex:1;max-width:260px;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:14px;background:#121838;border:1px solid #2C356B;color:#A9B0D6;font-size:14px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A9B0D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input aria-label="Search champion" placeholder="Search champion" style="border:0;outline:0;background:transparent;color:#EEF0FF;width:100%"></label><button aria-label="Profile menu" style="width:40px;height:40px;border-radius:999px;border:1px solid #2C356B;background:#1A2150;color:#EEF0FF;font-weight:600;font-size:13px">IJ</button></div></header><main style="padding:24px 32px;display:flex;flex-direction:column;gap:18px;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h1 style="margin:0;font-family:'Oxanium',sans-serif;font-size:30px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#EEF0FF">Members & invites</h1><button style="min-height:44px;padding:0 16px;border-radius:14px;border:0;background:#8B7BFF;color:#0A0E24;font-size:14px;font-weight:700">+ Invite</button></div><div role="tablist" style="display:flex;gap:4px;padding:4px;border-radius:14px;background:#121838;border:1px solid #2C356B;align-self:flex-start"><button role="tab" aria-selected="true" style="min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#8B7BFF;color:#0A0E24;font-weight:700">Members 20</button><button role="tab" aria-selected="false" style="min-height:40px;padding:0 16px;border:0;border-radius:10px;background:transparent;color:#EEF0FF;font-weight:600">Invites 1</button></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px"><section style="border-radius:14px;background:#121838;border:1px solid #2C356B;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;gap:4px"><span style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#A9B0D6">Members</span><span style="font-family:'Oxanium',sans-serif;font-size:28px;font-weight:700">20 / 30</span><span style="font-size:12px;color:#A9B0D6">10 slots free</span></section><section style="border-radius:14px;background:#121838;border:1px solid #2C356B;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;gap:4px"><span style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#A9B0D6">Planners</span><span style="font-family:'Oxanium',sans-serif;font-size:28px;font-weight:700">3 / 3 BG</span><span style="font-size:12px;color:#A9B0D6">All covered</span></section><section style="border-radius:14px;background:#121838;border:1px solid #2C356B;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;gap:4px"><span style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#A9B0D6">To link</span><span style="font-family:'Oxanium',sans-serif;font-size:28px;font-weight:700">1</span><span style="font-size:12px;color:#A9B0D6">No account yet</span></section></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px"><section style="border-radius:14px;background:#121838;border:1px solid #2C356B;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0;"><div style="display:flex;justify-content:space-between"><b>BG1</b><span style="font-size:12px;color:#A9B0D6">10/10</span></div><div style="height:6px;border-radius:99px;background:#1A2150"><div style="width:100%;height:6px;border-radius:99px;background:#8B7BFF"></div></div><span style="font-size:12px;color:#A9B0D6">Planner: Xawhi, EasyAsdrubale</span></section><section style="border-radius:14px;background:#121838;border:1px solid #2C356B;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0;"><div style="display:flex;justify-content:space-between"><b>BG2</b><span style="font-size:12px;color:#A9B0D6">10/10</span></div><div style="height:6px;border-radius:99px;background:#1A2150"><div style="width:100%;height:6px;border-radius:99px;background:#8B7BFF"></div></div><span style="font-size:12px;color:#A9B0D6">Planner: Mumbleee, Marco1986</span></section><section style="border-radius:14px;background:#121838;border:1px solid #2C356B;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0;"><div style="display:flex;justify-content:space-between"><b>BG3</b><span style="font-size:12px;color:#A9B0D6">0/10</span></div><div style="height:6px;border-radius:99px;background:#1A2150"><div style="width:0%;height:6px;border-radius:99px;background:#8B7BFF"></div></div><span style="font-size:12px;color:#A9B0D6">Planner: Xawhi</span></section></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label style="flex:1;max-width:280px;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:14px;background:#121838;border:1px solid #2C356B;color:#A9B0D6;font-size:14px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A9B0D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input aria-label="Search member" placeholder="Search member" style="border:0;outline:0;background:transparent;color:#EEF0FF;width:100%"></label><button style="min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #8B7BFF;background:rgba(139,123,255,0.18);color:#A89CFF;font-size:13px;font-weight:600;white-space:nowrap">All 20</button><button style="min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #2C356B;background:transparent;color:#A9B0D6;font-size:13px;font-weight:600;white-space:nowrap">BG1 10</button><button style="min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #2C356B;background:transparent;color:#A9B0D6;font-size:13px;font-weight:600;white-space:nowrap">BG2 10</button><button style="min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #2C356B;background:transparent;color:#A9B0D6;font-size:13px;font-weight:600;white-space:nowrap">BG3 0</button><button style="min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #2C356B;background:transparent;color:#A9B0D6;font-size:13px;font-weight:600;white-space:nowrap">Planners 5</button><button style="min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #2C356B;background:transparent;color:#A9B0D6;font-size:13px;font-weight:600;white-space:nowrap">To link 1</button></div><section style="border-radius:14px;background:#121838;border:1px solid #2C356B;padding:4px 16px;display:flex;flex-direction:column;gap:10px;min-width:0;gap:0"><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2C356B"><span aria-hidden="true" style="width:40px;height:40px;flex:none;border-radius:12px;background:#1A2150;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">X</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b style="font-size:14px">Xawhi</b><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #8B7BFF;color:#A89CFF">Leader</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#1A2150">BG1</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(139,123,255,0.18);color:#A89CFF">Planner BG1–3</span><span style="font-size:12px;color:#A9B0D6">79 champions</span></div></div><div style="display:flex;gap:8px"><button style="min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2C356B;background:transparent;color:#EEF0FF;font-size:13px;font-weight:600">Edit roster</button><button style="min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#8B7BFF;color:#0A0E24;font-size:13px;font-weight:600">Manage</button></div></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2C356B"><span aria-hidden="true" style="width:40px;height:40px;flex:none;border-radius:12px;background:#1A2150;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">E</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b style="font-size:14px">EasyAsdrubale</b><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #8B7BFF;color:#A89CFF">Officer</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#1A2150">BG1</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(139,123,255,0.18);color:#A89CFF">Planner BG1</span><span style="font-size:12px;color:#A9B0D6">51 champions</span></div></div><div style="display:flex;gap:8px"><button style="min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2C356B;background:transparent;color:#EEF0FF;font-size:13px;font-weight:600">Edit roster</button><button style="min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#8B7BFF;color:#0A0E24;font-size:13px;font-weight:600">Manage</button></div></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2C356B"><span aria-hidden="true" style="width:40px;height:40px;flex:none;border-radius:12px;background:#1A2150;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">B</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b style="font-size:14px">Betabrain</b><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #2C356B;color:#A9B0D6">Player</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#1A2150">BG1</span><span style="font-size:12px;color:#A9B0D6">50 champions</span></div></div><div style="display:flex;gap:8px"><button style="min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2C356B;background:transparent;color:#EEF0FF;font-size:13px;font-weight:600">Edit roster</button><button style="min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#8B7BFF;color:#0A0E24;font-size:13px;font-weight:600">Manage</button></div></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2C356B"><span aria-hidden="true" style="width:40px;height:40px;flex:none;border-radius:12px;background:#1A2150;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">I</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b style="font-size:14px">IlJoo</b><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #2C356B;color:#A9B0D6">Player</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#1A2150">BG1</span><span style="font-size:12px;color:#A9B0D6">53 champions</span></div></div><div style="display:flex;gap:8px"><button style="min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2C356B;background:transparent;color:#EEF0FF;font-size:13px;font-weight:600">Edit roster</button><button style="min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#8B7BFF;color:#0A0E24;font-size:13px;font-weight:600">Manage</button></div></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2C356B"><span aria-hidden="true" style="width:40px;height:40px;flex:none;border-radius:12px;background:#1A2150;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">P</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b style="font-size:14px">PowerKrys</b><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #2C356B;color:#A9B0D6">Player</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#1A2150">BG1</span><span style="font-size:12px;color:#A9B0D6">43 champions</span></div></div><div style="display:flex;gap:8px"><button style="min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2C356B;background:transparent;color:#EEF0FF;font-size:13px;font-weight:600">Edit roster</button><button style="min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#8B7BFF;color:#0A0E24;font-size:13px;font-weight:600">Manage</button></div></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2C356B"><span aria-hidden="true" style="width:40px;height:40px;flex:none;border-radius:12px;background:#1A2150;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">M</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b style="font-size:14px">Mumbleee</b><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #2C356B;color:#A9B0D6">Player</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#1A2150">BG2</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(139,123,255,0.18);color:#A89CFF">Planner BG2</span><span style="font-size:12px;color:#A9B0D6">108 champions</span></div></div><div style="display:flex;gap:8px"><button style="min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2C356B;background:transparent;color:#EEF0FF;font-size:13px;font-weight:600">Edit roster</button><button style="min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#8B7BFF;color:#0A0E24;font-size:13px;font-weight:600">Manage</button></div></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2C356B"><span aria-hidden="true" style="width:40px;height:40px;flex:none;border-radius:12px;background:#1A2150;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">B</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b style="font-size:14px">Bittlejuice</b><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #2C356B;color:#A9B0D6">Player</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#1A2150">BG2</span><span style="font-size:12px;color:#A9B0D6">113 champions</span></div></div><div style="display:flex;gap:8px"><button style="min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2C356B;background:transparent;color:#EEF0FF;font-size:13px;font-weight:600">Edit roster</button><button style="min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#8B7BFF;color:#0A0E24;font-size:13px;font-weight:600">Manage</button></div></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2C356B"><span aria-hidden="true" style="width:40px;height:40px;flex:none;border-radius:12px;background:#1A2150;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">DE</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b style="font-size:14px">Dark Evil</b><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #2C356B;color:#A9B0D6">Player</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#1A2150">BG2</span><span style="font-size:12px;color:#A9B0D6">65 champions</span></div></div><div style="display:flex;gap:8px"><button style="min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2C356B;background:transparent;color:#EEF0FF;font-size:13px;font-weight:600">Edit roster</button><button style="min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#8B7BFF;color:#0A0E24;font-size:13px;font-weight:600">Manage</button></div></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2C356B"><span aria-hidden="true" style="width:40px;height:40px;flex:none;border-radius:12px;background:#1A2150;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">M</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b style="font-size:14px">Marco1986</b><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #2C356B;color:#A9B0D6">Player</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#1A2150">BG2</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(139,123,255,0.18);color:#A89CFF">Planner BG2</span><span style="font-size:12px;color:#A9B0D6">58 champions</span></div></div><div style="display:flex;gap:8px"><button style="min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2C356B;background:transparent;color:#EEF0FF;font-size:13px;font-weight:600">Edit roster</button><button style="min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#8B7BFF;color:#0A0E24;font-size:13px;font-weight:600">Manage</button></div></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2C356B"><span aria-hidden="true" style="width:40px;height:40px;flex:none;border-radius:12px;background:#1A2150;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">DU</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b style="font-size:14px">Dr Unbelieveble</b><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #2C356B;color:#A9B0D6">Player</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#1A2150">BG2</span><span style="font-size:12px;color:#A9B0D6">63 champions</span></div></div><div style="display:flex;gap:8px"><button style="min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2C356B;background:transparent;color:#EEF0FF;font-size:13px;font-weight:600">Edit roster</button><button style="min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#8B7BFF;color:#0A0E24;font-size:13px;font-weight:600">Manage</button></div></div><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2C356B"><span aria-hidden="true" style="width:40px;height:40px;flex:none;border-radius:12px;background:#1A2150;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">B</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b style="font-size:14px">Bryanfury</b><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #2C356B;color:#A9B0D6">Player</span><span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#1A2150">BG1</span><span style="font-size:12px;color:#A9B0D6">60 champions</span></div></div><div style="display:flex;gap:8px"><button style="min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2C356B;background:transparent;color:#EEF0FF;font-size:13px;font-weight:600">Edit roster</button><button style="min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#8B7BFF;color:#0A0E24;font-size:13px;font-weight:600">Manage</button></div></div></section></main></div></div></x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
-class Component extends DCLogic {
-  renderVals() { return {}; }
-}
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>Members & invites</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;700&family=Inter:wght@400;500;600&display=swap"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          a {
+            color: #a89cff;
+          }
+          a:hover {
+            color: #eef0ff;
+          }
+          button,
+          input,
+          select {
+            font: inherit;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          position: relative;
+          width: 1440px;
+          height: 900px;
+          overflow: hidden;
+          background: #0a0e24;
+          color: #eef0ff;
+          font-family: &quot;Inter&quot;, sans-serif;
+          display: flex;
+        "
+      >
+        <aside
+          aria-label="Main"
+          style="
+            width: 252px;
+            flex: none;
+            box-sizing: border-box;
+            border-right: 1px solid #2c356b;
+            background: #121838;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 20px 14px;
+          "
+        >
+          <div style="display: flex; align-items: center; gap: 10px; padding: 0 6px 6px">
+            <div
+              aria-hidden="true"
+              style="
+                width: 36px;
+                height: 36px;
+                border-radius: 10px;
+                background: #8b7bff;
+                color: #0a0e24;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: &quot;Oxanium&quot;, sans-serif;
+                font-weight: 700;
+              "
+            >
+              AH
+            </div>
+            <div style="display: flex; flex-direction: column">
+              <span
+                style="
+                  font-family: &quot;Oxanium&quot;, sans-serif;
+                  font-weight: 700;
+                  letter-spacing: 0.05em;
+                "
+                >ALLIANCE HUB</span
+              ><span style="font-size: 12px; color: #a9b0d6">[ZA] Zanark Abes</span>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span
+              style="
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: #a9b0d6;
+                padding: 6px 10px;
+              "
+              >War</span
+            ><a
+              href="#"
+              aria-current="false"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 40px;
+                padding: 0 10px;
+                border-radius: 10px;
+                text-decoration: none;
+                font-size: 14px;
+                font-weight: 500;
+                color: #a9b0d6;
+                background: transparent;
+              "
+              ><svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#A9B0D6"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z" />
+                <path d="M9 4v14M15 6v14" /></svg
+              >War plan</a
+            ><a
+              href="#"
+              aria-current="false"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 40px;
+                padding: 0 10px;
+                border-radius: 10px;
+                text-decoration: none;
+                font-size: 14px;
+                font-weight: 500;
+                color: #a9b0d6;
+                background: transparent;
+              "
+              ><svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#A9B0D6"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg
+              >Defense</a
+            ><a
+              href="#"
+              aria-current="false"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 40px;
+                padding: 0 10px;
+                border-radius: 10px;
+                text-decoration: none;
+                font-size: 14px;
+                font-weight: 500;
+                color: #a9b0d6;
+                background: transparent;
+              "
+              ><svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#A9B0D6"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="8" />
+                <circle cx="12" cy="12" r="3" /></svg
+              >Counters</a
+            ><a
+              href="#"
+              aria-current="false"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 40px;
+                padding: 0 10px;
+                border-radius: 10px;
+                text-decoration: none;
+                font-size: 14px;
+                font-weight: 500;
+                color: #a9b0d6;
+                background: transparent;
+              "
+              ><svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#A9B0D6"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="6" width="13" height="12" rx="2" />
+                <path d="M16 10l5-3v10l-5-3z" /></svg
+              >Fight videos</a
+            >
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span
+              style="
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: #a9b0d6;
+                padding: 6px 10px;
+              "
+              >Alliance</span
+            ><a
+              href="#"
+              aria-current="false"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 40px;
+                padding: 0 10px;
+                border-radius: 10px;
+                text-decoration: none;
+                font-size: 14px;
+                font-weight: 500;
+                color: #a9b0d6;
+                background: transparent;
+              "
+              ><svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#A9B0D6"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="4" width="7" height="7" rx="1.5" />
+                <rect x="14" y="4" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" /></svg
+              >Roster</a
+            ><a
+              href="#"
+              aria-current="page"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 40px;
+                padding: 0 10px;
+                border-radius: 10px;
+                text-decoration: none;
+                font-size: 14px;
+                font-weight: 600;
+                color: #eef0ff;
+                background: rgba(139, 123, 255, 0.18);
+              "
+              ><svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#A89CFF"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5" />
+                <path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.5 3.6 5.2" /></svg
+              >Members & invites</a
+            ><a
+              href="#"
+              aria-current="false"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 40px;
+                padding: 0 10px;
+                border-radius: 10px;
+                text-decoration: none;
+                font-size: 14px;
+                font-weight: 500;
+                color: #a9b0d6;
+                background: transparent;
+              "
+              ><svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#A9B0D6"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg
+              >Stats</a
+            >
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span
+              style="
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: #a9b0d6;
+                padding: 6px 10px;
+              "
+              >Database</span
+            ><a
+              href="#"
+              aria-current="false"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 40px;
+                padding: 0 10px;
+                border-radius: 10px;
+                text-decoration: none;
+                font-size: 14px;
+                font-weight: 500;
+                color: #a9b0d6;
+                background: transparent;
+              "
+              ><svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#A9B0D6"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"
+                /></svg
+              >Champions</a
+            ><a
+              href="#"
+              aria-current="false"
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 40px;
+                padding: 0 10px;
+                border-radius: 10px;
+                text-decoration: none;
+                font-size: 14px;
+                font-weight: 500;
+                color: #a9b0d6;
+                background: transparent;
+              "
+              ><svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#A9B0D6"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M6 3h12l4 6-10 12L2 9z" />
+                <path d="M2 9h20M9 3l3 18 3-18" /></svg
+              >Relics</a
+            >
+          </div>
+          <div
+            style="
+              margin-top: auto;
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 10px;
+              border-radius: 12px;
+              border: 1px solid #2c356b;
+            "
+          >
+            <span
+              style="
+                width: 36px;
+                height: 36px;
+                border-radius: 999px;
+                background: #1a2150;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 600;
+                font-size: 13px;
+              "
+              >IJ</span
+            ><span style="display: flex; flex-direction: column; font-size: 13px"
+              ><b>IlJoo</b><span style="color: #a9b0d6; font-size: 12px">Player · BG1</span></span
+            >
+          </div>
+        </aside>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+          <header
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 16px;
+              padding: 14px 32px;
+              border-bottom: 1px solid #2c356b;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+                font-size: 13px;
+              "
+            >
+              <span
+                style="
+                  padding: 4px 10px;
+                  border-radius: 999px;
+                  background: rgba(139, 123, 255, 0.18);
+                  color: #a89cff;
+                  font-weight: 700;
+                  font-size: 11px;
+                  letter-spacing: 0.05em;
+                  text-transform: uppercase;
+                "
+                >Off season</span
+              ><b>Season 72</b><span style="color: #a9b0d6">Alliance</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <label
+                style="
+                  flex: 1;
+                  max-width: 260px;
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                  height: 44px;
+                  padding: 0 12px;
+                  border-radius: 14px;
+                  background: #121838;
+                  border: 1px solid #2c356b;
+                  color: #a9b0d6;
+                  font-size: 14px;
+                "
+                ><svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#A9B0D6"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="11" cy="11" r="6" />
+                  <path d="M20 20l-4.5-4.5" /></svg
+                ><input
+                  aria-label="Search champion"
+                  placeholder="Search champion"
+                  style="
+                    border: 0;
+                    outline: 0;
+                    background: transparent;
+                    color: #eef0ff;
+                    width: 100%;
+                  " /></label
+              ><button
+                aria-label="Profile menu"
+                style="
+                  width: 40px;
+                  height: 40px;
+                  border-radius: 999px;
+                  border: 1px solid #2c356b;
+                  background: #1a2150;
+                  color: #eef0ff;
+                  font-weight: 600;
+                  font-size: 13px;
+                "
+              >
+                IJ
+              </button>
+            </div>
+          </header>
+          <main
+            style="
+              padding: 24px 32px;
+              display: flex;
+              flex-direction: column;
+              gap: 18px;
+              overflow: hidden;
+            "
+          >
+            <div
+              style="display: flex; align-items: center; justify-content: space-between; gap: 12px"
+            >
+              <h1
+                style="
+                  margin: 0;
+                  font-family: &quot;Oxanium&quot;, sans-serif;
+                  font-size: 30px;
+                  font-weight: 700;
+                  letter-spacing: 0.04em;
+                  text-transform: uppercase;
+                  color: #eef0ff;
+                "
+              >
+                Members & invites
+              </h1>
+              <button
+                style="
+                  min-height: 44px;
+                  padding: 0 16px;
+                  border-radius: 14px;
+                  border: 0;
+                  background: #8b7bff;
+                  color: #0a0e24;
+                  font-size: 14px;
+                  font-weight: 700;
+                "
+              >
+                + Invite
+              </button>
+            </div>
+            <div
+              role="tablist"
+              style="
+                display: flex;
+                gap: 4px;
+                padding: 4px;
+                border-radius: 14px;
+                background: #121838;
+                border: 1px solid #2c356b;
+                align-self: flex-start;
+              "
+            >
+              <button
+                role="tab"
+                aria-selected="true"
+                style="
+                  min-height: 40px;
+                  padding: 0 16px;
+                  border: 0;
+                  border-radius: 10px;
+                  background: #8b7bff;
+                  color: #0a0e24;
+                  font-weight: 700;
+                "
+              >
+                Members 20</button
+              ><button
+                role="tab"
+                aria-selected="false"
+                style="
+                  min-height: 40px;
+                  padding: 0 16px;
+                  border: 0;
+                  border-radius: 10px;
+                  background: transparent;
+                  color: #eef0ff;
+                  font-weight: 600;
+                "
+              >
+                Invites 1
+              </button>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+              <section
+                style="
+                  border-radius: 14px;
+                  background: #121838;
+                  border: 1px solid #2c356b;
+                  padding: 14px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 10px;
+                  min-width: 0;
+                  gap: 4px;
+                "
+              >
+                <span
+                  style="
+                    font-size: 11px;
+                    font-weight: 700;
+                    letter-spacing: 0.06em;
+                    text-transform: uppercase;
+                    color: #a9b0d6;
+                  "
+                  >Members</span
+                ><span
+                  style="
+                    font-family: &quot;Oxanium&quot;, sans-serif;
+                    font-size: 28px;
+                    font-weight: 700;
+                  "
+                  >20 / 30</span
+                ><span style="font-size: 12px; color: #a9b0d6">10 slots free</span>
+              </section>
+              <section
+                style="
+                  border-radius: 14px;
+                  background: #121838;
+                  border: 1px solid #2c356b;
+                  padding: 14px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 10px;
+                  min-width: 0;
+                  gap: 4px;
+                "
+              >
+                <span
+                  style="
+                    font-size: 11px;
+                    font-weight: 700;
+                    letter-spacing: 0.06em;
+                    text-transform: uppercase;
+                    color: #a9b0d6;
+                  "
+                  >Planners</span
+                ><span
+                  style="
+                    font-family: &quot;Oxanium&quot;, sans-serif;
+                    font-size: 28px;
+                    font-weight: 700;
+                  "
+                  >3 / 3 BG</span
+                ><span style="font-size: 12px; color: #a9b0d6">All covered</span>
+              </section>
+              <section
+                style="
+                  border-radius: 14px;
+                  background: #121838;
+                  border: 1px solid #2c356b;
+                  padding: 14px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 10px;
+                  min-width: 0;
+                  gap: 4px;
+                "
+              >
+                <span
+                  style="
+                    font-size: 11px;
+                    font-weight: 700;
+                    letter-spacing: 0.06em;
+                    text-transform: uppercase;
+                    color: #a9b0d6;
+                  "
+                  >To link</span
+                ><span
+                  style="
+                    font-family: &quot;Oxanium&quot;, sans-serif;
+                    font-size: 28px;
+                    font-weight: 700;
+                  "
+                  >1</span
+                ><span style="font-size: 12px; color: #a9b0d6">No account yet</span>
+              </section>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+              <section
+                style="
+                  border-radius: 14px;
+                  background: #121838;
+                  border: 1px solid #2c356b;
+                  padding: 12px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 10px;
+                  min-width: 0;
+                "
+              >
+                <div style="display: flex; justify-content: space-between">
+                  <b>BG1</b><span style="font-size: 12px; color: #a9b0d6">10/10</span>
+                </div>
+                <div style="height: 6px; border-radius: 99px; background: #1a2150">
+                  <div
+                    style="width: 100%; height: 6px; border-radius: 99px; background: #8b7bff"
+                  ></div>
+                </div>
+                <span style="font-size: 12px; color: #a9b0d6">Planner: Xawhi, EasyAsdrubale</span>
+              </section>
+              <section
+                style="
+                  border-radius: 14px;
+                  background: #121838;
+                  border: 1px solid #2c356b;
+                  padding: 12px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 10px;
+                  min-width: 0;
+                "
+              >
+                <div style="display: flex; justify-content: space-between">
+                  <b>BG2</b><span style="font-size: 12px; color: #a9b0d6">10/10</span>
+                </div>
+                <div style="height: 6px; border-radius: 99px; background: #1a2150">
+                  <div
+                    style="width: 100%; height: 6px; border-radius: 99px; background: #8b7bff"
+                  ></div>
+                </div>
+                <span style="font-size: 12px; color: #a9b0d6">Planner: Mumbleee, Marco1986</span>
+              </section>
+              <section
+                style="
+                  border-radius: 14px;
+                  background: #121838;
+                  border: 1px solid #2c356b;
+                  padding: 12px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 10px;
+                  min-width: 0;
+                "
+              >
+                <div style="display: flex; justify-content: space-between">
+                  <b>BG3</b><span style="font-size: 12px; color: #a9b0d6">0/10</span>
+                </div>
+                <div style="height: 6px; border-radius: 99px; background: #1a2150">
+                  <div
+                    style="width: 0%; height: 6px; border-radius: 99px; background: #8b7bff"
+                  ></div>
+                </div>
+                <span style="font-size: 12px; color: #a9b0d6">Planner: Xawhi</span>
+              </section>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+              <label
+                style="
+                  flex: 1;
+                  max-width: 280px;
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                  height: 44px;
+                  padding: 0 12px;
+                  border-radius: 14px;
+                  background: #121838;
+                  border: 1px solid #2c356b;
+                  color: #a9b0d6;
+                  font-size: 14px;
+                "
+                ><svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#A9B0D6"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="11" cy="11" r="6" />
+                  <path d="M20 20l-4.5-4.5" /></svg
+                ><input
+                  aria-label="Search member"
+                  placeholder="Search member"
+                  style="
+                    border: 0;
+                    outline: 0;
+                    background: transparent;
+                    color: #eef0ff;
+                    width: 100%;
+                  " /></label
+              ><button
+                style="
+                  min-height: 36px;
+                  padding: 0 12px;
+                  border-radius: 999px;
+                  border: 1px solid #8b7bff;
+                  background: rgba(139, 123, 255, 0.18);
+                  color: #a89cff;
+                  font-size: 13px;
+                  font-weight: 600;
+                  white-space: nowrap;
+                "
+              >
+                All 20</button
+              ><button
+                style="
+                  min-height: 36px;
+                  padding: 0 12px;
+                  border-radius: 999px;
+                  border: 1px solid #2c356b;
+                  background: transparent;
+                  color: #a9b0d6;
+                  font-size: 13px;
+                  font-weight: 600;
+                  white-space: nowrap;
+                "
+              >
+                BG1 10</button
+              ><button
+                style="
+                  min-height: 36px;
+                  padding: 0 12px;
+                  border-radius: 999px;
+                  border: 1px solid #2c356b;
+                  background: transparent;
+                  color: #a9b0d6;
+                  font-size: 13px;
+                  font-weight: 600;
+                  white-space: nowrap;
+                "
+              >
+                BG2 10</button
+              ><button
+                style="
+                  min-height: 36px;
+                  padding: 0 12px;
+                  border-radius: 999px;
+                  border: 1px solid #2c356b;
+                  background: transparent;
+                  color: #a9b0d6;
+                  font-size: 13px;
+                  font-weight: 600;
+                  white-space: nowrap;
+                "
+              >
+                BG3 0</button
+              ><button
+                style="
+                  min-height: 36px;
+                  padding: 0 12px;
+                  border-radius: 999px;
+                  border: 1px solid #2c356b;
+                  background: transparent;
+                  color: #a9b0d6;
+                  font-size: 13px;
+                  font-weight: 600;
+                  white-space: nowrap;
+                "
+              >
+                Planners 5</button
+              ><button
+                style="
+                  min-height: 36px;
+                  padding: 0 12px;
+                  border-radius: 999px;
+                  border: 1px solid #2c356b;
+                  background: transparent;
+                  color: #a9b0d6;
+                  font-size: 13px;
+                  font-weight: 600;
+                  white-space: nowrap;
+                "
+              >
+                To link 1
+              </button>
+            </div>
+            <section
+              style="
+                border-radius: 14px;
+                background: #121838;
+                border: 1px solid #2c356b;
+                padding: 4px 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                min-width: 0;
+                gap: 0;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 10px 0;
+                  border-bottom: 1px solid #2c356b;
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    flex: none;
+                    border-radius: 12px;
+                    background: #1a2150;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: 700;
+                    font-size: 13px;
+                  "
+                  >X</span
+                >
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                  <b style="font-size: 14px">Xawhi</b>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+                    <span
+                      style="
+                        font-size: 11px;
+                        font-weight: 700;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        border: 1px solid #8b7bff;
+                        color: #a89cff;
+                      "
+                      >Leader</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: #1a2150;
+                      "
+                      >BG1</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: rgba(139, 123, 255, 0.18);
+                        color: #a89cff;
+                      "
+                      >Planner BG1–3</span
+                    ><span style="font-size: 12px; color: #a9b0d6">79 champions</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 1px solid #2c356b;
+                      background: transparent;
+                      color: #eef0ff;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Edit roster</button
+                  ><button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 0;
+                      background: #8b7bff;
+                      color: #0a0e24;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Manage
+                  </button>
+                </div>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 10px 0;
+                  border-bottom: 1px solid #2c356b;
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    flex: none;
+                    border-radius: 12px;
+                    background: #1a2150;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: 700;
+                    font-size: 13px;
+                  "
+                  >E</span
+                >
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                  <b style="font-size: 14px">EasyAsdrubale</b>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+                    <span
+                      style="
+                        font-size: 11px;
+                        font-weight: 700;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        border: 1px solid #8b7bff;
+                        color: #a89cff;
+                      "
+                      >Officer</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: #1a2150;
+                      "
+                      >BG1</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: rgba(139, 123, 255, 0.18);
+                        color: #a89cff;
+                      "
+                      >Planner BG1</span
+                    ><span style="font-size: 12px; color: #a9b0d6">51 champions</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 1px solid #2c356b;
+                      background: transparent;
+                      color: #eef0ff;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Edit roster</button
+                  ><button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 0;
+                      background: #8b7bff;
+                      color: #0a0e24;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Manage
+                  </button>
+                </div>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 10px 0;
+                  border-bottom: 1px solid #2c356b;
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    flex: none;
+                    border-radius: 12px;
+                    background: #1a2150;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: 700;
+                    font-size: 13px;
+                  "
+                  >B</span
+                >
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                  <b style="font-size: 14px">Betabrain</b>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+                    <span
+                      style="
+                        font-size: 11px;
+                        font-weight: 700;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        border: 1px solid #2c356b;
+                        color: #a9b0d6;
+                      "
+                      >Player</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: #1a2150;
+                      "
+                      >BG1</span
+                    ><span style="font-size: 12px; color: #a9b0d6">50 champions</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 1px solid #2c356b;
+                      background: transparent;
+                      color: #eef0ff;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Edit roster</button
+                  ><button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 0;
+                      background: #8b7bff;
+                      color: #0a0e24;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Manage
+                  </button>
+                </div>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 10px 0;
+                  border-bottom: 1px solid #2c356b;
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    flex: none;
+                    border-radius: 12px;
+                    background: #1a2150;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: 700;
+                    font-size: 13px;
+                  "
+                  >I</span
+                >
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                  <b style="font-size: 14px">IlJoo</b>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+                    <span
+                      style="
+                        font-size: 11px;
+                        font-weight: 700;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        border: 1px solid #2c356b;
+                        color: #a9b0d6;
+                      "
+                      >Player</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: #1a2150;
+                      "
+                      >BG1</span
+                    ><span style="font-size: 12px; color: #a9b0d6">53 champions</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 1px solid #2c356b;
+                      background: transparent;
+                      color: #eef0ff;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Edit roster</button
+                  ><button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 0;
+                      background: #8b7bff;
+                      color: #0a0e24;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Manage
+                  </button>
+                </div>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 10px 0;
+                  border-bottom: 1px solid #2c356b;
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    flex: none;
+                    border-radius: 12px;
+                    background: #1a2150;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: 700;
+                    font-size: 13px;
+                  "
+                  >P</span
+                >
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                  <b style="font-size: 14px">PowerKrys</b>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+                    <span
+                      style="
+                        font-size: 11px;
+                        font-weight: 700;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        border: 1px solid #2c356b;
+                        color: #a9b0d6;
+                      "
+                      >Player</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: #1a2150;
+                      "
+                      >BG1</span
+                    ><span style="font-size: 12px; color: #a9b0d6">43 champions</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 1px solid #2c356b;
+                      background: transparent;
+                      color: #eef0ff;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Edit roster</button
+                  ><button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 0;
+                      background: #8b7bff;
+                      color: #0a0e24;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Manage
+                  </button>
+                </div>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 10px 0;
+                  border-bottom: 1px solid #2c356b;
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    flex: none;
+                    border-radius: 12px;
+                    background: #1a2150;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: 700;
+                    font-size: 13px;
+                  "
+                  >M</span
+                >
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                  <b style="font-size: 14px">Mumbleee</b>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+                    <span
+                      style="
+                        font-size: 11px;
+                        font-weight: 700;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        border: 1px solid #2c356b;
+                        color: #a9b0d6;
+                      "
+                      >Player</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: #1a2150;
+                      "
+                      >BG2</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: rgba(139, 123, 255, 0.18);
+                        color: #a89cff;
+                      "
+                      >Planner BG2</span
+                    ><span style="font-size: 12px; color: #a9b0d6">108 champions</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 1px solid #2c356b;
+                      background: transparent;
+                      color: #eef0ff;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Edit roster</button
+                  ><button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 0;
+                      background: #8b7bff;
+                      color: #0a0e24;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Manage
+                  </button>
+                </div>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 10px 0;
+                  border-bottom: 1px solid #2c356b;
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    flex: none;
+                    border-radius: 12px;
+                    background: #1a2150;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: 700;
+                    font-size: 13px;
+                  "
+                  >B</span
+                >
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                  <b style="font-size: 14px">Bittlejuice</b>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+                    <span
+                      style="
+                        font-size: 11px;
+                        font-weight: 700;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        border: 1px solid #2c356b;
+                        color: #a9b0d6;
+                      "
+                      >Player</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: #1a2150;
+                      "
+                      >BG2</span
+                    ><span style="font-size: 12px; color: #a9b0d6">113 champions</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 1px solid #2c356b;
+                      background: transparent;
+                      color: #eef0ff;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Edit roster</button
+                  ><button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 0;
+                      background: #8b7bff;
+                      color: #0a0e24;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Manage
+                  </button>
+                </div>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 10px 0;
+                  border-bottom: 1px solid #2c356b;
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    flex: none;
+                    border-radius: 12px;
+                    background: #1a2150;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: 700;
+                    font-size: 13px;
+                  "
+                  >DE</span
+                >
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                  <b style="font-size: 14px">Dark Evil</b>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+                    <span
+                      style="
+                        font-size: 11px;
+                        font-weight: 700;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        border: 1px solid #2c356b;
+                        color: #a9b0d6;
+                      "
+                      >Player</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: #1a2150;
+                      "
+                      >BG2</span
+                    ><span style="font-size: 12px; color: #a9b0d6">65 champions</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 1px solid #2c356b;
+                      background: transparent;
+                      color: #eef0ff;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Edit roster</button
+                  ><button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 0;
+                      background: #8b7bff;
+                      color: #0a0e24;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Manage
+                  </button>
+                </div>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 10px 0;
+                  border-bottom: 1px solid #2c356b;
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    flex: none;
+                    border-radius: 12px;
+                    background: #1a2150;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: 700;
+                    font-size: 13px;
+                  "
+                  >M</span
+                >
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                  <b style="font-size: 14px">Marco1986</b>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+                    <span
+                      style="
+                        font-size: 11px;
+                        font-weight: 700;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        border: 1px solid #2c356b;
+                        color: #a9b0d6;
+                      "
+                      >Player</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: #1a2150;
+                      "
+                      >BG2</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: rgba(139, 123, 255, 0.18);
+                        color: #a89cff;
+                      "
+                      >Planner BG2</span
+                    ><span style="font-size: 12px; color: #a9b0d6">58 champions</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 1px solid #2c356b;
+                      background: transparent;
+                      color: #eef0ff;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Edit roster</button
+                  ><button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 0;
+                      background: #8b7bff;
+                      color: #0a0e24;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Manage
+                  </button>
+                </div>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 10px 0;
+                  border-bottom: 1px solid #2c356b;
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    flex: none;
+                    border-radius: 12px;
+                    background: #1a2150;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: 700;
+                    font-size: 13px;
+                  "
+                  >DU</span
+                >
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                  <b style="font-size: 14px">Dr Unbelieveble</b>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+                    <span
+                      style="
+                        font-size: 11px;
+                        font-weight: 700;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        border: 1px solid #2c356b;
+                        color: #a9b0d6;
+                      "
+                      >Player</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: #1a2150;
+                      "
+                      >BG2</span
+                    ><span style="font-size: 12px; color: #a9b0d6">63 champions</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 1px solid #2c356b;
+                      background: transparent;
+                      color: #eef0ff;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Edit roster</button
+                  ><button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 0;
+                      background: #8b7bff;
+                      color: #0a0e24;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Manage
+                  </button>
+                </div>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 10px 0;
+                  border-bottom: 1px solid #2c356b;
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    flex: none;
+                    border-radius: 12px;
+                    background: #1a2150;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: 700;
+                    font-size: 13px;
+                  "
+                  >B</span
+                >
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                  <b style="font-size: 14px">Bryanfury</b>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+                    <span
+                      style="
+                        font-size: 11px;
+                        font-weight: 700;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        border: 1px solid #2c356b;
+                        color: #a9b0d6;
+                      "
+                      >Player</span
+                    ><span
+                      style="
+                        font-size: 11px;
+                        font-weight: 600;
+                        padding: 2px 8px;
+                        border-radius: 999px;
+                        background: #1a2150;
+                      "
+                      >BG1</span
+                    ><span style="font-size: 12px; color: #a9b0d6">60 champions</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 1px solid #2c356b;
+                      background: transparent;
+                      color: #eef0ff;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Edit roster</button
+                  ><button
+                    style="
+                      min-height: 40px;
+                      padding: 0 12px;
+                      border-radius: 10px;
+                      border: 0;
+                      background: #8b7bff;
+                      color: #0a0e24;
+                      font-size: 13px;
+                      font-weight: 600;
+                    "
+                  >
+                    Manage
+                  </button>
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div></x-dc
+    >
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview": {"width": 1440, "height": 900}}'
+    >
+      class Component extends DCLogic {
+        renderVals() { return {}; }
+      }
+    </script>
+  </body>
 </html>

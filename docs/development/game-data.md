@@ -29,14 +29,7 @@ The wiki groups its champion categories: subcategories of `Category:Champion Tag
 
 Each champion row stores `image_url`, the portrait the wiki shows on the champion page (Kabam art). The app loads it from the wiki's image host and falls back to the initials.
 
-A private copy can be kept on your machine, never in git:
-
-```sh
-pnpm --filter @mcoc/game-data portraits:backup           # downloads missing portraits to .data/portraits/
-pnpm --filter @mcoc/game-data portraits:backup --force   # downloads them all again
-```
-
-For the original art, full size (champion portraits and the six class icons):
+A private, full-size copy of the portraits and the six class icons can be kept on your machine, never in git:
 
 ```sh
 pnpm --filter @mcoc/game-data assets:backup           # downloads what is missing to .data/assets/
