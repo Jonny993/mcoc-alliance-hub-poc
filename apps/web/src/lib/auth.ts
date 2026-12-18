@@ -1,0 +1,80 @@
+import "server-only";
+
+import { accounts, sessions, users, verifications } from "@mcoc/db/schema";
+import { betterAuth, type BetterAuthPlugin } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { nextCookies } from "better-auth/next-js";
+import { telegram } from "better-auth-telegram";
+
+import { db } from "./db";
+import { serverEnv } from "./env";
+
+export const authProviderIds = ["discord", "google", "telegram"] as const;
+export type AuthProviderId = (typeof authProviderIds)[number];
+
+/** The sign-in methods whose credentials are set in the environment. */
+export function enabledProviders(env = serverEnv()): AuthProviderId[] {
+  const enabled: AuthProviderId[] = [];
+  if (env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET) enabled.push("discord");
+  if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) enabled.push("google");
+  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_BOT_USERNAME) enabled.push("telegram");
+  return enabled;
+}
+
+/** Sign-in works only with a secret and at least one provider. */
+export function authEnabled(env = serverEnv()): boolean {
+  return Boolean(env.BETTER_AUTH_SECRET) && enabledProviders(env).length > 0;
+}
+
+/**
+ * Local development without any sign-in configured keeps the admin open, so the app and the dev
+ * seed scripts work out of the box. Never applies on Vercel, even when the variables are missing.
+ */
+export function localOpenMode(env = serverEnv()): boolean {
+  return !authEnabled(env) && !env.VERCEL_ENV && env.NODE_ENV !== "production";
+}
+
+function createAuth() {
+  const env = serverEnv();
+  return betterAuth({
+    appName: "MCOC Alliance Hub",
+    ...(env.BETTER_AUTH_URL ? { baseURL: env.BETTER_AUTH_URL } : {}),
+    ...(env.BETTER_AUTH_SECRET ? { secret: env.BETTER_AUTH_SECRET } : {}),
+    // The Neon HTTP driver has no transactions.
+    database: drizzleAdapter(db(), {
+      provider: "pg",
+      transaction: false,
+      schema: { user: users, session: sessions, account: accounts, verification: verifications },
+    }),
+    // Social sign-in only: there is no email service (no domain), so no password or magic link.
+    emailAndPassword: { enabled: false },
+    socialProviders: {
+      ...(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET
+        ? { discord: { clientId: env.DISCORD_CLIENT_ID, clientSecret: env.DISCORD_CLIENT_SECRET } }
+        : {}),
+      ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+        ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
+        : {}),
+    },
+    plugins: [
+      ...(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_BOT_USERNAME
+        ? [
+            // The plugin's types do not fit `exactOptionalPropertyTypes`; the shape is the same.
+            telegram({
+              botToken: env.TELEGRAM_BOT_TOKEN,
+              botUsername: env.TELEGRAM_BOT_USERNAME,
+            }) as unknown as BetterAuthPlugin,
+          ]
+        : []),
+      nextCookies(),
+    ],
+  });
+}
+
+let instance: ReturnType<typeof createAuth> | undefined;
+
+/** The Better Auth server instance, created on first use. */
+export function auth() {
+  instance ??= createAuth();
+  return instance;
+}

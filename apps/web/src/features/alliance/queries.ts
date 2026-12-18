@@ -1,7 +1,16 @@
 import "server-only";
 
-import { allianceMembers, alliances, type Alliance, type AllianceMember } from "@mcoc/db/schema";
-import { asc, eq, sql } from "drizzle-orm";
+import {
+  accounts,
+  allianceAccounts,
+  allianceInvites,
+  allianceMembers,
+  alliances,
+  users,
+  type Alliance,
+  type AllianceMember,
+} from "@mcoc/db/schema";
+import { asc, desc, eq, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 
@@ -25,4 +34,68 @@ export async function getAlliance(): Promise<AllianceOverview | null> {
       sql`lower(${allianceMembers.inGameName})`,
     );
   return { alliance, members };
+}
+
+export interface InviteRow {
+  id: number;
+  createdAt: Date;
+  expiresAt: Date;
+  revokedAt: Date | null;
+}
+
+export interface AccountRow {
+  id: number;
+  userId: string;
+  name: string;
+  /** Sign-in methods of the account, e.g. discord, google, telegram. */
+  providers: string[];
+  joinedAt: Date;
+}
+
+export interface AccessOverview {
+  invites: InviteRow[];
+  accounts: AccountRow[];
+}
+
+/** Invites and joined accounts of an alliance, for the admin page. */
+export async function getAccess(allianceId: number): Promise<AccessOverview> {
+  const invites = await db()
+    .select({
+      id: allianceInvites.id,
+      createdAt: allianceInvites.createdAt,
+      expiresAt: allianceInvites.expiresAt,
+      revokedAt: allianceInvites.revokedAt,
+    })
+    .from(allianceInvites)
+    .where(eq(allianceInvites.allianceId, allianceId))
+    .orderBy(desc(allianceInvites.createdAt))
+    .limit(10);
+  const rows = await db()
+    .select({
+      id: allianceAccounts.id,
+      userId: allianceAccounts.userId,
+      name: users.name,
+      joinedAt: allianceAccounts.joinedAt,
+      providerId: accounts.providerId,
+    })
+    .from(allianceAccounts)
+    .innerJoin(users, eq(users.id, allianceAccounts.userId))
+    .leftJoin(accounts, eq(accounts.userId, users.id))
+    .where(eq(allianceAccounts.allianceId, allianceId))
+    .orderBy(asc(users.name));
+  const byAccount = new Map<number, AccountRow>();
+  for (const row of rows) {
+    const entry = byAccount.get(row.id) ?? {
+      id: row.id,
+      userId: row.userId,
+      name: row.name,
+      providers: [],
+      joinedAt: row.joinedAt,
+    };
+    if (row.providerId && !entry.providers.includes(row.providerId)) {
+      entry.providers.push(row.providerId);
+    }
+    byAccount.set(row.id, entry);
+  }
+  return { invites, accounts: [...byAccount.values()] };
 }

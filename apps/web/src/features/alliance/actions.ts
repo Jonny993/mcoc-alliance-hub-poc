@@ -12,7 +12,9 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 
 import { checkImportLimits, parseMembersCsv } from "./csv";
-import { canManageAlliance } from "./permissions";
+import { getSessionUser } from "@/features/auth/session";
+
+import { canManageAlliance, getAdminAccess } from "./permissions";
 import { allianceInputSchema, memberIdSchema, memberInputSchema } from "./schema";
 
 export interface ActionState {
@@ -24,7 +26,7 @@ export interface ActionState {
 
 const READ_ONLY: ActionState = {
   ok: false,
-  message: "The alliance is read-only here until accounts arrive.",
+  message: "Only the alliance admin can change this.",
 };
 
 const FORM_ERROR: ActionState = { ok: false, message: "Check the fields and try again." };
@@ -45,14 +47,24 @@ export async function createAlliance(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!canManageAlliance()) return READ_ONLY;
+  const access = await getAdminAccess();
+  if (!access.canCreate) {
+    return {
+      ok: false,
+      message: access.signedIn
+        ? "Creating an alliance is turned off here."
+        : "Sign in to create the alliance.",
+    };
+  }
   const parsed = allianceInputSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
+  // The creator owns the alliance (null when running locally with no sign-in).
+  const owner = (await getSessionUser())?.id ?? null;
   try {
     // One alliance for now: the insert is skipped when one exists.
     const created = await db().execute(sql`
-      insert into ${alliances} (name)
-      select ${parsed.data.name} where not exists (select 1 from ${alliances})
+      insert into ${alliances} (name, owner_user_id)
+      select ${parsed.data.name}, ${owner} where not exists (select 1 from ${alliances})
       returning id
     `);
     if (created.rows.length === 0) return { ok: false, message: "An alliance already exists." };
@@ -69,7 +81,7 @@ export async function renameAlliance(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!canManageAlliance()) return READ_ONLY;
+  if (!(await canManageAlliance())) return READ_ONLY;
   const parsed = allianceInputSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   const id = memberIdSchema.safeParse(formData.get("allianceId"));
@@ -95,7 +107,7 @@ export async function deleteAlliance(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!canManageAlliance()) return READ_ONLY;
+  if (!(await canManageAlliance())) return READ_ONLY;
   const id = memberIdSchema.safeParse(formData.get("allianceId"));
   if (!id.success) return FORM_ERROR;
   await db().delete(alliances).where(eq(alliances.id, id.data));
@@ -108,7 +120,7 @@ export async function deleteAlliance(
  * statement, so two concurrent requests cannot go over them (the HTTP driver has no transactions).
  */
 export async function addMember(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  if (!canManageAlliance()) return READ_ONLY;
+  if (!(await canManageAlliance())) return READ_ONLY;
   const parsed = memberInputSchema.safeParse(Object.fromEntries(formData));
   const allianceId = memberIdSchema.safeParse(formData.get("allianceId"));
   if (!parsed.success) return firstIssue(parsed.error);
@@ -148,7 +160,7 @@ export async function updateMember(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!canManageAlliance()) return READ_ONLY;
+  if (!(await canManageAlliance())) return READ_ONLY;
   const parsed = memberInputSchema.safeParse(Object.fromEntries(formData));
   const id = memberIdSchema.safeParse(formData.get("memberId"));
   if (!parsed.success) return firstIssue(parsed.error);
@@ -211,7 +223,7 @@ export async function removeMember(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!canManageAlliance()) return READ_ONLY;
+  if (!(await canManageAlliance())) return READ_ONLY;
   const id = memberIdSchema.safeParse(formData.get("memberId"));
   if (!id.success) return FORM_ERROR;
   await db().delete(allianceMembers).where(eq(allianceMembers.id, id.data));
@@ -224,7 +236,7 @@ export async function setMemberRole(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!canManageAlliance()) return READ_ONLY;
+  if (!(await canManageAlliance())) return READ_ONLY;
   const id = memberIdSchema.safeParse(formData.get("memberId"));
   const role = memberInputSchema.shape.role.safeParse(formData.get("role"));
   if (!id.success || !role.success) return FORM_ERROR;
@@ -246,7 +258,7 @@ export async function importMembers(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!canManageAlliance()) return READ_ONLY;
+  if (!(await canManageAlliance())) return READ_ONLY;
   const allianceId = memberIdSchema.safeParse(formData.get("allianceId"));
   const file = formData.get("file");
   if (!allianceId.success) return FORM_ERROR;

@@ -43,6 +43,13 @@
       "when": 1797629326473,
       "tag": "0005_admin_outside_members",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797631303056,
+      "tag": "0006_auth_and_invites",
+      "breakpoints": true
     }
   ]
 }

@@ -42,7 +42,14 @@ function Brand() {
  * The app shell: bottom bar on phone, icon rail on tablet, sidebar on desktop,
  * and a contextual header. Pages render inside `children`.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  account,
+}: {
+  children: ReactNode;
+  /** Sign-in state (a slot, so the shell stays free of server code). */
+  account?: ReactNode;
+}) {
   const pathname = usePathname();
   const current = sectionIdForPath(pathname);
   const bottomCurrent = current && moreIds.includes(current) ? "more" : current;
@@ -79,7 +86,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="text-caption text-fg-muted">MCOC Alliance Hub</span>
             <span className="text-small text-fg font-semibold">Proof of concept</span>
           </div>
-          <SettingsLink className="lg:hidden" />
+          <div className="flex items-center gap-3">
+            {account}
+            <SettingsLink className="lg:hidden" />
+          </div>
         </header>
 
         <main className="flex flex-1 flex-col px-4 pt-2 pb-[calc(var(--spacing-nav-bottom)+1.5rem)] md:px-6 md:pt-6 md:pb-8 lg:px-8">

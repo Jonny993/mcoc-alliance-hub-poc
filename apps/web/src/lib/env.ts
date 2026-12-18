@@ -23,6 +23,22 @@ const serverEnvSchema = z.object({
   VERCEL_GIT_COMMIT_SHA: z.string().optional(),
   /** Vercel environment: production, preview or development. */
   VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
+  /** Public address of the app (OAuth callbacks, invite links), e.g. https://example.vercel.app. */
+  BETTER_AUTH_URL: z.string().url("must be a valid URL").optional(),
+  /** Signs sessions. At least 32 characters; generate with `openssl rand -base64 32`. */
+  BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters").optional(),
+  DISCORD_CLIENT_ID: z.string().min(1).optional(),
+  DISCORD_CLIENT_SECRET: z.string().min(1).optional(),
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
+  /** Username of the Telegram bot, without the @. */
+  TELEGRAM_BOT_USERNAME: z.string().min(1).optional(),
+  /** "true" lets a signed-in user create or claim the alliance (always on outside production). */
+  ALLIANCE_CREATION_ENABLED: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((value) => value === "true"),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -34,7 +50,9 @@ export function formatEnvIssues(error: z.ZodError): string {
 
 /** Parse and validate environment variables. Throws a readable error. */
 export function parseServerEnv(source: Record<string, string | undefined>): ServerEnv {
-  const result = serverEnvSchema.safeParse(source);
+  // Variables left empty (for example unset on Vercel) count as missing.
+  const present = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ""));
+  const result = serverEnvSchema.safeParse(present);
   if (!result.success) {
     throw new Error(`Invalid environment variables:\n${formatEnvIssues(result.error)}`);
   }
