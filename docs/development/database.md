@@ -50,3 +50,18 @@ The Neon serverless **HTTP** driver is used everywhere (Vercel, CI, local). It n
 ## Health check
 
 `checkDatabase(db)` runs `select 1` and returns `{ ok, latencyMs }` or `{ ok: false, error }` without throwing. The web app exposes it through `/api/health` (#5).
+
+## Alliance and members
+
+`alliances` and `alliance_members` (`packages/db/src/schema/alliance.ts`). A member has an in-game name (required, unique per alliance, case-insensitive), an optional Telegram name (no email), exactly one battlegroup (1 to 3), a role (`officer` or `member`) and a nullable `user_id` reserved for linking a member to an account later. The admin is not a member role: it is the account that owns the alliance (`alliances.owner_user_id`, empty until accounts exist). The admin takes no seat among the 30 and needs no battlegroup; an admin who also plays has a normal member row as well. The limits (30 members, 10 per battlegroup) are enforced by the conditional `insert`/`update` statements in `apps/web/src/features/alliance/actions.ts`, because the HTTP driver has no interactive transactions. The `/admin` page is writable locally and on preview deployments, and read-only in production until accounts exist.
+
+### Mock data
+
+`pnpm --filter @mcoc/db db:mock:seed` creates "Mock Alliance (dev)" with 30 members (3 battlegroups of 10, with one officer per group). It refuses to run if an alliance already exists. `pnpm --filter @mcoc/db db:mock:clear` deletes only that mock alliance (members cascade). `pnpm db:mock:reset` (from the repository root) deletes **every** alliance and member, then seeds the mock: use it only on a local or personal branch. Scripts, not migrations, so they never run on `production`; set `MOCK_PROTECTED_HOSTS` (comma separated hosts) to block a database on purpose.
+
+The admin can rename and delete the alliance (members cascade). Tables that belong to an alliance, such as the future war plans, must reference `alliances.id` with `on delete cascade` so they are removed with it. Moving a member into a full battlegroup is refused unless the admin picks a member of that group to swap with; the swap is one statement.
+
+### Import, export and admin rules
+
+- `/admin` imports members from a CSV (`in_game_name`, `telegram_name`, `battlegroup`, `role`; comma or semicolon, as Excel saves it). The template is at `/admin/template.csv`. The import is all or nothing and repeats the limit checks inside the insert statement.
+- Export: `/admin/members.csv` (same format as the import, so it doubles as a backup) and `/admin/members.json`. Cells that start with `=`, `+`, `-` or `@` get a leading apostrophe on export so spreadsheets do not read them as formulas; the import removes it. XLSX is not supported: it needs an extra library, and Excel opens and saves CSV.

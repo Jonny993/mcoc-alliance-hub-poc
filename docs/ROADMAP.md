@@ -4,12 +4,12 @@ The goal of this proof of concept (POC) is to rebuild the core of an Alliance Wa
 
 Each milestone maps to a GitHub milestone. Issues are created only for the milestone that is about to start, so the backlog reflects real, near-term work.
 
-| #     | Milestone                      | Status                       |
-| ----- | ------------------------------ | ---------------------------- |
-| M0    | Docs & governance              | Done                         |
-| M1    | Platform                       | Done                         |
-| M2    | Design system & UI kit         | Planned                      |
-| M3    | Game data                      | Planned                      |
+| #     | Milestone                      | Status  |
+| ----- | ------------------------------ | ------- |
+| M0    | Docs & governance              | Done    |
+| M1    | Platform                       | Done    |
+| M2    | Design system & UI kit         | Planned |
+| M3    | Game data                      | Planned |
 | M4    | Accounts & alliances           | Next    |
 | M5    | Rosters                        | Planned |
 | M6    | War planning (**POC success**) | Parked  |
@@ -83,7 +83,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 
 - An alliance has up to 30 members, in 3 groups of 10 (one group per person)
 - Members are first entered locally by the admin, with no email. Each member has two fields: in-game name and Telegram name
-- Admin page `/admin` to create the alliance, add members and assign groups (local only at first)
+- Admin page `/admin` to create the alliance, add members and assign groups (local only at first, #48)
 
 **Accounts and invites**
 
@@ -94,7 +94,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 
 **Roles**
 
-- `admin`: the alliance creator; sees and manages everything
+- `admin`: the account that owns the alliance (the creator); sees and manages everything. It is not a member role: the admin takes none of the 30 seats and needs no group. An admin who also plays has a normal member row too
 - `officer`: plans the war
 - `member`: reads decisions and cannot change anything except their own roster (M5)
 
@@ -107,7 +107,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 - Roster entries: champion, stars, rank, ascension, signature level
 - Filters by member, stars, rank, ascension, class
 - Fast bulk entry
-- Research spike: add a roster by uploading screenshots (image recognition). Free and open-source tools only, built as a reusable module. Results documented before any build
+- Research spike: add a roster by uploading screenshots (image recognition). Free and open-source tools only, built as a reusable module. Results documented before any build ([research note](research/roster-import-from-screenshots.md))
 
 **Exit criteria:** all members of a test alliance have their rosters in the app.
 
