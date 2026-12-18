@@ -29,14 +29,23 @@ The wiki groups its champion categories: subcategories of `Category:Champion Tag
 
 Each champion row stores `image_url`, the portrait the wiki shows on the champion page (Kabam art). The app loads it from the wiki's image host and falls back to the initials.
 
-A private copy can be kept on your machine, never in git:
+A private, full-size copy of the portraits and the six class icons can be kept on your machine, never in git:
 
 ```sh
-pnpm --filter @mcoc/game-data portraits:backup           # downloads missing portraits to .data/portraits/
-pnpm --filter @mcoc/game-data portraits:backup --force   # downloads them all again
+pnpm --filter @mcoc/game-data assets:backup           # downloads what is missing to .data/assets/
+pnpm --filter @mcoc/game-data assets:backup --force   # downloads everything again
 ```
 
-`.data/` is git-ignored. Do not commit or upload these files.
+It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, each folder with a `manifest.json`. Portraits come from the wiki, with mcoc.gg as a fallback when the wiki refuses a file; the class icons are the colour SVGs from mcoc.gg. The script lists every file it could not download.
+
+To shrink them for the app (portraits to 320px WebP, class icons kept as SVG) into `.data/assets/optimized/`:
+
+```sh
+pnpm --filter @mcoc/game-data assets:optimize           # converts what is missing
+pnpm --filter @mcoc/game-data assets:optimize --force   # converts everything again
+```
+
+`.data/` is git-ignored. Do not commit these files; they only leave your machine through the storage upload described in the issue "serve portraits and class icons from our own storage".
 
 ## Tests
 

@@ -18,7 +18,7 @@ The app needs the full, current champion list without manual data entry (M3). Ca
 - Each row keeps its source (`mcoc-wiki`, page id, page URL). The app credits the wiki on every page that shows its data.
 - CI runs the import after the migrations on `develop` and `main`. It upserts by source id, never deletes, and writes nothing if fewer than 300 champions come back.
 - Portraits: the app shows the champion portrait the wiki publishes on each page (`pageimages`, 256px), loaded from the wiki's image host, with a copyright notice (© Kabam and Marvel). The initials in the class colour remain as the fallback. No image is extracted from the game client.
-- The portraits are never committed to this public repository. `pnpm --filter @mcoc/game-data portraits:backup` keeps a private copy in the git-ignored `.data/portraits/` on the maintainer's machine, in case the wiki removes them.
+- The portraits are never committed to this public repository. `pnpm --filter @mcoc/game-data assets:backup` keeps a private full-size copy in the git-ignored `.data/assets/` on the maintainer's machine, in case the wiki removes them.
 
 ## Consequences
 

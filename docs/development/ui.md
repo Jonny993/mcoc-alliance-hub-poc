@@ -26,6 +26,18 @@ Six themes, set with `data-theme` on `<html>`: `cosmic-dark` (default, also appl
 
 Each theme changes the colour tokens and, through `src/styles/theme.css`, the heading face, heading case and tracking (`--heading-*`) and the card radius (`--card-radius`). Components never check the theme name.
 
+## Game components
+
+| Entry             | Components                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `champion-card`   | `ChampionCard`, `championClassLabels`, `classColor`, `championInitials`                                            |
+| `champion-badges` | `ClassBadge`, `StarBadge`, `RankBadge`, `AscensionBadge`                                                           |
+| `class-icon`      | `ClassIcon`, `ClassIconProvider` (original icon URLs from the wiki, like portraits), `classIcons` fallback symbols |
+| `ban-chip`        | `BanChip`: a banned champion, shown once for the whole war                                                         |
+| `map-node`        | `MapNode` (`default`, `mine`, `boss`, `fight`): 40px tap target, label with number and defender                    |
+| `class-bar`       | `ClassBar` and `championClassOrder` (Cosmic, Tech, Mutant, Skill, Science, Mystic)                                 |
+| `champion-picker` | `ChampionPicker`: search by name plus class chips, filtering done locally on the list it is given                  |
+
 ## Tokens
 
 - Source of truth: `src/tokens/tokens.json`, a copy of `docs/design/system/tokens.json`. When the design system changes, copy the file again.
@@ -52,6 +64,24 @@ Components follow shadcn/ui conventions (`components.json`): source owned by the
 - `<name>.stories.tsx` covering its variants and states
 - an entry in `package.json` `exports`
 
+### Base components
+
+Import each from its own entry, for example `@mcoc/ui/select`.
+
+| Entry                  | Components                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `badge`                | `Badge`, `SeasonBadge`                                                                             |
+| `chip`                 | `Chip`, `ChipDot`, `ChipCount`                                                                     |
+| `icon`                 | `Icon` (17 design system names mapped to lucide-react), `iconNames`                                |
+| `input`                | `Input`, `SearchField`                                                                             |
+| `select`               | `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem` (Radix, keyboard friendly) |
+| `tabs`                 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`, `SegmentedControl` (accent-filled tab list)      |
+| `card`                 | `Card` (optional section title)                                                                    |
+| `stat-tile`            | `StatTile`                                                                                         |
+| `progress-bar`         | `ProgressBar` (`role="progressbar"`, optional class colour)                                        |
+| `list-row`             | `ListRow`                                                                                          |
+| `avatar`, `page-title` | `Avatar`, `PageTitle`                                                                              |
+
 ## Storybook
 
 ```sh
@@ -60,3 +90,14 @@ pnpm build-storybook    # static build in packages/ui/storybook-static
 ```
 
 The phone viewport (390px) is the default; tablet (834px) and desktop (1440px) are in the viewport menu. The theme menu switches between the six themes, and a theme can be set from the URL, for example `&globals=theme:Clean Ops Light`. The accessibility addon checks every story.
+
+## Overlays and data display
+
+| Entry           | Components                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------- |
+| `dialog`        | `Dialog` (full screen on phone, centred panel from tablet)                                              |
+| `sheet`         | `Sheet`: bottom sheet on phone and right panel from tablet; `side="left"` or `"right"` for a fixed edge |
+| `toast`         | `Toaster` (mount once) and `toast()` from sonner, styled with the tokens                                |
+| `table`         | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`               |
+| `tooltip`       | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent`: never the only place for information  |
+| `dropdown-menu` | `DropdownMenu` with items, checkbox items, labels and separators                                        |
