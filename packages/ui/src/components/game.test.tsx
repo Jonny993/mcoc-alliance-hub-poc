@@ -1,0 +1,123 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { BanChip } from "./ban-chip";
+import { ClassBadge, RankBadge, StarBadge } from "./champion-badges";
+import { ChampionPicker, matchesName, type PickerChampion } from "./champion-picker";
+import { ClassBar, championClassOrder } from "./class-bar";
+import { MapNode } from "./map-node";
+
+const champions: PickerChampion[] = [
+  { id: "1", name: "Mojo", championClass: "mystic" },
+  { id: "2", name: "Jean Grey", championClass: "mutant" },
+  { id: "3", name: "Photon", championClass: "cosmic" },
+  { id: "4", name: "Phoenix", championClass: "cosmic" },
+  { id: "5", name: "Thanos", championClass: "cosmic" },
+];
+
+describe("badges", () => {
+  it("shows class, stars and rank", () => {
+    render(
+      <>
+        <ClassBadge championClass="science" />
+        <StarBadge stars={7} />
+        <RankBadge rank={5} />
+      </>,
+    );
+    expect(screen.getByText("Science")).toBeInTheDocument();
+    expect(screen.getByLabelText("7 stars")).toHaveTextContent("7★");
+    expect(screen.getByLabelText("Rank 5")).toHaveTextContent("R5");
+  });
+});
+
+describe("BanChip", () => {
+  it("says the champion is banned", () => {
+    render(<BanChip championClass="science">Hercules</BanChip>);
+    expect(screen.getByRole("img", { name: "Banned" })).toBeInTheDocument();
+    expect(screen.getByText("Hercules")).toBeInTheDocument();
+  });
+});
+
+describe("MapNode", () => {
+  it("labels a default node with its number", () => {
+    render(<MapNode number={12} />);
+    expect(screen.getByRole("button", { name: "Node 12" })).toHaveTextContent("12");
+  });
+
+  it("announces a node assigned to the player", () => {
+    render(<MapNode number={7} variant="mine" />);
+    expect(screen.getByRole("button", { name: "Node 7, assigned to you" })).toBeInTheDocument();
+  });
+
+  it("shows the defender of a fight node", () => {
+    render(<MapNode number={7} variant="fight" defender="Attuma" />);
+    const node = screen.getByRole("button", { name: "Node 7, Attuma" });
+    expect(node).toHaveTextContent("N7");
+    expect(node).toHaveTextContent("Attuma");
+  });
+
+  it("is clickable and keyboard reachable", async () => {
+    const onClick = vi.fn();
+    render(<MapNode number={3} onClick={onClick} />);
+    await userEvent.tab();
+    await userEvent.keyboard("{Enter}");
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ClassBar", () => {
+  it("keeps the fixed class order", () => {
+    expect(championClassOrder).toEqual(["cosmic", "tech", "mutant", "skill", "science", "mystic"]);
+  });
+
+  it("shows the class, the bar and the count", () => {
+    render(<ClassBar championClass="tech" value={201} max={264} />);
+    expect(screen.getByRole("progressbar", { name: "Tech" })).toHaveAttribute(
+      "aria-valuenow",
+      "201",
+    );
+    expect(screen.getByText("201")).toBeInTheDocument();
+  });
+});
+
+describe("ChampionPicker", () => {
+  it("matches names without case or accents", () => {
+    expect(matchesName("Pheonix Éclair", "eclair")).toBe(true);
+    expect(matchesName("Mojo", "jean")).toBe(false);
+  });
+
+  it("filters by name as the player types", async () => {
+    render(<ChampionPicker champions={champions} onSelect={() => undefined} />);
+    expect(screen.getByRole("status")).toHaveTextContent("5 champions");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search by name" }), "ph");
+    const list = screen.getByRole("list", { name: "Champions" });
+    expect(
+      within(list)
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Photon", "Phoenix"]);
+    expect(screen.getByRole("status")).toHaveTextContent("2 champions");
+  });
+
+  it("filters by class and toggles the filter off", async () => {
+    render(<ChampionPicker champions={champions} onSelect={() => undefined} />);
+    const cosmic = screen.getByRole("button", { name: "Cosmic" });
+    await userEvent.click(cosmic);
+    expect(cosmic).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("3 champions");
+    await userEvent.click(cosmic);
+    expect(screen.getByRole("status")).toHaveTextContent("5 champions");
+  });
+
+  it("reports the champion that is chosen", async () => {
+    const onSelect = vi.fn();
+    render(<ChampionPicker champions={champions} onSelect={onSelect} selectedId="2" />);
+    expect(screen.getByRole("button", { name: "Jean Grey" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Mojo" }));
+    expect(onSelect).toHaveBeenCalledWith(champions[0]);
+  });
+});
