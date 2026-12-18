@@ -34,7 +34,7 @@ export async function GET(
     try {
       const body = await readFile(file);
       return new Response(new Uint8Array(body), {
-        headers: { "Content-Type": type, "Cache-Control": cacheControl },
+        headers: { "Content-Type": type, "Cache-Control": cacheControl, "X-Asset-Source": "disk" },
       });
     } catch {
       // Not on disk: try the store below.
