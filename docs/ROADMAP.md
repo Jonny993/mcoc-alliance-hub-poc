@@ -4,18 +4,20 @@ The goal of this proof of concept (POC) is to rebuild the core of an Alliance Wa
 
 Each milestone maps to a GitHub milestone. Issues are created only for the milestone that is about to start, so the backlog reflects real, near-term work.
 
-| #     | Milestone                      | Status  |
-| ----- | ------------------------------ | ------- |
-| M0    | Docs & governance              | Done    |
-| M1    | Platform                       | Done    |
-| M2    | Design system & UI kit         | Planned |
-| M3    | Game data                      | Planned |
-| M4    | Accounts & alliances           | Planned |
+| #     | Milestone                      | Status                       |
+| ----- | ------------------------------ | ---------------------------- |
+| M0    | Docs & governance              | Done                         |
+| M1    | Platform                       | Done                         |
+| M2    | Design system & UI kit         | Planned                      |
+| M3    | Game data                      | Planned                      |
+| M4    | Accounts & alliances           | Next    |
 | M5    | Rosters                        | Planned |
-| M6    | War planning (**POC success**) | Planned |
+| M6    | War planning (**POC success**) | Parked  |
 | M7    | Counters & Telegram videos     | Planned |
 | M8    | Beyond the reference app       | Planned |
 | Spike | Game assets extraction         | Parked  |
+
+Order of work: M4 and M5 come before M6. The war planner needs the alliance members and their rosters, so it is parked until both exist. War pull request [#47](https://github.com/Jonny993/mcoc-alliance-hub-poc/pull/47) stays a draft until then.
 
 ---
 
@@ -75,14 +77,28 @@ Each milestone maps to a GitHub milestone. Issues are created only for the miles
 
 ## M4 – Accounts & alliances
 
-**Goal:** people can sign in and organise an alliance.
+**Goal:** an alliance of 30 members, split into 3 groups of 10, that people can join by invite after signing in.
 
-- Authentication
-- Create alliance, invite members with expiring links
-- Roles: leader, officer, member; planner flag per battlegroup
-- Battlegroup (BG) assignment
+**Alliance and members (no accounts yet)**
 
-**Exit criteria:** a leader can invite members and assign them to BGs.
+- An alliance has up to 30 members, in 3 groups of 10 (one group per person)
+- Members are first entered locally by the admin, with no email. Each member has two fields: in-game name and Telegram name
+- Admin page `/admin` to create the alliance, add members and assign groups (local only at first)
+
+**Accounts and invites**
+
+- Authentication with Neon Auth (decision recorded in an ADR when implemented)
+- Users can join an alliance only if the alliance exists and they accepted an invite link
+- Invite links are created by the admin and expire
+- Account linking: the admin panel lists local members and registered accounts (with email). The admin merges them by hand. A local member becomes the account that registers with that person's identity
+
+**Roles**
+
+- `admin`: the alliance creator; sees and manages everything
+- `officer`: plans the war
+- `member`: reads decisions and cannot change anything except their own roster (M5)
+
+**Exit criteria:** an admin creates an alliance, adds its 30 members in 3 groups, sends an invite link, and a member who accepts it signs in and sees the alliance.
 
 ## M5 – Rosters
 
@@ -91,6 +107,7 @@ Each milestone maps to a GitHub milestone. Issues are created only for the miles
 - Roster entries: champion, stars, rank, ascension, signature level
 - Filters by member, stars, rank, ascension, class
 - Fast bulk entry
+- Research spike: add a roster by uploading screenshots (image recognition). Free and open-source tools only, built as a reusable module. Results documented before any build
 
 **Exit criteria:** all members of a test alliance have their rosters in the app.
 
@@ -104,13 +121,21 @@ Each milestone maps to a GitHub milestone. Issues are created only for the miles
 - "My fights" view per player
 - Copyable chat message summarising each player's assignments
 
+**Requirements agreed on 2026-12-18:**
+
+- **Tier when opening a war.** The war asks for its tier (season or off-season). It is pre-filled from the previous war and can be changed before confirming.
+- **Node lists per tier.** The node lists differ slightly between tiers. Map them once from online sources (mcoc.gg and the MCOC wiki on Fandom), store them in the codebase and reuse them. Opening a war with a tier loads its nodes.
+- **Dependencies.** Needs members (M4) and rosters (M5).
+- **Later, separate issues.** Upload one template file with the three group maps and the defender placement, loaded onto the three war maps. Counters stay manual for now; the counter suggestion algorithm comes later (M7).
+
 **Exit criteria:** a real war is planned in the app end to end.
 
 ## M7 – Counters & Telegram videos
 
 **Goal:** keep alliance knowledge in one place.
 
-- Alliance counters per defender and node
+- Alliance counters per defender and node, entered by hand
+- Counter suggestion algorithm (later), feeding suggested counters into the same screen
 - Telegram bot: members send fight videos, the bot stores Telegram `file_id`s, the app opens the bot chat to replay a video (no video storage on our side)
 
 ## M8 – Beyond the reference app
