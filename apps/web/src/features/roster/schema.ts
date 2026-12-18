@@ -19,6 +19,8 @@ const integerInRange = (label: string, min: number, max: number) =>
 
 /** What the add / edit form sends. An empty signature field counts as 0. */
 export const rosterInputSchema = z.object({
+  /** Set when editing: the entry to change (its stars may change too). */
+  entryId: id.optional(),
   memberId: id,
   championId: id,
   stars: integerInRange("Stars", MIN_STARS, MAX_STARS),
@@ -40,6 +42,11 @@ export const ascensionOptions = Array.from({ length: MAX_ASCENSION + 1 }, (_, i)
 
 export function ascensionLabel(ascension: number): string {
   return ascension > 0 ? `A${ascension}` : "None";
+}
+
+/** Star levels a champion can be owned at, highest first (all of them when `maxRarity` is empty). */
+export function starOptionsFor(maxRarity: number | null): number[] {
+  return starOptions.filter((value) => starsAllowed(value, maxRarity));
 }
 
 /** Whether a champion can be owned at that star level (`maxRarity` is empty when unknown). */

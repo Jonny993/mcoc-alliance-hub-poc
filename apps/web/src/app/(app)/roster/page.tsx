@@ -25,6 +25,21 @@ import type { ChampionOption, RosterCardData } from "@/features/roster/types";
 export const metadata: Metadata = { title: "Roster" };
 export const dynamic = "force-dynamic";
 
+/** One row of filter chips with its name: stacked on a phone, side by side from the tablet up. */
+function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
+      <span className="text-small text-fg-muted shrink-0 md:w-24">{label}</span>
+      <nav
+        aria-label={`Filter by ${label.toLowerCase()}`}
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0"
+      >
+        {children}
+      </nav>
+    </div>
+  );
+}
+
 function Notice({ children, alert = false }: { children: React.ReactNode; alert?: boolean }) {
   return (
     <p
@@ -133,7 +148,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
       active: filters.ascension !== undefined,
       chips: facets.ascension.map(({ value, count }) => ({
         id: `asc-${value}`,
-        text: value === 0 ? "A0" : ascensionLabel(value),
+        text: ascensionLabel(value),
         count,
         on: filters.ascension === value,
         change: { ascension: value },
@@ -162,15 +177,17 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
       )}
 
       {roster.length > 0 && (
-        <div className="flex flex-col gap-2">
+        <section aria-labelledby="roster-filters" className="flex flex-col gap-2">
+          <h2
+            id="roster-filters"
+            className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase"
+          >
+            Filters
+          </h2>
           {rows
             .filter((row) => row.active || row.chips.length > 1)
             .map((row) => (
-              <nav
-                key={row.key}
-                aria-label={`Filter by ${row.label.toLowerCase()}`}
-                className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
-              >
+              <FilterRow key={row.key} label={row.label}>
                 {row.chips.map((chip) => (
                   <Chip asChild key={chip.id}>
                     <Link
@@ -183,13 +200,10 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                     </Link>
                   </Chip>
                 ))}
-              </nav>
+              </FilterRow>
             ))}
           {(filters.championClass || facets.championClass.length > 1) && (
-            <nav
-              aria-label="Filter by class"
-              className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
-            >
+            <FilterRow label="Class">
               {facets.championClass.map(({ value, count }) => (
                 <Chip asChild key={value}>
                   <Link
@@ -203,7 +217,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                   </Link>
                 </Chip>
               ))}
-            </nav>
+            </FilterRow>
           )}
           {hasRosterFilters(filters) && (
             <Link
@@ -214,7 +228,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
               Clear filters
             </Link>
           )}
-        </div>
+        </section>
       )}
 
       <RosterBoard

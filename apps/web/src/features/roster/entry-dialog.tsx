@@ -2,7 +2,9 @@
 
 import { MAX_SIGNATURE } from "@mcoc/db/schema";
 import { Button } from "@mcoc/ui/button";
-import { ChampionCard, championClassLabels } from "@mcoc/ui/champion-card";
+import { championClassLabels, championInitials } from "@mcoc/ui/champion-card";
+import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
+import { ClassIcon } from "@mcoc/ui/class-icon";
 import {
   Dialog,
   DialogClose,
@@ -15,7 +17,7 @@ import { useActionState, useState } from "react";
 
 import { removeRosterEntry, saveRosterEntry, type RosterActionState } from "./actions";
 import { ChampionPicker } from "./champion-picker";
-import { ascensionLabel, ascensionOptions, rankOptions, starOptions, starsAllowed } from "./schema";
+import { ascensionLabel, ascensionOptions, rankOptions, starOptionsFor } from "./schema";
 import type { ChampionOption, RosterCardData } from "./types";
 
 const initial: RosterActionState = { ok: false };
@@ -90,7 +92,8 @@ export function EntryDialog({
     },
     initial,
   );
-  const starsTooHigh = champion ? !starsAllowed(stars, champion.maxRarity) : false;
+  // Only the star levels the champion has; a leftover choice above its maximum falls back to it.
+  const starChoices = starOptionsFor(champion?.maxRarity ?? null);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -99,25 +102,38 @@ export function EntryDialog({
           <DialogTitle>{entry ? "Edit champion" : "Add to roster"}</DialogTitle>
           <DialogDescription>
             {entry
-              ? "Change rank, signature or ascension."
+              ? "Change stars, rank, signature or ascension."
               : "Adding a champion you already have at the same stars updates it."}
           </DialogDescription>
           <input type="hidden" name="memberId" value={memberId} />
           {champion && <input type="hidden" name="championId" value={champion.id} />}
+          {entry && <input type="hidden" name="entryId" value={entry.id} />}
 
           {champion ? (
-            <div className="border-line bg-bg flex items-center gap-3 rounded-md border p-2">
-              <ChampionCard
-                name={champion.name}
-                championClass={champion.championClass}
-                imageUrl={champion.portraitUrl}
-                fallbackImageUrl={champion.imageUrl}
-                className="w-16 shrink-0"
-                aria-hidden
-              />
+            <div className="border-line bg-bg flex items-center gap-3 rounded-md border p-3">
+              <div
+                className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-md border-2 border-[var(--cls)]"
+                style={
+                  {
+                    "--cls": `var(--class-${champion.championClass})`,
+                    background:
+                      "linear-gradient(180deg, color-mix(in srgb, var(--cls) 26%, var(--surface)) 0%, var(--surface) 100%)",
+                  } as React.CSSProperties
+                }
+              >
+                <span aria-hidden className="heading text-[26px] text-[var(--cls)] normal-case">
+                  {championInitials(champion.name)}
+                </span>
+                <ChampionPortrait
+                  src={champion.portraitUrl}
+                  fallbackSrc={champion.imageUrl}
+                  className="absolute inset-0 size-full object-contain"
+                />
+              </div>
               <div className="min-w-0 flex-1">
                 <p className="text-body-strong truncate">{champion.name}</p>
-                <p className="text-small text-fg-muted">
+                <p className="text-small text-fg-muted flex items-center gap-1.5">
+                  <ClassIcon championClass={champion.championClass} size={12} />
                   {championClassLabels[champion.championClass]}
                 </p>
               </div>
@@ -135,18 +151,16 @@ export function EntryDialog({
             <Field label="Stars">
               <select
                 name="stars"
-                value={stars}
+                value={starChoices.includes(stars) ? stars : (starChoices[0] ?? stars)}
                 onChange={(event) => setStars(Number(event.target.value))}
-                disabled={Boolean(entry)}
                 className={inputClass}
               >
-                {starOptions.map((value) => (
+                {starChoices.map((value) => (
                   <option key={value} value={value}>
                     {value}★
                   </option>
                 ))}
               </select>
-              {entry && <input type="hidden" name="stars" value={entry.stars} />}
             </Field>
             <Field label="Rank">
               <select
@@ -191,24 +205,14 @@ export function EntryDialog({
             </Field>
           </div>
 
-          {starsTooHigh && champion && (
-            <p role="alert" className="text-small text-danger">
-              {champion.name} is only available up to {champion.maxRarity}★.
-            </p>
-          )}
           <Feedback state={state} />
 
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" disabled={pending || !champion || starsTooHigh}>
+            <Button type="submit" variant="primary" disabled={pending || !champion}>
               Save
             </Button>
             {!entry && (
-              <Button
-                type="submit"
-                name="intent"
-                value="another"
-                disabled={pending || !champion || starsTooHigh}
-              >
+              <Button type="submit" name="intent" value="another" disabled={pending || !champion}>
                 <Plus aria-hidden /> Save and add another
               </Button>
             )}

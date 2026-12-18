@@ -56,23 +56,47 @@ export async function saveRosterEntry(
     };
   }
 
+  const { entryId, ...values } = input;
   try {
-    await db()
-      .insert(rosterEntries)
-      .values(input)
-      .onConflictDoUpdate({
-        target: [rosterEntries.memberId, rosterEntries.championId, rosterEntries.stars],
-        set: {
-          rank: input.rank,
-          signature: input.signature,
-          ascension: input.ascension,
+    if (entryId !== undefined) {
+      // Editing: the entry may move to another star level, unless that one already exists.
+      const updated = await db()
+        .update(rosterEntries)
+        .set({
+          stars: values.stars,
+          rank: values.rank,
+          signature: values.signature,
+          ascension: values.ascension,
           updatedAt: sql`now()`,
-        },
-      });
+        })
+        .where(and(eq(rosterEntries.id, entryId), eq(rosterEntries.memberId, values.memberId)))
+        .returning({ id: rosterEntries.id });
+      if (updated.length === 0) return { ok: false, message: "That entry no longer exists." };
+    } else {
+      await db()
+        .insert(rosterEntries)
+        .values(values)
+        .onConflictDoUpdate({
+          target: [rosterEntries.memberId, rosterEntries.championId, rosterEntries.stars],
+          set: {
+            rank: values.rank,
+            signature: values.signature,
+            ascension: values.ascension,
+            updatedAt: sql`now()`,
+          },
+        });
+    }
   } catch (error) {
     // 23503: the member was deleted in the meantime.
     if (hasErrorCode(error, "23503"))
       return { ok: false, message: "That member no longer exists." };
+    // 23505: editing to a star level the member already has for this champion.
+    if (hasErrorCode(error, "23505")) {
+      return {
+        ok: false,
+        message: `You already have ${champion.name} at ${values.stars}★. Edit that one instead.`,
+      };
+    }
     throw error;
   }
   revalidatePath("/roster");

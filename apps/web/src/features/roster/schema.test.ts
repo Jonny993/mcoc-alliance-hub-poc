@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { ascensionLabel, rosterInputSchema, rosterRemoveSchema, starsAllowed } from "./schema";
+import {
+  ascensionLabel,
+  rosterInputSchema,
+  rosterRemoveSchema,
+  starOptionsFor,
+  starsAllowed,
+} from "./schema";
 
 const valid = {
   memberId: "1",
@@ -68,5 +74,20 @@ describe("ascensionLabel", () => {
   it("labels levels", () => {
     expect(ascensionLabel(0)).toBe("None");
     expect(ascensionLabel(2)).toBe("A2");
+  });
+});
+
+describe("starOptionsFor", () => {
+  it("offers only the star levels the champion has", () => {
+    expect(starOptionsFor(6)).toEqual([6, 5, 4, 3, 2, 1]);
+    expect(starOptionsFor(7)).toEqual([7, 6, 5, 4, 3, 2, 1]);
+    expect(starOptionsFor(null)).toHaveLength(7);
+  });
+});
+
+describe("rosterInputSchema entryId", () => {
+  it("is optional", () => {
+    expect(rosterInputSchema.parse({ ...valid, entryId: "9" }).entryId).toBe(9);
+    expect(rosterInputSchema.parse(valid).entryId).toBeUndefined();
   });
 });
