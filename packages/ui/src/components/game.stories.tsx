@@ -5,6 +5,7 @@ import { BanChip } from "./ban-chip";
 import { Card } from "./card";
 import { ClassBadge, RankBadge, StarBadge } from "./champion-badges";
 import { ChampionPicker, type PickerChampion } from "./champion-picker";
+import { ClassIcon } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
 import { MapNode } from "./map-node";
 
@@ -22,6 +23,16 @@ export const Badges: Story = {
       <StarBadge stars={6} />
       <RankBadge rank={5} />
       <RankBadge rank={3} />
+    </div>
+  ),
+};
+
+export const ClassIcons: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-3">
+      {championClassOrder.map((c) => (
+        <ClassIcon key={c} championClass={c} size={22} label={c} />
+      ))}
     </div>
   ),
 };

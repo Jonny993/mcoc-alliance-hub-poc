@@ -11,6 +11,7 @@
     "./button": "./src/components/button.tsx",
     "./app-nav": "./src/components/app-nav.tsx",
     "./champion-badges": "./src/components/champion-badges.tsx",
+    "./class-icon": "./src/components/class-icon.tsx",
     "./ban-chip": "./src/components/ban-chip.tsx",
     "./map-node": "./src/components/map-node.tsx",
     "./class-bar": "./src/components/class-bar.tsx",

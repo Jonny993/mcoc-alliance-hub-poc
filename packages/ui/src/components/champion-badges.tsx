@@ -1,7 +1,8 @@
 import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
-import { championClassLabels, classColor, type ChampionClass } from "./champion-card";
+import { championClassLabels, type ChampionClass } from "./champion-card";
+import { ClassIcon } from "./class-icon";
 
 const badgeClassName =
   "inline-flex h-5 items-center gap-1 rounded-sm bg-surface-2 px-[7px] text-[11px] leading-none font-semibold whitespace-nowrap text-fg";
@@ -14,11 +15,7 @@ export function ClassBadge({
 }: { championClass: ChampionClass } & ComponentProps<"span">) {
   return (
     <span data-slot="class-badge" className={cn(badgeClassName, className)} {...props}>
-      <span
-        aria-hidden
-        className="size-[9px] shrink-0 rounded-[2px]"
-        style={{ background: classColor(championClass) }}
-      />
+      <ClassIcon championClass={championClass} size={11} className="rounded-[4px]" />
       {championClassLabels[championClass]}
     </span>
   );

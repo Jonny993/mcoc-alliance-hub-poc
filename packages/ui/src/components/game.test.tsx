@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { BanChip } from "./ban-chip";
 import { ClassBadge, RankBadge, StarBadge } from "./champion-badges";
 import { ChampionPicker, matchesName, type PickerChampion } from "./champion-picker";
+import { ClassIcon, classIcons } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
 import { MapNode } from "./map-node";
 
@@ -28,6 +29,19 @@ describe("badges", () => {
     expect(screen.getByText("Science")).toBeInTheDocument();
     expect(screen.getByLabelText("7 stars")).toHaveTextContent("7★");
     expect(screen.getByLabelText("Rank 5")).toHaveTextContent("R5");
+  });
+});
+
+describe("ClassIcon", () => {
+  it("has a symbol for each of the six classes", () => {
+    expect(Object.keys(classIcons).sort()).toEqual([...championClassOrder].sort());
+  });
+
+  it("is decorative unless it has a label", () => {
+    const { container } = render(<ClassIcon championClass="tech" />);
+    expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    render(<ClassIcon championClass="mystic" label="Mystic" />);
+    expect(screen.getByRole("img", { name: "Mystic" })).toBeInTheDocument();
   });
 });
 
