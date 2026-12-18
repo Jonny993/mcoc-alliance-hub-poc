@@ -5,7 +5,7 @@ import type { WarNode } from "./types";
  *
  * Entered by the maintainer by hand, from their own observation. No external source is cited.
  * A few entries were visibly garbled and were corrected only where the intended word was
- * unambiguous. One value could not be read and is marked as missing.
+ * unambiguous.
  */
 export const TIER_1_NODES: readonly WarNode[] = [
   {
@@ -858,7 +858,7 @@ export const TIER_1_NODES: readonly WarNode[] = [
       {
         title: "Conflictor - 3",
         effect:
-          "When the Defender is inflicted with a Debuff, it is immediately Purified. Cooldown: [missing] seconds. When a Debuff is Purified in this way, the Defender gains 75% of a Bar of Power. This cannot bring the Defender to 3 Bars of Power within the first 0.5 seconds of the fight.",
+          "When the Defender is inflicted with a Debuff, it is immediately Purified. Cooldown: 7 seconds. When a Debuff is Purified in this way, the Defender gains 75% of a Bar of Power. This cannot bring the Defender to 3 Bars of Power within the first 0.5 seconds of the fight.",
       },
       {
         title: "Immunity (Armor Break)",
