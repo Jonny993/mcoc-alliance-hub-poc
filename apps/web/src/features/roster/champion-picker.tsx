@@ -1,6 +1,7 @@
 "use client";
 
 import { championClassLabels } from "@mcoc/ui/champion-card";
+import { ClassIcon } from "@mcoc/ui/class-icon";
 import { Search } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
@@ -53,12 +54,7 @@ export function ChampionPicker({
               onClick={() => onPick(champion)}
               className="hover:bg-surface-2 focus-visible:bg-surface-2 text-small text-fg flex h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
             >
-              <span
-                aria-hidden
-                className="size-[9px] shrink-0 rounded-[2px]"
-                style={{ background: `var(--class-${champion.championClass})` }}
-              />
-              <span className="min-w-0 flex-1 truncate">{champion.name}</span>
+              <ClassIcon championClass={champion.championClass} size={14} />
               <span className="text-caption text-fg-muted">
                 {championClassLabels[champion.championClass]}
               </span>

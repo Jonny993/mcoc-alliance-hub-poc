@@ -1,5 +1,6 @@
 import { championClassLabels } from "@mcoc/ui/champion-card";
-import { Chip, ChipCount, ChipDot } from "@mcoc/ui/chip";
+import { Chip, ChipCount } from "@mcoc/ui/chip";
+import { ClassIcon } from "@mcoc/ui/class-icon";
 import { PageTitle } from "@mcoc/ui/page-title";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -196,7 +197,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                     scroll={false}
                     aria-current={filters.championClass === value ? "true" : undefined}
                   >
-                    <ChipDot championClass={value} />
+                    <ClassIcon championClass={value} size={14} />
                     {championClassLabels[value]}
                     <ChipCount>{count}</ChipCount>
                   </Link>
