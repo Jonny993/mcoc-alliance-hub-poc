@@ -3,6 +3,7 @@ import { Badge } from "@mcoc/ui/badge";
 import { PageTitle } from "@mcoc/ui/page-title";
 import type { Metadata } from "next";
 
+import { AllianceHeader } from "@/features/alliance/alliance-settings";
 import { AddMemberForm, CreateAllianceForm, MemberRow } from "@/features/alliance/forms";
 import { canManageAlliance } from "@/features/alliance/permissions";
 import { getAlliance, type AllianceOverview } from "@/features/alliance/queries";
@@ -72,7 +73,12 @@ export default async function AdminPage() {
         </p>
       </div>
       {readOnlyNote}
-      <h2 className="heading text-fg text-[20px] font-bold">{alliance.name}</h2>
+      <AllianceHeader
+        allianceId={alliance.id}
+        name={alliance.name}
+        memberCount={members.length}
+        canEdit={canEdit}
+      />
 
       {BATTLEGROUPS.map((bg) => {
         const inGroup = members.filter((member) => member.battlegroup === bg);
@@ -98,7 +104,7 @@ export default async function AdminPage() {
             ) : (
               <ul>
                 {inGroup.map((member) => (
-                  <MemberRow key={member.id} member={member} canEdit={canEdit} />
+                  <MemberRow key={member.id} member={member} members={members} canEdit={canEdit} />
                 ))}
               </ul>
             )}

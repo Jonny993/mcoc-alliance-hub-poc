@@ -63,6 +63,45 @@ export async function createAlliance(
   return { ok: true, savedAt: Date.now() };
 }
 
+/** Renames the alliance. */
+export async function renameAlliance(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!canManageAlliance()) return READ_ONLY;
+  const parsed = allianceInputSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return firstIssue(parsed.error);
+  const id = memberIdSchema.safeParse(formData.get("allianceId"));
+  if (!id.success) return FORM_ERROR;
+  try {
+    await db()
+      .update(alliances)
+      .set({ name: parsed.data.name, updatedAt: sql`now()` })
+      .where(eq(alliances.id, id.data));
+  } catch (error) {
+    if (isUniqueViolation(error)) return { ok: false, message: "That name is already taken." };
+    throw error;
+  }
+  revalidatePath("/admin");
+  return { ok: true, savedAt: Date.now() };
+}
+
+/**
+ * Deletes the alliance with its members. Anything that belongs to an alliance (for example war
+ * plans, once they reference one) must use `on delete cascade` so it goes away with it.
+ */
+export async function deleteAlliance(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!canManageAlliance()) return READ_ONLY;
+  const id = memberIdSchema.safeParse(formData.get("allianceId"));
+  if (!id.success) return FORM_ERROR;
+  await db().delete(alliances).where(eq(alliances.id, id.data));
+  revalidatePath("/admin");
+  return { ok: true, savedAt: Date.now() };
+}
+
 /**
  * Adds a member. The limits (30 in the alliance, 10 per battlegroup) are part of the insert
  * statement, so two concurrent requests cannot go over them (the HTTP driver has no transactions).
@@ -100,7 +139,10 @@ export async function addMember(_previous: ActionState, formData: FormData): Pro
   return { ok: true, message: `${inGameName} added.`, savedAt: Date.now() };
 }
 
-/** Edits a member; moving to a full battlegroup is refused. */
+/**
+ * Edits a member. Moving to a full battlegroup is refused, unless `swapWith` names a member of
+ * that battlegroup: the two then trade places in one statement.
+ */
 export async function updateMember(
   _previous: ActionState,
   formData: FormData,
@@ -111,21 +153,40 @@ export async function updateMember(
   if (!parsed.success) return firstIssue(parsed.error);
   if (!id.success) return FORM_ERROR;
   const { inGameName, telegramName, battlegroup, role } = parsed.data;
+  const swapValue = formData.get("swapWith");
+  const swap = swapValue ? memberIdSchema.safeParse(swapValue) : undefined;
+  if (swap && (!swap.success || swap.data === id.data)) return FORM_ERROR;
 
   let updated;
   try {
-    updated = await db().execute(sql`
-      update ${allianceMembers} as m
-      set in_game_name = ${inGameName}, telegram_name = ${telegramName ?? null},
-          battlegroup = ${battlegroup}::smallint, role = ${role}::member_role, updated_at = now()
-      where m.id = ${id.data}
-        and (
-          m.battlegroup = ${battlegroup}
-          or (select count(*) from ${allianceMembers} o
-              where o.alliance_id = m.alliance_id and o.battlegroup = ${battlegroup}) < ${MEMBERS_PER_BATTLEGROUP}
-        )
-      returning m.id
-    `);
+    updated = swap?.success
+      ? await db().execute(sql`
+          update ${allianceMembers} as m
+          set battlegroup = case when m.id = ${id.data} then ${battlegroup}::smallint
+                else (select battlegroup from ${allianceMembers} where id = ${id.data}) end,
+              in_game_name = case when m.id = ${id.data} then ${inGameName} else m.in_game_name end,
+              telegram_name = case when m.id = ${id.data} then ${telegramName ?? null}::text else m.telegram_name end,
+              role = case when m.id = ${id.data} then ${role}::member_role else m.role end,
+              updated_at = now()
+          where m.id in (${id.data}, ${swap.data})
+            and (select battlegroup from ${allianceMembers} where id = ${swap.data}) = ${battlegroup}
+            and (select battlegroup from ${allianceMembers} where id = ${id.data}) <> ${battlegroup}
+            and (select alliance_id from ${allianceMembers} where id = ${id.data})
+              = (select alliance_id from ${allianceMembers} where id = ${swap.data})
+          returning m.id
+        `)
+      : await db().execute(sql`
+          update ${allianceMembers} as m
+          set in_game_name = ${inGameName}, telegram_name = ${telegramName ?? null},
+              battlegroup = ${battlegroup}::smallint, role = ${role}::member_role, updated_at = now()
+          where m.id = ${id.data}
+            and (
+              m.battlegroup = ${battlegroup}
+              or (select count(*) from ${allianceMembers} o
+                  where o.alliance_id = m.alliance_id and o.battlegroup = ${battlegroup}) < ${MEMBERS_PER_BATTLEGROUP}
+            )
+          returning m.id
+        `);
   } catch (error) {
     if (isUniqueViolation(error)) {
       return { ok: false, message: `${inGameName} is already in the alliance.` };
@@ -135,7 +196,9 @@ export async function updateMember(
   if (updated.rows.length === 0) {
     return {
       ok: false,
-      message: `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members), or this member no longer exists.`,
+      message: swap
+        ? "Could not swap: the members changed in the meantime. Reload and try again."
+        : `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members), or this member no longer exists.`,
     };
   }
   revalidatePath("/admin");

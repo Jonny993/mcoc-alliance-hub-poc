@@ -1,6 +1,11 @@
 "use client";
 
-import { BATTLEGROUPS, memberRoles, type AllianceMember } from "@mcoc/db/schema";
+import {
+  BATTLEGROUPS,
+  MEMBERS_PER_BATTLEGROUP,
+  memberRoles,
+  type AllianceMember,
+} from "@mcoc/db/schema";
 import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -54,10 +59,12 @@ function MemberFields({
   member,
   defaultBattlegroup,
   disabled,
+  onBattlegroupChange,
 }: {
   member?: AllianceMember | undefined;
   defaultBattlegroup?: number | undefined;
   disabled: boolean;
+  onBattlegroupChange?: ((battlegroup: number) => void) | undefined;
 }) {
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -85,6 +92,7 @@ function MemberFields({
         <select
           name="battlegroup"
           defaultValue={member?.battlegroup ?? defaultBattlegroup ?? 1}
+          onChange={(event) => onBattlegroupChange?.(Number(event.target.value))}
           disabled={disabled}
           className={inputClass}
         >
@@ -135,8 +143,23 @@ export function AddMemberForm({
   );
 }
 
-export function MemberRow({ member, canEdit }: { member: AllianceMember; canEdit: boolean }) {
+export function MemberRow({
+  member,
+  members,
+  canEdit,
+}: {
+  member: AllianceMember;
+  /** Every member of the alliance, to offer a swap when the target battlegroup is full. */
+  members: AllianceMember[];
+  canEdit: boolean;
+}) {
   const [editing, setEditing] = useState(false);
+  const [targetGroup, setTargetGroup] = useState<number>(member.battlegroup);
+  const targetMembers = members.filter(
+    (other) => other.battlegroup === targetGroup && other.id !== member.id,
+  );
+  const needsSwap =
+    targetGroup !== member.battlegroup && targetMembers.length >= MEMBERS_PER_BATTLEGROUP;
   const [saveState, save, saving] = useActionState(
     async (previous: ActionState, formData: FormData) => {
       const result = await updateMember(previous, formData);
@@ -152,13 +175,33 @@ export function MemberRow({ member, canEdit }: { member: AllianceMember; canEdit
       <li className="border-line flex flex-col gap-3 border-t px-4 py-3">
         <form action={save} className="flex flex-col gap-3">
           <input type="hidden" name="memberId" value={member.id} />
-          <MemberFields member={member} disabled={false} />
+          <MemberFields member={member} disabled={false} onBattlegroupChange={setTargetGroup} />
+          {needsSwap && (
+            <Field label={`Battlegroup ${targetGroup} is full. Swap ${member.inGameName} with:`}>
+              <select name="swapWith" required defaultValue="" className={inputClass}>
+                <option value="" disabled>
+                  Choose a member
+                </option>
+                {targetMembers.map((other) => (
+                  <option key={other.id} value={other.id}>
+                    {other.inGameName}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Feedback state={saveState} />
           <div className="flex gap-2">
             <Button type="submit" variant="primary" size="sm" disabled={saving}>
               Save
             </Button>
-            <Button size="sm" onClick={() => setEditing(false)}>
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditing(false);
+                setTargetGroup(member.battlegroup);
+              }}
+            >
               Cancel
             </Button>
           </div>
