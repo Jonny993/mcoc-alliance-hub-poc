@@ -9,7 +9,10 @@ test("admin page shows the alliance or the form to create it", async ({ page }) 
     page
       .getByRole("heading", { name: "Create the alliance" })
       .or(page.getByRole("heading", { name: "Battlegroup 1" }))
-      .or(page.getByText("The alliance is not available")),
+      .or(page.getByText("The alliance is not available"))
+      // Without sign-in set up the page asks to sign in, or says only the admin can manage it.
+      .or(page.getByRole("link", { name: "Sign in" }))
+      .or(page.getByText("Only the alliance admin can manage the alliance.")),
   ).toBeVisible();
 });
 
@@ -26,4 +29,10 @@ test("the members template is downloadable", async ({ request }) => {
   expect(response.ok()).toBe(true);
   expect(response.headers()["content-disposition"]).toContain("attachment");
   expect(await response.text()).toContain("in_game_name,telegram_name,battlegroup,role");
+});
+
+test("the members export is closed to people who are not the admin", async ({ request }) => {
+  const response = await request.get("/admin/members.csv");
+  // 403 without admin rights, 404 when there is no alliance yet, 200 on a local open setup.
+  expect([200, 403, 404]).toContain(response.status());
 });

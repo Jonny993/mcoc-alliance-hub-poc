@@ -87,7 +87,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 
 **Accounts and invites**
 
-- Authentication with Neon Auth (decision recorded in an ADR when implemented)
+- Authentication with self-hosted Better Auth and social sign-in (Discord, Google, Telegram), no email for now ([ADR 0012](adr/0012-better-auth-with-social-login.md), [setup](development/authentication.md))
 - Users can join an alliance only if the alliance exists and they accepted an invite link
 - Invite links are created by the admin and expire
 - Account linking: the admin panel lists local members and registered accounts (with email). The admin merges them by hand. A local member becomes the account that registers with that person's identity

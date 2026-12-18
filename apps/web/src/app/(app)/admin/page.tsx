@@ -3,19 +3,28 @@ import { Badge } from "@mcoc/ui/badge";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ImportExport } from "@/features/alliance/import-export";
 import { AllianceHeader } from "@/features/alliance/alliance-settings";
 import { AddMemberDialog, CreateAllianceForm, MemberRow } from "@/features/alliance/forms";
-import { canManageAlliance } from "@/features/alliance/permissions";
-import { getAlliance, type AllianceOverview } from "@/features/alliance/queries";
+import { AccountsPanel, InvitesPanel } from "@/features/alliance/access-panel";
+import { ClaimAllianceButton } from "@/features/alliance/claim-button";
+import { getAdminAccess } from "@/features/alliance/permissions";
+import {
+  getAccess,
+  getAlliance,
+  type AccessOverview,
+  type AllianceOverview,
+} from "@/features/alliance/queries";
 import { countByBattlegroup } from "@/features/alliance/schema";
 
 export const metadata: Metadata = { title: "Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const canEdit = canManageAlliance();
+  const access = await getAdminAccess();
+  const canEdit = access.canManage;
   let overview: AllianceOverview | null = null;
   let failed = false;
   try {
@@ -24,12 +33,6 @@ export default async function AdminPage() {
     failed = true;
     console.error("Alliance unavailable", error);
   }
-
-  const readOnlyNote = !canEdit && (
-    <p className="rounded-card border-line bg-surface text-small text-fg-muted border p-3">
-      The alliance is read-only here until accounts arrive. Run the app locally to edit it.
-    </p>
-  );
 
   if (failed) {
     return (
@@ -49,17 +52,66 @@ export default async function AdminPage() {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
         <PageTitle>Admin</PageTitle>
-        {readOnlyNote}
         <section className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4">
           <h2 className="heading text-fg text-[17px] font-bold">Create the alliance</h2>
-          <p className="text-body text-fg-muted">
-            Name the alliance first. Then add its {MAX_ALLIANCE_MEMBERS} players in{" "}
-            {BATTLEGROUPS.length} battlegroups of {MEMBERS_PER_BATTLEGROUP}.
-          </p>
-          <CreateAllianceForm canEdit={canEdit} />
+          {!access.signedIn ? (
+            <>
+              <p className="text-body text-fg-muted">
+                Sign in to create the alliance and become its admin.
+              </p>
+              <SignInLink next="/admin" />
+            </>
+          ) : (
+            <>
+              <p className="text-body text-fg-muted">
+                Name the alliance first. Then add its {MAX_ALLIANCE_MEMBERS} players in{" "}
+                {BATTLEGROUPS.length} battlegroups of {MEMBERS_PER_BATTLEGROUP}.
+              </p>
+              <CreateAllianceForm canEdit={access.canCreate} />
+              {!access.canCreate && (
+                <p className="text-small text-fg-muted">Creating an alliance is turned off here.</p>
+              )}
+            </>
+          )}
         </section>
       </div>
     );
+  }
+
+  if (!canEdit) {
+    const claimable = overview.alliance.ownerUserId === null && access.signedIn && access.canCreate;
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <PageTitle>Admin</PageTitle>
+        <section className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4">
+          <h2 className="heading text-fg text-[17px] font-bold">{overview.alliance.name}</h2>
+          {!access.signedIn ? (
+            <>
+              <p className="text-body text-fg-muted">Sign in to manage the alliance.</p>
+              <SignInLink next="/admin" />
+            </>
+          ) : claimable ? (
+            <>
+              <p className="text-body text-fg-muted">
+                This alliance has no admin yet. Claim it to become its admin.
+              </p>
+              <ClaimAllianceButton />
+            </>
+          ) : (
+            <p className="text-body text-fg-muted">
+              Only the alliance admin can manage the alliance.
+            </p>
+          )}
+        </section>
+      </div>
+    );
+  }
+
+  let accessOverview: AccessOverview = { invites: [], accounts: [] };
+  try {
+    accessOverview = await getAccess(overview.alliance.id);
+  } catch (error) {
+    console.error("Invites unavailable", error);
   }
 
   const { alliance, members } = overview;
@@ -74,7 +126,6 @@ export default async function AdminPage() {
           {MAX_ALLIANCE_MEMBERS} members
         </p>
       </div>
-      {readOnlyNote}
       <AllianceHeader
         allianceId={alliance.id}
         name={alliance.name}
@@ -97,6 +148,35 @@ export default async function AdminPage() {
             hasMembers={members.length > 0}
             full={members.length >= MAX_ALLIANCE_MEMBERS}
           />
+        </div>
+      </details>
+
+      <details className="group rounded-card border-line bg-surface overflow-hidden border">
+        <summary className="hover:bg-surface-2 min-h-touch-target flex cursor-pointer list-none items-center gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <ChevronRight
+            aria-hidden
+            className="text-fg-muted size-4 transition-transform group-open:rotate-90"
+          />
+          <h3 className="heading text-fg text-[17px] font-bold">Invite links</h3>
+        </summary>
+        <div className="border-line border-t py-3">
+          <InvitesPanel invites={accessOverview.invites} canEdit={canEdit} />
+        </div>
+      </details>
+
+      <details className="group rounded-card border-line bg-surface overflow-hidden border">
+        <summary className="hover:bg-surface-2 min-h-touch-target flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <h3 className="heading text-fg flex items-center gap-2 text-[17px] font-bold">
+            <ChevronRight
+              aria-hidden
+              className="text-fg-muted size-4 transition-transform group-open:rotate-90"
+            />
+            Accounts
+          </h3>
+          <Badge>{accessOverview.accounts.length} joined</Badge>
+        </summary>
+        <div className="border-line border-t">
+          <AccountsPanel accounts={accessOverview.accounts} members={members} canEdit={canEdit} />
         </div>
       </details>
 
@@ -124,11 +204,7 @@ export default async function AdminPage() {
                   allianceId={alliance.id}
                   battlegroup={bg}
                   canAdd={canEdit && !full}
-                  reason={
-                    !canEdit
-                      ? "The alliance is read-only here"
-                      : `Battlegroup ${bg} is full (${MEMBERS_PER_BATTLEGROUP} members)`
-                  }
+                  reason={`Battlegroup ${bg} is full (${MEMBERS_PER_BATTLEGROUP} members)`}
                 />
               </span>
             </summary>
@@ -147,5 +223,16 @@ export default async function AdminPage() {
         );
       })}
     </div>
+  );
+}
+
+function SignInLink({ next }: { next: string }) {
+  return (
+    <Link
+      href={`/login?next=${encodeURIComponent(next)}`}
+      className="bg-accent text-on-accent min-h-touch-target inline-flex items-center self-start rounded-md px-4 text-[13px] font-semibold"
+    >
+      Sign in
+    </Link>
   );
 }
