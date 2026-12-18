@@ -14,6 +14,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
+  DialogTrigger,
 } from "@mcoc/ui/dialog";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
@@ -240,48 +241,16 @@ export function MemberRow({
     },
     initial,
   );
-  const [removeState, remove, removing] = useActionState(removeMember, initial);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [removeState, remove, removing] = useActionState(
+    async (previous: ActionState, formData: FormData) => {
+      const result = await removeMember(previous, formData);
+      if (result.ok) setConfirmOpen(false);
+      return result;
+    },
+    initial,
+  );
   const [roleState, changeRole, changingRole] = useActionState(setMemberRole, initial);
-
-  if (editing) {
-    return (
-      <li className="border-line flex flex-col gap-3 border-t px-4 py-3">
-        <form action={save} className="flex flex-col gap-3">
-          <input type="hidden" name="memberId" value={member.id} />
-          <MemberFields member={member} disabled={false} onBattlegroupChange={setTargetGroup} />
-          {needsSwap && (
-            <Field label={`Battlegroup ${targetGroup} is full. Swap ${member.inGameName} with:`}>
-              <select name="swapWith" required defaultValue="" className={inputClass}>
-                <option value="" disabled>
-                  Choose a member
-                </option>
-                {targetMembers.map((other) => (
-                  <option key={other.id} value={other.id}>
-                    {other.inGameName}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          )}
-          <Feedback state={saveState} />
-          <div className="flex gap-2">
-            <Button type="submit" variant="primary" size="sm" disabled={saving}>
-              Save
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setEditing(false);
-                setTargetGroup(member.battlegroup);
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
-        </form>
-      </li>
-    );
-  }
 
   return (
     <li className="border-line flex items-center gap-3 border-t px-4 py-2">
@@ -290,7 +259,6 @@ export function MemberRow({
         <p className="text-small text-fg-muted truncate">
           {member.telegramName ? `@${member.telegramName}` : "No Telegram name"}
         </p>
-        <Feedback state={removeState} />
         <Feedback state={roleState} />
       </div>
       <div className="flex w-[4.5rem] shrink-0 justify-end">
@@ -321,20 +289,76 @@ export function MemberRow({
           >
             <Pencil aria-hidden />
           </Button>
-          <form action={remove}>
-            <input type="hidden" name="memberId" value={member.id} />
-            <Button
-              type="submit"
-              variant="danger"
-              size="icon"
-              aria-label={`Remove ${member.inGameName}`}
-              disabled={removing}
-            >
-              <Trash2 aria-hidden />
-            </Button>
-          </form>
+          <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+            <DialogTrigger asChild>
+              <Button variant="danger" size="icon" aria-label={`Remove ${member.inGameName}`}>
+                <Trash2 aria-hidden />
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="md:w-[min(92vw,480px)]">
+              <div className="flex flex-col gap-4 p-5">
+                <DialogTitle>Remove {member.inGameName}?</DialogTitle>
+                <DialogDescription>
+                  {member.inGameName} leaves the alliance and loses their place in battlegroup{" "}
+                  {member.battlegroup}. This cannot be undone.
+                </DialogDescription>
+                <Feedback state={removeState} />
+                <form action={remove} className="flex gap-2">
+                  <input type="hidden" name="memberId" value={member.id} />
+                  <Button type="submit" variant="danger" disabled={removing}>
+                    Remove member
+                  </Button>
+                  <DialogClose asChild>
+                    <Button>Cancel</Button>
+                  </DialogClose>
+                </form>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
       )}
+      <Dialog
+        open={editing}
+        onOpenChange={(open) => {
+          setEditing(open);
+          if (!open) setTargetGroup(member.battlegroup);
+        }}
+      >
+        <DialogContent className="md:w-[min(92vw,560px)]">
+          <form action={save} className="flex flex-col gap-4 p-5">
+            <DialogTitle>Edit {member.inGameName}</DialogTitle>
+            <DialogDescription>
+              Change the names, battlegroup or role. If the new battlegroup is full, swap places
+              with one of its members.
+            </DialogDescription>
+            <input type="hidden" name="memberId" value={member.id} />
+            <MemberFields member={member} disabled={false} onBattlegroupChange={setTargetGroup} />
+            {needsSwap && (
+              <Field label={`Battlegroup ${targetGroup} is full. Swap ${member.inGameName} with:`}>
+                <select name="swapWith" required defaultValue="" className={inputClass}>
+                  <option value="" disabled>
+                    Choose a member
+                  </option>
+                  {targetMembers.map((other) => (
+                    <option key={other.id} value={other.id}>
+                      {other.inGameName}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            {!saveState.ok && <Feedback state={saveState} />}
+            <div className="flex gap-2">
+              <Button type="submit" variant="primary" disabled={saving}>
+                Save
+              </Button>
+              <DialogClose asChild>
+                <Button>Cancel</Button>
+              </DialogClose>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </li>
   );
 }

@@ -16,7 +16,7 @@ import { deleteAlliance, renameAlliance, type ActionState } from "./actions";
 
 const initial: ActionState = { ok: false };
 
-/** The alliance name with an inline rename form and the (confirmed) delete action. */
+/** The alliance name, with a rename modal and a delete modal that asks for confirmation. */
 export function AllianceHeader({
   allianceId,
   name,
@@ -28,11 +28,11 @@ export function AllianceHeader({
   memberCount: number;
   canEdit: boolean;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [renameState, rename, renaming] = useActionState(
+  const [renaming, setRenaming] = useState(false);
+  const [renameState, rename, savingName] = useActionState(
     async (previous: ActionState, formData: FormData) => {
       const result = await renameAlliance(previous, formData);
-      if (result.ok) setEditing(false);
+      if (result.ok) setRenaming(false);
       return result;
     },
     initial,
@@ -40,81 +40,79 @@ export function AllianceHeader({
   const [deleteState, remove, deleting] = useActionState(deleteAlliance, initial);
 
   return (
-    <div className="flex flex-col gap-2">
-      {editing ? (
-        <form action={rename} className="flex flex-wrap items-center gap-2">
-          <input type="hidden" name="allianceId" value={allianceId} />
-          <label className="sr-only" htmlFor="alliance-name">
-            Alliance name
-          </label>
-          <input
-            id="alliance-name"
-            name="name"
-            defaultValue={name}
-            required
-            maxLength={40}
-            autoFocus
-            className="border-line bg-bg text-body text-fg focus:border-accent-ink h-10 min-w-0 flex-1 rounded-md border px-3 outline-none"
-          />
-          <Button type="submit" variant="primary" size="sm" disabled={renaming}>
-            Save
-          </Button>
-          <Button size="sm" onClick={() => setEditing(false)}>
-            Cancel
-          </Button>
-        </form>
-      ) : (
-        <div className="flex items-center gap-2">
-          <h2 className="heading text-fg min-w-0 flex-1 truncate text-[20px] font-bold">{name}</h2>
-          {canEdit && (
-            <>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Rename the alliance"
-                onClick={() => setEditing(true)}
-              >
+    <div className="flex items-center gap-2">
+      <h2 className="heading text-fg min-w-0 flex-1 truncate text-[20px] font-bold">{name}</h2>
+      {canEdit && (
+        <>
+          <Dialog open={renaming} onOpenChange={setRenaming}>
+            <DialogTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Rename the alliance">
                 <Pencil aria-hidden />
               </Button>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button variant="danger" size="icon" aria-label="Delete the alliance">
-                    <Trash2 aria-hidden />
+            </DialogTrigger>
+            <DialogContent className="md:w-[min(92vw,480px)]">
+              <form action={rename} className="flex flex-col gap-4 p-5">
+                <DialogTitle>Rename the alliance</DialogTitle>
+                <DialogDescription>The new name replaces {name}.</DialogDescription>
+                <input type="hidden" name="allianceId" value={allianceId} />
+                <label className="text-small text-fg-muted flex flex-col gap-1">
+                  Alliance name
+                  <input
+                    name="name"
+                    defaultValue={name}
+                    required
+                    maxLength={40}
+                    className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none"
+                  />
+                </label>
+                {!renameState.ok && renameState.message && (
+                  <p role="alert" className="text-small text-danger">
+                    {renameState.message}
+                  </p>
+                )}
+                <div className="flex gap-2">
+                  <Button type="submit" variant="primary" disabled={savingName}>
+                    Save
                   </Button>
-                </DialogTrigger>
-                <DialogContent className="md:w-[min(92vw,480px)]">
-                  <div className="flex flex-col gap-4 p-5">
-                    <DialogTitle>Delete {name}?</DialogTitle>
-                    <DialogDescription>
-                      This permanently removes the alliance, its {memberCount} member
-                      {memberCount === 1 ? "" : "s"} and anything planned for it, such as the war
-                      plans. It cannot be undone.
-                    </DialogDescription>
-                    {deleteState.message && (
-                      <p role="alert" className="text-small text-danger">
-                        {deleteState.message}
-                      </p>
-                    )}
-                    <form action={remove} className="flex gap-2">
-                      <input type="hidden" name="allianceId" value={allianceId} />
-                      <Button type="submit" variant="danger" disabled={deleting}>
-                        Delete the alliance
-                      </Button>
-                      <DialogClose asChild>
-                        <Button>Cancel</Button>
-                      </DialogClose>
-                    </form>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </>
-          )}
-        </div>
-      )}
-      {renameState.message && !renameState.ok && (
-        <p role="alert" className="text-small text-danger">
-          {renameState.message}
-        </p>
+                  <DialogClose asChild>
+                    <Button>Cancel</Button>
+                  </DialogClose>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="danger" size="icon" aria-label="Delete the alliance">
+                <Trash2 aria-hidden />
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="md:w-[min(92vw,480px)]">
+              <div className="flex flex-col gap-4 p-5">
+                <DialogTitle>Delete {name}?</DialogTitle>
+                <DialogDescription>
+                  This permanently removes the alliance, its {memberCount} member
+                  {memberCount === 1 ? "" : "s"} and anything planned for it, such as the war plans.
+                  It cannot be undone.
+                </DialogDescription>
+                {deleteState.message && (
+                  <p role="alert" className="text-small text-danger">
+                    {deleteState.message}
+                  </p>
+                )}
+                <form action={remove} className="flex gap-2">
+                  <input type="hidden" name="allianceId" value={allianceId} />
+                  <Button type="submit" variant="danger" disabled={deleting}>
+                    Delete the alliance
+                  </Button>
+                  <DialogClose asChild>
+                    <Button>Cancel</Button>
+                  </DialogClose>
+                </form>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </>
       )}
     </div>
   );
