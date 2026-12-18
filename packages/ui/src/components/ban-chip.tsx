@@ -2,7 +2,8 @@ import { Ban } from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
-import { classColor, type ChampionClass } from "./champion-card";
+import type { ChampionClass } from "./champion-card";
+import { ClassIcon } from "./class-icon";
 import { chipClassName } from "./chip";
 
 /**
@@ -22,11 +23,7 @@ export function BanChip({
       {...props}
     >
       <Ban role="img" aria-label="Banned" className="text-danger size-4" />
-      <span
-        aria-hidden
-        className="size-[9px] shrink-0 rounded-[2px]"
-        style={{ background: classColor(championClass) }}
-      />
+      <ClassIcon championClass={championClass} size={11} className="rounded-[4px]" />
       {children}
     </span>
   );
