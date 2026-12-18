@@ -5,7 +5,7 @@ import { BanChip } from "./ban-chip";
 import { Card } from "./card";
 import { ClassBadge, RankBadge, StarBadge } from "./champion-badges";
 import { ChampionPicker, type PickerChampion } from "./champion-picker";
-import { ClassIcon } from "./class-icon";
+import { ClassIcon, ClassIconProvider } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
 import { MapNode } from "./map-node";
 
@@ -34,6 +34,27 @@ export const ClassIcons: Story = {
         <ClassIcon key={c} championClass={c} size={22} label={c} />
       ))}
     </div>
+  ),
+};
+
+const demoImage =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#7c3aed"/><text x="20" y="26" font-size="16" text-anchor="middle" fill="white">IMG</text></svg>',
+  );
+
+/** With a URL from the provider the image replaces the symbol; Tech here has no URL and keeps the fallback. */
+export const ClassIconsFromImages: Story = {
+  render: () => (
+    <ClassIconProvider
+      urls={{ cosmic: demoImage, mystic: demoImage, mutant: "https://invalid.test/x.png" }}
+    >
+      <div className="flex flex-wrap gap-3">
+        {championClassOrder.map((c) => (
+          <ClassIcon key={c} championClass={c} size={22} label={c} />
+        ))}
+      </div>
+    </ClassIconProvider>
   ),
 };
 

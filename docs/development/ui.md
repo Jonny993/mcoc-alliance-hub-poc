@@ -28,15 +28,15 @@ Each theme changes the colour tokens and, through `src/styles/theme.css`, the he
 
 ## Game components
 
-| Entry             | Components                                                                                         |
-| ----------------- | -------------------------------------------------------------------------------------------------- |
-| `champion-card`   | `ChampionCard`, `championClassLabels`, `classColor`, `championInitials`                            |
-| `champion-badges` | `ClassBadge`, `StarBadge`, `RankBadge`                                                             |
-| `class-icon`      | `ClassIcon`, `classIcons`: original lucide symbols on a class-coloured tile (not the game artwork) |
-| `ban-chip`        | `BanChip`: a banned champion, shown once for the whole war                                         |
-| `map-node`        | `MapNode` (`default`, `mine`, `boss`, `fight`): 40px tap target, label with number and defender    |
-| `class-bar`       | `ClassBar` and `championClassOrder` (Cosmic, Tech, Mutant, Skill, Science, Mystic)                 |
-| `champion-picker` | `ChampionPicker`: search by name plus class chips, filtering done locally on the list it is given  |
+| Entry             | Components                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `champion-card`   | `ChampionCard`, `championClassLabels`, `classColor`, `championInitials`                                            |
+| `champion-badges` | `ClassBadge`, `StarBadge`, `RankBadge`                                                                             |
+| `class-icon`      | `ClassIcon`, `ClassIconProvider` (original icon URLs from the wiki, like portraits), `classIcons` fallback symbols |
+| `ban-chip`        | `BanChip`: a banned champion, shown once for the whole war                                                         |
+| `map-node`        | `MapNode` (`default`, `mine`, `boss`, `fight`): 40px tap target, label with number and defender                    |
+| `class-bar`       | `ClassBar` and `championClassOrder` (Cosmic, Tech, Mutant, Skill, Science, Mystic)                                 |
+| `champion-picker` | `ChampionPicker`: search by name plus class chips, filtering done locally on the list it is given                  |
 
 ## Tokens
 

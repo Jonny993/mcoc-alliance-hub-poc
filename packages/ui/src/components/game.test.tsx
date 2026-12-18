@@ -1,11 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { BanChip } from "./ban-chip";
 import { ClassBadge, RankBadge, StarBadge } from "./champion-badges";
 import { ChampionPicker, matchesName, type PickerChampion } from "./champion-picker";
-import { ClassIcon, classIcons } from "./class-icon";
+import { ClassIcon, ClassIconProvider, classIcons } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
 import { MapNode } from "./map-node";
 
@@ -42,6 +42,22 @@ describe("ClassIcon", () => {
     expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
     render(<ClassIcon championClass="mystic" label="Mystic" />);
     expect(screen.getByRole("img", { name: "Mystic" })).toBeInTheDocument();
+  });
+});
+
+describe("ClassIcon images", () => {
+  it("shows the original icon from the provider and falls back to the symbol on error", () => {
+    const { container } = render(
+      <ClassIconProvider urls={{ tech: "https://example.test/tech.png" }}>
+        <ClassIcon championClass="tech" />
+        <ClassIcon championClass="mystic" />
+      </ClassIconProvider>,
+    );
+    const [tech, mystic] = Array.from(container.querySelectorAll("[data-slot=class-icon]"));
+    expect(tech).toHaveAttribute("data-source", "image");
+    expect(mystic).toHaveAttribute("data-source", "symbol");
+    fireEvent.error(tech!.querySelector("img")!);
+    expect(tech).toHaveAttribute("data-source", "symbol");
   });
 });
 
