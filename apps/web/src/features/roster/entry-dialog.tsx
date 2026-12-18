@@ -17,7 +17,14 @@ import { useActionState, useState } from "react";
 
 import { removeRosterEntry, saveRosterEntry, type RosterActionState } from "./actions";
 import { ChampionPicker } from "./champion-picker";
-import { ascensionLabel, ascensionOptions, rankOptions, starOptionsFor } from "./schema";
+import {
+  ascensionLabel,
+  ascensionOptions,
+  DEFAULT_SIGNATURE,
+  normalizeSignature,
+  rankOptions,
+  starOptionsFor,
+} from "./schema";
 import type { ChampionOption, RosterCardData } from "./types";
 
 const initial: RosterActionState = { ok: false };
@@ -72,7 +79,7 @@ export function EntryDialog({
   const [stars, setStars] = useState(entry?.stars ?? 7);
   const [rank, setRank] = useState(entry?.rank ?? 5);
   const [ascension, setAscension] = useState(entry?.ascension ?? 0);
-  const [signature, setSignature] = useState(String(entry?.signature ?? 0));
+  const [signature, setSignature] = useState(String(entry?.signature ?? DEFAULT_SIGNATURE));
   const [signatureKey, setSignatureKey] = useState(0);
 
   const champion: ChampionOption | undefined = entry ?? picked;
@@ -82,7 +89,7 @@ export function EntryDialog({
       if (result.ok) {
         if (formData.get("intent") === "another") {
           setPicked(undefined);
-          setSignature("0");
+          setSignature(String(DEFAULT_SIGNATURE));
           setSignatureKey((key) => key + 1);
         } else {
           onOpenChange(false);
@@ -180,12 +187,13 @@ export function EntryDialog({
               <input
                 key={signatureKey}
                 name="signature"
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min={0}
-                max={MAX_SIGNATURE}
+                pattern="[0-9]*"
+                autoComplete="off"
+                onFocus={(event) => event.currentTarget.select()}
                 value={signature}
-                onChange={(event) => setSignature(event.target.value)}
+                onChange={(event) => setSignature(normalizeSignature(event.target.value))}
                 className={inputClass}
               />
             </Field>

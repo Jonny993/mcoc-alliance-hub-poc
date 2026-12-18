@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ascensionLabel,
+  normalizeSignature,
   rosterInputSchema,
   rosterRemoveSchema,
   starOptionsFor,
@@ -89,5 +90,20 @@ describe("rosterInputSchema entryId", () => {
   it("is optional", () => {
     expect(rosterInputSchema.parse({ ...valid, entryId: "9" }).entryId).toBe(9);
     expect(rosterInputSchema.parse(valid).entryId).toBeUndefined();
+  });
+});
+
+describe("normalizeSignature", () => {
+  it.each([
+    ["555", "200"],
+    ["05555", "200"],
+    ["0", "0"],
+    ["007", "7"],
+    ["80", "80"],
+    ["", ""],
+    ["abc", ""],
+    ["1a2", "12"],
+  ])("%j becomes %j", (input, expected) => {
+    expect(normalizeSignature(input)).toBe(expected);
   });
 });

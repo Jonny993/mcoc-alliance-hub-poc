@@ -53,3 +53,16 @@ export function starOptionsFor(maxRarity: number | null): number[] {
 export function starsAllowed(stars: number, maxRarity: number | null): boolean {
   return maxRarity === null || stars <= maxRarity;
 }
+
+/** The signature a new entry starts with: most champions in a roster are maxed. */
+export const DEFAULT_SIGNATURE = MAX_SIGNATURE;
+
+/**
+ * What the signature field shows after typing: digits only, no leading zeros, never above the
+ * maximum ("555" becomes "200"). Empty stays empty so the field can be cleared.
+ */
+export function normalizeSignature(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  if (digits === "") return "";
+  return String(Math.min(MAX_SIGNATURE, Number(digits)));
+}
