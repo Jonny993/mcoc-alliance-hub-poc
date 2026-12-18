@@ -105,6 +105,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 **Goal:** every member keeps their roster up to date quickly from a phone.
 
 - Roster entries: champion, stars, rank, ascension, signature level
+- The roster is personal: each member manages their own. Admins and officers can view members' rosters; where is still open (probably inside `/admin`)
 - Filters by member, stars, rank, ascension, class
 - Fast bulk entry
 - Research spike: add a roster by uploading screenshots (image recognition). Free and open-source tools only, built as a reusable module. Results documented before any build ([research note](research/roster-import-from-screenshots.md))

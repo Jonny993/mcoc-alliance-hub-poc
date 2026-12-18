@@ -1,0 +1,140 @@
+import { championClasses, type ChampionClass } from "@mcoc/db/schema";
+import { z } from "zod";
+
+import type { RosterCardData } from "./types";
+
+const optionalInt = (min: number, max: number) =>
+  z.coerce.number().int().min(min).max(max).optional().catch(undefined);
+
+const paramsSchema = z.object({
+  member: z.coerce.number().int().positive().optional().catch(undefined),
+  stars: optionalInt(1, 7),
+  rank: optionalInt(1, 6),
+  asc: optionalInt(0, 4),
+  class: z.enum(championClasses).optional().catch(undefined),
+});
+
+export interface RosterFilters {
+  stars?: number | undefined;
+  rank?: number | undefined;
+  /** 0 selects champions that are not ascended. */
+  ascension?: number | undefined;
+  championClass?: ChampionClass | undefined;
+}
+
+export interface RosterParams extends RosterFilters {
+  /** Member whose roster is shown. */
+  member?: number | undefined;
+}
+
+/** Reads the URL; anything invalid is ignored rather than failing the page. */
+export function parseRosterParams(
+  params: Record<string, string | string[] | undefined>,
+): RosterParams {
+  const first = (value: string | string[] | undefined) => {
+    const one = Array.isArray(value) ? value[0] : value;
+    return one === "" ? undefined : one;
+  };
+  const parsed = paramsSchema.parse({
+    member: first(params.member),
+    stars: first(params.stars),
+    rank: first(params.rank),
+    asc: first(params.asc),
+    class: first(params.class),
+  });
+  return {
+    member: parsed.member,
+    stars: parsed.stars,
+    rank: parsed.rank,
+    ascension: parsed.asc,
+    championClass: parsed.class,
+  };
+}
+
+/** Query string for a link, leaving out what is not set. */
+export function rosterQuery(params: RosterParams): Record<string, string> {
+  const query: Record<string, string> = {};
+  if (params.member !== undefined) query.member = String(params.member);
+  if (params.stars !== undefined) query.stars = String(params.stars);
+  if (params.rank !== undefined) query.rank = String(params.rank);
+  if (params.ascension !== undefined) query.asc = String(params.ascension);
+  if (params.championClass) query.class = params.championClass;
+  return query;
+}
+
+export function hasRosterFilters(filters: RosterFilters): boolean {
+  return (
+    filters.stars !== undefined ||
+    filters.rank !== undefined ||
+    filters.ascension !== undefined ||
+    filters.championClass !== undefined
+  );
+}
+
+export function applyRosterFilters(
+  entries: readonly RosterCardData[],
+  filters: RosterFilters,
+): RosterCardData[] {
+  return entries.filter(
+    (entry) =>
+      (filters.stars === undefined || entry.stars === filters.stars) &&
+      (filters.rank === undefined || entry.rank === filters.rank) &&
+      (filters.ascension === undefined || entry.ascension === filters.ascension) &&
+      (filters.championClass === undefined || entry.championClass === filters.championClass),
+  );
+}
+
+export interface FacetValue<T> {
+  value: T;
+  count: number;
+}
+
+export interface RosterFacets {
+  stars: FacetValue<number>[];
+  rank: FacetValue<number>[];
+  ascension: FacetValue<number>[];
+  championClass: FacetValue<ChampionClass>[];
+}
+
+function tally<T>(values: readonly T[], compare: (a: T, b: T) => number): FacetValue<T>[] {
+  const counts = new Map<T, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts.entries()]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => compare(a.value, b.value));
+}
+
+/** The values present in a roster, with how many champions have each, for the filter chips. */
+export function rosterFacets(entries: readonly RosterCardData[]): RosterFacets {
+  const descending = (a: number, b: number) => b - a;
+  return {
+    stars: tally(
+      entries.map((entry) => entry.stars),
+      descending,
+    ),
+    rank: tally(
+      entries.map((entry) => entry.rank),
+      descending,
+    ),
+    ascension: tally(
+      entries.map((entry) => entry.ascension),
+      descending,
+    ),
+    championClass: tally(
+      entries.map((entry) => entry.championClass),
+      (a, b) => championClasses.indexOf(a) - championClasses.indexOf(b),
+    ),
+  };
+}
+
+/** Best first: stars, rank, ascension and signature, then by name. */
+export function sortRoster(entries: readonly RosterCardData[]): RosterCardData[] {
+  return [...entries].sort(
+    (a, b) =>
+      b.stars - a.stars ||
+      b.rank - a.rank ||
+      b.ascension - a.ascension ||
+      b.signature - a.signature ||
+      a.name.localeCompare(b.name),
+  );
+}

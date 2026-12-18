@@ -1,0 +1,280 @@
+"use client";
+
+import { MAX_SIGNATURE } from "@mcoc/db/schema";
+import { Button } from "@mcoc/ui/button";
+import { ChampionCard, championClassLabels } from "@mcoc/ui/champion-card";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@mcoc/ui/dialog";
+import { Plus, Trash2 } from "lucide-react";
+import { useActionState, useState } from "react";
+
+import { removeRosterEntry, saveRosterEntry, type RosterActionState } from "./actions";
+import { ChampionPicker } from "./champion-picker";
+import { ascensionLabel, ascensionOptions, rankOptions, starOptions, starsAllowed } from "./schema";
+import type { ChampionOption, RosterCardData } from "./types";
+
+const initial: RosterActionState = { ok: false };
+
+const inputClass =
+  "border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none disabled:opacity-45";
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="text-small text-fg-muted flex min-w-0 flex-col gap-1">
+      {label}
+      {children}
+    </label>
+  );
+}
+
+function Feedback({ state }: { state: RosterActionState }) {
+  if (!state.message) return null;
+  return (
+    <p
+      role={state.ok ? "status" : "alert"}
+      className={state.ok ? "text-small text-fg-muted" : "text-small text-danger"}
+    >
+      {state.message}
+    </p>
+  );
+}
+
+/**
+ * Add a champion (search, then stars / rank / signature / ascension) or edit an entry. When
+ * editing, the champion and star level identify the entry and cannot change: to move an entry to
+ * another star level, remove it and add it again. "Save and add another" keeps the dialog open
+ * with the same stars, rank and ascension for quick bulk entry.
+ */
+export function EntryDialog({
+  memberId,
+  champions,
+  entry,
+  open,
+  onOpenChange,
+  onRemove,
+}: {
+  memberId: number;
+  champions: readonly ChampionOption[];
+  /** The entry being edited; empty when adding. */
+  entry: RosterCardData | undefined;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRemove: (entry: RosterCardData) => void;
+}) {
+  const [picked, setPicked] = useState<ChampionOption | undefined>();
+  const [stars, setStars] = useState(entry?.stars ?? 7);
+  const [rank, setRank] = useState(entry?.rank ?? 5);
+  const [ascension, setAscension] = useState(entry?.ascension ?? 0);
+  const [signature, setSignature] = useState(String(entry?.signature ?? 0));
+  const [signatureKey, setSignatureKey] = useState(0);
+
+  const champion: ChampionOption | undefined = entry ?? picked;
+  const [state, action, pending] = useActionState(
+    async (previous: RosterActionState, formData: FormData) => {
+      const result = await saveRosterEntry(previous, formData);
+      if (result.ok) {
+        if (formData.get("intent") === "another") {
+          setPicked(undefined);
+          setSignature("0");
+          setSignatureKey((key) => key + 1);
+        } else {
+          onOpenChange(false);
+        }
+      }
+      return result;
+    },
+    initial,
+  );
+  const starsTooHigh = champion ? !starsAllowed(stars, champion.maxRarity) : false;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="md:w-[min(92vw,560px)]">
+        <form action={action} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+          <DialogTitle>{entry ? "Edit champion" : "Add to roster"}</DialogTitle>
+          <DialogDescription>
+            {entry
+              ? "Change rank, signature or ascension."
+              : "Adding a champion you already have at the same stars updates it."}
+          </DialogDescription>
+          <input type="hidden" name="memberId" value={memberId} />
+          {champion && <input type="hidden" name="championId" value={champion.id} />}
+
+          {champion ? (
+            <div className="border-line bg-bg flex items-center gap-3 rounded-md border p-2">
+              <ChampionCard
+                name={champion.name}
+                championClass={champion.championClass}
+                imageUrl={champion.imageUrl}
+                className="w-16 shrink-0"
+                aria-hidden
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-body-strong truncate">{champion.name}</p>
+                <p className="text-small text-fg-muted">
+                  {championClassLabels[champion.championClass]}
+                </p>
+              </div>
+              {!entry && (
+                <Button size="sm" onClick={() => setPicked(undefined)}>
+                  Change
+                </Button>
+              )}
+            </div>
+          ) : (
+            <ChampionPicker champions={champions} onPick={setPicked} />
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Stars">
+              <select
+                name="stars"
+                value={stars}
+                onChange={(event) => setStars(Number(event.target.value))}
+                disabled={Boolean(entry)}
+                className={inputClass}
+              >
+                {starOptions.map((value) => (
+                  <option key={value} value={value}>
+                    {value}★
+                  </option>
+                ))}
+              </select>
+              {entry && <input type="hidden" name="stars" value={entry.stars} />}
+            </Field>
+            <Field label="Rank">
+              <select
+                name="rank"
+                value={rank}
+                onChange={(event) => setRank(Number(event.target.value))}
+                className={inputClass}
+              >
+                {rankOptions.map((value) => (
+                  <option key={value} value={value}>
+                    R{value}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={`Signature (0–${MAX_SIGNATURE})`}>
+              <input
+                key={signatureKey}
+                name="signature"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={MAX_SIGNATURE}
+                value={signature}
+                onChange={(event) => setSignature(event.target.value)}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Ascension">
+              <select
+                name="ascension"
+                value={ascension}
+                onChange={(event) => setAscension(Number(event.target.value))}
+                className={inputClass}
+              >
+                {ascensionOptions.map((value) => (
+                  <option key={value} value={value}>
+                    {ascensionLabel(value)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+
+          {starsTooHigh && champion && (
+            <p role="alert" className="text-small text-danger">
+              {champion.name} is only available up to {champion.maxRarity}★.
+            </p>
+          )}
+          <Feedback state={state} />
+
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" variant="primary" disabled={pending || !champion || starsTooHigh}>
+              Save
+            </Button>
+            {!entry && (
+              <Button
+                type="submit"
+                name="intent"
+                value="another"
+                disabled={pending || !champion || starsTooHigh}
+              >
+                <Plus aria-hidden /> Save and add another
+              </Button>
+            )}
+            <DialogClose asChild>
+              <Button>{entry ? "Cancel" : "Close"}</Button>
+            </DialogClose>
+            {entry && (
+              <Button
+                variant="danger"
+                className="ml-auto"
+                onClick={() => {
+                  onOpenChange(false);
+                  onRemove(entry);
+                }}
+              >
+                <Trash2 aria-hidden /> Remove
+              </Button>
+            )}
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Asks before removing an entry. */
+export function ConfirmRemoveDialog({
+  memberId,
+  entry,
+  onClose,
+}: {
+  memberId: number;
+  entry: RosterCardData | undefined;
+  onClose: () => void;
+}) {
+  const [state, action, pending] = useActionState(
+    async (previous: RosterActionState, formData: FormData) => {
+      const result = await removeRosterEntry(previous, formData);
+      if (result.ok) onClose();
+      return result;
+    },
+    initial,
+  );
+  return (
+    <Dialog open={Boolean(entry)} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="md:w-[min(92vw,440px)]">
+        {entry && (
+          <form action={action} className="flex flex-col gap-4 p-5">
+            <DialogTitle>Remove from roster?</DialogTitle>
+            <DialogDescription>
+              {entry.name} {entry.stars}★ R{entry.rank} will be removed from this roster. You can
+              add it again later.
+            </DialogDescription>
+            <input type="hidden" name="memberId" value={memberId} />
+            <input type="hidden" name="entryId" value={entry.id} />
+            {!state.ok && <Feedback state={state} />}
+            <div className="flex gap-2">
+              <Button type="submit" variant="danger" disabled={pending}>
+                <Trash2 aria-hidden /> Remove
+              </Button>
+              <DialogClose asChild>
+                <Button>Cancel</Button>
+              </DialogClose>
+            </div>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

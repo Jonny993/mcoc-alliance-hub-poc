@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+
+import { ascensionLabel, rosterInputSchema, rosterRemoveSchema, starsAllowed } from "./schema";
+
+const valid = {
+  memberId: "1",
+  championId: "2",
+  stars: "7",
+  rank: "5",
+  signature: "200",
+  ascension: "1",
+};
+
+describe("rosterInputSchema", () => {
+  it("accepts form values and converts them to numbers", () => {
+    expect(rosterInputSchema.parse(valid)).toEqual({
+      memberId: 1,
+      championId: 2,
+      stars: 7,
+      rank: 5,
+      signature: 200,
+      ascension: 1,
+    });
+  });
+
+  it("treats an empty signature as 0", () => {
+    expect(rosterInputSchema.parse({ ...valid, signature: "" }).signature).toBe(0);
+  });
+
+  it.each([
+    ["stars", "8"],
+    ["stars", "0"],
+    ["rank", "7"],
+    ["signature", "201"],
+    ["signature", "-1"],
+    ["signature", "1.5"],
+    ["ascension", "5"],
+    ["memberId", "0"],
+    ["championId", "abc"],
+  ])("rejects %s = %s", (field, value) => {
+    expect(rosterInputSchema.safeParse({ ...valid, [field]: value }).success).toBe(false);
+  });
+
+  it("explains the first problem in plain words", () => {
+    const result = rosterInputSchema.safeParse({ ...valid, rank: "9" });
+    expect(result.success ? "" : result.error.issues[0]?.message).toBe(
+      "Rank must be between 1 and 6",
+    );
+  });
+});
+
+describe("rosterRemoveSchema", () => {
+  it("needs an entry and a member", () => {
+    expect(rosterRemoveSchema.safeParse({ entryId: "3", memberId: "1" }).success).toBe(true);
+    expect(rosterRemoveSchema.safeParse({ entryId: "3" }).success).toBe(false);
+  });
+});
+
+describe("starsAllowed", () => {
+  it("limits stars to the champion's highest rarity when known", () => {
+    expect(starsAllowed(7, 6)).toBe(false);
+    expect(starsAllowed(6, 6)).toBe(true);
+    expect(starsAllowed(7, null)).toBe(true);
+  });
+});
+
+describe("ascensionLabel", () => {
+  it("labels levels", () => {
+    expect(ascensionLabel(0)).toBe("None");
+    expect(ascensionLabel(2)).toBe("A2");
+  });
+});
