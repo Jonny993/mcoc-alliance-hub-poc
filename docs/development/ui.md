@@ -26,6 +26,18 @@ Six themes, set with `data-theme` on `<html>`: `cosmic-dark` (default, also appl
 
 Each theme changes the colour tokens and, through `src/styles/theme.css`, the heading face, heading case and tracking (`--heading-*`) and the card radius (`--card-radius`). Components never check the theme name.
 
+## Game components
+
+| Entry             | Components                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `champion-card`   | `ChampionCard`, `championClassLabels`, `classColor`, `championInitials`                                            |
+| `champion-badges` | `ClassBadge`, `StarBadge`, `RankBadge`, `AscensionBadge`                                                           |
+| `class-icon`      | `ClassIcon`, `ClassIconProvider` (original icon URLs from the wiki, like portraits), `classIcons` fallback symbols |
+| `ban-chip`        | `BanChip`: a banned champion, shown once for the whole war                                                         |
+| `map-node`        | `MapNode` (`default`, `mine`, `boss`, `fight`): 40px tap target, label with number and defender                    |
+| `class-bar`       | `ClassBar` and `championClassOrder` (Cosmic, Tech, Mutant, Skill, Science, Mystic)                                 |
+| `champion-picker` | `ChampionPicker`: search by name plus class chips, filtering done locally on the list it is given                  |
+
 ## Tokens
 
 - Source of truth: `src/tokens/tokens.json`, a copy of `docs/design/system/tokens.json`. When the design system changes, copy the file again.
