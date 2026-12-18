@@ -79,9 +79,16 @@ const championManifest: Entry[] = [];
 let downloaded = 0;
 let kept = 0;
 for (const champion of champions) {
-  const result = champion.imageUrl
+  let result = champion.imageUrl
     ? await save(championsDir, champion.slug, champion.imageUrl)
     : null;
+  let source = champion.imageUrl;
+  if (!result) {
+    // mcoc.gg names portraits after the champion with only letters and digits.
+    const fallback = `${MCOC_GG}/images/portraits/${champion.name.toLowerCase().replace(/[^a-z0-9]/g, "")}.webp`;
+    result = await save(championsDir, champion.slug, fallback);
+    if (result) source = fallback;
+  }
   championManifest.push({
     name: champion.name,
     file: result?.file ?? null,
