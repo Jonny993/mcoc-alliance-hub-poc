@@ -36,7 +36,7 @@ The reasoning behind each choice is recorded in the [ADRs](docs/adr/README.md).
 
 1. Every change starts from a GitHub issue that belongs to a milestone.
 2. Work happens on `feature/*` or `bugfix/*` branches created from `develop`.
-3. Pull requests target `develop`, use a [Conventional Commits](docs/process/commit-conventions.md) title and are squash-merged by the maintainer.
+3. Pull requests target `develop`, use a [Conventional Commits](docs/process/commit-conventions.md) title and are squash-merged by the maintainer. Documentation-only pull requests may be merged by the agent once the local checks pass (see [AGENTS.md](AGENTS.md)).
 4. Releases are cut by merging `develop` into `main`.
 
 Details: [Git workflow](docs/process/git-workflow.md).
