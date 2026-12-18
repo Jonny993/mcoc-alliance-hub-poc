@@ -4,12 +4,12 @@ The goal of this proof of concept (POC) is to rebuild the core of an Alliance Wa
 
 Each milestone maps to a GitHub milestone. Issues are created only for the milestone that is about to start, so the backlog reflects real, near-term work.
 
-| #     | Milestone                      | Status                       |
-| ----- | ------------------------------ | ---------------------------- |
-| M0    | Docs & governance              | Done                         |
-| M1    | Platform                       | Done                         |
-| M2    | Design system & UI kit         | Planned                      |
-| M3    | Game data                      | Planned                      |
+| #     | Milestone                      | Status  |
+| ----- | ------------------------------ | ------- |
+| M0    | Docs & governance              | Done    |
+| M1    | Platform                       | Done    |
+| M2    | Design system & UI kit         | Planned |
+| M3    | Game data                      | Planned |
 | M4    | Accounts & alliances           | Next    |
 | M5    | Rosters                        | Planned |
 | M6    | War planning (**POC success**) | Parked  |
@@ -107,7 +107,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 - Roster entries: champion, stars, rank, ascension, signature level
 - Filters by member, stars, rank, ascension, class
 - Fast bulk entry
-- Research spike: add a roster by uploading screenshots (image recognition). Free and open-source tools only, built as a reusable module. Results documented before any build
+- Research spike: add a roster by uploading screenshots (image recognition). Free and open-source tools only, built as a reusable module. Results documented before any build ([research note](research/roster-import-from-screenshots.md))
 
 **Exit criteria:** all members of a test alliance have their rosters in the app.
 
