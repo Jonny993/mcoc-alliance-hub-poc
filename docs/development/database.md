@@ -60,3 +60,9 @@ The Neon serverless **HTTP** driver is used everywhere (Vercel, CI, local). It n
 `pnpm --filter @mcoc/db db:mock:seed` creates "Mock Alliance (dev)" with 30 members (3 battlegroups of 10; an admin and an officer in battlegroup 1 and an officer in each other group). It refuses to run if an alliance already exists. `pnpm --filter @mcoc/db db:mock:clear` deletes only that mock alliance (members cascade). `pnpm db:mock:reset` (from the repository root) deletes **every** alliance and member, then seeds the mock: use it only on a local or personal branch. Scripts, not migrations, so they never run on `production`; set `MOCK_PROTECTED_HOSTS` (comma separated hosts) to block a database on purpose.
 
 The admin can rename and delete the alliance (members cascade). Tables that belong to an alliance, such as the future war plans, must reference `alliances.id` with `on delete cascade` so they are removed with it. Moving a member into a full battlegroup is refused unless the admin picks a member of that group to swap with; the swap is one statement.
+
+### Import, export and admin rules
+
+- `/admin` imports members from a CSV (`in_game_name`, `telegram_name`, `battlegroup`, `role`; comma or semicolon, as Excel saves it). The template is at `/admin/template.csv`. The import is all or nothing and repeats the limit checks inside the insert statement.
+- Export: `/admin/members.csv` (same format as the import, so it doubles as a backup) and `/admin/members.json`. Cells that start with `=`, `+`, `-` or `@` get a leading apostrophe on export so spreadsheets do not read them as formulas; the import removes it. XLSX is not supported: it needs an extra library, and Excel opens and saves CSV.
+- The only admin of an alliance cannot be removed or demoted; the check is part of the update and delete statements.

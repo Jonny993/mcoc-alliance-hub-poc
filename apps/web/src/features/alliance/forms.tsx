@@ -11,7 +11,14 @@ import { Button } from "@mcoc/ui/button";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
 
-import { addMember, createAlliance, removeMember, updateMember, type ActionState } from "./actions";
+import {
+  addMember,
+  createAlliance,
+  removeMember,
+  setMemberRole,
+  updateMember,
+  type ActionState,
+} from "./actions";
 import { roleLabels } from "./schema";
 
 const initial: ActionState = { ok: false };
@@ -169,6 +176,7 @@ export function MemberRow({
     initial,
   );
   const [removeState, remove, removing] = useActionState(removeMember, initial);
+  const [roleState, changeRole, changingRole] = useActionState(setMemberRole, initial);
 
   if (editing) {
     return (
@@ -218,10 +226,24 @@ export function MemberRow({
           {member.telegramName ? `@${member.telegramName}` : "No Telegram name"}
         </p>
         <Feedback state={removeState} />
+        <Feedback state={roleState} />
       </div>
       {member.role !== "member" && <Badge tone="outline">{roleLabels[member.role]}</Badge>}
       {canEdit && (
-        <div className="flex gap-1">
+        <div className="flex items-center gap-1">
+          {member.role !== "admin" && (
+            <form action={changeRole}>
+              <input type="hidden" name="memberId" value={member.id} />
+              <input
+                type="hidden"
+                name="role"
+                value={member.role === "officer" ? "member" : "officer"}
+              />
+              <Button type="submit" variant="ghost" size="sm" disabled={changingRole}>
+                {member.role === "officer" ? "Make member" : "Make officer"}
+              </Button>
+            </form>
+          )}
           <Button
             variant="ghost"
             size="icon"

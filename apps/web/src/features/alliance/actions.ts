@@ -11,6 +11,7 @@ import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
 
+import { checkImportLimits, parseMembersCsv } from "./csv";
 import { canManageAlliance } from "./permissions";
 import { allianceInputSchema, memberIdSchema, memberInputSchema } from "./schema";
 
@@ -33,6 +34,22 @@ function isUniqueViolation(error: unknown): boolean {
     if ((current as { code?: unknown }).code === "23505") return true;
   }
   return false;
+}
+
+const LAST_ADMIN = "The only admin cannot be removed or demoted. Make someone else admin first.";
+
+/**
+ * SQL condition: the change does not take away the alliance's last admin. `newRole` is the role
+ * the member will have after the change (null when the member is deleted).
+ */
+function notLastAdmin(memberId: number, newRole: string | null) {
+  return sql`(
+    ${newRole}::text = 'admin'
+    or (select role from ${allianceMembers} where id = ${memberId}) <> 'admin'
+    or (select count(*) from ${allianceMembers}
+        where role = 'admin'
+          and alliance_id = (select alliance_id from ${allianceMembers} where id = ${memberId})) > 1
+  )`;
 }
 
 function firstIssue(error: { issues: { message: string }[] }): ActionState {
@@ -173,6 +190,7 @@ export async function updateMember(
             and (select battlegroup from ${allianceMembers} where id = ${id.data}) <> ${battlegroup}
             and (select alliance_id from ${allianceMembers} where id = ${id.data})
               = (select alliance_id from ${allianceMembers} where id = ${swap.data})
+            and ${notLastAdmin(id.data, role)}
           returning m.id
         `)
       : await db().execute(sql`
@@ -185,6 +203,7 @@ export async function updateMember(
               or (select count(*) from ${allianceMembers} o
                   where o.alliance_id = m.alliance_id and o.battlegroup = ${battlegroup}) < ${MEMBERS_PER_BATTLEGROUP}
             )
+            and ${notLastAdmin(id.data, role)}
           returning m.id
         `);
   } catch (error) {
@@ -198,14 +217,14 @@ export async function updateMember(
       ok: false,
       message: swap
         ? "Could not swap: the members changed in the meantime. Reload and try again."
-        : `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members), or this member no longer exists.`,
+        : `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members), this member no longer exists, or ${inGameName} is the only admin and cannot be demoted.`,
     };
   }
   revalidatePath("/admin");
   return { ok: true, message: `${inGameName} saved.`, savedAt: Date.now() };
 }
 
-/** Removes a member from the alliance. */
+/** Removes a member from the alliance. The only admin cannot be removed. */
 export async function removeMember(
   _previous: ActionState,
   formData: FormData,
@@ -213,7 +232,108 @@ export async function removeMember(
   if (!canManageAlliance()) return READ_ONLY;
   const id = memberIdSchema.safeParse(formData.get("memberId"));
   if (!id.success) return FORM_ERROR;
-  await db().delete(allianceMembers).where(eq(allianceMembers.id, id.data));
+  const removed = await db().execute(sql`
+    delete from ${allianceMembers}
+    where id = ${id.data} and ${notLastAdmin(id.data, null)}
+    returning id
+  `);
+  if (removed.rows.length === 0) {
+    return { ok: false, message: LAST_ADMIN };
+  }
   revalidatePath("/admin");
   return { ok: true, savedAt: Date.now() };
+}
+
+/** Changes only the role of a member (the quick "make officer" button). */
+export async function setMemberRole(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!canManageAlliance()) return READ_ONLY;
+  const id = memberIdSchema.safeParse(formData.get("memberId"));
+  const role = memberInputSchema.shape.role.safeParse(formData.get("role"));
+  if (!id.success || !role.success) return FORM_ERROR;
+  const updated = await db().execute(sql`
+    update ${allianceMembers}
+    set role = ${role.data}::member_role, updated_at = now()
+    where id = ${id.data} and ${notLastAdmin(id.data, role.data)}
+    returning id
+  `);
+  if (updated.rows.length === 0) return { ok: false, message: LAST_ADMIN };
+  revalidatePath("/admin");
+  return { ok: true, savedAt: Date.now() };
+}
+
+const MAX_IMPORT_BYTES = 100_000;
+
+/**
+ * Imports members from a CSV file (same columns as the template). All or nothing: any invalid
+ * row, duplicate name or limit problem imports nobody, and the message lists what to fix.
+ */
+export async function importMembers(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!canManageAlliance()) return READ_ONLY;
+  const allianceId = memberIdSchema.safeParse(formData.get("allianceId"));
+  const file = formData.get("file");
+  if (!allianceId.success) return FORM_ERROR;
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, message: "Choose a CSV file first." };
+  }
+  if (file.size > MAX_IMPORT_BYTES) return { ok: false, message: "The file is too big." };
+
+  const { members, issues } = parseMembersCsv(await file.text());
+  if (issues.length > 0) return { ok: false, message: formatIssues(issues) };
+
+  const existing = await db()
+    .select({ battlegroup: allianceMembers.battlegroup, inGameName: allianceMembers.inGameName })
+    .from(allianceMembers)
+    .where(eq(allianceMembers.allianceId, allianceId.data));
+  const taken = new Set(existing.map((member) => member.inGameName.toLowerCase()));
+  const duplicates = members.filter((member) => taken.has(member.inGameName.toLowerCase()));
+  const problems = [
+    ...duplicates.map((member) => `${member.inGameName} is already in the alliance.`),
+    ...checkImportLimits(existing, members),
+  ];
+  if (problems.length > 0) return { ok: false, message: problems.join("\n") };
+
+  // The checks above are repeated inside the statement so concurrent writes cannot go over.
+  const rows = sql.join(
+    members.map(
+      (member) =>
+        sql`(${member.inGameName}, ${member.telegramName ?? null}::text, ${member.battlegroup}::smallint, ${member.role}::member_role)`,
+    ),
+    sql`, `,
+  );
+  let inserted;
+  try {
+    inserted = await db().execute(sql`
+      with incoming(in_game_name, telegram_name, battlegroup, role) as (values ${rows})
+      insert into ${allianceMembers} (alliance_id, in_game_name, telegram_name, battlegroup, role)
+      select ${allianceId.data}, in_game_name, telegram_name, battlegroup, role from incoming
+      where (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data})
+              + (select count(*) from incoming) <= ${MAX_ALLIANCE_MEMBERS}
+        and not exists (
+          select 1 from (select battlegroup, count(*) as added from incoming group by battlegroup) g
+          where g.added + (select count(*) from ${allianceMembers}
+                where alliance_id = ${allianceId.data} and battlegroup = g.battlegroup) > ${MEMBERS_PER_BATTLEGROUP})
+      returning id
+    `);
+  } catch (error) {
+    if (isUniqueViolation(error))
+      return { ok: false, message: "A name in the file is already taken." };
+    throw error;
+  }
+  if (inserted.rows.length === 0) {
+    return { ok: false, message: "The alliance changed in the meantime. Reload and try again." };
+  }
+  revalidatePath("/admin");
+  return { ok: true, message: `Imported ${inserted.rows.length} members.`, savedAt: Date.now() };
+}
+
+function formatIssues(issues: { line: number; message: string }[]): string {
+  const shown = issues.slice(0, 8).map((issue) => `Line ${issue.line}: ${issue.message}`);
+  if (issues.length > shown.length) shown.push(`…and ${issues.length - shown.length} more.`);
+  return shown.join("\n");
 }

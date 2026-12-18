@@ -20,3 +20,10 @@ test("admin is reachable from the navigation", async ({ page, isMobile }) => {
   await page.getByRole("link", { name: "Admin" }).locator("visible=true").click();
   await expect(page).toHaveURL(/\/admin$/);
 });
+
+test("the members template is downloadable", async ({ request }) => {
+  const response = await request.get("/admin/template.csv");
+  expect(response.ok()).toBe(true);
+  expect(response.headers()["content-disposition"]).toContain("attachment");
+  expect(await response.text()).toContain("in_game_name,telegram_name,battlegroup,role");
+});

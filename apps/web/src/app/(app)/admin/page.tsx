@@ -3,6 +3,7 @@ import { Badge } from "@mcoc/ui/badge";
 import { PageTitle } from "@mcoc/ui/page-title";
 import type { Metadata } from "next";
 
+import { ImportExport } from "@/features/alliance/import-export";
 import { AllianceHeader } from "@/features/alliance/alliance-settings";
 import { AddMemberForm, CreateAllianceForm, MemberRow } from "@/features/alliance/forms";
 import { canManageAlliance } from "@/features/alliance/permissions";
@@ -119,6 +120,11 @@ export default async function AdminPage() {
           battlegroup={BATTLEGROUPS.find((bg) => counts[bg] < MEMBERS_PER_BATTLEGROUP) ?? 1}
           canEdit={canEdit}
         />
+      </section>
+
+      <section className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4">
+        <h2 className="heading text-fg text-[17px] font-bold">Import and export</h2>
+        <ImportExport allianceId={alliance.id} canEdit={canEdit} hasMembers={members.length > 0} />
       </section>
     </div>
   );
