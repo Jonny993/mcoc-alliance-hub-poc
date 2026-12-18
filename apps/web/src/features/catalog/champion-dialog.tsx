@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { championClassLabels, championInitials, classColor } from "@mcoc/ui/champion-card";
+import { ClassIcon } from "@mcoc/ui/class-icon";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@mcoc/ui/dialog";
 
@@ -74,7 +75,7 @@ export function ChampionDialog({
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         <header className="border-line flex items-center gap-3 border-b py-3 pr-14 pl-4 md:px-5">
-          <span aria-hidden className="size-3 shrink-0 rounded-[3px] bg-[var(--cls)]" />
+          <ClassIcon championClass={champion.championClass} size={14} className="rounded-[5px]" />
           <div className="flex min-w-0 flex-col">
             <DialogTitle className="truncate">{champion.name}</DialogTitle>
             <DialogDescription>{facts.join(" · ")}</DialogDescription>
