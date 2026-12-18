@@ -31,7 +31,7 @@ Each theme changes the colour tokens and, through `src/styles/theme.css`, the he
 | Entry             | Components                                                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `champion-card`   | `ChampionCard`, `championClassLabels`, `classColor`, `championInitials`                                            |
-| `champion-badges` | `ClassBadge`, `StarBadge`, `RankBadge`                                                                             |
+| `champion-badges` | `ClassBadge`, `StarBadge`, `RankBadge`, `AscensionBadge`                                                           |
 | `class-icon`      | `ClassIcon`, `ClassIconProvider` (original icon URLs from the wiki, like portraits), `classIcons` fallback symbols |
 | `ban-chip`        | `BanChip`: a banned champion, shown once for the whole war                                                         |
 | `map-node`        | `MapNode` (`default`, `mine`, `boss`, `fight`): 40px tap target, label with number and defender                    |

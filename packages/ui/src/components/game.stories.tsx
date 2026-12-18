@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { BanChip } from "./ban-chip";
 import { Card } from "./card";
-import { ClassBadge, RankBadge, StarBadge } from "./champion-badges";
+import { AscensionBadge, ClassBadge, RankBadge, StarBadge } from "./champion-badges";
 import { ChampionPicker, type PickerChampion } from "./champion-picker";
 import { ClassIcon } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
@@ -23,6 +23,8 @@ export const Badges: Story = {
       <StarBadge stars={6} />
       <RankBadge rank={5} />
       <RankBadge rank={3} />
+      <AscensionBadge ascension={1} />
+      <AscensionBadge ascension={2} />
     </div>
   ),
 };

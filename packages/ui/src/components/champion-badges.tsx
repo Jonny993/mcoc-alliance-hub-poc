@@ -56,3 +56,21 @@ export function RankBadge({
     </span>
   );
 }
+
+/** Champion ascension, "A2". Accepts 1 to 4 (A1 and A2 exist in the game now, up to A4 later). */
+export function AscensionBadge({
+  ascension,
+  className,
+  ...props
+}: { ascension: 1 | 2 | 3 | 4 } & ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="ascension-badge"
+      aria-label={`Ascension ${ascension}`}
+      className={cn(badgeClassName, className)}
+      {...props}
+    >
+      <span aria-hidden>A{ascension}</span>
+    </span>
+  );
+}

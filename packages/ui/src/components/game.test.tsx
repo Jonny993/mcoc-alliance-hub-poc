@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { BanChip } from "./ban-chip";
-import { ClassBadge, RankBadge, StarBadge } from "./champion-badges";
+import { AscensionBadge, ClassBadge, RankBadge, StarBadge } from "./champion-badges";
 import { ChampionPicker, matchesName, type PickerChampion } from "./champion-picker";
 import { ClassIcon, ClassIconProvider, classIcons } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
@@ -24,11 +24,13 @@ describe("badges", () => {
         <ClassBadge championClass="science" />
         <StarBadge stars={7} />
         <RankBadge rank={5} />
+        <AscensionBadge ascension={2} />
       </>,
     );
     expect(screen.getByText("Science")).toBeInTheDocument();
     expect(screen.getByLabelText("7 stars")).toHaveTextContent("7★");
     expect(screen.getByLabelText("Rank 5")).toHaveTextContent("R5");
+    expect(screen.getByLabelText("Ascension 2")).toHaveTextContent("A2");
   });
 });
 
