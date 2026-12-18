@@ -19,7 +19,7 @@
     "@mcoc/db": "workspace:*",
     "@mcoc/ui": "workspace:*",
     "@vercel/blob": "2.9.0",
-    "better-auth": "1.7.31",
+    "better-auth": "1.7.30",
     "better-auth-telegram": "3.2.2",
     "drizzle-orm": "0.45.4",
     "lucide-react": "1.93.0",
