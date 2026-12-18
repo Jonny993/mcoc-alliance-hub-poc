@@ -127,8 +127,13 @@ export default async function AdminPage() {
         <AddMemberForm
           allianceId={alliance.id}
           battlegroup={BATTLEGROUPS.find((bg) => counts[bg] < MEMBERS_PER_BATTLEGROUP) ?? 1}
-          canEdit={canEdit}
+          canEdit={canEdit && members.length < MAX_ALLIANCE_MEMBERS}
         />
+        {members.length >= MAX_ALLIANCE_MEMBERS && (
+          <p className="text-small text-fg-muted">
+            The alliance is full ({MAX_ALLIANCE_MEMBERS} members): remove one to add another.
+          </p>
+        )}
       </section>
     </div>
   );

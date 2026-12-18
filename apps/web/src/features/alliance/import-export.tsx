@@ -16,10 +16,13 @@ export function ImportExport({
   allianceId,
   canEdit,
   hasMembers,
+  full,
 }: {
   allianceId: number;
   canEdit: boolean;
   hasMembers: boolean;
+  /** The alliance has every seat taken: nothing can be imported. */
+  full: boolean;
 }) {
   const [state, action, pending] = useActionState(importMembers, initial);
   return (
@@ -54,10 +57,15 @@ export function ImportExport({
             name="file"
             accept=".csv,text/csv"
             required
-            disabled={!canEdit}
+            disabled={!canEdit || full}
             className="text-small text-fg file:border-line file:bg-surface-2 file:text-fg block w-full file:mr-3 file:h-10 file:rounded-md file:border file:px-4"
           />
         </label>
+        {full && (
+          <p className="text-small text-fg-muted">
+            The alliance is full: remove a member to import more.
+          </p>
+        )}
         {state.message && (
           <p
             role={state.ok ? "status" : "alert"}
