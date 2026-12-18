@@ -53,7 +53,28 @@ The app asks for `<base>/champions/<slug>.webp` and `<base>/classes/<class>.svg`
 
 - A portrait that fails to load falls back to the wiki image stored in `champions.imageUrl`, then to the initials (`ChampionPortrait` in `@mcoc/ui`). A champion released after the last backup therefore still shows its portrait.
 - A class icon that fails to load falls back to the symbol of the class.
-- Deployed environments have no `.data/`: the `/assets` route answers 404 there until `ASSET_BASE_URL` points at storage.
+- Deployed environments have no `.data/`. There the `/assets` route reads the files from a **private** Vercel Blob store when one is connected (`BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN` is set), and streams them to the browser. Blob URLs are never handed to the browser, so the store stays closed to direct links.
+- Leave `ASSET_BASE_URL` unset everywhere (local and deployed): the route is the same in both.
+
+### Uploading the art to Vercel Blob
+
+Run once per store, and again after `assets:optimize` adds new champions (files already in the store are skipped).
+
+1. On Vercel, open the project, go to **Storage**, choose **Create Storage**, then **Blob**, and set the access to **Private**. Connect it to the project for Production and Preview. Vercel adds the store's credentials to those environments by itself.
+2. Copy the store's read-write token from the Blob store page in the Vercel dashboard (**Settings** or **.env.local** tab, variable `BLOB_READ_WRITE_TOKEN`). Put it in the root `.env` on your machine, as `BLOB_READ_WRITE_TOKEN=...`. Never paste it in chat, issues, pull requests or logs.
+3. From the repository root, in Git Bash:
+
+```sh
+pnpm --filter @mcoc/game-data assets:upload --dry-run   # lists what would be uploaded
+pnpm --filter @mcoc/game-data assets:upload             # uploads with access "private" (the default)
+pnpm --filter @mcoc/game-data assets:upload --force     # re-uploads everything (overwrites)
+```
+
+`--access=public` is only for a public store; the access must match the store. The script uploads `champions/*.webp` and `classes/*.svg` under the same paths the app asks for.
+
+4. Deployed preview and production read the store automatically through the connected credentials. Nothing else to set.
+5. Check: open a champion on the preview deployment and a class icon; the image must load from `/assets/...`, not from the wiki. A champion missing from the store still shows its wiki portrait, then its initials.
+
 - Storybook serves the same folder, so the Game stories show the original class icons.
 
 ## Tests
