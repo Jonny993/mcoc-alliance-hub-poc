@@ -54,3 +54,7 @@ The Neon serverless **HTTP** driver is used everywhere (Vercel, CI, local). It n
 ## Alliance and members
 
 `alliances` and `alliance_members` (`packages/db/src/schema/alliance.ts`). A member has an in-game name (required, unique per alliance, case-insensitive), an optional Telegram name (no email), exactly one battlegroup (1 to 3), a role (`admin`, `officer`, `member`) and a nullable `user_id` reserved for linking a member to an account later. The limits (30 members, 10 per battlegroup) are enforced by the conditional `insert`/`update` statements in `apps/web/src/features/alliance/actions.ts`, because the HTTP driver has no interactive transactions. The `/admin` page is writable locally and on preview deployments, and read-only in production until accounts exist.
+
+### Mock data
+
+`pnpm --filter @mcoc/db db:mock:seed` creates "Mock Alliance (dev)" with 30 members (3 battlegroups of 10; an admin and an officer in battlegroup 1 and an officer in each other group). It refuses to run if an alliance already exists. `pnpm --filter @mcoc/db db:mock:clear` deletes only that mock alliance (members cascade). Scripts, not migrations, so they never run on `production`; set `MOCK_PROTECTED_HOSTS` (comma separated hosts) to block a database on purpose.
