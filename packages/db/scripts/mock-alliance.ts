@@ -5,6 +5,7 @@
  * Usage:
  *   pnpm --filter @mcoc/db db:mock:seed    create the mock alliance (refuses if an alliance exists)
  *   pnpm --filter @mcoc/db db:mock:clear   delete the mock alliance and its members, nothing else
+ *   pnpm --filter @mcoc/db db:mock:reset   delete ALL alliances and members, then seed the mock
  *
  * Reads DATABASE_URL (or the root .env). Meant for local and develop branches: it refuses to run on
  * a host listed in MOCK_PROTECTED_HOSTS (comma separated), and never touches other alliances.
@@ -21,6 +22,7 @@ try {
 
 const MOCK_NAME = "Mock Alliance (dev)";
 const command = process.argv[2];
+const everything = process.argv.includes("--all");
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -43,15 +45,23 @@ const sql = neon(url);
 console.warn(`${command === "seed" ? "Seeding" : "Clearing"} the mock alliance on ${host} ...`);
 
 if (command === "clear") {
-  const removed = await sql`delete from alliances where name = ${MOCK_NAME} returning id`;
-  console.warn(removed.length ? "Mock alliance removed." : "No mock alliance found.");
+  const removed = everything
+    ? await sql`delete from alliances returning id`
+    : await sql`delete from alliances where name = ${MOCK_NAME} returning id`;
+  console.warn(
+    removed.length
+      ? `${removed.length} alliance(s) removed with their members.`
+      : "No alliance found to remove.",
+  );
 } else {
   const [created] = await sql`
     insert into alliances (name)
     select ${MOCK_NAME} where not exists (select 1 from alliances)
     returning id`;
   if (!created) {
-    console.error("An alliance already exists: run db:mock:clear first (only removes the mock).");
+    console.error(
+      "An alliance already exists: run db:mock:clear first, or db:mock:reset to wipe everything.",
+    );
     process.exit(1);
   }
   const names = [
