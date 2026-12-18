@@ -16,23 +16,24 @@ Can a member fill in their roster (M5) by uploading screenshots of the in-game r
 
 ## What we need to read
 
-First real sample (2026-12-18): three screenshots of the in-game **Battle Deck** screen (Season 44 "Your battle deck", crafting deck view), about 1920×1020, a grid of 12 cards per row sorted by power, scrolled in several screenshots. The screenshots are not committed. What a card shows:
+First real sample (2026-12-18): three screenshots of the in-game **Battle Deck** screen (Season 44 "Your battle deck", crafting deck view), about 1920×1020, a grid of 12 cards per row sorted by rating, scrolled in several screenshots. The screenshots are not committed. What a card shows:
 
-| Field           | On the card                                                      | Difficulty                                                               |
-| --------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Champion        | Portrait only. **No name on the card**                           | Main problem: ~340 candidates, skins and holo art exist                  |
-| Stars           | Row of star icons under the portrait                             | Easy to count; star colour (unawakened/awakened) to be checked           |
-| Rank, signature | Printed text, for example `Rank 5 Sig. 200`                      | **Easy for OCR**: fixed font, fixed position, known vocabulary           |
-| Power           | Number under the text, next to a class icon                      | Easy OCR; useful as a cross-check                                        |
-| Class           | Coloured class icon next to the power                            | Easy: ~6 icon templates; cuts the champion candidates to about a sixth   |
-| Ascension       | Small crest at the bottom right of some cards                    | Presence/absence template match                                          |
-| Other           | Ability/synergy badges, an "i" icon on some cards, mini portrait | Noise to ignore; the mini portrait top-left may be a second matching cue |
+| Field               | On the card                                                                          | Difficulty                                                             |
+| ------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Champion            | Portrait only. **No name on the card**                                               | Main problem: ~340 candidates, skins and holo art exist                |
+| Stars               | Row of star icons under the portrait. Grey = awakened ("duped"), gold = not awakened | Easy: count plus a grey/gold colour test                               |
+| Rank, signature     | Printed text, for example `Rank 5 Sig. 200`                                          | **Easy for OCR**: fixed font, fixed position, known vocabulary         |
+| Rating              | Number under the text, next to a class icon                                          | Not needed: little use per the maintainer (prestige is not shown)      |
+| Class               | Coloured class icon next to the rating                                               | Easy: ~6 icon templates; cuts the champion candidates to about a sixth |
+| Ascension           | Small crest at the bottom right of some cards (A1, A2 now; up to A4 later)           | Template match per level                                               |
+| Relics, focus stats | Badges at the top of the card                                                        | Out of scope for now; possible extra fields later                      |
+| Other               | An "i" icon on some cards, mini portrait at the top left                             | Noise to ignore; the mini portrait may be a second matching cue        |
 
 Consequences:
 
 - Rank and signature are a **text-reading problem with a closed vocabulary** (`Rank [1-5] Sig. [0-200]`), so Tesseract.js with a restricted character set and a fixed crop should be reliable. This was the uncertain part, and it is now the easy part.
-- The champion must come from the **portrait alone**, so the name-plate OCR in the first draft of option C does not apply to this screen. The class icon narrows the search before matching.
-- The screen is a **scrolling grid**: consecutive screenshots overlap (the sample shows repeated rows). The module must de-duplicate cards across screenshots, for example by matching the card's portrait, rank, signature and power together.
+- The champion must come from the **portrait alone**, so the name-plate OCR in the first draft of option C does not apply to this screen. The class icon narrows the search before matching. The maintainer confirms this is the most complete roster screen the game offers: it carries rank, signature (maximum 200 from 5★ upwards), ascension, class, relics and focus stats.
+- The screen is a **scrolling grid**: consecutive screenshots overlap (the sample shows repeated rows). The module must de-duplicate cards across screenshots, for example by matching the card's portrait, rank, signature and rating together.
 - Some cards use alternate art (holo or skin portraits), so the reference set needs more than one image per champion where the wiki offers variants.
 - Layout is landscape and tablet-like in the sample. Phone aspect ratios and other screens (roster, champion detail) still have to be checked.
 
@@ -113,7 +114,7 @@ The human confirmation step is what makes the feature reliable. The target of th
 ## Recommendation
 
 1. Build a **client-side hybrid** recognizer as a standalone workspace package (`packages/roster-import`, pure TypeScript, no React, no database), per option C.
-2. Start with the cheapest working version: grid detection, rank/signature/power OCR, class icon and **pHash matching within the class**. Add embeddings only if the benchmark shows it is needed. This keeps the download small.
+2. Start with the cheapest working version: grid detection, rank/signature OCR, class icon and **pHash matching within the class**. Add embeddings only if the benchmark shows it is needed. This keeps the download small.
 3. Always ship the **review screen** (top-3 candidates, one-tap correction), and keep **fast manual bulk entry** (M5) as the baseline. Import is an accelerator, not a replacement.
 4. No server-side image processing, no paid API, no screenshot storage.
 
@@ -129,5 +130,4 @@ Known limits: needs real-screenshot validation, Hobby plan cannot do server-side
 
 - Is the card art the same as the wiki portrait, including skins and holo art, or a different crop? This is the main risk and only the benchmark answers it.
 - Do members use other screens (roster list, champion detail) or other aspect ratios than this Battle Deck layout?
-- What do star colours mean on this screen, and is a 7★ always distinguishable?
 - Legal review of storing derived vectors, before the ADR is accepted.
