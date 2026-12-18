@@ -1,5 +1,6 @@
 import { cn } from "../lib/cn";
 import { championClassLabels, type ChampionClass } from "./champion-card";
+import { ClassIcon } from "./class-icon";
 import { ProgressBar } from "./progress-bar";
 
 export const championClassOrder: ChampionClass[] = [
@@ -31,11 +32,12 @@ export function ClassBar({
     <div
       data-slot="class-bar"
       className={cn(
-        "text-fg-muted grid grid-cols-[72px_1fr_40px] items-center gap-3 text-sm leading-5",
+        "text-fg-muted grid grid-cols-[64px_auto_1fr_40px] items-center gap-3 text-sm leading-5",
         className,
       )}
     >
       <span>{label}</span>
+      <ClassIcon championClass={championClass} size={12} />
       <ProgressBar label={label} value={value} max={max} championClass={championClass} thick />
       <b className="text-fg text-right font-bold">{value}</b>
     </div>

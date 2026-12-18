@@ -4,8 +4,9 @@ import { useId, useMemo, useState } from "react";
 
 import { cn } from "../lib/cn";
 import { championClassLabels, ChampionCard, type ChampionClass } from "./champion-card";
-import { Chip, ChipDot } from "./chip";
+import { Chip } from "./chip";
 import { championClassOrder } from "./class-bar";
+import { ClassIcon } from "./class-icon";
 import { SearchField } from "./input";
 
 export interface PickerChampion {
@@ -80,7 +81,7 @@ export function ChampionPicker({
             selected={classFilter === c}
             onClick={() => setClassFilter(classFilter === c ? null : c)}
           >
-            <ChipDot championClass={c} />
+            <ClassIcon championClass={c} size={11} />
             {championClassLabels[c]}
           </Chip>
         ))}
