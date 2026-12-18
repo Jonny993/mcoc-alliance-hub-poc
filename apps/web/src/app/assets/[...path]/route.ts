@@ -49,7 +49,7 @@ export async function GET(
       headers: {
         "Content-Type": type,
         "Cache-Control": cacheControl,
-        "X-Content-Type-Options": "nosniff",
+        "X-Asset-Source": "blob",
       },
     });
   } catch {
