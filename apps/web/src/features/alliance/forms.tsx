@@ -255,18 +255,23 @@ export function MemberRow({
   return (
     <li className="border-line flex items-center gap-3 border-t px-4 py-2">
       <div className="min-w-0 flex-1">
-        <p className="text-body-strong text-fg truncate">{member.inGameName}</p>
+        <div className="flex items-center gap-2">
+          <p className="text-body-strong text-fg truncate">{member.inGameName}</p>
+          {member.role !== "member" && (
+            <Badge tone="outline" className="shrink-0">
+              {roleLabels[member.role]}
+            </Badge>
+          )}
+        </div>
         <p className="text-small text-fg-muted truncate">
           {member.telegramName ? `@${member.telegramName}` : "No Telegram name"}
         </p>
         <Feedback state={roleState} />
       </div>
-      <div className="flex w-[4.5rem] shrink-0 justify-end">
-        {member.role !== "member" && <Badge tone="outline">{roleLabels[member.role]}</Badge>}
-      </div>
       {canEdit && (
         <div className="flex items-center gap-1">
-          <div className="flex w-[6.5rem] shrink-0 justify-end">
+          {/* Phone: change the role in the edit modal; the shortcut needs the room of a tablet. */}
+          <div className="hidden w-[6.5rem] shrink-0 justify-end md:flex">
             {
               <form action={changeRole}>
                 <input type="hidden" name="memberId" value={member.id} />

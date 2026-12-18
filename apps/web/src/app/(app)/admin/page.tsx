@@ -82,15 +82,23 @@ export default async function AdminPage() {
         canEdit={canEdit}
       />
 
-      <section className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4">
-        <h2 className="heading text-fg text-[17px] font-bold">Import and export</h2>
-        <ImportExport
-          allianceId={alliance.id}
-          canEdit={canEdit}
-          hasMembers={members.length > 0}
-          full={members.length >= MAX_ALLIANCE_MEMBERS}
-        />
-      </section>
+      <details className="group rounded-card border-line bg-surface overflow-hidden border">
+        <summary className="hover:bg-surface-2 min-h-touch-target flex cursor-pointer list-none items-center gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <ChevronRight
+            aria-hidden
+            className="text-fg-muted size-4 transition-transform group-open:rotate-90"
+          />
+          <h3 className="heading text-fg text-[17px] font-bold">Import and export</h3>
+        </summary>
+        <div className="border-line border-t p-4">
+          <ImportExport
+            allianceId={alliance.id}
+            canEdit={canEdit}
+            hasMembers={members.length > 0}
+            full={members.length >= MAX_ALLIANCE_MEMBERS}
+          />
+        </div>
+      </details>
 
       {BATTLEGROUPS.map((bg) => {
         const inGroup = members.filter((member) => member.battlegroup === bg);
