@@ -8,6 +8,11 @@
     "./styles.css": "./src/styles/styles.css",
     "./lib/cn": "./src/lib/cn.ts",
     "./themes": "./src/tokens/themes.ts",
+    "./sheet": "./src/components/sheet.tsx",
+    "./toast": "./src/components/toast.tsx",
+    "./table": "./src/components/table.tsx",
+    "./tooltip": "./src/components/tooltip.tsx",
+    "./dropdown-menu": "./src/components/dropdown-menu.tsx",
     "./button": "./src/components/button.tsx",
     "./app-nav": "./src/components/app-nav.tsx",
     "./badge": "./src/components/badge.tsx",
@@ -15,12 +20,7 @@
     "./page-title": "./src/components/page-title.tsx",
     "./champion-card": "./src/components/champion-card.tsx",
     "./chip": "./src/components/chip.tsx",
-    "./dialog": "./src/components/dialog.tsx",
-    "./sheet": "./src/components/sheet.tsx",
-    "./toast": "./src/components/toast.tsx",
-    "./table": "./src/components/table.tsx",
-    "./tooltip": "./src/components/tooltip.tsx",
-    "./dropdown-menu": "./src/components/dropdown-menu.tsx"
+    "./dialog": "./src/components/dialog.tsx"
   },
   "scripts": {
     "lint": "eslint .",
