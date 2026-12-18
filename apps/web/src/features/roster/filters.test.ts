@@ -15,6 +15,7 @@ function entry(overrides: Partial<RosterCardData> & { id: number }): RosterCardD
     championId: overrides.id,
     name: `Champion ${overrides.id}`,
     championClass: "mutant",
+    portraitUrl: "/assets/x.webp",
     imageUrl: null,
     maxRarity: 7,
     stars: 7,

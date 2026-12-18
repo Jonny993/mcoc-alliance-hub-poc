@@ -110,7 +110,8 @@ export function EntryDialog({
               <ChampionCard
                 name={champion.name}
                 championClass={champion.championClass}
-                imageUrl={champion.imageUrl}
+                imageUrl={champion.portraitUrl}
+                fallbackImageUrl={champion.imageUrl}
                 className="w-16 shrink-0"
                 aria-hidden
               />

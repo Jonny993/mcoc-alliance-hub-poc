@@ -7,6 +7,7 @@ const champion = (id: number, name: string): ChampionOption => ({
   id,
   name,
   championClass: "skill",
+  portraitUrl: "/assets/x.webp",
   imageUrl: null,
   maxRarity: 7,
 });

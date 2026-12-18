@@ -67,7 +67,8 @@ export function RosterBoard({
                     : undefined
                 }
                 subtitle={`Sig ${entry.signature}`}
-                imageUrl={entry.imageUrl}
+                imageUrl={entry.portraitUrl}
+                fallbackImageUrl={entry.imageUrl}
                 className="hover:border-accent-ink transition-colors"
               />
             );

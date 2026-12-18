@@ -6,6 +6,8 @@ export interface RosterCardData {
   championId: number;
   name: string;
   championClass: ChampionClass;
+  /** Our own copy of the portrait; the wiki image (`imageUrl`) is the fallback. */
+  portraitUrl: string;
   imageUrl: string | null;
   maxRarity: number | null;
   stars: number;
@@ -19,6 +21,8 @@ export interface ChampionOption {
   id: number;
   name: string;
   championClass: ChampionClass;
+  /** Our own copy of the portrait; the wiki image (`imageUrl`) is the fallback. */
+  portraitUrl: string;
   imageUrl: string | null;
   maxRarity: number | null;
 }
