@@ -20,6 +20,7 @@
     "release": "semantic-release",
     "storybook": "turbo run storybook --filter=@mcoc/ui",
     "build-storybook": "turbo run build-storybook",
+    "db:mock:add": "pnpm --filter @mcoc/db db:mock:add",
     "db:mock:reset": "pnpm --filter @mcoc/db db:mock:reset",
     "db:mock:snapshot": "pnpm --filter @mcoc/db db:mock:snapshot",
     "db:refresh": "pnpm install && pnpm --filter @mcoc/db db:migrate && pnpm --filter @mcoc/game-data import:champions"
