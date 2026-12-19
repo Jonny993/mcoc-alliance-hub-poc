@@ -15,6 +15,8 @@ export interface ImportedCard {
   seen: number;
   /** What the user should look at before saving. */
   issues: CardIssue[];
+  /** The sighting the values come from (where the card was in its screenshot). */
+  source: CardReading;
 }
 
 /** A card the review screen should double check when the top guess is not clearly ahead. */
@@ -76,6 +78,7 @@ export function mergeReadings(readings: CardReading[]): ImportedCard[] {
       ascension: best.ascension,
       seen: group.length,
       issues,
+      source: best,
     });
   }
   for (const r of loose) {
@@ -88,6 +91,7 @@ export function mergeReadings(readings: CardReading[]): ImportedCard[] {
       ascension: r.ascension,
       seen: 1,
       issues: ["unreadable"],
+      source: r,
     });
   }
   return cards;

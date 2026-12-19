@@ -96,6 +96,36 @@ async function loadIndex(
   return indexPromise;
 }
 
+/** A small picture of the card's portrait as it looked in the screenshot, so a guess can be checked by eye. */
+function cropToDataUrl(
+  image: RgbaImage,
+  box: { x: number; y: number; width: number; height: number },
+): string {
+  const source = document.createElement("canvas");
+  source.width = image.width;
+  source.height = image.height;
+  const sourceContext = source.getContext("2d");
+  const out = document.createElement("canvas");
+  out.width = 112;
+  out.height = Math.round((112 * box.height) / box.width);
+  const outContext = out.getContext("2d");
+  if (!sourceContext || !outContext) return "";
+  // Only the card is drawn, not the whole screenshot.
+  const crop = sourceContext.createImageData(Math.round(box.width), Math.round(box.height));
+  for (let y = 0; y < crop.height; y++) {
+    for (let x = 0; x < crop.width; x++) {
+      const from = ((Math.round(box.y) + y) * image.width + Math.round(box.x) + x) * 4;
+      const to = (y * crop.width + x) * 4;
+      for (let c = 0; c < 4; c++) crop.data[to + c] = image.data[from + c]!;
+    }
+  }
+  source.width = crop.width;
+  source.height = crop.height;
+  source.getContext("2d")!.putImageData(crop, 0, 0);
+  outContext.drawImage(source, 0, 0, out.width, out.height);
+  return out.toDataURL("image/jpeg", 0.8);
+}
+
 export class ImportError extends Error {}
 
 /** Reads Battle Deck screenshots and returns the distinct cards found, ready for review. */
@@ -103,7 +133,11 @@ export async function importFromScreenshots(
   files: readonly File[],
   champions: readonly ChampionOption[],
   onStatus: (status: ImportStatus) => void,
-): Promise<{ cards: ImportedCard[]; screenshotsWithCards: number }> {
+): Promise<{
+  cards: ImportedCard[];
+  screenshotsWithCards: number;
+  pictures: Map<ImportedCard, string>;
+}> {
   const { index, loaded } = await loadIndex(champions, (done, total) =>
     onStatus({ phase: "portraits", done, total }),
   );
@@ -122,6 +156,7 @@ export async function importFromScreenshots(
   });
   try {
     const readings = [];
+    const pictures = new Map<unknown, string>();
     let screenshotsWithCards = 0;
     for (const [i, file] of files.entries()) {
       const image = await fileToRgba(file);
@@ -132,9 +167,15 @@ export async function importFromScreenshots(
           onStatus({ phase: "reading", file: i + 1, files: files.length, done, total }),
       });
       if (found.length > 0) screenshotsWithCards++;
+      for (const reading of found) pictures.set(reading, cropToDataUrl(image, reading.box));
       readings.push(...found);
     }
-    return { cards: mergeReadings(readings), screenshotsWithCards };
+    const cards = mergeReadings(readings);
+    return {
+      cards,
+      screenshotsWithCards,
+      pictures: new Map(cards.map((card) => [card, pictures.get(card.source) ?? ""])),
+    };
   } finally {
     await reader.terminate();
   }

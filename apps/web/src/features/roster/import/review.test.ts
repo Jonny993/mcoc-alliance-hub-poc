@@ -23,6 +23,7 @@ const card = (extra: Partial<ImportedCard> = {}): ImportedCard => ({
   ascension: 2,
   seen: 1,
   issues: [],
+  source: {} as ImportedCard["source"],
   ...extra,
 });
 

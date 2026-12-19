@@ -1,6 +1,5 @@
 "use client";
 
-import type { ImportedCard } from "@mcoc/roster-import";
 import { Button } from "@mcoc/ui/button";
 import { championClassLabels, championInitials } from "@mcoc/ui/champion-card";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
@@ -106,6 +105,15 @@ function ReviewRowView({
       className={`rounded-card bg-surface flex flex-col gap-3 border p-3 ${hasNotes ? "border-warning" : "border-line"}`}
     >
       <div className="flex items-start gap-3">
+        {row.picture && (
+          // eslint-disable-next-line @next/next/no-img-element -- a data URL made in the browser
+          <img
+            src={row.picture}
+            alt="The card as it appears in your screenshot"
+            title="From your screenshot"
+            className="border-line h-14 w-auto shrink-0 rounded-md border"
+          />
+        )}
         <div
           className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border-2 border-[var(--cls)]"
           style={
@@ -304,7 +312,7 @@ export function ImportDialog({
     if (files.length === 0) return;
     setStep({ kind: "reading", status: undefined });
     try {
-      const { cards, screenshotsWithCards } = await importFromScreenshots(
+      const { cards, screenshotsWithCards, pictures } = await importFromScreenshots(
         files,
         champions,
         (status) => setStep({ kind: "reading", status }),
@@ -322,7 +330,7 @@ export function ImportDialog({
           ? `${files.length - screenshotsWithCards} of ${files.length} screenshots had no readable cards and were skipped.`
           : undefined,
       );
-      setRows(toReviewRows(cards as ImportedCard[], champions));
+      setRows(toReviewRows(cards, champions, pictures));
       setStep({ kind: "review" });
     } catch (error) {
       setStep({

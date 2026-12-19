@@ -25,6 +25,8 @@ export interface ReviewRow {
   seen: number;
   /** Things the user should look at; empty when the card was read with confidence. */
   notes: string[];
+  /** The card as it looked in the screenshot (a small picture), to compare with the champion guessed. */
+  picture?: string | undefined;
 }
 
 const NOTE_TEXT: Record<string, string> = {
@@ -46,6 +48,7 @@ export function championIdOf(id: string | null | undefined): number | null {
 export function toReviewRows(
   cards: readonly ImportedCard[],
   champions: readonly ChampionOption[],
+  pictures?: ReadonlyMap<ImportedCard, string>,
 ): ReviewRow[] {
   const byId = new Map(champions.map((c) => [c.id, c]));
   const rows = cards.map((card, index): ReviewRow => {
@@ -85,6 +88,7 @@ export function toReviewRows(
       ...clamped,
       seen: card.seen,
       notes,
+      picture: pictures?.get(card) || undefined,
     };
   });
   // Cards that need a look first, then the strongest champions.
