@@ -10,7 +10,7 @@ import {
   type Season,
 } from "@mcoc/db/schema";
 import { getWarNodes, type WarNodeAbility, type WarTier } from "@mcoc/game-data/war";
-import { asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { getAlliance } from "@/features/alliance/queries";
 import { championPortraitUrl } from "@/lib/assets";
@@ -75,10 +75,21 @@ export async function getSeasonDefenders(seasonId: number): Promise<DefenderView
       imageUrl: champions.imageUrl,
       tags: champions.tags,
       stars: seasonDefenders.stars,
+      rank: rosterEntries.rank,
+      signature: rosterEntries.signature,
+      ascension: rosterEntries.ascension,
     })
     .from(seasonDefenders)
     .innerJoin(allianceMembers, eq(allianceMembers.id, seasonDefenders.memberId))
     .innerJoin(champions, eq(champions.id, seasonDefenders.championId))
+    .leftJoin(
+      rosterEntries,
+      and(
+        eq(rosterEntries.memberId, seasonDefenders.memberId),
+        eq(rosterEntries.championId, seasonDefenders.championId),
+        eq(rosterEntries.stars, seasonDefenders.stars),
+      ),
+    )
     .where(eq(seasonDefenders.seasonId, seasonId))
     .orderBy(asc(seasonDefenders.node));
   return rows.map(({ slug, ...row }) => ({ ...row, portraitUrl: championPortraitUrl(slug) }));
@@ -100,6 +111,8 @@ export async function getDefenseMembers(
       tags: champions.tags,
       stars: rosterEntries.stars,
       rank: rosterEntries.rank,
+      signature: rosterEntries.signature,
+      ascension: rosterEntries.ascension,
     })
     .from(rosterEntries)
     .innerJoin(champions, eq(champions.id, rosterEntries.championId))

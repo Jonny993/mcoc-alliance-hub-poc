@@ -23,7 +23,13 @@ import {
   placedChampionIdsOf,
   placedPerMember,
 } from "./rules";
-import type { DefenderView, DefenseMember, GlobalView, OwnedChampion } from "./types";
+import {
+  championStats,
+  type DefenderView,
+  type DefenseMember,
+  type GlobalView,
+  type OwnedChampion,
+} from "./types";
 
 interface Owner {
   member: DefenseMember;
@@ -261,7 +267,7 @@ export function NodeSheet({
               <div className="min-w-0 flex-1">
                 <p className="text-body-strong truncate">{current.name}</p>
                 <p className="text-small text-fg-muted truncate">
-                  {current.memberName} · {current.stars}★
+                  {current.memberName} · {current.stars}★ {championStats(current)}
                 </p>
               </div>
               {canEdit && (
@@ -359,7 +365,7 @@ export function NodeSheet({
                             )}
                           </span>
                           <span className="text-caption text-fg-muted shrink-0 text-right">
-                            {entry.stars}★ R{entry.rank}
+                            {entry.stars}★ {championStats(entry)}
                             <span className="block">
                               {owners.length} {owners.length === 1 ? "player" : "players"}
                             </span>
@@ -393,7 +399,7 @@ export function NodeSheet({
                     )}
                     {selected.owners.map(({ member: m, entry }) => (
                       <option key={m.id} value={m.id}>
-                        {m.name} · {entry.stars}★ R{entry.rank} · {counts.get(m.id) ?? 0}/5
+                        {m.name} · {entry.stars}★ {championStats(entry)} · {counts.get(m.id) ?? 0}/5
                       </option>
                     ))}
                   </select>

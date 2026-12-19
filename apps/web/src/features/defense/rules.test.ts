@@ -21,6 +21,8 @@ const owned = (championId: number, name: string, stars: number, rank: number): O
   imageUrl: null,
   stars,
   rank,
+  signature: 0,
+  ascension: 0,
   tags: [],
 });
 

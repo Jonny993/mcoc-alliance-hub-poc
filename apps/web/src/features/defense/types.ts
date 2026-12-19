@@ -12,6 +12,10 @@ export interface DefenderView {
   portraitUrl: string;
   imageUrl: string | null;
   stars: number;
+  /** From the member's roster entry; null if they no longer own it. */
+  rank: number | null;
+  signature: number | null;
+  ascension: number | null;
   /** Champion tags, to match the season's global. */
   tags: string[];
 }
@@ -25,6 +29,8 @@ export interface OwnedChampion {
   imageUrl: string | null;
   stars: number;
   rank: number;
+  signature: number;
+  ascension: number;
   tags: string[];
 }
 
@@ -55,6 +61,21 @@ export interface GlobalView {
   /** Champions picked by hand; they get the global whatever their tags say. */
   championIds: number[];
   lines: string[];
+}
+
+/** "R4 · Sig 200 · A2": what the picker and the panels show next to the stars. */
+export function championStats(stats: {
+  rank: number | null;
+  signature: number | null;
+  ascension: number | null;
+}): string {
+  return [
+    stats.rank === null ? undefined : `R${stats.rank}`,
+    stats.signature === null ? undefined : `Sig ${stats.signature}`,
+    stats.ascension ? `A${stats.ascension}` : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function seasonLabel(season: Pick<SeasonView, "number" | "kind">): string {
