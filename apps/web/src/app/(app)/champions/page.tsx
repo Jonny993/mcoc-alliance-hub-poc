@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ChampionCard, championClassLabels } from "@mcoc/ui/champion-card";
 import { Chip, ChipCount, ChipDot } from "@mcoc/ui/chip";
 import { PageTitle } from "@mcoc/ui/page-title";
-import { championClasses } from "@mcoc/db/schema";
 
 import { ChampionDialog, type Neighbour } from "@/features/catalog/champion-dialog";
 import {
@@ -16,6 +15,7 @@ import {
 } from "@/features/catalog/filters";
 import { SearchBox } from "@/features/catalog/search-box";
 import { championPortraitUrl } from "@/lib/assets";
+import { classDisplayOrder } from "@/lib/class-order";
 import {
   getCatalog,
   getChampionDetail,
@@ -92,7 +92,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
             {catalog && <ChipCount>{catalog.total}</ChipCount>}
           </Link>
         </Chip>
-        {championClasses.map((cls) => (
+        {classDisplayOrder.map((cls) => (
           <Chip asChild key={cls}>
             <Link
               href={{
