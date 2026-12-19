@@ -51,6 +51,7 @@ describe("parseRosterParams", () => {
       rank: [5, 4],
       ascension: [],
       championClasses: [],
+      toVerify: false,
     });
     expect(params.sort).toEqual(defaultRosterSort);
   });
