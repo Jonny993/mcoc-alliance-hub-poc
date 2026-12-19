@@ -269,6 +269,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
         entries={shown}
         total={roster.length}
         champions={champions}
+        existing={roster.map((e) => ({ championId: e.championId, stars: e.stars }))}
         canEdit={canEdit}
       />
 

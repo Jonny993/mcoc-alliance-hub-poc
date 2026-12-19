@@ -1,0 +1,160 @@
+import type { ImportedCard } from "@mcoc/roster-import";
+
+import {
+  defaultRankFor,
+  maxAscensionFor,
+  maxRankFor,
+  maxSignatureFor,
+  rosterInputSchema,
+  starsAllowed,
+} from "../schema";
+import type { ChampionOption } from "../types";
+
+/** One line of the review screen: what was read, ready to be corrected before saving. */
+export interface ReviewRow {
+  /** Stable key for React; survives edits. */
+  key: string;
+  championId: number | null;
+  /** Other champions the portrait looked like, best first. */
+  alternatives: number[];
+  stars: number;
+  rank: number;
+  signature: number;
+  ascension: number;
+  /** How many screenshots showed this card. */
+  seen: number;
+  /** Things the user should look at; empty when the card was read with confidence. */
+  notes: string[];
+}
+
+const NOTE_TEXT: Record<string, string> = {
+  unreadable: "Some values could not be read; check rank and signature.",
+  clipped: "The card is cut off by the screen edge; check the values.",
+  "low-confidence": "Not sure which champion this is; check the portrait.",
+  conflict: "Screenshots disagree on the values; check them.",
+  "ascension-unknown": "The ascension could not be read; check it.",
+};
+
+/** Champion ids travel through the importer as strings. */
+export function championIdOf(id: string | null | undefined): number | null {
+  if (!id) return null;
+  const parsed = Number(id);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+/** Turns what the importer read into editable rows, with values the rules of the roster accept. */
+export function toReviewRows(
+  cards: readonly ImportedCard[],
+  champions: readonly ChampionOption[],
+): ReviewRow[] {
+  const byId = new Map(champions.map((c) => [c.id, c]));
+  const rows = cards.map((card, index): ReviewRow => {
+    const championId = championIdOf(card.championId);
+    const champion = championId === null ? undefined : byId.get(championId);
+    const notes = card.issues
+      .map((issue) => NOTE_TEXT[issue])
+      .filter((n): n is string => Boolean(n));
+    if (champion && !starsAllowed(card.stars, champion.maxRarity)) {
+      notes.push(
+        `${champion.name} does not exist at ${card.stars}★ (maximum ${champion.maxRarity}★).`,
+      );
+    }
+    const rank = card.rank ?? defaultRankFor(card.stars);
+    const signature = card.signature ?? maxSignatureFor(card.stars);
+    const ascension = card.ascension ?? 0;
+    // Values the rules do not allow are pulled to the nearest allowed one, and flagged.
+    const clamped = {
+      rank: Math.min(rank, maxRankFor(card.stars)),
+      signature: Math.min(signature, maxSignatureFor(card.stars)),
+      ascension: Math.min(ascension, maxAscensionFor(card.stars)),
+    };
+    if (
+      clamped.rank !== rank ||
+      clamped.signature !== signature ||
+      clamped.ascension !== ascension
+    ) {
+      notes.push(`The values read are not possible at ${card.stars}★ and were adjusted.`);
+    }
+    return {
+      key: `${index}`,
+      championId: champion ? championId : null,
+      alternatives: card.alternatives
+        .map(championIdOf)
+        .filter((id): id is number => id !== null && byId.has(id)),
+      stars: card.stars,
+      ...clamped,
+      seen: card.seen,
+      notes,
+    };
+  });
+  // Cards that need a look first, then the strongest champions.
+  return rows.sort(
+    (a, b) => Number(b.notes.length > 0) - Number(a.notes.length > 0) || b.stars - a.stars,
+  );
+}
+
+/** The first problem that would stop this row from being saved, or `undefined`. */
+export function rowProblem(
+  row: ReviewRow,
+  memberId: number,
+  champions: readonly ChampionOption[],
+): string | undefined {
+  if (row.championId === null) return "Pick the champion.";
+  const champion = champions.find((c) => c.id === row.championId);
+  if (!champion) return "That champion does not exist.";
+  if (!starsAllowed(row.stars, champion.maxRarity)) {
+    return `${champion.name} is not available at ${row.stars}★ (maximum ${champion.maxRarity}★).`;
+  }
+  const parsed = rosterInputSchema.safeParse({
+    memberId,
+    championId: row.championId,
+    stars: row.stars,
+    rank: row.rank,
+    signature: row.signature,
+    ascension: row.ascension,
+  });
+  return parsed.success ? undefined : parsed.error.issues[0]?.message;
+}
+
+/** Keys (`championId|stars`) used by more than one row: they would overwrite each other. */
+export function duplicateKeys(rows: readonly ReviewRow[]): Set<string> {
+  const seen = new Set<string>();
+  const dupes = new Set<string>();
+  for (const row of rows) {
+    if (row.championId === null) continue;
+    const key = `${row.championId}|${row.stars}`;
+    if (seen.has(key)) dupes.add(key);
+    seen.add(key);
+  }
+  return dupes;
+}
+
+export interface ImportSummary {
+  create: number;
+  update: number;
+  invalid: number;
+}
+
+/** How many rows would add a new entry, update an existing one, or cannot be saved. */
+export function summarize(
+  rows: readonly ReviewRow[],
+  existing: readonly { championId: number; stars: number }[],
+  memberId: number,
+  champions: readonly ChampionOption[],
+): ImportSummary {
+  const have = new Set(existing.map((e) => `${e.championId}|${e.stars}`));
+  const summary: ImportSummary = { create: 0, update: 0, invalid: 0 };
+  const counted = new Set<string>();
+  for (const row of rows) {
+    if (rowProblem(row, memberId, champions)) {
+      summary.invalid++;
+      continue;
+    }
+    const key = `${row.championId}|${row.stars}`;
+    if (counted.has(key)) continue; // a duplicate overwrites the earlier row
+    counted.add(key);
+    if (have.has(key)) summary.update++;
+    else summary.create++;
+  }
+  return summary;
+}
