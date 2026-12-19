@@ -107,8 +107,10 @@ export function starsAllowed(stars: number, maxRarity: number | null): boolean {
   return maxRarity === null || stars <= maxRarity;
 }
 
-/** The rank a new entry starts with in the add dialog. */
-export const DEFAULT_RANK = 4;
+/** The rank a new entry starts with: the maximum, except 7★ which starts at R4. */
+export function defaultRankFor(stars: number): number {
+  return stars >= 7 ? 4 : maxRankFor(stars);
+}
 
 /** Highest signature level: 99 up to 4★, 200 from 5★. */
 export function maxSignatureFor(stars: number): number {

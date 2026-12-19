@@ -19,7 +19,7 @@ import { ChampionPicker } from "./champion-picker";
 import {
   ascensionLabel,
   ascensionOptionsFor,
-  DEFAULT_RANK,
+  defaultRankFor,
   maxSignatureFor,
   normalizeSignature,
   maxRankFor,
@@ -81,7 +81,8 @@ export function EntryDialog({
 }) {
   const [picked, setPicked] = useState<ChampionOption | undefined>();
   const [stars, setStars] = useState(entry?.stars ?? 7);
-  const [rank, setRank] = useState(entry?.rank ?? DEFAULT_RANK);
+  // Empty until the user picks one: then the default follows the rarity.
+  const [rank, setRank] = useState<number | undefined>(entry?.rank);
   const [ascension, setAscension] = useState(entry?.ascension ?? 0);
   const [signature, setSignature] = useState(String(entry?.signature ?? MAX_DEFAULT));
   const [signatureKey, setSignatureKey] = useState(0);
@@ -108,7 +109,8 @@ export function EntryDialog({
   const shownStars = starChoices.includes(stars) ? stars : (starChoices[0] ?? stars);
   // Ascension depends on the rarity: lower rarities have fewer levels, or none.
   const ascensionChoices = ascensionOptionsFor(shownStars);
-  const shownRank = Math.min(rank, maxRankFor(shownStars));
+  const shownRank =
+    rank === undefined ? defaultRankFor(shownStars) : Math.min(rank, maxRankFor(shownStars));
   const signatureMax = maxSignatureFor(shownStars);
   const shownSignature = normalizeSignature(signature, signatureMax);
   const shownAscension = Math.min(ascension, ascensionChoices.length - 1);

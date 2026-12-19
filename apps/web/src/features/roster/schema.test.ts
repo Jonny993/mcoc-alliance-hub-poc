@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ascensionLabel,
   ascensionOptionsFor,
+  defaultRankFor,
   maxAscensionFor,
   maxRankFor,
   rankOptionsFor,
@@ -202,5 +203,11 @@ describe("rank by rarity", () => {
     expect(result.success ? "" : result.error.issues[0]?.message).toBe(
       "Rank must be between 1 and 5 for 6★ champions",
     );
+  });
+});
+
+describe("defaultRankFor", () => {
+  it("starts at the maximum rank, except 7★ at R4", () => {
+    expect([1, 2, 3, 4, 5, 6, 7].map(defaultRankFor)).toEqual([2, 3, 4, 5, 5, 5, 4]);
   });
 });
