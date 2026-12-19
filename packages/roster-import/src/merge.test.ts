@@ -137,4 +137,20 @@ describe("mergeReadings", () => {
     expect(merged).toHaveLength(1);
     expect(merged[0]!.championId).toBe("manthing");
   });
+
+  it("keeps a clean card whose art resembles a faded one of another champion", () => {
+    const hercules = new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]);
+    const torch = new Float32Array([0.64, Math.sqrt(1 - 0.64 * 0.64), 0, 0, 0, 0, 0, 0]);
+    const merged = mergeReadings([
+      reading("hercules", 7, {
+        sourceIndex: 0,
+        fingerprint: hercules,
+        rank: null,
+        signature: null,
+      }),
+      reading("hercules", 7, { sourceIndex: 1, fingerprint: hercules }),
+      reading("humantorch", 7, { sourceIndex: 2, fingerprint: torch }),
+    ]);
+    expect(merged.map((c) => c.championId).sort()).toEqual(["hercules", "humantorch"]);
+  });
 });

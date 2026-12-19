@@ -34,7 +34,7 @@ function usable(r: CardReading): boolean {
  * another rarity is a different roster entry and is kept.
  */
 /** Two sightings of the same card: same rarity, same column, same art (one may be darkened by the screen's fade). */
-const SAME_CARD = 0.6;
+const SAME_CARD = 0.8;
 const SAME_ART = 0.35;
 
 /** How sure we are that two sightings are one card (0 = not the same card). */
@@ -52,6 +52,9 @@ function sameCardScore(a: CardReading, b: CardReading): number {
     return art >= SAME_ART ? 1 + art : 0;
   }
   if (!known || Math.abs(a.box.x - b.box.x) > 14) return 0;
+  // Different guesses: only a faded sighting can be a misread of a clearer one. Two readable cards that were
+  // recognised differently are different cards, and look-alike art (up to 0.64 measured) must not join them.
+  if (usable(a) && usable(b)) return 0;
   return art >= SAME_CARD ? art : 0;
 }
 
