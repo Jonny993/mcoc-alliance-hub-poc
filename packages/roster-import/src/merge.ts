@@ -44,6 +44,8 @@ function sameCardScore(a: CardReading, b: CardReading): number {
   // One screenshot never shows the same card twice.
   if (known && a.sourceIndex === b.sourceIndex) return 0;
   const [ca, cb] = [a.candidates[0], b.candidates[0]];
+  // The grid scrolls by whole rows, so one card always sits in the same column.
+  if (known && Math.abs(a.box.x - b.box.x) > 14) return 0;
   const art = similarity(a.fingerprint, b.fingerprint);
   // The same champion guessed twice is usually one card, unless the art clearly differs: then it is two
   // different cards the portrait index could not tell apart, and both must stay visible.
@@ -51,7 +53,7 @@ function sameCardScore(a: CardReading, b: CardReading): number {
     if (!known) return 1;
     return art >= SAME_ART ? 1 + art : 0;
   }
-  if (!known || Math.abs(a.box.x - b.box.x) > 14) return 0;
+  if (!known) return 0;
   // Different guesses: only a faded sighting can be a misread of a clearer one. Two readable cards that were
   // recognised differently are different cards, and look-alike art (up to 0.64 measured) must not join them.
   if (usable(a) && usable(b)) return 0;

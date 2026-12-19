@@ -153,4 +153,23 @@ describe("mergeReadings", () => {
     ]);
     expect(merged.map((c) => c.championId).sort()).toEqual(["hercules", "humantorch"]);
   });
+
+  it("does not join sightings in different columns, even with the same guess", () => {
+    const art = new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]);
+    const merged = mergeReadings([
+      reading("torch", 7, {
+        sourceIndex: 0,
+        fingerprint: art,
+        rank: null,
+        signature: null,
+        box: { x: 1757, y: 0, width: 1, height: 1 },
+      }),
+      reading("torch", 7, {
+        sourceIndex: 1,
+        fingerprint: art,
+        box: { x: 2165, y: 0, width: 1, height: 1 },
+      }),
+    ]);
+    expect(merged).toHaveLength(2);
+  });
 });
