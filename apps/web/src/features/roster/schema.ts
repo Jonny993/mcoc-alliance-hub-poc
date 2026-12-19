@@ -29,6 +29,13 @@ export const rosterInputSchema = z
     signature: integerInRange("Signature", 0, MAX_SIGNATURE),
     ascension: integerInRange("Ascension", 0, MAX_ASCENSION),
   })
+  .refine((input) => input.signature <= maxSignatureFor(input.stars), {
+    path: ["signature"],
+    error: (issue) => {
+      const stars = (issue.input as { stars: number }).stars;
+      return `Signature must be between 0 and ${maxSignatureFor(stars)} for ${stars}★ champions`;
+    },
+  })
   .refine((input) => input.ascension <= maxAscensionFor(input.stars), {
     path: ["ascension"],
     error: (issue) => {
@@ -82,15 +89,17 @@ export function starsAllowed(stars: number, maxRarity: number | null): boolean {
 /** The rank a new entry starts with in the add dialog. */
 export const DEFAULT_RANK = 4;
 
-/** The signature a new entry starts with: most champions in a roster are maxed. */
-export const DEFAULT_SIGNATURE = MAX_SIGNATURE;
+/** Highest signature level: 99 up to 4★, 200 from 5★. */
+export function maxSignatureFor(stars: number): number {
+  return stars <= 4 ? 99 : MAX_SIGNATURE;
+}
 
 /**
  * What the signature field shows after typing: digits only, no leading zeros, never above the
  * maximum ("555" becomes "200"). Empty stays empty so the field can be cleared.
  */
-export function normalizeSignature(value: string): string {
+export function normalizeSignature(value: string, max: number = MAX_SIGNATURE): string {
   const digits = value.replace(/\D/g, "");
   if (digits === "") return "";
-  return String(Math.min(MAX_SIGNATURE, Number(digits)));
+  return String(Math.min(max, Number(digits)));
 }

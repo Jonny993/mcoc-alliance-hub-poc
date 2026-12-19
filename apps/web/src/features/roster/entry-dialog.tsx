@@ -1,6 +1,5 @@
 "use client";
 
-import { MAX_SIGNATURE } from "@mcoc/db/schema";
 import { Button } from "@mcoc/ui/button";
 import { championClassLabels, championInitials } from "@mcoc/ui/champion-card";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
@@ -21,12 +20,15 @@ import {
   ascensionLabel,
   ascensionOptionsFor,
   DEFAULT_RANK,
-  DEFAULT_SIGNATURE,
+  maxSignatureFor,
   normalizeSignature,
   rankOptions,
   starOptionsFor,
 } from "./schema";
 import type { ChampionOption, RosterCardData } from "./types";
+
+/** A new entry starts maxed: most champions in a roster are (clamped to the rarity chosen). */
+const MAX_DEFAULT = 200;
 
 const initial: RosterActionState = { ok: false };
 
@@ -80,7 +82,7 @@ export function EntryDialog({
   const [stars, setStars] = useState(entry?.stars ?? 7);
   const [rank, setRank] = useState(entry?.rank ?? DEFAULT_RANK);
   const [ascension, setAscension] = useState(entry?.ascension ?? 0);
-  const [signature, setSignature] = useState(String(entry?.signature ?? DEFAULT_SIGNATURE));
+  const [signature, setSignature] = useState(String(entry?.signature ?? MAX_DEFAULT));
   const [signatureKey, setSignatureKey] = useState(0);
 
   const champion: ChampionOption | undefined = entry ?? picked;
@@ -90,7 +92,7 @@ export function EntryDialog({
       if (result.ok) {
         if (formData.get("intent") === "another") {
           setPicked(undefined);
-          setSignature(String(DEFAULT_SIGNATURE));
+          setSignature(String(MAX_DEFAULT));
           setSignatureKey((key) => key + 1);
         } else {
           onOpenChange(false);
@@ -105,6 +107,8 @@ export function EntryDialog({
   const shownStars = starChoices.includes(stars) ? stars : (starChoices[0] ?? stars);
   // Ascension depends on the rarity: lower rarities have fewer levels, or none.
   const ascensionChoices = ascensionOptionsFor(shownStars);
+  const signatureMax = maxSignatureFor(shownStars);
+  const shownSignature = normalizeSignature(signature, signatureMax);
   const shownAscension = Math.min(ascension, ascensionChoices.length - 1);
 
   return (
@@ -188,7 +192,7 @@ export function EntryDialog({
                 ))}
               </select>
             </Field>
-            <Field label={`Signature (0–${MAX_SIGNATURE})`}>
+            <Field label={`Signature (0–${signatureMax})`}>
               <input
                 key={signatureKey}
                 name="signature"
@@ -197,8 +201,10 @@ export function EntryDialog({
                 pattern="[0-9]*"
                 autoComplete="off"
                 onFocus={(event) => event.currentTarget.select()}
-                value={signature}
-                onChange={(event) => setSignature(normalizeSignature(event.target.value))}
+                value={shownSignature}
+                onChange={(event) =>
+                  setSignature(normalizeSignature(event.target.value, signatureMax))
+                }
                 className={inputClass}
               />
             </Field>

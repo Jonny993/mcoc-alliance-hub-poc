@@ -4,6 +4,7 @@ import {
   ascensionLabel,
   ascensionOptionsFor,
   maxAscensionFor,
+  maxSignatureFor,
   normalizeSignature,
   rosterInputSchema,
   rosterRemoveSchema,
@@ -131,5 +132,36 @@ describe("ascension by rarity", () => {
     expect(result.success ? "" : result.error.issues[0]?.message).toBe(
       "5★ champions can only be ascended up to A1",
     );
+  });
+});
+
+describe("signature by rarity", () => {
+  it("tops at 99 up to 4★ and 200 from 5★", () => {
+    expect([7, 6, 5, 4, 3, 2, 1].map(maxSignatureFor)).toEqual([200, 200, 200, 99, 99, 99, 99]);
+  });
+
+  it("rejects a signature above the rarity's maximum", () => {
+    expect(
+      rosterInputSchema.safeParse({ ...valid, stars: "4", signature: "100", ascension: "0" })
+        .success,
+    ).toBe(false);
+    expect(
+      rosterInputSchema.safeParse({ ...valid, stars: "4", signature: "99", ascension: "0" })
+        .success,
+    ).toBe(true);
+    const result = rosterInputSchema.safeParse({
+      ...valid,
+      stars: "2",
+      signature: "150",
+      ascension: "0",
+    });
+    expect(result.success ? "" : result.error.issues[0]?.message).toBe(
+      "Signature must be between 0 and 99 for 2★ champions",
+    );
+  });
+
+  it("clamps typed values to a given maximum", () => {
+    expect(normalizeSignature("555", 99)).toBe("99");
+    expect(normalizeSignature("42", 99)).toBe("42");
   });
 });
