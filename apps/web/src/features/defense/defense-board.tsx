@@ -101,7 +101,6 @@ export function DefenseBoard({
               />
             )}
           </span>
-          />
         )}
       </WarMapSlot>
     );
