@@ -7,13 +7,13 @@ export interface RankLine {
 
 /**
  * Reads "Rank 5 Sig. 200". Only the digits are trusted: the OCR may garble the
- * words around them, but the first number is always the rank and the second the
- * signature level.
+ * words around them, but the first number is always the rank and the last the
+ * signature level (a stray digit may sneak in where the OCR took the S of "Sig" for a 5).
  */
 export function parseRankLine(text: string): RankLine {
   const groups = text.match(/\d+/g) ?? [];
   const rank = groups[0] !== undefined && groups[0].length === 1 ? Number(groups[0]) : null;
-  const sig = groups[1] !== undefined ? Number(groups[1]) : null;
+  const sig = groups.length > 1 ? Number(groups[groups.length - 1]) : null;
   return {
     rank: rank !== null && rank >= 1 && rank <= 6 ? rank : null,
     signature: sig !== null && sig <= 200 ? sig : null,
