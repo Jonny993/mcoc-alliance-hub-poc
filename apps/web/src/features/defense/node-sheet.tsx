@@ -98,7 +98,7 @@ function GlobalAvatar({
     <span className="relative shrink-0">
       <Avatar {...champion} danger={danger ?? false} className={size} />
       {isGlobal && (
-        <GlobalMark src={icon} data-global className="absolute -top-1 -right-1 size-4" />
+        <GlobalMark src={icon} data-global className="absolute -bottom-1 -left-1 size-4" />
       )}
     </span>
   );
