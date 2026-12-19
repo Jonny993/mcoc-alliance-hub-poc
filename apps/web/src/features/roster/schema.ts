@@ -50,12 +50,12 @@ export const starOptions = Array.from(
 );
 export const rankOptions = Array.from({ length: MAX_RANK - MIN_RANK + 1 }, (_, i) => MAX_RANK - i);
 /**
- * Highest ascension a champion can have at a star level: 7★ up to A2 (A3 and A4 are planned),
- * 4★ to 6★ only A1, lower rarities cannot be ascended. Raise it here when the game adds levels.
+ * Highest ascension a champion can have at a star level: 7★ up to A3 (A4 is planned), 4★ to 6★
+ * only A1, lower rarities cannot be ascended. Raise it here when the game adds levels.
  * Whether a given champion can be ascended at all is not in our data yet.
  */
 export function maxAscensionFor(stars: number): number {
-  if (stars >= 7) return 2;
+  if (stars >= 7) return 3;
   if (stars >= 4) return 1;
   return 0;
 }

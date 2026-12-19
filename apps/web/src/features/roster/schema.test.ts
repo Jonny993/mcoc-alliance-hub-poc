@@ -111,9 +111,9 @@ describe("normalizeSignature", () => {
 });
 
 describe("ascension by rarity", () => {
-  it("allows A2 at 7★, A1 at 4★ to 6★ and none below", () => {
-    expect([7, 6, 5, 4, 3, 2, 1].map(maxAscensionFor)).toEqual([2, 1, 1, 1, 0, 0, 0]);
-    expect(ascensionOptionsFor(7)).toEqual([0, 1, 2]);
+  it("allows A3 at 7★, A1 at 4★ to 6★ and none below", () => {
+    expect([7, 6, 5, 4, 3, 2, 1].map(maxAscensionFor)).toEqual([3, 1, 1, 1, 0, 0, 0]);
+    expect(ascensionOptionsFor(7)).toEqual([0, 1, 2, 3]);
     expect(ascensionOptionsFor(3)).toEqual([0]);
   });
 
