@@ -1,0 +1,2 @@
+ALTER TABLE "roster_entries" ADD COLUMN "rank_estimated" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "roster_entries" ADD COLUMN "signature_estimated" boolean DEFAULT false NOT NULL;

@@ -22,7 +22,7 @@ const FIRST_STAR_CENTER_Y = 14;
 const MAX_STARS = 7;
 
 /** Light, neutral-to-cool pixels (silver stars) and gold ones (stars of champions that are not awakened). */
-function isStarPixel(r: number, g: number, b: number): boolean {
+export function isStarPixel(r: number, g: number, b: number): boolean {
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const silver = min > 115 && max - min < 80 && b >= r - 10;

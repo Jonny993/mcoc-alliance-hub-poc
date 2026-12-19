@@ -36,6 +36,7 @@ Index of the project documentation. Keep this page in sync when a document is ad
 
 - [Reference app](research/reference-app.md) – reverse engineering notes on MCOC Alliance Hub
 - [Roster import from screenshots](research/roster-import-from-screenshots.md) – options, recommendation and next step for image recognition (#54)
+- [Roster import from the My Champions screen](research/roster-import-my-champions-screen.md) – second screen, what it shows and how it is combined with the Battle Deck (#82)
 
 ## Writing documentation
 

@@ -131,7 +131,7 @@ function cropToDataUrl(
 
 export class ImportError extends Error {}
 
-/** Reads Battle Deck screenshots and returns the distinct cards found, ready for review. */
+/** Reads Battle Deck and My Champions screenshots and returns the distinct cards found, ready for review. */
 export async function importFromScreenshots(
   files: readonly File[],
   champions: readonly ChampionOption[],
@@ -168,6 +168,12 @@ export async function importFromScreenshots(
       const found = await readScreenshot(image, {
         reader,
         portraits: index,
+        // The My Champions screen prints the champion's name.
+        champions: champions.map((c) => ({
+          id: String(c.id),
+          name: c.name,
+          championClass: c.championClass,
+        })),
         sourceIndex: i,
         onProgress: (done, total) =>
           onStatus({ phase: "reading", file: i + 1, files: files.length, done, total }),

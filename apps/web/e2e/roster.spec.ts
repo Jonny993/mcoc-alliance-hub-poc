@@ -27,10 +27,11 @@ test("roster is reachable from the navigation", async ({ page }) => {
 
 test("the roster offers to import champions from screenshots", async ({ page }) => {
   await page.goto("/roster");
-  const importButton = page.getByRole("button", { name: "Import from screenshots" });
+  const addMenu = page.getByRole("button", { name: "Add champion(s)" });
   // Only shown when there is an editable roster (a database with an alliance and members).
-  if (!(await importButton.isVisible())) return;
-  await importButton.click();
+  if (!(await addMenu.isVisible())) return;
+  await addMenu.click();
+  await page.getByRole("menuitem", { name: "Import from screenshots" }).click();
   const dialog = page.getByRole("dialog", { name: "Import from screenshots" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("not uploaded and not stored")).toBeVisible();

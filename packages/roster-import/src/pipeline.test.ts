@@ -62,4 +62,36 @@ describe("readScreenshot", () => {
       await readScreenshot(solid(10, 10, [0, 0, 0]), { reader, portraits, layouts: [] }),
     ).toEqual([]);
   });
+
+  it("reads a My Champions card from its printed name", async () => {
+    const reader: TextReader = { read: async () => "HIT- MONKEY" };
+    const portraits = PortraitIndex.build([{ id: "x", image: fakePortrait(1) }]);
+    const layout: CardLayout = {
+      id: "my-champions",
+      detect: () => [
+        {
+          layout: "my-champions",
+          stars: 7,
+          portrait: { x: 0, y: 0, width: 60, height: 30 },
+          rankLine: { x: 0, y: 0, width: 0, height: 0 },
+          classIcon: null,
+          ascensionCrest: null,
+          ascensionDigit: null,
+          nameLine: { x: 0, y: 40, width: 60, height: 10 },
+          clipped: false,
+        },
+      ],
+    };
+    const [card] = await readScreenshot(solid(100, 100, [10, 10, 10]), {
+      reader,
+      portraits,
+      champions: [
+        { id: "hit-monkey", name: "Hit-Monkey" },
+        { id: "dust", name: "Dust" },
+      ],
+      layouts: [layout],
+    });
+    expect(card).toMatchObject({ layout: "my-champions", stars: 7, rank: null, signature: null });
+    expect(card!.candidates[0]?.id).toBe("hit-monkey");
+  });
 });

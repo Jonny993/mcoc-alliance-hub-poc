@@ -15,6 +15,7 @@
     "db:migrate": "node scripts/migrate.ts",
     "db:check": "drizzle-kit check",
     "db:mock:seed": "node scripts/mock-alliance.ts seed",
+    "db:mock:snapshot": "node scripts/mock-alliance.ts snapshot",
     "db:mock:clear": "node scripts/mock-alliance.ts clear",
     "db:mock:reset": "node scripts/mock-alliance.ts clear --all && node scripts/mock-alliance.ts seed",
     "db:studio": "drizzle-kit studio",

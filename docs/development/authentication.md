@@ -59,4 +59,4 @@ Replace `<domain>` with the deployment's address, for example the production dom
 
 ## Database
 
-Migration `0007_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, and turns `alliances.owner_user_id` and `alliance_members.user_id` into references to `users`. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.
+Migration `0008_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, and turns `alliances.owner_user_id` and `alliance_members.user_id` into references to `users`. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.

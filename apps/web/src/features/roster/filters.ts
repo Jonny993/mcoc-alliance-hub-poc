@@ -3,110 +3,231 @@ import { z } from "zod";
 
 import { compareClasses } from "@/lib/class-order";
 
+import { needsVerification } from "./import-merge";
 import type { RosterCardData } from "./types";
 
-export const rosterSorts = ["best", "name", "class", "rank", "signature", "ascension"] as const;
-export type RosterSort = (typeof rosterSorts)[number];
+export const rosterSortKeys = ["stars", "rank", "signature", "ascension", "name", "class"] as const;
+export type RosterSortKey = (typeof rosterSortKeys)[number];
+export type SortDirection = "asc" | "desc";
+export interface SortCriterion {
+  key: RosterSortKey;
+  direction: SortDirection;
+}
 
-export const rosterSortLabels: Record<RosterSort, string> = {
-  best: "Best first",
-  name: "Name",
-  class: "Class",
+export const rosterSortLabels: Record<RosterSortKey, string> = {
+  stars: "Rarity",
   rank: "Rank",
   signature: "Signature",
   ascension: "Ascension",
+  name: "Name",
+  class: "Class",
 };
 
-const optionalInt = (min: number, max: number) =>
-  z.coerce.number().int().min(min).max(max).optional().catch(undefined);
-
-const paramsSchema = z.object({
-  member: z.coerce.number().int().positive().optional().catch(undefined),
-  stars: optionalInt(1, 7),
-  rank: optionalInt(1, 6),
-  asc: optionalInt(0, 4),
-  class: z.enum(championClasses).optional().catch(undefined),
-  view: z.literal("player").optional().catch(undefined),
-  sort: z.enum(rosterSorts).optional().catch(undefined),
-});
-
-export interface RosterFilters {
-  stars?: number | undefined;
-  rank?: number | undefined;
-  /** 0 selects champions that are not ascended. */
-  ascension?: number | undefined;
-  championClass?: ChampionClass | undefined;
+/** The direction a criterion starts with: best first for the numbers, A to Z for names and classes. */
+export function naturalDirection(key: RosterSortKey): SortDirection {
+  return key === "name" || key === "class" ? "asc" : "desc";
 }
 
-export interface RosterParams extends RosterFilters {
+/** The default order: rarity, rank, signature and ascension, best first. */
+export const defaultRosterSort: readonly SortCriterion[] = [
+  { key: "stars", direction: "desc" },
+  { key: "rank", direction: "desc" },
+  { key: "signature", direction: "desc" },
+  { key: "ascension", direction: "desc" },
+];
+
+export interface RosterFilters {
+  /** Empty lists mean "no filter on this". Several values of one filter are alternatives (7★ or 6★). */
+  stars: number[];
+  rank: number[];
+  /** 0 selects champions that are not ascended. */
+  ascension: number[];
+  championClasses: ChampionClass[];
+  /** Only entries with a rank or signature that an import guessed. */
+  toVerify: boolean;
+}
+
+/** What the roster shows on entering: 7★ champions at R4 or R5, every class. */
+export const defaultRosterFilters: RosterFilters = {
+  stars: [7],
+  rank: [5, 4],
+  ascension: [],
+  championClasses: [],
+  toVerify: false,
+};
+
+export const noRosterFilters: RosterFilters = {
+  stars: [],
+  rank: [],
+  ascension: [],
+  championClasses: [],
+  toVerify: false,
+};
+
+/** True when the filters leave out some champions. */
+export function hasActiveFilters(filters: RosterFilters): boolean {
+  return (
+    filters.stars.length +
+      filters.rank.length +
+      filters.ascension.length +
+      filters.championClasses.length >
+      0 || filters.toVerify
+  );
+}
+
+export interface RosterParams {
   /** Member whose roster is shown. */
   member?: number | undefined;
   /** Show the page as a player sees it: no choice of member. */
   playerView?: boolean | undefined;
-  /** Order of the cards; "best" when not set. */
-  sort?: RosterSort | undefined;
+  filters: RosterFilters;
+  /** Criteria in order of priority: the first one decides, the next ones break ties. */
+  sort: SortCriterion[];
 }
 
-/** Reads the URL; anything invalid is ignored rather than failing the page. */
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+
+/** "7,6" -> [7, 6]; invalid or out-of-range items are dropped. A missing parameter gives the default. */
+function parseNumbers(
+  value: string | undefined,
+  min: number,
+  max: number,
+  fallback: number[],
+): number[] {
+  if (value === undefined) return fallback;
+  const numbers = value
+    .split(",")
+    .filter((item) => item.trim() !== "")
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n >= min && n <= max);
+  return [...new Set(numbers)].sort((a, b) => b - a);
+}
+
+function parseClasses(value: string | undefined, fallback: ChampionClass[]): ChampionClass[] {
+  if (value === undefined) return fallback;
+  const wanted = new Set(value.split(","));
+  return championClasses.filter((c) => wanted.has(c)).sort(compareClasses);
+}
+
+function parseSort(value: string | undefined): SortCriterion[] {
+  if (value === undefined) return [...defaultRosterSort];
+  const seen = new Set<RosterSortKey>();
+  const criteria: SortCriterion[] = [];
+  for (const item of value.split(",")) {
+    const [key, direction] = item.split(":");
+    const parsed = z.enum(rosterSortKeys).safeParse(key);
+    if (!parsed.success || seen.has(parsed.data)) continue;
+    seen.add(parsed.data);
+    criteria.push({
+      key: parsed.data,
+      direction:
+        direction === "asc" || direction === "desc" ? direction : naturalDirection(parsed.data),
+    });
+  }
+  return criteria;
+}
+
+/**
+ * Reads the URL; anything invalid is ignored rather than failing the page. A filter that is absent
+ * from the URL has its default value; one that is present but empty ("stars=") is switched off.
+ */
 export function parseRosterParams(
   params: Record<string, string | string[] | undefined>,
 ): RosterParams {
-  const first = (value: string | string[] | undefined) => {
-    const one = Array.isArray(value) ? value[0] : value;
-    return one === "" ? undefined : one;
-  };
-  const parsed = paramsSchema.parse({
-    member: first(params.member),
-    stars: first(params.stars),
-    rank: first(params.rank),
-    asc: first(params.asc),
-    class: first(params.class),
-    view: first(params.view),
-    sort: first(params.sort),
-  });
+  const member = z.coerce
+    .number()
+    .int()
+    .positive()
+    .safeParse(first(params.member) || undefined);
   return {
-    member: parsed.member,
-    stars: parsed.stars,
-    rank: parsed.rank,
-    ascension: parsed.asc,
-    championClass: parsed.class,
-    playerView: parsed.view === "player" ? true : undefined,
-    sort: parsed.sort && parsed.sort !== "best" ? parsed.sort : undefined,
+    member: member.success ? member.data : undefined,
+    playerView: first(params.view) === "player" ? true : undefined,
+    filters: {
+      stars: parseNumbers(first(params.stars), 1, 7, defaultRosterFilters.stars),
+      rank: parseNumbers(first(params.rank), 1, 6, defaultRosterFilters.rank),
+      ascension: parseNumbers(first(params.asc), 0, 4, defaultRosterFilters.ascension),
+      championClasses: parseClasses(first(params.class), defaultRosterFilters.championClasses),
+      toVerify: first(params.verify) === "1",
+    },
+    sort: parseSort(first(params.sort)),
   };
 }
 
-/** Query string for a link, leaving out what is not set. */
-export function rosterQuery(params: RosterParams): Record<string, string> {
+const sameList = (a: readonly unknown[], b: readonly unknown[]) =>
+  a.length === b.length && a.every((value, i) => value === b[i]);
+
+const sortToString = (sort: readonly SortCriterion[]) =>
+  sort.map((c) => `${c.key}:${c.direction}`).join(",");
+
+export interface RosterQueryInput {
+  member?: number | undefined;
+  playerView?: boolean | undefined;
+  filters?: RosterFilters | undefined;
+  sort?: readonly SortCriterion[] | undefined;
+}
+
+/** Query string for a link: only what differs from the defaults (an emptied filter is written empty). */
+export function rosterQuery(params: RosterQueryInput): Record<string, string> {
   const query: Record<string, string> = {};
   if (params.member !== undefined) query.member = String(params.member);
-  if (params.stars !== undefined) query.stars = String(params.stars);
-  if (params.rank !== undefined) query.rank = String(params.rank);
-  if (params.ascension !== undefined) query.asc = String(params.ascension);
-  if (params.championClass) query.class = params.championClass;
   if (params.playerView) query.view = "player";
-  if (params.sort && params.sort !== "best") query.sort = params.sort;
+  const filters = params.filters ?? defaultRosterFilters;
+  const defaults = defaultRosterFilters;
+  if (!sameList(filters.stars, defaults.stars)) query.stars = filters.stars.join(",");
+  if (!sameList(filters.rank, defaults.rank)) query.rank = filters.rank.join(",");
+  if (!sameList(filters.ascension, defaults.ascension)) query.asc = filters.ascension.join(",");
+  if (!sameList(filters.championClasses, defaults.championClasses))
+    query.class = filters.championClasses.join(",");
+  if (filters.toVerify) query.verify = "1";
+  if (params.sort && sortToString(params.sort) !== sortToString(defaultRosterSort))
+    query.sort = sortToString(params.sort);
   return query;
 }
 
-export function hasRosterFilters(filters: RosterFilters): boolean {
+/** True when the filters differ from the defaults. */
+export function hasChangedFilters(filters: RosterFilters): boolean {
   return (
-    filters.stars !== undefined ||
-    filters.rank !== undefined ||
-    filters.ascension !== undefined ||
-    filters.championClass !== undefined
+    !sameList(filters.stars, defaultRosterFilters.stars) ||
+    !sameList(filters.rank, defaultRosterFilters.rank) ||
+    !sameList(filters.ascension, defaultRosterFilters.ascension) ||
+    !sameList(filters.championClasses, defaultRosterFilters.championClasses) ||
+    filters.toVerify
   );
+}
+
+/** Adds the value to a list, or removes it when it is already there. */
+export function toggleValue<T>(list: readonly T[], value: T, order: (a: T, b: T) => number): T[] {
+  return list.includes(value)
+    ? list.filter((item) => item !== value)
+    : [...list, value].sort(order);
+}
+
+/**
+ * Click on a sort chip: a criterion that is not used yet becomes the first one; clicking it again flips
+ * its direction, and a third click takes it out.
+ */
+export function cycleSort(sort: readonly SortCriterion[], key: RosterSortKey): SortCriterion[] {
+  const current = sort.find((c) => c.key === key);
+  if (!current) return [{ key, direction: naturalDirection(key) }, ...sort];
+  if (current.direction === naturalDirection(key))
+    return sort.map((c) =>
+      c.key === key ? { key, direction: c.direction === "asc" ? "desc" : "asc" } : c,
+    );
+  return sort.filter((c) => c.key !== key);
 }
 
 export function applyRosterFilters(
   entries: readonly RosterCardData[],
   filters: RosterFilters,
 ): RosterCardData[] {
+  const ok = <T>(list: readonly T[], value: T) => list.length === 0 || list.includes(value);
   return entries.filter(
     (entry) =>
-      (filters.stars === undefined || entry.stars === filters.stars) &&
-      (filters.rank === undefined || entry.rank === filters.rank) &&
-      (filters.ascension === undefined || entry.ascension === filters.ascension) &&
-      (filters.championClass === undefined || entry.championClass === filters.championClass),
+      ok(filters.stars, entry.stars) &&
+      ok(filters.rank, entry.rank) &&
+      ok(filters.ascension, entry.ascension) &&
+      ok(filters.championClasses, entry.championClass) &&
+      (!filters.toVerify || needsVerification(entry)),
   );
 }
 
@@ -153,28 +274,29 @@ export function rosterFacets(entries: readonly RosterCardData[]): RosterFacets {
   };
 }
 
-const byBest = (a: RosterCardData, b: RosterCardData) =>
-  b.stars - a.stars ||
-  b.rank - a.rank ||
-  b.signature - a.signature ||
-  b.ascension - a.ascension ||
-  a.name.localeCompare(b.name);
+const compareBy: Record<RosterSortKey, (a: RosterCardData, b: RosterCardData) => number> = {
+  stars: (a, b) => a.stars - b.stars,
+  rank: (a, b) => a.rank - b.rank,
+  signature: (a, b) => a.signature - b.signature,
+  ascension: (a, b) => a.ascension - b.ascension,
+  name: (a, b) => a.name.localeCompare(b.name),
+  class: (a, b) => compareClasses(a.championClass, b.championClass),
+};
 
 /**
- * The default order is "best first": rarity, rank, signature and ascension, then name. (Prestige would be
- * better, but it is not known yet.) Other orders put their own key first and fall back to best first.
+ * Sorts by the criteria in order. Whatever they leave tied falls back to the default order (rarity, rank,
+ * signature, ascension, best first), then to the name. (Prestige would be better, but it is not known yet.)
  */
 export function sortRoster(
   entries: readonly RosterCardData[],
-  sort: RosterSort = "best",
+  sort: readonly SortCriterion[] = defaultRosterSort,
 ): RosterCardData[] {
-  const first: Record<RosterSort, (a: RosterCardData, b: RosterCardData) => number> = {
-    best: () => 0,
-    name: (a, b) => a.name.localeCompare(b.name),
-    class: (a, b) => compareClasses(a.championClass, b.championClass),
-    rank: (a, b) => b.rank - a.rank,
-    signature: (a, b) => b.signature - a.signature,
-    ascension: (a, b) => b.ascension - a.ascension,
-  };
-  return [...entries].sort((a, b) => first[sort](a, b) || byBest(a, b));
+  const criteria = [...sort, ...defaultRosterSort];
+  return [...entries].sort((a, b) => {
+    for (const { key, direction } of criteria) {
+      const result = compareBy[key](a, b);
+      if (result !== 0) return direction === "asc" ? result : -result;
+    }
+    return a.name.localeCompare(b.name);
+  });
 }
