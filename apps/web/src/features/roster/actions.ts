@@ -1,7 +1,8 @@
 "use server";
 
 import { champions, rosterEntries } from "@mcoc/db/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
@@ -121,4 +122,115 @@ export async function removeRosterEntry(
     );
   revalidatePath("/roster");
   return { ok: true, savedAt: Date.now() };
+}
+
+export interface ImportActionState extends RosterActionState {
+  created?: number | undefined;
+  updated?: number | undefined;
+}
+
+const MAX_IMPORT_ROWS = 600;
+
+const importRowsSchema = z.array(
+  z.object({
+    championId: z.number(),
+    stars: z.number(),
+    rank: z.number(),
+    signature: z.number(),
+    ascension: z.number(),
+  }),
+);
+
+/**
+ * Saves the reviewed rows of a screenshot import in one go. Every row goes through the same rules as
+ * the add dialog; one bad row rejects the whole import, so nothing is half saved. A champion the member
+ * already has at the same stars is updated.
+ */
+export async function importRosterEntries(
+  _previous: ImportActionState,
+  formData: FormData,
+): Promise<ImportActionState> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(formData.get("rows") ?? "[]"));
+  } catch {
+    return { ok: false, message: "The import could not be read. Try again." };
+  }
+  const rows = importRowsSchema.safeParse(raw);
+  if (!rows.success) return { ok: false, message: "The import could not be read. Try again." };
+  if (rows.data.length === 0) return { ok: false, message: "There is nothing to import." };
+  if (rows.data.length > MAX_IMPORT_ROWS) {
+    return { ok: false, message: `Import at most ${MAX_IMPORT_ROWS} champions at a time.` };
+  }
+
+  const memberId = Number(formData.get("memberId"));
+  // Same champion and stars twice: the later row wins, as it would in the review screen.
+  const unique = new Map<string, z.infer<typeof rosterInputSchema>>();
+  for (const [index, row] of rows.data.entries()) {
+    const parsed = rosterInputSchema.safeParse({ ...row, memberId });
+    if (!parsed.success) {
+      return {
+        ok: false,
+        message: `Row ${index + 1}: ${parsed.error.issues[0]?.message ?? "check the values."}`,
+      };
+    }
+    unique.set(`${parsed.data.championId}|${parsed.data.stars}`, parsed.data);
+  }
+  const values = [...unique.values()].map(({ entryId: _entryId, ...rest }) => rest);
+  if (!canEditRoster(memberId)) return READ_ONLY;
+
+  const known = await db()
+    .select({ id: champions.id, name: champions.name, maxRarity: champions.maxRarity })
+    .from(champions)
+    .where(inArray(champions.id, [...new Set(values.map((v) => v.championId))]));
+  const byId = new Map(known.map((c) => [c.id, c]));
+  for (const value of values) {
+    const champion = byId.get(value.championId);
+    if (!champion) return { ok: false, message: "A champion in the import does not exist." };
+    if (!starsAllowed(value.stars, champion.maxRarity)) {
+      return {
+        ok: false,
+        message: `${champion.name} is not available at ${value.stars}★ (maximum ${champion.maxRarity}★).`,
+      };
+    }
+  }
+
+  const existing = await db()
+    .select({ championId: rosterEntries.championId, stars: rosterEntries.stars })
+    .from(rosterEntries)
+    .where(
+      and(
+        eq(rosterEntries.memberId, memberId),
+        inArray(rosterEntries.championId, [...byId.keys()]),
+      ),
+    );
+  const have = new Set(existing.map((e) => `${e.championId}|${e.stars}`));
+  const updated = values.filter((v) => have.has(`${v.championId}|${v.stars}`)).length;
+
+  try {
+    await db()
+      .insert(rosterEntries)
+      .values(values)
+      .onConflictDoUpdate({
+        target: [rosterEntries.memberId, rosterEntries.championId, rosterEntries.stars],
+        set: {
+          rank: sql`excluded.rank`,
+          signature: sql`excluded.signature`,
+          ascension: sql`excluded.ascension`,
+          updatedAt: sql`now()`,
+        },
+      });
+  } catch (error) {
+    if (hasErrorCode(error, "23503"))
+      return { ok: false, message: "That member no longer exists." };
+    throw error;
+  }
+  revalidatePath("/roster");
+  return {
+    ok: true,
+    created: values.length - updated,
+    updated,
+    message: `${values.length} champions imported.`,
+    savedAt: Date.now(),
+  };
 }

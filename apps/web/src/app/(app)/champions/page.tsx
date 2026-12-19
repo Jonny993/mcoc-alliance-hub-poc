@@ -4,12 +4,18 @@ import Link from "next/link";
 import { ChampionCard, championClassLabels } from "@mcoc/ui/champion-card";
 import { Chip, ChipCount, ChipDot } from "@mcoc/ui/chip";
 import { PageTitle } from "@mcoc/ui/page-title";
-import { championClasses } from "@mcoc/db/schema";
 
 import { ChampionDialog, type Neighbour } from "@/features/catalog/champion-dialog";
-import { catalogQuery, parseCatalogFilters } from "@/features/catalog/filters";
+import {
+  catalogQuery,
+  catalogSortLabels,
+  catalogSorts,
+  parseCatalogFilters,
+  sortCatalog,
+} from "@/features/catalog/filters";
 import { SearchBox } from "@/features/catalog/search-box";
 import { championPortraitUrl } from "@/lib/assets";
+import { classDisplayOrder } from "@/lib/class-order";
 import {
   getCatalog,
   getChampionDetail,
@@ -24,7 +30,11 @@ const WIKI_URL = "https://marvel-contestofchampions.fandom.com";
 export default async function ChampionsPage({ searchParams }: PageProps<"/champions">) {
   const filters = parseCatalogFilters(await searchParams);
 
-  const listFilters = { championClass: filters.championClass, query: filters.query };
+  const listFilters = {
+    championClass: filters.championClass,
+    query: filters.query,
+    sort: filters.sort,
+  };
   let catalog: CatalogPage | undefined;
   let detail: ChampionDetail | null = null;
   try {
@@ -40,9 +50,10 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
     const query = new URLSearchParams(catalogQuery({ ...listFilters, champion })).toString();
     return query ? `/champions?${query}` : "/champions";
   };
-  const index = detail && catalog ? catalog.champions.findIndex((c) => c.slug === detail.slug) : -1;
+  const sorted = catalog ? sortCatalog(catalog.champions, filters.sort) : [];
+  const index = detail && catalog ? sorted.findIndex((c) => c.slug === detail.slug) : -1;
   const neighbour = (offset: number): Neighbour | undefined => {
-    const champion = index >= 0 ? catalog?.champions[index + offset] : undefined;
+    const champion = index >= 0 ? sorted[index + offset] : undefined;
     return champion ? { name: champion.name, href: hrefFor(champion.slug) } : undefined;
   };
 
@@ -70,7 +81,10 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
       >
         <Chip asChild>
           <Link
-            href={{ pathname: "/champions", query: catalogQuery({ query: filters.query }) }}
+            href={{
+              pathname: "/champions",
+              query: catalogQuery({ query: filters.query, sort: filters.sort }),
+            }}
             scroll={false}
             aria-current={filters.championClass ? undefined : "true"}
           >
@@ -78,18 +92,45 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
             {catalog && <ChipCount>{catalog.total}</ChipCount>}
           </Link>
         </Chip>
-        {championClasses.map((cls) => (
+        {classDisplayOrder.map((cls) => (
           <Chip asChild key={cls}>
             <Link
               href={{
                 pathname: "/champions",
-                query: catalogQuery({ championClass: cls, query: filters.query }),
+                query: catalogQuery({
+                  championClass: cls,
+                  query: filters.query,
+                  sort: filters.sort,
+                }),
               }}
               aria-current={filters.championClass === cls ? "true" : undefined}
             >
               <ChipDot championClass={cls} />
               {championClassLabels[cls]}
               {catalog && <ChipCount>{catalog.counts[cls] ?? 0}</ChipCount>}
+            </Link>
+          </Chip>
+        ))}
+      </nav>
+
+      <nav
+        aria-label="Sort"
+        className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0"
+      >
+        <span className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
+          Sort
+        </span>
+        {catalogSorts.map((value) => (
+          <Chip asChild key={value}>
+            <Link
+              href={{
+                pathname: "/champions",
+                query: catalogQuery({ ...listFilters, sort: value }),
+              }}
+              scroll={false}
+              aria-current={(filters.sort ?? "rarity") === value ? "true" : undefined}
+            >
+              {catalogSortLabels[value]}
             </Link>
           </Chip>
         ))}
@@ -109,7 +150,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
         </p>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(128px,1fr))]">
-          {catalog.champions.map((champion) => (
+          {sorted.map((champion) => (
             <li key={champion.slug}>
               <Link
                 href={{
