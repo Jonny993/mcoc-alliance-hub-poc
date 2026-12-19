@@ -1,6 +1,5 @@
 "use client";
 
-import type { ImportedCard } from "@mcoc/roster-import";
 import { Button } from "@mcoc/ui/button";
 import { championClassLabels, championInitials } from "@mcoc/ui/champion-card";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
@@ -12,7 +11,7 @@ import {
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { ProgressBar } from "@mcoc/ui/progress-bar";
-import { ImagePlus, TriangleAlert, X } from "lucide-react";
+import { Eye, ImagePlus, TriangleAlert, X } from "lucide-react";
 import { useActionState, useMemo, useRef, useState } from "react";
 
 import { importRosterEntries, type ImportActionState } from "../actions";
@@ -70,15 +69,14 @@ function ReviewRowView({
   row,
   champions,
   problem,
-  duplicate,
   existing,
   onChange,
   onDrop,
 }: {
   row: ReviewRow;
   champions: readonly ChampionOption[];
+  /** Something that stops this card from being imported: shown in red. */
   problem: string | undefined;
-  duplicate: boolean;
   existing: boolean;
   onChange: (change: Partial<ReviewRow>) => void;
   onDrop: () => void;
@@ -100,12 +98,24 @@ function ReviewRowView({
       ascension: Math.min(row.ascension, maxAscensionFor(stars)),
     });
 
-  const hasNotes = row.notes.length > 0 || Boolean(problem) || duplicate;
+  // Red: must be fixed (or dropped) before importing. Violet: read with some doubt, worth a look.
+  const tone = problem
+    ? "border-danger bg-danger/5"
+    : row.notes.length > 0
+      ? "border-accent-ink"
+      : "border-line";
   return (
-    <li
-      className={`rounded-card bg-surface flex flex-col gap-3 border p-3 ${hasNotes ? "border-warning" : "border-line"}`}
-    >
+    <li className={`rounded-card bg-surface flex flex-col gap-3 border p-3 ${tone}`}>
       <div className="flex items-start gap-3">
+        {row.picture && (
+          // eslint-disable-next-line @next/next/no-img-element -- a data URL made in the browser
+          <img
+            src={row.picture}
+            alt="The card as it appears in your screenshot"
+            title="From your screenshot"
+            className="border-line h-14 w-auto shrink-0 rounded-md border"
+          />
+        )}
         <div
           className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border-2 border-[var(--cls)]"
           style={
@@ -240,15 +250,19 @@ function ReviewRowView({
         </Field>
       </div>
 
-      {hasNotes && (
+      {(problem || row.notes.length > 0) && (
         <ul className="text-caption text-fg-muted flex flex-col gap-0.5">
-          {problem && <li className="text-danger">{problem}</li>}
-          {duplicate && (
-            <li>Another card has the same champion and rarity: only the last one is kept.</li>
+          {problem && (
+            <li className="text-danger flex items-start gap-1.5">
+              <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+              <span>
+                <strong>To fix:</strong> {problem}
+              </span>
+            </li>
           )}
           {row.notes.map((note) => (
             <li key={note} className="flex items-start gap-1.5">
-              <TriangleAlert aria-hidden className="text-warning mt-0.5 size-3.5 shrink-0" />
+              <Eye aria-hidden className="text-accent-ink mt-0.5 size-3.5 shrink-0" />
               {note}
             </li>
           ))}
@@ -279,6 +293,7 @@ export function ImportDialog({
   const [step, setStep] = useState<Step>({ kind: "pick" });
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [notice, setNotice] = useState<string | undefined>();
+  const [confirmingClose, setConfirmingClose] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [saveState, saveAction, saving] = useActionState(
@@ -291,11 +306,22 @@ export function ImportDialog({
     { ok: false } as ImportActionState,
   );
 
-  const problems = useMemo(
-    () => new Map(rows.map((row) => [row.key, rowProblem(row, memberId, champions)])),
-    [rows, memberId, champions],
-  );
-  const dupes = useMemo(() => duplicateKeys(rows), [rows]);
+  const problems = useMemo(() => {
+    const dupes = duplicateKeys(rows);
+    return new Map(
+      rows.map((row) => {
+        const own = rowProblem(row, memberId, champions);
+        if (own) return [row.key, own] as const;
+        if (row.championId !== null && dupes.has(`${row.championId}|${row.stars}`)) {
+          return [
+            row.key,
+            "The same champion and rarity is in this list twice. Keep one: drop the other or change it.",
+          ] as const;
+        }
+        return [row.key, undefined] as const;
+      }),
+    );
+  }, [rows, memberId, champions]);
   const have = useMemo(
     () => new Set(existing.map((e) => `${e.championId}|${e.stars}`)),
     [existing],
@@ -309,7 +335,7 @@ export function ImportDialog({
     if (files.length === 0) return;
     setStep({ kind: "reading", status: undefined });
     try {
-      const { cards, screenshotsWithCards } = await importFromScreenshots(
+      const { cards, screenshotsWithCards, pictures } = await importFromScreenshots(
         files,
         champions,
         (status) => setStep({ kind: "reading", status }),
@@ -327,7 +353,7 @@ export function ImportDialog({
           ? `${files.length - screenshotsWithCards} of ${files.length} screenshots had no readable cards and were skipped.`
           : undefined,
       );
-      setRows(toReviewRows(cards as ImportedCard[], champions));
+      setRows(toReviewRows(cards, champions, pictures));
       setStep({ kind: "review" });
     } catch (error) {
       setStep({
@@ -340,11 +366,27 @@ export function ImportDialog({
     }
   }
 
+  // ESC, X, the overlay and Cancel all land here: unsaved work is never dropped without asking.
+  const hasUnsavedWork = step.kind === "review" || step.kind === "reading";
+  function handleOpenChange(next: boolean) {
+    if (!next && hasUnsavedWork) {
+      setConfirmingClose(true);
+      return;
+    }
+    onOpenChange(next);
+  }
+  function discard() {
+    setConfirmingClose(false);
+    setRows([]);
+    setStep({ kind: "pick" });
+    onOpenChange(false);
+  }
+
   const progress = step.kind === "reading" ? statusText(step.status) : undefined;
   const saveable = rows.filter((row) => !problems.get(row.key));
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="md:w-[min(94vw,860px)]">
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
           <DialogTitle>Import from screenshots</DialogTitle>
@@ -443,6 +485,16 @@ export function ImportDialog({
                 )}
                 .
               </p>
+              <p className="text-caption text-fg-muted flex flex-wrap gap-x-4 gap-y-1">
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden className="border-danger size-3 rounded-sm border-2" /> Red: to
+                  fix before importing
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden className="border-accent-ink size-3 rounded-sm border-2" />{" "}
+                  Violet: read with some doubt, worth a look
+                </span>
+              </p>
               <ul className="flex flex-col gap-3">
                 {rows.map((row) => (
                   <ReviewRowView
@@ -450,9 +502,6 @@ export function ImportDialog({
                     row={row}
                     champions={champions}
                     problem={problems.get(row.key)}
-                    duplicate={
-                      row.championId !== null && dupes.has(`${row.championId}|${row.stars}`)
-                    }
                     existing={row.championId !== null && have.has(`${row.championId}|${row.stars}`)}
                     onChange={(change) =>
                       setRows((all) =>
@@ -503,6 +552,24 @@ export function ImportDialog({
           )}
         </div>
       </DialogContent>
+      <Dialog open={confirmingClose} onOpenChange={setConfirmingClose}>
+        <DialogContent className="md:w-[min(94vw,440px)]">
+          <div className="flex flex-col gap-4 p-5">
+            <DialogTitle>Discard the import?</DialogTitle>
+            <DialogDescription>
+              {step.kind === "review"
+                ? `The ${rows.length} cards read from your screenshots will be lost. Nothing has been saved to your roster yet.`
+                : "The screenshots are still being read. If you leave now, the work is lost and nothing is saved."}
+            </DialogDescription>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => setConfirmingClose(false)}>
+                Keep reviewing
+              </Button>
+              <Button onClick={discard}>Discard</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }

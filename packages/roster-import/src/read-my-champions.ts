@@ -3,7 +3,7 @@ import { readAwakened } from "./awakened";
 import { readClassIcon } from "./class-icon";
 import { prepareForOcr } from "./image";
 import { matchChampionName, type NamedChampion } from "./names";
-import type { PortraitIndex } from "./portrait-index";
+import { fingerprint, type PortraitIndex } from "./portrait-index";
 import type { CardGeometry, CardReading, RgbaImage, TextReader } from "./types";
 
 const NAME_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -'.&()";
@@ -16,6 +16,8 @@ export interface MyChampionsOptions {
   champions?: NamedChampion[];
   reader: TextReader;
   portraits?: PortraitIndex;
+  /** Which screenshot of the import this is, to tell overlapping sightings apart. */
+  sourceIndex?: number | undefined;
 }
 
 /**
@@ -63,5 +65,7 @@ export async function readMyChampionsCard(
     rankLineText: nameText,
     clipped: card.clipped,
     box: card.portrait,
+    fingerprint: fingerprint(image, card.portrait),
+    sourceIndex: options.sourceIndex,
   };
 }

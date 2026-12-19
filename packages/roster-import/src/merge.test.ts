@@ -17,6 +17,7 @@ function reading(id: string, stars: number, extra: Partial<CardReading> = {}): C
     rankLineText: "Rank 5 Sig. 200",
     clipped: false,
     box: { x: 0, y: 0, width: 1, height: 1 },
+    fingerprint: new Float32Array(8).fill(0),
     ...extra,
   };
 }
@@ -71,6 +72,34 @@ describe("mergeReadings", () => {
     expect(card?.issues).toContain("low-confidence");
     expect(card?.alternatives).toEqual(["korg"]);
   });
+
+  it("joins a faded sighting guessed wrongly with the clean one by art similarity", () => {
+    const art = new Float32Array([1, 2, 3, 4, 5, 6, 7, 8]);
+    const clean = reading("blade", 6, { sourceIndex: 1, fingerprint: art });
+    const faded = reading("luke", 6, {
+      sourceIndex: 0,
+      fingerprint: art,
+      rank: null,
+      signature: null,
+      ascension: null,
+      candidates: [
+        { id: "luke", score: 0.75 },
+        { id: "blade", score: 0.7 },
+      ],
+    });
+    const merged = mergeReadings([faded, clean]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ championId: "blade", rank: 5, signature: 200, ascension: 2 });
+  });
+
+  it("does not join sightings from the same screenshot", () => {
+    const art = new Float32Array([1, 2, 3, 4, 5, 6, 7, 8]);
+    const merged = mergeReadings([
+      reading("a", 6, { sourceIndex: 0, fingerprint: art }),
+      reading("b", 6, { sourceIndex: 0, fingerprint: art }),
+    ]);
+    expect(merged).toHaveLength(2);
+  });
 });
 
 describe("mergeReadings with the My Champions screen", () => {
@@ -91,7 +120,6 @@ describe("mergeReadings with the My Champions screen", () => {
       signature: null,
       ascension: 2,
       awakened: true,
-      source: "my-champions",
       issues: [],
     });
   });
@@ -106,7 +134,6 @@ describe("mergeReadings with the My Champions screen", () => {
       signature: 150,
       ascension: 2,
       awakened: false,
-      source: "battle-deck",
       seen: 2,
     });
   });
