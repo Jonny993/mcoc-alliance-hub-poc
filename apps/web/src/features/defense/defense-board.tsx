@@ -121,7 +121,7 @@ export function DefenseBoard({
               <GlobalMark
                 src={globalIcon}
                 data-global
-                className="absolute -bottom-1 -left-1 size-4"
+                className="absolute -bottom-1 -left-1 size-[clamp(18px,4.5vw,26px)] drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
               />
             )}
           </span>
