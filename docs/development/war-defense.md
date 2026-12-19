@@ -20,7 +20,7 @@
 
 ## Globals
 
-Each season has an attack and a defense **global**: a name (such as "Genesis (2026) - 3"), the effect lines as printed, and the champion **tag** it applies to (a defender tag for the defense set, an attacker tag for the attack set). A champion is affected when its tags (the ones in the catalog, from the wiki) contain that tag; tags are compared without case, spaces or `#`. The defense page shows a globe badge on affected defenders on the map, and their node panel lists the global's effects after the node's own. The attack global is stored for the attack phase. Globals are informational: the app does not compute with them.
+Each season has an attack and a defense **global**: a name (such as "Genesis (2026) - 3"), the effect lines as printed, and the champions it applies to (a defender set for the defense global, an attacker set for the attack global). The wiki import does not carry Kabam's season tags (such as #Genesis2026), so the champions a global applies to are **picked by hand** in `/admin/season` (searchable list, inherited by the next season); the tag is optional and, when given, also matches a champion whose catalog tags contain it ( tags are compared without case, spaces or `#`. The defense page shows a globe badge on affected defenders on the map, and their node panel lists the global's effects after the node's own. The attack global is stored for the attack phase. Globals are informational: the app does not compute with them.
 
 ## Node effects
 

@@ -293,16 +293,16 @@ export async function saveGlobal(
   const parsed = globalSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!canPlanDefense()) return READ_ONLY;
-  const { seasonId, side, name, tag, lines } = parsed.data;
+  const { seasonId, side, name, tag, championIds, lines } = parsed.data;
   const season = await openSeason(seasonId);
   if (!season) return { ok: false, message: "That season no longer exists." };
   if (season.closedAt) return CLOSED;
   await db()
     .insert(seasonGlobals)
-    .values({ seasonId, side, name, tag, lines })
+    .values({ seasonId, side, name, tag, championIds, lines })
     .onConflictDoUpdate({
       target: [seasonGlobals.seasonId, seasonGlobals.side],
-      set: { name, tag, lines },
+      set: { name, tag, championIds, lines },
     });
   refresh();
   return { ok: true, message: "Global saved." };

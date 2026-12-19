@@ -100,7 +100,7 @@ export function DefenseBoard({
   const cell = (number: number) => {
     const defender = byNode.get(number);
     const duplicate = defender ? duplicates.has(defender.championId) : false;
-    const global = defender ? hasGlobal(defender.tags, defenseGlobal) : false;
+    const global = defender ? hasGlobal(defender, defenseGlobal) : false;
     return (
       <button
         key={number}

@@ -254,7 +254,7 @@ export function NodeSheet({
             >
               <GlobalAvatar
                 champion={current}
-                isGlobal={hasGlobal(current.tags, defenseGlobal)}
+                isGlobal={hasGlobal(current, defenseGlobal)}
                 icon={globalIcon}
                 size="size-12"
               />
@@ -279,9 +279,9 @@ export function NodeSheet({
             icon={globalIcon}
             applies={
               owner
-                ? hasGlobal(owner.entry.tags, defenseGlobal)
+                ? hasGlobal(owner.entry, defenseGlobal)
                 : current
-                  ? hasGlobal(current.tags, defenseGlobal)
+                  ? hasGlobal(current, defenseGlobal)
                   : false
             }
           />
@@ -340,14 +340,14 @@ export function NodeSheet({
                         >
                           <GlobalAvatar
                             champion={entry}
-                            isGlobal={hasGlobal(entry.tags, defenseGlobal)}
+                            isGlobal={hasGlobal(entry, defenseGlobal)}
                             icon={globalIcon}
                             size="size-9"
                             danger={duplicateNode !== undefined}
                           />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate">{entry.name}</span>
-                            {hasGlobal(entry.tags, defenseGlobal) && (
+                            {hasGlobal(entry, defenseGlobal) && (
                               <span className="text-accent-ink text-caption flex items-center gap-1">
                                 <GlobalMark src={globalIcon} className="size-4" /> Gets the global
                               </span>

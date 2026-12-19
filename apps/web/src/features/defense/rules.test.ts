@@ -92,11 +92,20 @@ describe("defense checks", () => {
 
 describe("globals and seasons", () => {
   it("matches the global tag ignoring case, spaces and #", () => {
-    const global = { name: "Genesis", tag: "#Genesis 2026", lines: [] };
-    expect(hasGlobal(["Mystic", "genesis2026"], global)).toBe(true);
-    expect(hasGlobal(["Mystic"], global)).toBe(false);
-    expect(hasGlobal(["Mystic"], undefined)).toBe(false);
-    expect(hasGlobal(["x"], { name: "", tag: " # ", lines: [] })).toBe(false);
+    const global = { name: "Genesis", tag: "#Genesis 2026", championIds: [], lines: [] };
+    expect(hasGlobal({ championId: 1, tags: ["Mystic", "genesis2026"] }, global)).toBe(true);
+    expect(hasGlobal({ championId: 1, tags: ["Mystic"] }, global)).toBe(false);
+    expect(hasGlobal({ championId: 1, tags: ["Mystic"] }, undefined)).toBe(false);
+    expect(
+      hasGlobal(
+        { championId: 1, tags: ["x"] },
+        { name: "", tag: " # ", championIds: [], lines: [] },
+      ),
+    ).toBe(false);
+    // A champion picked by hand gets it with or without the tag.
+    const picked = { ...global, tag: "", championIds: [7] };
+    expect(hasGlobal({ championId: 7, tags: [] }, picked)).toBe(true);
+    expect(hasGlobal({ championId: 8, tags: [] }, picked)).toBe(false);
   });
 
   it("suggests either kind for the first one, then the off season and the next season", () => {

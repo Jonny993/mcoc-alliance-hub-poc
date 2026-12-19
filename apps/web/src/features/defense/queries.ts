@@ -50,7 +50,12 @@ export async function getSeasonGlobals(seasonId: number): Promise<SeasonGlobals>
   const rows = await db().select().from(seasonGlobals).where(eq(seasonGlobals.seasonId, seasonId));
   const result: SeasonGlobals = {};
   for (const row of rows) {
-    result[row.side] = { name: row.name, tag: row.tag, lines: row.lines };
+    result[row.side] = {
+      name: row.name,
+      tag: row.tag,
+      championIds: row.championIds,
+      lines: row.lines,
+    };
   }
   return result;
 }
@@ -115,6 +120,14 @@ export async function getDefenseMembers(
         portraitUrl: championPortraitUrl(slug),
       })),
   }));
+}
+
+/** Id and name of every champion, to pick the ones a global applies to. */
+export async function getChampionCatalog(): Promise<{ id: number; name: string }[]> {
+  return db()
+    .select({ id: champions.id, name: champions.name })
+    .from(champions)
+    .orderBy(asc(champions.name));
 }
 
 /** Every champion tag in the catalog, to suggest when a global is entered. */

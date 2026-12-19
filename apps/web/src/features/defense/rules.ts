@@ -72,11 +72,18 @@ export function memberIsFull(placed: number, holdsNode: boolean): boolean {
   return !holdsNode && placed >= DEFENDERS_PER_MEMBER;
 }
 
-/** Whether a champion carries the tag of a global, so the global applies to it. */
-export function hasGlobal(tags: readonly string[], global: GlobalView | undefined): boolean {
+/**
+ * Whether the global applies to a champion: it is one of the champions picked for the global, or it
+ * carries the global's tag.
+ */
+export function hasGlobal(
+  champion: { championId: number; tags: readonly string[] },
+  global: GlobalView | undefined,
+): boolean {
   if (!global) return false;
+  if (global.championIds.includes(champion.championId)) return true;
   const wanted = normalizeTag(global.tag);
-  return wanted !== "" && tags.some((tag) => normalizeTag(tag) === wanted);
+  return wanted !== "" && champion.tags.some((tag) => normalizeTag(tag) === wanted);
 }
 
 /** Tags are compared without case, spaces, a leading "#" and punctuation: "#Genesis 2026" = "genesis2026". */

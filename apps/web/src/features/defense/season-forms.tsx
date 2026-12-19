@@ -10,7 +10,7 @@ import {
 } from "@mcoc/ui/dialog";
 
 import { FormDialog } from "./form-dialog";
-import { Globe, Pencil, Plus, Trash2 } from "lucide-react";
+import { Globe, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
 
 import {
@@ -21,6 +21,8 @@ import {
   updateSeason,
   type DefenseActionState,
 } from "./actions";
+import { matchesName } from "@mcoc/ui/champion-picker";
+
 import { nextSeasonSuggestions } from "./rules";
 import { seasonLabel, type GlobalView, type SeasonView } from "./types";
 
@@ -322,11 +324,88 @@ export function StartSeason({
 }
 
 /** One global (attack or defense) of a season: shows it and lets an admin or officer set or remove it. */
+/**
+ * Picks the champions a global applies to: type to search, tick to add, untick to remove. Every
+ * control is a checkbox so the surrounding form notices the change; the ids travel in one field.
+ */
+function ChampionSetField({
+  catalog,
+  defaultIds,
+}: {
+  catalog: readonly { id: number; name: string }[];
+  defaultIds: readonly number[];
+}) {
+  const [ids, setIds] = useState<number[]>([...defaultIds]);
+  const [query, setQuery] = useState("");
+  const toggle = (id: number) =>
+    setIds((current) =>
+      current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
+    );
+  const byId = new Map(catalog.map((champion) => [champion.id, champion.name]));
+  const matches =
+    query.trim() === ""
+      ? []
+      : catalog.filter((champion) => matchesName(champion.name, query)).slice(0, 30);
+  return (
+    <div className="text-small text-fg-muted flex min-w-0 flex-col gap-2">
+      <span>Champions it applies to ({ids.length})</span>
+      <input type="hidden" name="championIds" value={ids.join(",")} />
+      <div className="relative">
+        <Search
+          aria-hidden
+          className="text-fg-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+        />
+        <input
+          type="search"
+          aria-label="Search champion"
+          placeholder="Search champion to add"
+          autoComplete="off"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className={`${inputClass} pl-9`}
+        />
+      </div>
+      {matches.length > 0 && (
+        <ul
+          aria-label="Results"
+          className="border-line flex max-h-40 flex-col overflow-y-auto rounded-md border"
+        >
+          {matches.map((champion) => (
+            <li key={champion.id}>
+              <label className="hover:bg-surface-2 text-fg flex min-h-10 cursor-pointer items-center gap-2 px-3">
+                <input
+                  type="checkbox"
+                  checked={ids.includes(champion.id)}
+                  onChange={() => toggle(champion.id)}
+                />
+                {champion.name}
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+      {ids.length > 0 && (
+        <ul aria-label="Selected champions" className="flex flex-wrap gap-1.5">
+          {ids.map((id) => (
+            <li key={id}>
+              <label className="border-line bg-surface-2 text-fg flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1">
+                <input type="checkbox" checked onChange={() => toggle(id)} />
+                {byId.get(id) ?? `#${id}`}
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function GlobalEditor({
   seasonId,
   side,
   global,
   tags,
+  catalog,
   canEdit,
 }: {
   seasonId: number;
@@ -334,6 +413,8 @@ export function GlobalEditor({
   global: GlobalView | undefined;
   /** Tags in the catalog, as suggestions. */
   tags: readonly string[];
+  /** Every champion, to pick the ones the global applies to. */
+  catalog: readonly { id: number; name: string }[];
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -381,9 +462,21 @@ export function GlobalEditor({
       {global ? (
         <>
           <p className="text-body-strong">{global.name}</p>
-          <p className="text-small text-fg-muted">
-            {tagLabel}: <span className="text-fg">{global.tag}</span>
-          </p>
+          {global.tag !== "" && (
+            <p className="text-small text-fg-muted">
+              {tagLabel}: <span className="text-fg">{global.tag}</span>
+            </p>
+          )}
+          {global.championIds.length > 0 && (
+            <p className="text-small text-fg-muted">
+              Champions:{" "}
+              <span className="text-fg">
+                {global.championIds
+                  .map((id) => catalog.find((champion) => champion.id === id)?.name ?? `#${id}`)
+                  .join(", ")}
+              </span>
+            </p>
+          )}
           <ul className="flex flex-col gap-1">
             {global.lines.map((line) => (
               <li key={line} className="text-small text-fg-muted">
@@ -416,7 +509,8 @@ export function GlobalEditor({
             className={inputClass}
           />
         </Field>
-        <Field label={tagLabel}>
+        <ChampionSetField catalog={catalog} defaultIds={global?.championIds ?? []} />
+        <Field label={`${tagLabel} (optional)`}>
           <input
             name="tag"
             list={`tags-${side}`}

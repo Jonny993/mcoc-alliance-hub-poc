@@ -52,6 +52,8 @@ export interface SeasonView {
 export interface GlobalView {
   name: string;
   tag: string;
+  /** Champions picked by hand; they get the global whatever their tags say. */
+  championIds: number[];
   lines: string[];
 }
 
