@@ -99,8 +99,11 @@ describe("globals and seasons", () => {
     expect(hasGlobal(["x"], { name: "", tag: " # ", lines: [] })).toBe(false);
   });
 
-  it("suggests the off season, then the next season", () => {
-    expect(nextSeasonSuggestions(undefined)).toEqual([{ kind: "season", number: 1 }]);
+  it("suggests either kind for the first one, then the off season and the next season", () => {
+    expect(nextSeasonSuggestions(undefined)).toEqual([
+      { kind: "season", number: 1 },
+      { kind: "off_season", number: 1 },
+    ]);
     expect(nextSeasonSuggestions({ kind: "season", number: 72 })).toEqual([
       { kind: "off_season", number: 72 },
       { kind: "season", number: 73 },
