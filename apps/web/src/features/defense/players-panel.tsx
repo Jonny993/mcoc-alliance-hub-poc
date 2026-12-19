@@ -1,0 +1,81 @@
+import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
+import { cn } from "@mcoc/ui/lib/cn";
+import { Check } from "lucide-react";
+
+import { Avatar } from "./avatar";
+import { pickableChampions } from "./rules";
+import type { DefenderView, DefenseMember } from "./types";
+
+/**
+ * One card per member of the battlegroup: how many defenders they have placed (out of five) and
+ * their rank 4 and 5 champions, ticked when already on the map.
+ */
+export function PlayersPanel({
+  members,
+  defenders,
+}: {
+  members: readonly DefenseMember[];
+  defenders: readonly DefenderView[];
+}) {
+  return (
+    <section aria-labelledby="players-title" className="flex flex-col gap-3">
+      <h2
+        id="players-title"
+        className="heading text-caption text-fg-muted font-bold tracking-[0.1em] uppercase"
+      >
+        Rank 5 and 4 champions of the players
+      </h2>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {members.map((member) => {
+          const placed = defenders.filter((d) => d.memberId === member.id);
+          const placedIds = new Set(placed.map((d) => d.championId));
+          const strong = pickableChampions(member.roster, new Set()).filter((e) => e.rank >= 4);
+          const r5 = strong.filter((e) => e.rank >= 5).length;
+          return (
+            <article key={member.id} className="rounded-card border-line bg-surface border p-3">
+              <header className="mb-2 flex items-center justify-between gap-2">
+                <h3 className="text-body-strong truncate">{member.name}</h3>
+                <span className="text-caption text-fg-muted shrink-0 tabular-nums">
+                  R5 {r5} · R4 {strong.length - r5}
+                  <span
+                    className={cn(
+                      "ml-2 font-semibold",
+                      placed.length === DEFENDERS_PER_MEMBER ? "text-class-science" : "text-fg",
+                    )}
+                  >
+                    {placed.length}/{DEFENDERS_PER_MEMBER}
+                  </span>
+                </span>
+              </header>
+              {strong.length === 0 ? (
+                <p className="text-small text-fg-muted">No rank 4 or 5 champion in the roster.</p>
+              ) : (
+                <ul className="flex flex-wrap gap-1.5">
+                  {strong.map((entry) => {
+                    const on = placedIds.has(entry.championId);
+                    return (
+                      <li
+                        key={entry.championId}
+                        title={`${entry.name} ${entry.stars}★ R${entry.rank}${on ? " (on defense)" : ""}`}
+                        className="relative"
+                      >
+                        <Avatar {...entry} className={cn("size-9", on && "opacity-45")} />
+                        {on && (
+                          <Check
+                            aria-label="On defense"
+                            className="text-class-science absolute inset-0 m-auto size-5"
+                            strokeWidth={3.5}
+                          />
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

@@ -57,6 +57,13 @@
       "when": 1797641821920,
       "tag": "0007_roster_estimated_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797705548746,
+      "tag": "0008_war_defense",
+      "breakpoints": true
     }
   ]
 }
