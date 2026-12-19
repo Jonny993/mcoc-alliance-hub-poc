@@ -10,11 +10,12 @@ import {
 } from "@mcoc/ui/dialog";
 import { matchesName } from "@mcoc/ui/champion-picker";
 import { Sheet, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
-import { Globe, Search, Trash2, TriangleAlert } from "lucide-react";
+import { Search, Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import { placeDefender, removeDefender, type DefenseActionState } from "./actions";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
+import { GlobalMark } from "./global-mark";
 import {
   hasGlobal,
   memberIsFull,
@@ -30,8 +31,10 @@ function Effects({
   effects,
   global,
   applies,
+  icon,
 }: {
   node: number;
+  icon: string;
   effects: readonly { title: string; effect: string }[];
   global: GlobalView | undefined;
   applies: boolean;
@@ -59,7 +62,7 @@ function Effects({
           className="border-accent-ink/50 bg-accent-soft flex flex-col gap-1 rounded-md border p-3"
         >
           <p className="text-small flex items-center gap-2 font-semibold">
-            <Globe aria-hidden className="size-4" /> Global: {global.name}
+            <GlobalMark src={icon} className="size-5" /> Global: {global.name}
           </p>
           {global.lines.map((line) => (
             <p key={line} className="text-small text-fg-muted">
@@ -88,6 +91,7 @@ export function NodeSheet({
   canEdit,
   nodeEffects,
   defenseGlobal,
+  globalIcon,
   onClose,
 }: {
   seasonId: number;
@@ -99,6 +103,7 @@ export function NodeSheet({
   canEdit: boolean;
   nodeEffects: readonly { title: string; effect: string }[];
   defenseGlobal: GlobalView | undefined;
+  globalIcon: string;
   onClose: () => void;
 }) {
   const current = defenders.find((defender) => defender.node === node);
@@ -209,6 +214,7 @@ export function NodeSheet({
             node={node}
             effects={nodeEffects}
             global={defenseGlobal}
+            icon={globalIcon}
             applies={
               choice && member
                 ? hasGlobal(
@@ -290,7 +296,7 @@ export function NodeSheet({
                           <span className="block truncate">{entry.name}</span>
                           {hasGlobal(entry.tags, defenseGlobal) && (
                             <span className="text-accent-ink text-caption flex items-center gap-1">
-                              <Globe aria-hidden className="size-3" /> Gets the global
+                              <GlobalMark src={globalIcon} className="size-4" /> Gets the global
                             </span>
                           )}
                           {duplicateNode !== undefined && (

@@ -148,7 +148,7 @@ export function StartSeason({
         description={
           open
             ? `${seasonLabel(open)} will be closed. The new one starts with its defense and globals, which you can change.`
-            : "The first season of the alliance."
+            : "The first season of the alliance: choose a season or an off season and set its number (for example the off season after 72)."
         }
         submitLabel="Start"
         pending={pending}

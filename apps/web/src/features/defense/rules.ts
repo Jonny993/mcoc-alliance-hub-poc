@@ -88,7 +88,13 @@ export function normalizeTag(tag: string): string {
 export function nextSeasonSuggestions(
   latest: Pick<SeasonView, "number" | "kind"> | undefined,
 ): { kind: SeasonView["kind"]; number: number }[] {
-  if (!latest) return [{ kind: "season", number: 1 }];
+  // The first one can be either: the alliance may begin its history in an off season.
+  if (!latest) {
+    return [
+      { kind: "season", number: 1 },
+      { kind: "off_season", number: 1 },
+    ];
+  }
   if (latest.kind === "off_season") return [{ kind: "season", number: latest.number + 1 }];
   return [
     { kind: "off_season", number: latest.number },

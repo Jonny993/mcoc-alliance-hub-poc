@@ -1,11 +1,12 @@
 /**
  * Saves a private, full-size copy of the original art the app shows: champion portraits and the
- * six class icons. Portraits come from the MCOC Wiki, with mcoc.gg as a fallback; class icons come
+ * six class icons and the war "global" marker. Portraits come from the MCOC Wiki, with mcoc.gg as a fallback; class icons come
  * from mcoc.gg. The files are Kabam's art: they go to a
  * git-ignored folder on this machine and must never be committed or redistributed.
  *
  * Usage: pnpm --filter @mcoc/game-data assets:backup [--force]
- * Output: <repo>/.data/assets/champions/<slug>.<ext>, <repo>/.data/assets/classes/<class>.<ext>
+ * Output: <repo>/.data/assets/champions/<slug>.<ext>, <repo>/.data/assets/classes/<class>.<ext>,
+ *         <repo>/.data/assets/icons/<name>.<ext>
  *         and manifest.json in each folder (name, file, source URL).
  */
 import { createHash } from "node:crypto";
@@ -21,6 +22,10 @@ const MCOC_GG = "https://mcoc.gg";
 const root = fileURLToPath(new URL("../../../.data/assets/", import.meta.url));
 const force = process.argv.includes("--force");
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+interface WikiFileInfo {
+  query?: { pages?: Record<string, { imageinfo?: { url: string }[] }> };
+}
 
 interface Entry {
   name: string;
@@ -166,3 +171,23 @@ for (const name of ["Cosmic", "Tech", "Mutant", "Skill", "Science", "Mystic"]) {
 }
 await writeFile(`${classesDir}manifest.json`, `${JSON.stringify(classManifest, null, 2)}\n`);
 console.warn(`Class icons in ${classesDir}.`);
+
+// Other game icons, from the wiki's file pages: the "global" marker of a war node or defender.
+const iconsDir = `${root}icons/`;
+await mkdir(iconsDir, { recursive: true });
+const iconManifest: Entry[] = [];
+for (const [name, wikiFile] of [["global", "File:Global_node.png"]] as const) {
+  const info = await fetch(
+    `${WIKI_ORIGIN}/api.php?action=query&titles=${encodeURIComponent(wikiFile)}&prop=imageinfo&iiprop=url&format=json`,
+    { headers: { "User-Agent": USER_AGENT } },
+  )
+    .then((response) => response.json() as Promise<WikiFileInfo>)
+    .catch(() => undefined);
+  const url = Object.values(info?.query?.pages ?? {})[0]?.imageinfo?.[0]?.url;
+  const result = url ? await save(iconsDir, name, url) : null;
+  iconManifest.push({ name, file: result?.file ?? null, source: result ? url! : null });
+  console.warn(`  ${name}: ${result ? result.file : "not downloaded"}`);
+  await pause(300);
+}
+await writeFile(`${iconsDir}manifest.json`, `${JSON.stringify(iconManifest, null, 2)}\n`);
+console.warn(`Icons in ${iconsDir}.`);

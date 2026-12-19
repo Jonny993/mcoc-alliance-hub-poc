@@ -6,6 +6,7 @@ describe("assetContentType", () => {
   it("maps the optimized formats to their content types", () => {
     expect(assetContentType("champions/abyss.webp")).toBe("image/webp");
     expect(assetContentType("classes/cosmic.svg")).toBe("image/svg+xml");
+    expect(assetContentType("icons/global.webp")).toBe("image/webp");
   });
 
   it("rejects anything else, such as the manifest", () => {

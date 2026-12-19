@@ -1,15 +1,16 @@
 import { PageTitle } from "@mcoc/ui/page-title";
 import { cn } from "@mcoc/ui/lib/cn";
-import { Globe } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DefenseBoard } from "@/features/defense/defense-board";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { PlayersPanel } from "@/features/defense/players-panel";
+import { GlobalMark } from "@/features/defense/global-mark";
 import { loadDefensePage } from "@/features/defense/queries";
 import { SeasonImport } from "@/features/defense/season-import";
 import { seasonLabel } from "@/features/defense/types";
+import { globalIconUrl } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "Defense" };
 export const dynamic = "force-dynamic";
@@ -116,7 +117,7 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
           className="border-accent-ink/40 bg-accent-soft rounded-card flex flex-col gap-1 border p-3"
         >
           <p className="text-small flex items-center gap-2 font-semibold">
-            <Globe aria-hidden className="size-4" /> {globals.defense.name}
+            <GlobalMark src={globalIconUrl()} className="size-5" /> {globals.defense.name}
             <span className="text-fg-muted font-normal">
               · defenders with the tag {globals.defense.tag}
             </span>
@@ -157,6 +158,7 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
         canEdit={canEdit}
         nodeEffects={nodeEffects}
         defenseGlobal={globals.defense}
+        globalIcon={globalIconUrl()}
       />
 
       {canEdit && seasons.length > 1 && (
