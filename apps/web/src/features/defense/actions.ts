@@ -9,7 +9,7 @@ import {
   seasonGlobals,
   seasons,
 } from "@mcoc/db/schema";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { getAlliance } from "@/features/alliance/queries";
@@ -19,6 +19,7 @@ import { canPlanDefense } from "./permissions";
 import { planImport, type DefenseCandidate } from "./rules";
 import {
   clearBattlegroupSchema,
+  deleteSeasonSchema,
   globalSchema,
   importDefenseSchema,
   placeDefenderSchema,
@@ -212,7 +213,7 @@ export async function startSeason(
   };
 }
 
-/** Changes the dates or the number of wars of a season. */
+/** Changes the number, kind, dates or planned wars of a season, open or closed. */
 export async function updateSeason(
   _previous: DefenseActionState,
   formData: FormData,
@@ -220,15 +221,68 @@ export async function updateSeason(
   const parsed = updateSeasonSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!canPlanDefense()) return READ_ONLY;
-  const { seasonId, startsOn, endsOn, plannedWars } = parsed.data;
-  const updated = await db()
+  const { seasonId, kind, number, startsOn, endsOn, plannedWars } = parsed.data;
+  const season = await openSeason(seasonId);
+  if (!season) return { ok: false, message: "That season no longer exists." };
+  const [duplicate] = await db()
+    .select({ id: seasons.id })
+    .from(seasons)
+    .where(
+      and(
+        eq(seasons.allianceId, season.allianceId),
+        eq(seasons.number, number),
+        eq(seasons.kind, kind),
+        ne(seasons.id, seasonId),
+      ),
+    )
+    .limit(1);
+  if (duplicate) {
+    return {
+      ok: false,
+      message: `${kind === "off_season" ? "The off season after" : "Season"} ${number} already exists.`,
+    };
+  }
+  await db()
     .update(seasons)
-    .set({ startsOn: startsOn ?? null, endsOn: endsOn ?? null, plannedWars })
-    .where(eq(seasons.id, seasonId))
-    .returning({ id: seasons.id });
-  if (updated.length === 0) return { ok: false, message: "That season no longer exists." };
+    .set({ kind, number, startsOn: startsOn ?? null, endsOn: endsOn ?? null, plannedWars })
+    .where(eq(seasons.id, seasonId));
   refresh();
   return { ok: true, message: "Season saved." };
+}
+
+/**
+ * Deletes a season with its defense and globals. When it was the open one, the newest remaining
+ * season is reopened, so deleting a season started by mistake puts the previous one back. The page
+ * asks for confirmation first.
+ */
+export async function deleteSeason(
+  _previous: DefenseActionState,
+  formData: FormData,
+): Promise<DefenseActionState> {
+  const parsed = deleteSeasonSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return BAD_INPUT;
+  if (!canPlanDefense()) return READ_ONLY;
+  const season = await openSeason(parsed.data.seasonId);
+  if (!season) return { ok: false, message: "That season no longer exists." };
+  await db().delete(seasons).where(eq(seasons.id, season.id));
+  let reopened = false;
+  if (!season.closedAt) {
+    const [latest] = await db()
+      .select({ id: seasons.id })
+      .from(seasons)
+      .where(eq(seasons.allianceId, season.allianceId))
+      .orderBy(sql`${seasons.id} desc`)
+      .limit(1);
+    if (latest) {
+      await db().update(seasons).set({ closedAt: null }).where(eq(seasons.id, latest.id));
+      reopened = true;
+    }
+  }
+  refresh();
+  return {
+    ok: true,
+    message: reopened ? "Season deleted. The previous season is open again." : "Season deleted.",
+  };
 }
 
 /** Sets the attack or defense global of an open season. */

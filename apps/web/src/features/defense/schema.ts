@@ -35,8 +35,15 @@ export const startSeasonSchema = z
   .refine(datesInOrder, datesMessage);
 
 export const updateSeasonSchema = z
-  .object({ seasonId: id, ...seasonFields })
+  .object({
+    seasonId: id,
+    kind: z.enum(["season", "off_season"]),
+    number: z.coerce.number({ error: "Number must be a number" }).int().min(1).max(9999),
+    ...seasonFields,
+  })
   .refine(datesInOrder, datesMessage);
+
+export const deleteSeasonSchema = z.object({ seasonId: id });
 
 export const globalSchema = z.object({
   seasonId: id,

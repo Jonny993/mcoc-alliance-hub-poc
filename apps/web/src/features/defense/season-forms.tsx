@@ -16,6 +16,7 @@ import { startTransition, useActionState, useState } from "react";
 import {
   removeGlobal,
   saveGlobal,
+  deleteSeason,
   startSeason,
   updateSeason,
   type DefenseActionState,
@@ -55,52 +56,177 @@ function submit(event: React.FormEvent<HTMLFormElement>, action: (data: FormData
   startTransition(() => action(data));
 }
 
-/** Dates and number of wars of a season. */
+/** What a save would change, in words, for the confirmation. */
+function changes(season: SeasonView, data: FormData): string[] {
+  const read = (name: string) => String(data.get(name) ?? "");
+  const list: string[] = [];
+  const kind = read("kind") as SeasonView["kind"];
+  const number = Number(read("number"));
+  if (kind !== season.kind || number !== season.number) {
+    list.push(`Name: ${seasonLabel(season)} → ${seasonLabel({ kind, number })}`);
+  }
+  if (Number(read("plannedWars")) !== season.plannedWars) {
+    list.push(`Planned wars: ${season.plannedWars} → ${read("plannedWars")}`);
+  }
+  if (read("startsOn") !== (season.startsOn ?? "")) {
+    list.push(`Starts on: ${season.startsOn ?? "not set"} → ${read("startsOn") || "not set"}`);
+  }
+  if (read("endsOn") !== (season.endsOn ?? "")) {
+    list.push(`Ends on: ${season.endsOn ?? "not set"} → ${read("endsOn") || "not set"}`);
+  }
+  return list;
+}
+
+/**
+ * Number, kind, dates and planned wars of a season, plus deleting it. Saving and deleting both
+ * ask for confirmation first.
+ */
 export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdit: boolean }) {
+  const [staged, setStaged] = useState<FormData | undefined>();
+  const [deleting, setDeleting] = useState(false);
   const [state, action, pending] = useActionState(
-    async (previous: DefenseActionState, data: FormData) => updateSeason(previous, data),
+    async (previous: DefenseActionState, data: FormData) => {
+      const result = await updateSeason(previous, data);
+      if (result.ok) setStaged(undefined);
+      return result;
+    },
     initial,
   );
+  const [deleteState, remove, deletePending] = useActionState(
+    async (previous: DefenseActionState, data: FormData) => {
+      const result = await deleteSeason(previous, data);
+      if (result.ok) setDeleting(false);
+      return result;
+    },
+    initial,
+  );
+  const diff = staged ? changes(season, staged) : [];
+
   return (
-    <form onSubmit={(event) => submit(event, action)} className="flex flex-col gap-3">
-      <input type="hidden" name="seasonId" value={season.id} />
-      <fieldset disabled={!canEdit} className="grid gap-3 md:grid-cols-3">
-        <Field label="Starts on">
-          <input
-            type="date"
-            name="startsOn"
-            defaultValue={season.startsOn ?? ""}
-            className={inputClass}
-          />
-        </Field>
-        <Field label="Ends on">
-          <input
-            type="date"
-            name="endsOn"
-            defaultValue={season.endsOn ?? ""}
-            className={inputClass}
-          />
-        </Field>
-        <Field label="Planned wars">
-          <input
-            type="number"
-            name="plannedWars"
-            min={1}
-            max={60}
-            defaultValue={season.plannedWars}
-            className={inputClass}
-          />
-        </Field>
-      </fieldset>
-      <Feedback state={state} />
-      {canEdit && (
-        <div>
-          <Button type="submit" variant="primary" size="sm" disabled={pending}>
-            Save season
-          </Button>
-        </div>
-      )}
-    </form>
+    <>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          setStaged(new FormData(event.currentTarget));
+        }}
+        className="flex flex-col gap-3"
+      >
+        <input type="hidden" name="seasonId" value={season.id} />
+        <fieldset disabled={!canEdit} className="grid gap-3 md:grid-cols-3">
+          <Field label="Type">
+            <select name="kind" defaultValue={season.kind} className={inputClass}>
+              <option value="season">Season</option>
+              <option value="off_season">Off season</option>
+            </select>
+          </Field>
+          <Field label="Number">
+            <input
+              type="number"
+              name="number"
+              min={1}
+              defaultValue={season.number}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Planned wars">
+            <input
+              type="number"
+              name="plannedWars"
+              min={1}
+              max={60}
+              defaultValue={season.plannedWars}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Starts on">
+            <input
+              type="date"
+              name="startsOn"
+              defaultValue={season.startsOn ?? ""}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Ends on">
+            <input
+              type="date"
+              name="endsOn"
+              defaultValue={season.endsOn ?? ""}
+              className={inputClass}
+            />
+          </Field>
+        </fieldset>
+        <Feedback state={state} />
+        <Feedback state={deleteState} />
+        {canEdit && (
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" variant="primary" size="sm" disabled={pending}>
+              Save season
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              className="ml-auto"
+              onClick={() => setDeleting(true)}
+            >
+              <Trash2 aria-hidden /> Delete season
+            </Button>
+          </div>
+        )}
+      </form>
+
+      <Dialog open={staged !== undefined} onOpenChange={(open) => !open && setStaged(undefined)}>
+        <DialogContent className="md:w-[min(92vw,460px)]">
+          <div className="flex flex-col gap-4 p-5">
+            <DialogTitle>Save the changes to {seasonLabel(season)}?</DialogTitle>
+            <DialogDescription>
+              {diff.length === 0 ? "Nothing has changed." : "These changes will be saved:"}
+            </DialogDescription>
+            <ul className="text-small flex flex-col gap-1">
+              {diff.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <Feedback state={state} />
+            <div className="flex gap-2">
+              <Button
+                variant="primary"
+                disabled={pending || diff.length === 0}
+                onClick={() => staged && startTransition(() => action(staged))}
+              >
+                Save
+              </Button>
+              <DialogClose asChild>
+                <Button>Cancel</Button>
+              </DialogClose>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={deleting} onOpenChange={setDeleting}>
+        <DialogContent className="md:w-[min(92vw,460px)]">
+          <form action={remove} className="flex flex-col gap-4 p-5">
+            <DialogTitle className="text-danger">Delete {seasonLabel(season)}?</DialogTitle>
+            <DialogDescription>
+              Its defense and its globals are deleted with it. This cannot be undone.
+              {!season.closed &&
+                " It is the open season: the previous one becomes the open season again."}
+            </DialogDescription>
+            <input type="hidden" name="seasonId" value={season.id} />
+            {!deleteState.ok && <Feedback state={deleteState} />}
+            <div className="flex gap-2">
+              <Button type="submit" variant="danger" disabled={deletePending}>
+                <Trash2 aria-hidden /> Delete
+              </Button>
+              <DialogClose asChild>
+                <Button>Cancel</Button>
+              </DialogClose>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
