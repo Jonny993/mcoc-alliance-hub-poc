@@ -1,0 +1,135 @@
+import { similarity } from "./portrait-index";
+import type { CardReading } from "./types";
+
+export type CardIssue =
+  "unreadable" | "clipped" | "low-confidence" | "conflict" | "ascension-unknown";
+
+export interface ImportedCard {
+  /** Champion guess (best candidate) and the other options for the review screen. */
+  championId: string | null;
+  alternatives: string[];
+  stars: number;
+  rank: number | null;
+  signature: number | null;
+  ascension: number | null;
+  /** How many screenshots showed this card. */
+  seen: number;
+  /** What the user should look at before saving. */
+  issues: CardIssue[];
+  /** The sighting the values come from (where the card was in its screenshot). */
+  source: CardReading;
+}
+
+/** A card the review screen should double check when the top guess is not clearly ahead. */
+export const MIN_SCORE = 0.7;
+export const MIN_MARGIN = 0.08;
+
+function usable(r: CardReading): boolean {
+  return !r.clipped && r.rank !== null && r.signature !== null;
+}
+
+/**
+ * Consecutive screenshots of a scrolling grid overlap, so the same card shows up
+ * more than once. A card is identified by champion and rarity: the same champion at
+ * another rarity is a different roster entry and is kept.
+ */
+/** Two sightings of the same card: same rarity, same column, same art (one may be darkened by the screen's fade). */
+const SAME_CARD = 0.8;
+const SAME_ART = 0.35;
+
+/** How sure we are that two sightings are one card (0 = not the same card). */
+function sameCardScore(a: CardReading, b: CardReading): number {
+  if (a.stars !== b.stars) return 0;
+  const known = a.sourceIndex !== undefined && b.sourceIndex !== undefined;
+  // One screenshot never shows the same card twice.
+  if (known && a.sourceIndex === b.sourceIndex) return 0;
+  const [ca, cb] = [a.candidates[0], b.candidates[0]];
+  const art = similarity(a.fingerprint, b.fingerprint);
+  // The same champion guessed twice is usually one card, unless the art clearly differs: then it is two
+  // different cards the portrait index could not tell apart, and both must stay visible.
+  if (ca && cb && ca.id === cb.id) {
+    if (!known) return 1;
+    return art >= SAME_ART ? 1 + art : 0;
+  }
+  if (!known || Math.abs(a.box.x - b.box.x) > 14) return 0;
+  // Different guesses: only a faded sighting can be a misread of a clearer one. Two readable cards that were
+  // recognised differently are different cards, and look-alike art (up to 0.64 measured) must not join them.
+  if (usable(a) && usable(b)) return 0;
+  return art >= SAME_CARD ? art : 0;
+}
+
+/**
+ * Consecutive screenshots of a scrolling grid overlap, so the same card shows up more than once, sometimes
+ * partly faded by the screen. Sightings are first joined by how the card looks (not by the champion
+ * guessed, which can differ for a faded one), then by champion and rarity. The same champion at another
+ * rarity is a different roster entry and is kept.
+ */
+export function mergeReadings(readings: CardReading[]): ImportedCard[] {
+  // Join the surest pairs first, and never put two sightings of one screenshot in the same cluster: a chain of
+  // look-alikes must not swallow a card that is really different.
+  const parent = readings.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i]!)));
+  const sources = readings.map((r) => new Set(r.sourceIndex === undefined ? [] : [r.sourceIndex]));
+  const pairs: { i: number; j: number; score: number }[] = [];
+  for (let i = 0; i < readings.length; i++) {
+    for (let j = i + 1; j < readings.length; j++) {
+      const score = sameCardScore(readings[i]!, readings[j]!);
+      if (score > 0) pairs.push({ i, j, score });
+    }
+  }
+  pairs.sort((x, y) => y.score - x.score);
+  for (const { i, j } of pairs) {
+    const [ri, rj] = [find(i), find(j)];
+    if (ri === rj) continue;
+    if ([...sources[rj]!].some((source) => sources[ri]!.has(source))) continue;
+    parent[rj] = ri;
+    for (const source of sources[rj]!) sources[ri]!.add(source);
+  }
+  const clusters = new Map<number, CardReading[]>();
+  readings.forEach((r, i) => clusters.set(find(i), [...(clusters.get(find(i)) ?? []), r]));
+
+  const cards: ImportedCard[] = [];
+  for (const group of clusters.values()) {
+    // Who it is: the sighting the portrait matched most clearly. What it says: the best readable sighting.
+    const identified = group.filter((r) => r.candidates.length > 0);
+    // A readable sighting is a clean one: a faded one can match another champion with a high score.
+    const identity = [...identified].sort(
+      (a, b) =>
+        Number(usable(b)) - Number(usable(a)) || b.candidates[0]!.score - a.candidates[0]!.score,
+    )[0];
+    const ranked = [...group].sort(
+      (a, b) =>
+        Number(usable(b)) - Number(usable(a)) ||
+        Number(b.ascension !== null) - Number(a.ascension !== null) ||
+        (b.candidates[0]?.score ?? 0) - (a.candidates[0]?.score ?? 0),
+    );
+    const best = ranked[0]!;
+    const issues: CardIssue[] = [];
+    // A crest that could not be read is "unknown", not a disagreement.
+    const distinct = new Set(
+      group
+        .filter((r) => usable(r) && r.ascension !== null)
+        .map((r) => `${r.rank}|${r.signature}|${r.ascension}`),
+    );
+    if (distinct.size > 1) issues.push("conflict");
+    if (!usable(best)) issues.push(best.clipped ? "clipped" : "unreadable");
+    if (best.ascension === null && usable(best)) issues.push("ascension-unknown");
+    const candidates = identity?.candidates ?? [];
+    const [first, second] = candidates;
+    if (first && (first.score < MIN_SCORE || (second && first.score - second.score < MIN_MARGIN))) {
+      issues.push("low-confidence");
+    }
+    cards.push({
+      championId: first?.id ?? null,
+      alternatives: candidates.slice(1).map((c) => c.id),
+      stars: best.stars,
+      rank: best.rank,
+      signature: best.signature,
+      ascension: best.ascension,
+      seen: group.length,
+      issues: first ? issues : [...issues, "unreadable"],
+      source: identity ?? best,
+    });
+  }
+  return cards;
+}

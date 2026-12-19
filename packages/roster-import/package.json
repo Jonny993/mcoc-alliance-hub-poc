@@ -1,0 +1,33 @@
+{
+  "name": "@mcoc/roster-import",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reads a roster from screenshots of the in-game Battle Deck screen (pixels in, structured cards out)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tesseract": "./src/tesseract-reader.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "benchmark": "tsx scripts/benchmark.ts"
+  },
+  "devDependencies": {
+    "@mcoc/config": "workspace:*",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "9.39.5",
+    "sharp": "0.35.6",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "tesseract.js": "7.0.0"
+  }
+}
