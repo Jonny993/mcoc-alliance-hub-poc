@@ -48,8 +48,15 @@ Measured by eye on one real screenshot (12 cards, all 7★): cards found 12/12, 
 
 `pnpm --filter @mcoc/roster-import exec tsx scripts/benchmark-my-champions.ts` prints what is read on every card of the screenshots in `.data/roster-screenshots/` (git-ignored; game images are never committed).
 
+## How it is wired
+
+- `readScreenshot` tries the My Champions layout first (it refuses screens whose stars are not its size, so Battle Deck screenshots fall through to the Battle Deck layout) and reads each card with `readMyChampionsCard`. The names to match come from the `champions` option.
+- `mergeReadings` combines the sightings of one champion at one rarity: rank and signature come from the Battle Deck when it was seen, awakened and ascension from whichever screen showed them. Cards seen only on My Champions have `rank` and `signature` null.
+- The review screen turns missing rank and signature into the usual values flagged "to verify". Changing a value in the review confirms it.
+- On save, `resolveReviewedRow` keeps the numbers already in the roster when the review only guessed, so importing My Champions never overwrites a rank or signature that was typed or read.
+
 ## Not done yet
 
-- The screenshot upload and review screen (issue #81) must call `detectLayout` with both layouts, `readMyChampionsCard` for My Champions cards, and `dedupeImportedCards` + `mergeImportedCard` (in `apps/web/src/features/roster/import-merge.ts`) before saving.
-- Portrait matching as a fallback when the name does not match (the card's `portrait` rectangle is already returned).
+- Portrait matching as the main way to identify a card on this screen (today it is only the fallback when the name does not match well).
 - Champion names printed on the card can differ from our names (suffixes in brackets are ignored); a name map may be needed after more samples.
+- The war defence flag (red icon) is not stored.

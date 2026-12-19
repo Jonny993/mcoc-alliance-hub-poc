@@ -101,3 +101,32 @@ export function needsVerification(entry: {
 }): boolean {
   return entry.rankEstimated || entry.signatureEstimated;
 }
+
+/** A reviewed row of an import, as the server receives it. */
+export interface ReviewedRow {
+  stars: number;
+  rank: number;
+  signature: number;
+  ascension: number;
+  /** The number was not on a screenshot and the user did not change it. */
+  rankEstimated: boolean;
+  signatureEstimated: boolean;
+  awakened: boolean | null;
+}
+
+/**
+ * What to save for a reviewed row. A number the review marks as estimated does not replace
+ * a number already in the roster (typed, read, or even an earlier guess); a number that was read or
+ * that the user changed in the review does.
+ */
+export function resolveReviewedRow(existing: RosterValues | null, row: ReviewedRow): RosterValues {
+  return mergeImportedCard(existing, {
+    source: row.rankEstimated || row.signatureEstimated ? "my-champions" : "battle-deck",
+    championId: 0,
+    stars: row.stars,
+    rank: row.rankEstimated ? null : row.rank,
+    signature: row.signatureEstimated ? null : row.signature,
+    ascension: row.ascension,
+    awakened: row.signatureEstimated ? row.awakened : null,
+  });
+}

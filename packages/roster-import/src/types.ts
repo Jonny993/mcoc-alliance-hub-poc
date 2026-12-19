@@ -79,6 +79,8 @@ export interface CardReading {
   candidates: Candidate[];
   /** Raw text read from the card, for the review screen and the benchmark. */
   rankLineText: string;
+  /** Silver stars (My Champions screen only; the Battle Deck does not show it). */
+  awakened?: boolean | null;
   clipped: boolean;
   /** Where the card was found, for debugging overlays. */
   box: Rect;

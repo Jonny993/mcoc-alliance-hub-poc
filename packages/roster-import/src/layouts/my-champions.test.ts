@@ -101,6 +101,21 @@ describe("myChampionsLayout", () => {
     expect(cards.filter((c) => !c.clipped).length).toBe(12);
   });
 
+  it("does not take a screen with smaller stars for this one", () => {
+    // Same grid drawn at 0.68 of the star pitch: the proportions of the Battle Deck.
+    const image = blank();
+    const small = PITCH * 0.68;
+    for (const y of ROWS) {
+      for (let column = 0; column < 8; column++) {
+        for (let n = 0; n < 7; n++) {
+          const x = 60 + column * 150 + n * small;
+          fill(image, x, y, 7, 7, SILVER);
+        }
+      }
+    }
+    expect(myChampionsLayout.detect(image)).toEqual([]);
+  });
+
   it("finds nothing on a screen without stars", () => {
     expect(myChampionsLayout.detect(blank())).toEqual([]);
   });

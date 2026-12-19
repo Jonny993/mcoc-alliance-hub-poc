@@ -10,7 +10,7 @@
 import { readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
-import { detectLayout, myChampionsLayout, readMyChampionsCard } from "../src/index";
+import { myChampionsLayout, readMyChampionsCard } from "../src/index";
 import { createTesseractReader } from "../src/tesseract-reader";
 import { loadImage } from "./load-image";
 
@@ -30,14 +30,14 @@ let unknownAwakened = 0;
 
 for (const file of files) {
   const image = await loadImage(join(folder, file));
-  const detected = detectLayout(image, [myChampionsLayout]);
-  if (!detected) {
+  const cards = myChampionsLayout.detect(image);
+  if (cards.length === 0) {
     console.warn(`${file}: no My Champions cards found (another screen?)`);
     continue;
   }
-  console.warn(`${file}: ${detected.cards.length} cards`);
-  for (const card of detected.cards) {
-    const reading = await readMyChampionsCard(image, card, { champions: [], reader });
+  console.warn(`${file}: ${cards.length} cards`);
+  for (const card of cards) {
+    const reading = await readMyChampionsCard(image, card, { reader });
     total++;
     if (reading.ascension === null) ascensionUnread++;
     if (reading.awakened === null) unknownAwakened++;
@@ -47,7 +47,7 @@ for (const file of files) {
         reading.awakened === null ? "awakened ?" : reading.awakened ? "awakened" : "not awakened",
         `A${reading.ascension ?? "?"}`,
         reading.championClass ?? "class ?",
-        JSON.stringify(reading.nameText),
+        JSON.stringify(reading.rankLineText),
         reading.clipped ? "(clipped)" : "",
       ].join("  "),
     );

@@ -2,6 +2,9 @@ import { readAscension } from "./ascension";
 import { readClassIcon } from "./class-icon";
 import { prepareForOcr } from "./image";
 import { battleDeckLayout } from "./layouts/battle-deck";
+import { myChampionsLayout } from "./layouts/my-champions";
+import type { NamedChampion } from "./names";
+import { readMyChampionsCard } from "./read-my-champions";
 import { parseRankLine } from "./parse";
 import { fixSlashedZeros } from "./zeros";
 import type { PortraitIndex } from "./portrait-index";
@@ -10,13 +13,16 @@ import type { CardGeometry, CardLayout, CardReading, RgbaImage, TextReader } fro
 export interface ReadOptions {
   reader: TextReader;
   portraits: PortraitIndex;
+  /** Champion names, to read the My Champions screen (it prints the name). */
+  champions?: NamedChampion[];
   /** Layouts to try, in order. The first one that finds cards wins. */
   layouts?: CardLayout[];
   /** Called after each card, for a progress bar. */
   onProgress?: (done: number, total: number) => void;
 }
 
-export const defaultLayouts: CardLayout[] = [battleDeckLayout];
+/** The My Champions layout refuses screens whose stars are not its size, so the order only matters for speed. */
+export const defaultLayouts: CardLayout[] = [myChampionsLayout, battleDeckLayout];
 
 /** Puts the zeros back into the digits after "Sig." */
 function correctZeros(image: RgbaImage, card: CardGeometry, text: string): string {
@@ -70,6 +76,13 @@ async function readCard(
   options: ReadOptions,
 ): Promise<CardReading> {
   const { reader, portraits } = options;
+  if (card.layout === "my-champions") {
+    return readMyChampionsCard(image, card, {
+      reader,
+      portraits,
+      ...(options.champions ? { champions: options.champions } : {}),
+    });
+  }
   const { rankLineText, rank, signature } = await readRankLine(image, card, reader);
   const championClass =
     card.classIcon && !card.clipped ? readClassIcon(image, card.classIcon) : null;

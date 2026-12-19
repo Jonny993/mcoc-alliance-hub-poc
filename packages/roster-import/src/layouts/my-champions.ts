@@ -22,6 +22,8 @@ import { isStarPixel } from "./battle-deck";
 const REFERENCE_PITCH = 37.2;
 /** Distance between the centres of two neighbouring cards on the reference screenshot. */
 const REFERENCE_CARD_PITCH = 343.8;
+/** Star pitch divided by the screen height on the reference screenshot. */
+const REFERENCE_PITCH_RATIO = REFERENCE_PITCH / 1179;
 const MAX_STARS = 7;
 /** Width of one star blob after erosion, in reference pixels. */
 const REFERENCE_STAR_WIDTH = 20;
@@ -140,7 +142,12 @@ export function findCardRows(image: RgbaImage): StarRow[] {
   const starWidth = median(clean.map((b) => b.x1 - b.x0 + 1));
   const rowTolerance = starWidth * 0.4;
   const pitch = starPitch(clean, rowTolerance);
-  if (pitch < height * 0.015) return [];
+  // The star pitch is a fixed fraction of the screen height on this screen. Another screen (the
+  // Battle Deck has smaller stars) must not be mistaken for it.
+  const pitchRatio = pitch / height;
+  if (pitchRatio < REFERENCE_PITCH_RATIO * 0.88 || pitchRatio > REFERENCE_PITCH_RATIO * 1.12) {
+    return [];
+  }
 
   // Rows of cards: stars of one row share a vertical centre.
   const bands: { cy: number; count: number }[] = [];

@@ -4,6 +4,7 @@ import {
   dedupeImportedCards,
   mergeImportedCard,
   needsVerification,
+  resolveReviewedRow,
   type ImportedCard,
   type RosterValues,
 } from "./import-merge";
@@ -190,5 +191,66 @@ describe("needsVerification", () => {
     expect(needsVerification({ rankEstimated: true, signatureEstimated: false })).toBe(true);
     expect(needsVerification({ rankEstimated: false, signatureEstimated: true })).toBe(true);
     expect(needsVerification({ rankEstimated: false, signatureEstimated: false })).toBe(false);
+  });
+});
+
+describe("resolveReviewedRow", () => {
+  const row = {
+    stars: 7,
+    rank: 4,
+    signature: 200,
+    ascension: 2,
+    rankEstimated: true,
+    signatureEstimated: true,
+    awakened: true as boolean | null,
+  };
+
+  it("saves the estimates of a new entry, flagged", () => {
+    expect(resolveReviewedRow(null, row)).toEqual({
+      rank: 4,
+      signature: 200,
+      ascension: 2,
+      rankEstimated: true,
+      signatureEstimated: true,
+    });
+  });
+
+  it("keeps the numbers already in the roster when the review only guessed", () => {
+    expect(resolveReviewedRow(stored(), row)).toEqual({
+      rank: 5,
+      signature: 120,
+      ascension: 2,
+      rankEstimated: false,
+      signatureEstimated: false,
+    });
+  });
+
+  it("saves numbers that were read or changed in the review", () => {
+    expect(
+      resolveReviewedRow(stored(), {
+        ...row,
+        rank: 6,
+        signature: 150,
+        rankEstimated: false,
+        signatureEstimated: false,
+      }),
+    ).toEqual({
+      rank: 6,
+      signature: 150,
+      ascension: 2,
+      rankEstimated: false,
+      signatureEstimated: false,
+    });
+  });
+
+  it("saves a signature of 0 read from gold stars", () => {
+    expect(
+      resolveReviewedRow(stored(), {
+        ...row,
+        signature: 0,
+        signatureEstimated: false,
+        awakened: false,
+      }),
+    ).toMatchObject({ signature: 0, signatureEstimated: false, rankEstimated: false, rank: 5 });
   });
 });

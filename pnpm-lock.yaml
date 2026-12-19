@@ -236,6 +236,9 @@ importers:
       '@mcoc/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@mcoc/roster-import':
+        specifier: workspace:*
+        version: link:../../packages/roster-import
       '@mcoc/ui':
         specifier: workspace:*
         version: link:../../packages/ui
