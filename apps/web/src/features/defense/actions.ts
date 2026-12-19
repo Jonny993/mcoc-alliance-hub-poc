@@ -4,6 +4,7 @@ import {
   allianceMembers,
   champions,
   DEFENDERS_PER_MEMBER,
+  WAR_NODE_COUNT,
   rosterEntries,
   seasonDefenders,
   seasonGlobals,
@@ -16,7 +17,8 @@ import { getAlliance } from "@/features/alliance/queries";
 import { db } from "@/lib/db";
 
 import { canPlanDefense } from "./permissions";
-import { planImport, type DefenseCandidate } from "./rules";
+import { getDefenseMembers, getSeasonDefenders } from "./queries";
+import { planAutoFill, planImport, type DefenseCandidate } from "./rules";
 import {
   clearBattlegroupSchema,
   deleteSeasonSchema,
@@ -530,5 +532,58 @@ export async function importDefense(
       (skipped > 0
         ? ` ${skipped} skipped: the player moved or left, no longer has that champion, or has more than 5.`
         : ""),
+  };
+}
+
+/** Fills the empty nodes of one battlegroup at random, see `planAutoFill`. The page asks first. */
+export async function autoFillBattlegroup(
+  _previous: DefenseActionState,
+  formData: FormData,
+): Promise<DefenseActionState> {
+  const parsed = clearBattlegroupSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return BAD_INPUT;
+  if (!canPlanDefense()) return READ_ONLY;
+  const { seasonId, battlegroup } = parsed.data;
+  const season = await openSeason(seasonId);
+  if (!season) return { ok: false, message: "That season no longer exists." };
+  if (season.closedAt) return CLOSED;
+
+  const groupMembers = await db()
+    .select({
+      id: allianceMembers.id,
+      inGameName: allianceMembers.inGameName,
+      battlegroup: allianceMembers.battlegroup,
+    })
+    .from(allianceMembers)
+    .where(
+      and(
+        eq(allianceMembers.allianceId, season.allianceId),
+        eq(allianceMembers.battlegroup, battlegroup),
+      ),
+    );
+  const [members, defenders] = await Promise.all([
+    getDefenseMembers(groupMembers),
+    getSeasonDefenders(seasonId).then((all) => all.filter((d) => d.battlegroup === battlegroup)),
+  ]);
+  const taken = new Set(defenders.map((defender) => defender.node));
+  const empty = Array.from({ length: WAR_NODE_COUNT }, (_, i) => i + 1).filter(
+    (node) => !taken.has(node),
+  );
+  const plan = planAutoFill(members, defenders, empty);
+  if (plan.length === 0) {
+    return {
+      ok: false,
+      message:
+        "Nothing to add: no empty node, or no member has a champion left that adds no duplicate.",
+    };
+  }
+  await db()
+    .insert(seasonDefenders)
+    .values(plan.map((placement) => ({ seasonId, battlegroup, ...placement })))
+    .onConflictDoNothing();
+  refresh();
+  return {
+    ok: true,
+    message: `${plan.length} defender${plan.length === 1 ? "" : "s"} added at random.`,
   };
 }

@@ -9,10 +9,10 @@ import {
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { cn } from "@mcoc/ui/lib/cn";
-import { Check, Download, Trash2, TriangleAlert } from "lucide-react";
+import { Check, Download, Shuffle, Trash2, TriangleAlert } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { clearBattlegroup } from "./actions";
+import { autoFillBattlegroup, clearBattlegroup, type DefenseActionState } from "./actions";
 import { Avatar } from "./avatar";
 import { renderDefenseImage } from "./export-image";
 import { classicMap, sectionLabels, type MapSection } from "./layout";
@@ -73,6 +73,8 @@ export function DefenseBoard({
 }) {
   const [node, setNode] = useState<number | undefined>();
   const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmFill, setConfirmFill] = useState(false);
+  const [fillResult, setFillResult] = useState<DefenseActionState | undefined>();
   const [confirmExport, setConfirmExport] = useState(false);
   const [exportError, setExportError] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
@@ -192,6 +194,15 @@ export function DefenseBoard({
           {canEdit && (
             <Button
               size="sm"
+              disabled={defenders.length >= 50}
+              onClick={() => setConfirmFill(true)}
+            >
+              <Shuffle aria-hidden /> Auto-fill
+            </Button>
+          )}
+          {canEdit && (
+            <Button
+              size="sm"
               variant="danger"
               disabled={defenders.length === 0}
               onClick={() => setConfirmClear(true)}
@@ -201,6 +212,14 @@ export function DefenseBoard({
           )}
         </div>
       </div>
+      {fillResult && (
+        <p
+          role={fillResult.ok ? "status" : "alert"}
+          className={cn("text-small", fillResult.ok ? "text-fg-muted" : "text-danger")}
+        >
+          {fillResult.message ?? ""}
+        </p>
+      )}
       {exportError && (
         <p role="alert" className="text-small text-danger">
           {exportError}
@@ -257,6 +276,39 @@ export function DefenseBoard({
           onClose={() => setNode(undefined)}
         />
       )}
+
+      <Dialog open={confirmFill} onOpenChange={setConfirmFill}>
+        <DialogContent className="md:w-[min(92vw,440px)]">
+          <div className="flex flex-col gap-4 p-5">
+            <DialogTitle>Fill battlegroup {battlegroup} at random?</DialogTitle>
+            <DialogDescription>
+              The {50 - defenders.length} empty nodes get random defenders: each player goes up to
+              five, only with champions not already on the map. The {defenders.length} defenders
+              already placed stay where they are.
+            </DialogDescription>
+            <div className="flex gap-2">
+              <Button
+                variant="primary"
+                disabled={pending}
+                onClick={() => {
+                  const data = new FormData();
+                  data.set("seasonId", String(seasonId));
+                  data.set("battlegroup", String(battlegroup));
+                  startTransition(async () => {
+                    setFillResult(await autoFillBattlegroup({ ok: false }, data));
+                    setConfirmFill(false);
+                  });
+                }}
+              >
+                <Shuffle aria-hidden /> Fill
+              </Button>
+              <DialogClose asChild>
+                <Button>Cancel</Button>
+              </DialogClose>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={confirmClear} onOpenChange={setConfirmClear}>
         <DialogContent className="md:w-[min(92vw,440px)]">

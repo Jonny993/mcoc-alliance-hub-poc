@@ -157,3 +157,69 @@ export function planImport(
   }
   return { accepted, skipped };
 }
+
+export interface AutoFillPlacement {
+  node: number;
+  memberId: number;
+  championId: number;
+  stars: number;
+}
+
+/**
+ * Fills the empty nodes of a battlegroup at random: every member goes up to five defenders, only
+ * with champions they do not already defend with. Champions not yet on the map are preferred, so
+ * the fill creates no duplicate unless it has to; when only duplicates are left, it stops instead.
+ * Existing defenders are never moved. `random` returns a number in [0, 1).
+ */
+export function planAutoFill(
+  members: readonly { id: number; roster: readonly OwnedChampion[] }[],
+  defenders: readonly DefenderView[],
+  emptyNodes: readonly number[],
+  random: () => number = Math.random,
+): AutoFillPlacement[] {
+  const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
+  const shuffled = <T>(items: readonly T[]): T[] => {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+    }
+    return copy;
+  };
+
+  const onMap = new Set(defenders.map((defender) => defender.championId));
+  const counts = placedPerMember(defenders);
+  const state = members.map((member) => ({
+    member,
+    left: DEFENDERS_PER_MEMBER - (counts.get(member.id) ?? 0),
+    placed: placedChampionIdsOf(defenders, member.id),
+  }));
+  const nodes = shuffled(emptyNodes);
+  const result: AutoFillPlacement[] = [];
+
+  while (nodes.length > 0) {
+    // Round robin over members that still have room and a champion that adds no duplicate.
+    let progressed = false;
+    for (const entry of shuffled(state)) {
+      if (nodes.length === 0) break;
+      if (entry.left <= 0) continue;
+      const options = pickableChampions(entry.member.roster, entry.placed).filter(
+        (champion) => !onMap.has(champion.championId),
+      );
+      if (options.length === 0) continue;
+      const champion = pick(options);
+      result.push({
+        node: nodes.pop()!,
+        memberId: entry.member.id,
+        championId: champion.championId,
+        stars: champion.stars,
+      });
+      entry.left -= 1;
+      entry.placed.add(champion.championId);
+      onMap.add(champion.championId);
+      progressed = true;
+    }
+    if (!progressed) break;
+  }
+  return result;
+}

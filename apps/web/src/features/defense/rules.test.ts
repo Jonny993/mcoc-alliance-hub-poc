@@ -6,6 +6,7 @@ import {
   duplicateChampionIds,
   memberIsFull,
   pickableChampions,
+  planAutoFill,
   placedChampionIdsOf,
   planImport,
   placedPerMember,
@@ -170,5 +171,39 @@ describe("planImport", () => {
     const plan = planImport(many.reverse(), members, ownsAll);
     expect(plan.accepted.map((c) => c.node)).toEqual([1, 2, 3, 4, 5]);
     expect(plan.skipped.map((c) => c.node)).toEqual([6, 7]);
+  });
+});
+
+describe("planAutoFill", () => {
+  const roster = (...ids: number[]) => ids.map((id) => owned(id, `c${id}`, 7, 5));
+  const nodes = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
+  it("gives each member at most five champions, all different on the map", () => {
+    const members = [
+      { id: 1, roster: roster(...Array.from({ length: 20 }, (_, i) => i + 1)) },
+      { id: 2, roster: roster(...Array.from({ length: 20 }, (_, i) => i + 11)) },
+    ];
+    const plan = planAutoFill(members, [], nodes(50), Math.random);
+    expect(plan).toHaveLength(10);
+    for (const member of members) {
+      expect(plan.filter((p) => p.memberId === member.id)).toHaveLength(5);
+    }
+    expect(new Set(plan.map((p) => p.championId)).size).toBe(10);
+    expect(new Set(plan.map((p) => p.node)).size).toBe(10);
+  });
+
+  it("counts what is already placed and never reuses a champion", () => {
+    const members = [{ id: 10, roster: roster(1, 2, 3, 4, 5, 6, 7) }];
+    const placed = [defender(1, 10, 1), defender(2, 10, 2), defender(3, 10, 3), defender(4, 10, 4)];
+    const plan = planAutoFill(members, placed, nodes(50).slice(4));
+    expect(plan).toHaveLength(1);
+    expect([5, 6, 7]).toContain(plan[0]!.championId);
+  });
+
+  it("stops when only duplicates are left, and never exceeds the empty nodes", () => {
+    const members = [{ id: 1, roster: roster(1, 2) }];
+    const placed = [defender(1, 99, 1)];
+    expect(planAutoFill(members, placed, nodes(50))).toHaveLength(1);
+    expect(planAutoFill([{ id: 1, roster: roster(1, 2, 3, 4, 5) }], [], [7, 8])).toHaveLength(2);
   });
 });
