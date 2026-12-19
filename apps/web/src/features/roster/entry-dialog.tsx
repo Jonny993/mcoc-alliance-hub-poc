@@ -20,6 +20,7 @@ import { ChampionPicker } from "./champion-picker";
 import {
   ascensionLabel,
   ascensionOptions,
+  DEFAULT_RANK,
   DEFAULT_SIGNATURE,
   normalizeSignature,
   rankOptions,
@@ -77,7 +78,7 @@ export function EntryDialog({
 }) {
   const [picked, setPicked] = useState<ChampionOption | undefined>();
   const [stars, setStars] = useState(entry?.stars ?? 7);
-  const [rank, setRank] = useState(entry?.rank ?? 5);
+  const [rank, setRank] = useState(entry?.rank ?? DEFAULT_RANK);
   const [ascension, setAscension] = useState(entry?.ascension ?? 0);
   const [signature, setSignature] = useState(String(entry?.signature ?? DEFAULT_SIGNATURE));
   const [signatureKey, setSignatureKey] = useState(0);
@@ -155,7 +156,7 @@ export function EntryDialog({
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Stars">
+            <Field label="Rarity">
               <select
                 name="stars"
                 value={starChoices.includes(stars) ? stars : (starChoices[0] ?? stars)}

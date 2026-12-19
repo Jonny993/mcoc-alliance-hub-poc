@@ -12,6 +12,7 @@ const paramsSchema = z.object({
   rank: optionalInt(1, 6),
   asc: optionalInt(0, 4),
   class: z.enum(championClasses).optional().catch(undefined),
+  view: z.literal("player").optional().catch(undefined),
 });
 
 export interface RosterFilters {
@@ -25,6 +26,8 @@ export interface RosterFilters {
 export interface RosterParams extends RosterFilters {
   /** Member whose roster is shown. */
   member?: number | undefined;
+  /** Show the page as a player sees it: no choice of member. */
+  playerView?: boolean | undefined;
 }
 
 /** Reads the URL; anything invalid is ignored rather than failing the page. */
@@ -41,6 +44,7 @@ export function parseRosterParams(
     rank: first(params.rank),
     asc: first(params.asc),
     class: first(params.class),
+    view: first(params.view),
   });
   return {
     member: parsed.member,
@@ -48,6 +52,7 @@ export function parseRosterParams(
     rank: parsed.rank,
     ascension: parsed.asc,
     championClass: parsed.class,
+    playerView: parsed.view === "player" ? true : undefined,
   };
 }
 
@@ -59,6 +64,7 @@ export function rosterQuery(params: RosterParams): Record<string, string> {
   if (params.rank !== undefined) query.rank = String(params.rank);
   if (params.ascension !== undefined) query.asc = String(params.ascension);
   if (params.championClass) query.class = params.championClass;
+  if (params.playerView) query.view = "player";
   return query;
 }
 

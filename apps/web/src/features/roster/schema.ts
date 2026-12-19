@@ -54,6 +54,9 @@ export function starsAllowed(stars: number, maxRarity: number | null): boolean {
   return maxRarity === null || stars <= maxRarity;
 }
 
+/** The rank a new entry starts with in the add dialog. */
+export const DEFAULT_RANK = 4;
+
 /** The signature a new entry starts with: most champions in a roster are maxed. */
 export const DEFAULT_SIGNATURE = MAX_SIGNATURE;
 

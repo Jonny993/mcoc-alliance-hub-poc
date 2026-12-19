@@ -37,7 +37,16 @@ describe("parseRosterParams", () => {
   it("reads valid values", () => {
     expect(
       parseRosterParams({ member: "12", stars: "7", rank: "5", asc: "0", class: "tech" }),
-    ).toEqual({ member: 12, stars: 7, rank: 5, ascension: 0, championClass: "tech" });
+    ).toEqual({
+      member: 12,
+      stars: 7,
+      rank: 5,
+      ascension: 0,
+      championClass: "tech",
+      playerView: undefined,
+    });
+    expect(parseRosterParams({ view: "player" }).playerView).toBe(true);
+    expect(parseRosterParams({ view: "admin" }).playerView).toBeUndefined();
   });
 
   it("ignores invalid, out-of-range and empty values", () => {
@@ -49,6 +58,7 @@ describe("parseRosterParams", () => {
       rank: undefined,
       ascension: undefined,
       championClass: undefined,
+      playerView: undefined,
     });
   });
 
@@ -65,6 +75,7 @@ describe("rosterQuery", () => {
       class: "skill",
     });
     expect(rosterQuery({})).toEqual({});
+    expect(rosterQuery({ member: 1, playerView: true })).toEqual({ member: "1", view: "player" });
   });
 });
 

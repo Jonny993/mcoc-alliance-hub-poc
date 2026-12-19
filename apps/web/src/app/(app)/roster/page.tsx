@@ -103,6 +103,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
     rank: params.rank,
     ascension: params.ascension,
     championClass: params.championClass,
+    playerView: params.playerView,
   };
   const facets = rosterFacets(roster);
   const shown = sortRoster(applyRosterFilters(roster, filters));
@@ -119,7 +120,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
 
   const rows = [
     {
-      label: "Stars",
+      label: "Rarity",
       key: "stars" as const,
       active: filters.stars !== undefined,
       chips: facets.stars.map(({ value, count }) => ({
@@ -160,15 +161,42 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle>Roster</PageTitle>
-        <MemberSelect
-          members={members.members.map((m) => ({
-            id: m.id,
-            name: m.inGameName,
-            battlegroup: m.battlegroup,
-          }))}
-          selectedId={member.id}
-        />
+        {filters.playerView ? (
+          <Link
+            href={{ pathname: "/roster", query: rosterQuery({ member: member.id }) }}
+            className="text-small text-accent-ink underline"
+          >
+            Exit player view
+          </Link>
+        ) : (
+          <div className="flex flex-wrap items-end gap-3">
+            <MemberSelect
+              members={members.members.map((m) => ({
+                id: m.id,
+                name: m.inGameName,
+                battlegroup: m.battlegroup,
+              }))}
+              selectedId={member.id}
+            />
+            <Link
+              href={{
+                pathname: "/roster",
+                query: rosterQuery({ member: member.id, playerView: true }),
+              }}
+              className="text-small text-accent-ink pb-2.5 underline"
+            >
+              Preview as player
+            </Link>
+          </div>
+        )}
       </div>
+
+      {filters.playerView && (
+        <p className="rounded-card border-line bg-surface text-small text-fg-muted border p-3">
+          Player view of <span className="text-fg">{member.inGameName}</span>: this is how a player
+          sees their own roster, without the choice of member.
+        </p>
+      )}
 
       {!canEdit && (
         <p className="rounded-card border-line bg-surface text-small text-fg-muted border p-3">
@@ -221,7 +249,10 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
           )}
           {hasRosterFilters(filters) && (
             <Link
-              href={{ pathname: "/roster", query: rosterQuery({ member: member.id }) }}
+              href={{
+                pathname: "/roster",
+                query: rosterQuery({ member: member.id, playerView: filters.playerView }),
+              }}
               scroll={false}
               className="text-small text-accent-ink self-start underline"
             >
