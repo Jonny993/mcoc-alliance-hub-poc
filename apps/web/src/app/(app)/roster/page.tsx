@@ -19,6 +19,7 @@ import { MemberSelect } from "@/features/roster/member-select";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
 import { getChampionOptions, getRoster } from "@/features/roster/queries";
 import { RosterBoard } from "@/features/roster/roster-board";
+import { needsVerification } from "@/features/roster/import-merge";
 import { ascensionLabel } from "@/features/roster/schema";
 import type { ChampionOption, RosterCardData } from "@/features/roster/types";
 
@@ -103,11 +104,13 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
     rank: params.rank,
     ascension: params.ascension,
     championClass: params.championClass,
+    toVerify: params.toVerify,
     playerView: params.playerView,
   };
   const facets = rosterFacets(roster);
   const shown = sortRoster(applyRosterFilters(roster, filters));
   const canEdit = canEditRoster(member.id);
+  const verifyCount = roster.filter(needsVerification).length;
 
   /** Link that turns one filter on, or off when it is already on. */
   const toggle = (change: Partial<RosterParams>, key: keyof RosterParams) => ({
@@ -245,6 +248,20 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                   </Link>
                 </Chip>
               ))}
+            </FilterRow>
+          )}
+          {(filters.toVerify || verifyCount > 0) && (
+            <FilterRow label="Check">
+              <Chip asChild>
+                <Link
+                  href={toggle({ toVerify: true }, "toVerify")}
+                  scroll={false}
+                  aria-current={filters.toVerify ? "true" : undefined}
+                >
+                  To verify
+                  <ChipCount>{verifyCount}</ChipCount>
+                </Link>
+              </Chip>
             </FilterRow>
           )}
           {hasRosterFilters(filters) && (

@@ -23,6 +23,8 @@ export async function getRoster(memberId: number): Promise<RosterCardData[]> {
       rank: rosterEntries.rank,
       signature: rosterEntries.signature,
       ascension: rosterEntries.ascension,
+      rankEstimated: rosterEntries.rankEstimated,
+      signatureEstimated: rosterEntries.signatureEstimated,
     })
     .from(rosterEntries)
     .innerJoin(champions, eq(champions.id, rosterEntries.championId))

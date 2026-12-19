@@ -1,13 +1,14 @@
 "use server";
 
 import { champions, rosterEntries } from "@mcoc/db/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
 
 import { canEditRoster } from "./permissions";
-import { rosterInputSchema, rosterRemoveSchema, starsAllowed } from "./schema";
+import { planBulkVerify } from "./bulk-verify";
+import { rosterBulkSchema, rosterInputSchema, rosterRemoveSchema, starsAllowed } from "./schema";
 
 export interface RosterActionState {
   ok: boolean;
@@ -67,6 +68,9 @@ export async function saveRosterEntry(
           rank: values.rank,
           signature: values.signature,
           ascension: values.ascension,
+          // Saved by hand: nothing here is a guess any more.
+          rankEstimated: false,
+          signatureEstimated: false,
           updatedAt: sql`now()`,
         })
         .where(and(eq(rosterEntries.id, entryId), eq(rosterEntries.memberId, values.memberId)))
@@ -82,6 +86,8 @@ export async function saveRosterEntry(
             rank: values.rank,
             signature: values.signature,
             ascension: values.ascension,
+            rankEstimated: false,
+            signatureEstimated: false,
             updatedAt: sql`now()`,
           },
         });
@@ -121,4 +127,70 @@ export async function removeRosterEntry(
     );
   revalidatePath("/roster");
   return { ok: true, savedAt: Date.now() };
+}
+
+/** A blank form field means "leave it": `z.coerce` would turn it into 0. */
+function blankToUndefined(value: FormDataEntryValue | null): FormDataEntryValue | undefined {
+  return value === null || value === "" ? undefined : value;
+}
+
+/**
+ * Sets a rank and/or a signature on the entries of a roster whose numbers are guesses (an import
+ * that could not read them), or confirms the guesses as they are. Numbers that were typed or read
+ * are never touched, even if their id is in the request.
+ */
+export async function verifyRosterEntries(
+  _previous: RosterActionState,
+  formData: FormData,
+): Promise<RosterActionState> {
+  const parsed = rosterBulkSchema.safeParse({
+    memberId: formData.get("memberId"),
+    entryIds: formData.getAll("entryId"),
+    rank: blankToUndefined(formData.get("rank")),
+    signature: blankToUndefined(formData.get("signature")),
+    intent: formData.get("intent"),
+  });
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the fields." };
+  }
+  const input = parsed.data;
+  if (!canEditRoster(input.memberId)) return READ_ONLY;
+
+  const entries = await db()
+    .select({
+      id: rosterEntries.id,
+      stars: rosterEntries.stars,
+      rankEstimated: rosterEntries.rankEstimated,
+      signatureEstimated: rosterEntries.signatureEstimated,
+    })
+    .from(rosterEntries)
+    .where(
+      and(eq(rosterEntries.memberId, input.memberId), inArray(rosterEntries.id, input.entryIds)),
+    );
+  const changes = planBulkVerify(entries, {
+    rank: input.rank,
+    signature: input.signature,
+    confirm: input.intent === "confirm",
+  });
+  for (const change of changes) {
+    await db()
+      .update(rosterEntries)
+      .set({
+        ...(change.rank !== undefined ? { rank: change.rank } : {}),
+        ...(change.signature !== undefined ? { signature: change.signature } : {}),
+        ...(change.clearRank ? { rankEstimated: false } : {}),
+        ...(change.clearSignature ? { signatureEstimated: false } : {}),
+        updatedAt: sql`now()`,
+      })
+      .where(
+        and(eq(rosterEntries.memberId, input.memberId), inArray(rosterEntries.id, change.ids)),
+      );
+  }
+  revalidatePath("/roster");
+  const count = new Set(changes.flatMap((change) => change.ids)).size;
+  return {
+    ok: true,
+    message: count === 1 ? "1 champion updated." : `${count} champions updated.`,
+    savedAt: Date.now(),
+  };
 }

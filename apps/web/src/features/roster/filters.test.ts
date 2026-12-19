@@ -22,6 +22,8 @@ function entry(overrides: Partial<RosterCardData> & { id: number }): RosterCardD
     rank: 3,
     signature: 0,
     ascension: 0,
+    rankEstimated: false,
+    signatureEstimated: false,
     ...overrides,
   };
 }
@@ -64,6 +66,27 @@ describe("parseRosterParams", () => {
 
   it("uses the first value of a repeated parameter", () => {
     expect(parseRosterParams({ stars: ["6", "7"] }).stars).toBe(6);
+  });
+});
+
+describe("entries to verify", () => {
+  const mixed = [
+    entry({ id: 1 }),
+    entry({ id: 2, rankEstimated: true }),
+    entry({ id: 3, signatureEstimated: true }),
+  ];
+
+  it("reads and writes the filter in the URL", () => {
+    expect(parseRosterParams({ verify: "1" }).toVerify).toBe(true);
+    expect(parseRosterParams({ verify: "yes" }).toVerify).toBeUndefined();
+    expect(rosterQuery({ toVerify: true })).toEqual({ verify: "1" });
+    expect(rosterQuery({})).toEqual({});
+    expect(hasRosterFilters({ toVerify: true })).toBe(true);
+  });
+
+  it("keeps only the entries with a guessed rank or signature", () => {
+    expect(applyRosterFilters(mixed, { toVerify: true }).map((e) => e.id)).toEqual([2, 3]);
+    expect(applyRosterFilters(mixed, {}).map((e) => e.id)).toEqual([1, 2, 3]);
   });
 });
 

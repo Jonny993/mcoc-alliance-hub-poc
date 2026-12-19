@@ -1,6 +1,7 @@
 import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { z } from "zod";
 
+import { needsVerification } from "./import-merge";
 import type { RosterCardData } from "./types";
 
 const optionalInt = (min: number, max: number) =>
@@ -12,6 +13,7 @@ const paramsSchema = z.object({
   rank: optionalInt(1, 6),
   asc: optionalInt(0, 4),
   class: z.enum(championClasses).optional().catch(undefined),
+  verify: z.literal("1").optional().catch(undefined),
   view: z.literal("player").optional().catch(undefined),
 });
 
@@ -21,6 +23,8 @@ export interface RosterFilters {
   /** 0 selects champions that are not ascended. */
   ascension?: number | undefined;
   championClass?: ChampionClass | undefined;
+  /** Only entries with a rank or signature that an import guessed. */
+  toVerify?: boolean | undefined;
 }
 
 export interface RosterParams extends RosterFilters {
@@ -44,6 +48,7 @@ export function parseRosterParams(
     rank: first(params.rank),
     asc: first(params.asc),
     class: first(params.class),
+    verify: first(params.verify),
     view: first(params.view),
   });
   return {
@@ -52,6 +57,7 @@ export function parseRosterParams(
     rank: parsed.rank,
     ascension: parsed.asc,
     championClass: parsed.class,
+    toVerify: parsed.verify === "1" ? true : undefined,
     playerView: parsed.view === "player" ? true : undefined,
   };
 }
@@ -64,6 +70,7 @@ export function rosterQuery(params: RosterParams): Record<string, string> {
   if (params.rank !== undefined) query.rank = String(params.rank);
   if (params.ascension !== undefined) query.asc = String(params.ascension);
   if (params.championClass) query.class = params.championClass;
+  if (params.toVerify) query.verify = "1";
   if (params.playerView) query.view = "player";
   return query;
 }
@@ -73,7 +80,8 @@ export function hasRosterFilters(filters: RosterFilters): boolean {
     filters.stars !== undefined ||
     filters.rank !== undefined ||
     filters.ascension !== undefined ||
-    filters.championClass !== undefined
+    filters.championClass !== undefined ||
+    filters.toVerify === true
   );
 }
 
@@ -86,7 +94,8 @@ export function applyRosterFilters(
       (filters.stars === undefined || entry.stars === filters.stars) &&
       (filters.rank === undefined || entry.rank === filters.rank) &&
       (filters.ascension === undefined || entry.ascension === filters.ascension) &&
-      (filters.championClass === undefined || entry.championClass === filters.championClass),
+      (filters.championClass === undefined || entry.championClass === filters.championClass) &&
+      (!filters.toVerify || needsVerification(entry)),
   );
 }
 
