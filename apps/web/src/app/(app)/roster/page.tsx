@@ -2,21 +2,30 @@ import { championClassLabels } from "@mcoc/ui/champion-card";
 import { Chip, ChipCount } from "@mcoc/ui/chip";
 import { ClassIcon } from "@mcoc/ui/class-icon";
 import { PageTitle } from "@mcoc/ui/page-title";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
 
 import { getAlliance } from "@/features/alliance/queries";
 import {
   applyRosterFilters,
-  hasRosterFilters,
+  cycleSort,
+  defaultRosterFilters,
+  hasActiveFilters,
+  hasChangedFilters,
+  noRosterFilters,
+  naturalDirection,
   parseRosterParams,
   rosterFacets,
   rosterQuery,
+  rosterSortKeys,
   rosterSortLabels,
-  rosterSorts,
   sortRoster,
-  type RosterParams,
+  toggleValue,
+  type RosterFilters,
+  type RosterQueryInput,
 } from "@/features/roster/filters";
+import { compareClasses } from "@/lib/class-order";
 import { MemberSelect } from "@/features/roster/member-select";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
 import { getChampionOptions, getRoster } from "@/features/roster/queries";
@@ -99,63 +108,55 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
     );
   }
 
-  const filters: RosterParams = {
-    member: member.id,
-    stars: params.stars,
-    rank: params.rank,
-    ascension: params.ascension,
-    championClass: params.championClass,
-    playerView: params.playerView,
-    sort: params.sort,
-  };
+  const { filters, sort, playerView } = params;
   const facets = rosterFacets(roster);
-  const shown = sortRoster(applyRosterFilters(roster, filters), filters.sort);
+  const shown = sortRoster(applyRosterFilters(roster, filters), sort);
   const canEdit = canEditRoster(member.id);
 
-  /** Link that turns one filter on, or off when it is already on. */
-  const toggle = (change: Partial<RosterParams>, key: keyof RosterParams) => ({
+  const link = (change: RosterQueryInput) => ({
     pathname: "/roster",
-    query: rosterQuery({
-      ...filters,
-      ...(filters[key] === change[key] ? { [key]: undefined } : change),
-    }),
+    query: rosterQuery({ member: member.id, playerView, filters, sort, ...change }),
   });
+  /** Link that adds a value to a filter, or removes it when it is already there: filters combine. */
+  const toggle = <K extends keyof RosterFilters>(
+    key: K,
+    value: RosterFilters[K][number],
+    order: (a: RosterFilters[K][number], b: RosterFilters[K][number]) => number,
+  ) => link({ filters: { ...filters, [key]: toggleValue(filters[key], value, order) } });
+  const descending = (a: number, b: number) => b - a;
 
   const rows = [
     {
       label: "Rarity",
       key: "stars" as const,
-      active: filters.stars !== undefined,
       chips: facets.stars.map(({ value, count }) => ({
         id: `stars-${value}`,
         text: `${value}★`,
         count,
-        on: filters.stars === value,
-        change: { stars: value },
+        on: filters.stars.includes(value),
+        href: toggle("stars", value, descending),
       })),
     },
     {
       label: "Rank",
       key: "rank" as const,
-      active: filters.rank !== undefined,
       chips: facets.rank.map(({ value, count }) => ({
         id: `rank-${value}`,
         text: `R${value}`,
         count,
-        on: filters.rank === value,
-        change: { rank: value },
+        on: filters.rank.includes(value),
+        href: toggle("rank", value, descending),
       })),
     },
     {
       label: "Ascension",
       key: "ascension" as const,
-      active: filters.ascension !== undefined,
       chips: facets.ascension.map(({ value, count }) => ({
         id: `asc-${value}`,
         text: ascensionLabel(value),
         count,
-        on: filters.ascension === value,
-        change: { ascension: value },
+        on: filters.ascension.includes(value),
+        href: toggle("ascension", value, descending),
       })),
     },
   ];
@@ -164,9 +165,9 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle>Roster</PageTitle>
-        {filters.playerView ? (
+        {playerView ? (
           <Link
-            href={{ pathname: "/roster", query: rosterQuery({ member: member.id }) }}
+            href={{ pathname: "/roster", query: rosterQuery({ member: member.id, filters, sort }) }}
             className="text-small text-accent-ink underline"
           >
             Exit player view
@@ -184,7 +185,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
             <Link
               href={{
                 pathname: "/roster",
-                query: rosterQuery({ member: member.id, playerView: true }),
+                query: rosterQuery({ member: member.id, playerView: true, filters, sort }),
               }}
               className="text-small text-accent-ink pb-2.5 underline"
             >
@@ -194,7 +195,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
         )}
       </div>
 
-      {filters.playerView && (
+      {playerView && (
         <p className="rounded-card border-line bg-surface text-small text-fg-muted border p-3">
           Player view of <span className="text-fg">{member.inGameName}</span>: this is how a player
           sees their own roster, without the choice of member.
@@ -216,13 +217,13 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
             Filters
           </h2>
           {rows
-            .filter((row) => row.active || row.chips.length > 1)
+            .filter((row) => row.chips.length > 1 || row.chips.some((chip) => chip.on))
             .map((row) => (
               <FilterRow key={row.key} label={row.label}>
                 {row.chips.map((chip) => (
                   <Chip asChild key={chip.id}>
                     <Link
-                      href={toggle(chip.change, row.key)}
+                      href={chip.href}
                       scroll={false}
                       aria-current={chip.on ? "true" : undefined}
                     >
@@ -233,14 +234,14 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                 ))}
               </FilterRow>
             ))}
-          {(filters.championClass || facets.championClass.length > 1) && (
+          {(filters.championClasses.length > 0 || facets.championClass.length > 1) && (
             <FilterRow label="Class">
               {facets.championClass.map(({ value, count }) => (
                 <Chip asChild key={value}>
                   <Link
-                    href={toggle({ championClass: value }, "championClass")}
+                    href={toggle("championClasses", value, compareClasses)}
                     scroll={false}
-                    aria-current={filters.championClass === value ? "true" : undefined}
+                    aria-current={filters.championClasses.includes(value) ? "true" : undefined}
                   >
                     <ClassIcon championClass={value} size={14} />
                     {championClassLabels[value]}
@@ -251,34 +252,62 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
             </FilterRow>
           )}
           <FilterRow label="Sort">
-            {rosterSorts.map((value) => (
-              <Chip asChild key={value}>
-                <Link
-                  href={{ pathname: "/roster", query: rosterQuery({ ...filters, sort: value }) }}
-                  scroll={false}
-                  aria-current={(filters.sort ?? "best") === value ? "true" : undefined}
-                >
-                  {rosterSortLabels[value]}
-                </Link>
-              </Chip>
-            ))}
-          </FilterRow>
-          {hasRosterFilters(filters) && (
+            {rosterSortKeys.map((key) => {
+              const position = sort.findIndex((c) => c.key === key);
+              const criterion = sort[position];
+              const Arrow =
+                (criterion?.direction ?? naturalDirection(key)) === "asc" ? ArrowUp : ArrowDown;
+              return (
+                <Chip asChild key={key}>
+                  <Link
+                    href={link({ sort: cycleSort(sort, key) })}
+                    scroll={false}
+                    aria-current={criterion ? "true" : undefined}
+                    aria-label={
+                      criterion
+                        ? `${rosterSortLabels[key]}, priority ${position + 1}, ${criterion.direction === "asc" ? "ascending" : "descending"}`
+                        : `Sort by ${rosterSortLabels[key]}`
+                    }
+                  >
+                    {rosterSortLabels[key]}
+                    {criterion && (
+                      <>
+                        <Arrow aria-hidden size={14} />
+                        <ChipCount>{position + 1}</ChipCount>
+                      </>
+                    )}
+                  </Link>
+                </Chip>
+              );
+            })}
             <Link
-              href={{
-                pathname: "/roster",
-                query: rosterQuery({
-                  member: member.id,
-                  playerView: filters.playerView,
-                  sort: filters.sort,
-                }),
-              }}
+              href={link({ sort: undefined })}
               scroll={false}
-              className="text-small text-accent-ink self-start underline"
+              className="text-small text-accent-ink self-center whitespace-nowrap underline"
             >
-              Clear filters
+              Reset order
             </Link>
-          )}
+          </FilterRow>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {hasChangedFilters(filters) && (
+              <Link
+                href={link({ filters: defaultRosterFilters })}
+                scroll={false}
+                className="text-small text-accent-ink underline"
+              >
+                Reset filters
+              </Link>
+            )}
+            {hasActiveFilters(filters) && (
+              <Link
+                href={link({ filters: noRosterFilters })}
+                scroll={false}
+                className="text-small text-accent-ink underline"
+              >
+                Show all
+              </Link>
+            )}
+          </div>
         </section>
       )}
 

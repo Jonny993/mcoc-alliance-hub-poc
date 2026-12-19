@@ -2,7 +2,13 @@
 
 import { Button } from "@mcoc/ui/button";
 import { ChampionCard, championClassLabels } from "@mcoc/ui/champion-card";
-import { ImagePlus, Plus } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@mcoc/ui/dropdown-menu";
+import { ChevronDown, ImagePlus, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { ConfirmRemoveDialog, EntryDialog } from "./entry-dialog";
@@ -43,14 +49,21 @@ export function RosterBoard({
           {filtered ? `of ${total} champions` : entries.length === 1 ? "champion" : "champions"}
         </p>
         {canEdit && (
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button onClick={() => setImporting(true)}>
-              <ImagePlus aria-hidden /> Import from screenshots
-            </Button>
-            <Button variant="primary" onClick={() => setEditing({ kind: "add" })}>
-              <Plus aria-hidden /> Add champion
-            </Button>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="primary">
+                <Plus aria-hidden /> Add champion(s) <ChevronDown aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setEditing({ kind: "add" })}>
+                <Pencil aria-hidden size={16} /> Add one by hand
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setImporting(true)}>
+                <ImagePlus aria-hidden size={16} /> Import from screenshots
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
 
