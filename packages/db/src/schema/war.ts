@@ -93,3 +93,51 @@ export type War = typeof wars.$inferSelect;
 export type NewWar = typeof wars.$inferInsert;
 export type WarDefender = typeof warDefenders.$inferSelect;
 export type WarBan = typeof warBans.$inferSelect;
+
+/** A named copy of a defense (all three battlegroups) that can be loaded into any war later. */
+export const savedDefenses = pgTable(
+  "saved_defenses",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    allianceId: integer()
+      .notNull()
+      .references(() => alliances.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("saved_defenses_alliance_idx").on(table.allianceId)],
+);
+
+/** One defender of a saved defense: the same facts as `war_defenders`. */
+export const savedDefenseNodes = pgTable(
+  "saved_defense_nodes",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    savedDefenseId: integer()
+      .notNull()
+      .references(() => savedDefenses.id, { onDelete: "cascade" }),
+    battlegroup: smallint().notNull(),
+    node: smallint().notNull(),
+    memberId: integer()
+      .notNull()
+      .references(() => allianceMembers.id, { onDelete: "cascade" }),
+    championId: integer()
+      .notNull()
+      .references(() => champions.id, { onDelete: "cascade" }),
+    stars: smallint().notNull(),
+  },
+  (table) => [
+    uniqueIndex("saved_defense_nodes_unique").on(
+      table.savedDefenseId,
+      table.battlegroup,
+      table.node,
+    ),
+    check("saved_defense_nodes_battlegroup_range", sql`${table.battlegroup} between 1 and 3`),
+    check(
+      "saved_defense_nodes_node_range",
+      sql`${table.node} between 1 and ${sql.raw(String(WAR_NODE_COUNT))}`,
+    ),
+  ],
+);
+
+export type SavedDefense = typeof savedDefenses.$inferSelect;

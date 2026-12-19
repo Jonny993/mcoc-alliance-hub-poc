@@ -40,3 +40,22 @@ export const addBanSchema = z.object({
   fixed: z.enum(["true", "false"]).transform((value) => value === "true"),
 });
 export const removeBanSchema = z.object({ warId: id, championId: id });
+
+export const importDefenseSchema = z.object({
+  warId: id,
+  /** `war:<id>` or `saved:<id>`. */
+  source: z.string().regex(/^(war|saved):\d+$/, "Choose where to import from"),
+  /** A battlegroup number, or `all`. */
+  scope: z.enum(["all", "1", "2", "3"]),
+});
+
+export const saveDefenseSchema = z.object({
+  warId: id,
+  name: z
+    .string()
+    .trim()
+    .min(1, "Give the defense a name")
+    .max(60, "The name can have at most 60 characters"),
+});
+
+export const savedDefenseIdSchema = z.object({ savedId: id });

@@ -4,12 +4,14 @@ import {
   allianceMembers,
   champions,
   rosterEntries,
+  savedDefenseNodes,
+  savedDefenses,
   warBans,
   warDefenders,
   wars,
 } from "@mcoc/db/schema";
 import type { War } from "@mcoc/db/schema";
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { asc, count, desc, eq, inArray } from "drizzle-orm";
 
 import { getAlliance } from "@/features/alliance/queries";
 import { getChampionOptions } from "@/features/roster/queries";
@@ -110,6 +112,86 @@ export async function getDefenseMembers(
   }));
 }
 
+/** A defense that can be copied into the open war: another war, or a saved defense. */
+export interface ImportSource {
+  /** `war:<id>` or `saved:<id>`. */
+  value: string;
+  kind: "war" | "saved";
+  id: number;
+  label: string;
+  /** Defenders per battlegroup, index 0 is BG1. */
+  counts: [number, number, number];
+}
+
+async function countsByGroup(
+  rows: { id: number; battlegroup: number; total: number }[],
+): Promise<Map<number, [number, number, number]>> {
+  const result = new Map<number, [number, number, number]>();
+  for (const row of rows) {
+    const counts = result.get(row.id) ?? [0, 0, 0];
+    counts[row.battlegroup - 1] = row.total;
+    result.set(row.id, counts);
+  }
+  return result;
+}
+
+/** Other wars (newest first, so the previous season comes first) and the saved defenses. */
+export async function getImportSources(
+  allianceId: number,
+  wars: readonly War[],
+  currentWarId: number,
+): Promise<ImportSource[]> {
+  const [saved, warRows, savedRows] = await Promise.all([
+    db()
+      .select()
+      .from(savedDefenses)
+      .where(eq(savedDefenses.allianceId, allianceId))
+      .orderBy(desc(savedDefenses.id)),
+    wars.length === 0
+      ? []
+      : db()
+          .select({ id: warDefenders.warId, battlegroup: warDefenders.battlegroup, total: count() })
+          .from(warDefenders)
+          .where(
+            inArray(
+              warDefenders.warId,
+              wars.map((w) => w.id),
+            ),
+          )
+          .groupBy(warDefenders.warId, warDefenders.battlegroup),
+    db()
+      .select({
+        id: savedDefenseNodes.savedDefenseId,
+        battlegroup: savedDefenseNodes.battlegroup,
+        total: count(),
+      })
+      .from(savedDefenseNodes)
+      .innerJoin(savedDefenses, eq(savedDefenses.id, savedDefenseNodes.savedDefenseId))
+      .where(eq(savedDefenses.allianceId, allianceId))
+      .groupBy(savedDefenseNodes.savedDefenseId, savedDefenseNodes.battlegroup),
+  ]);
+  const warCounts = await countsByGroup(warRows);
+  const savedCounts = await countsByGroup(savedRows);
+  return [
+    ...wars
+      .filter((w) => w.id !== currentWarId)
+      .map((w) => ({
+        value: `war:${w.id}`,
+        kind: "war" as const,
+        id: w.id,
+        label: `${w.name ?? `War ${w.id}`} · tier ${w.tier}`,
+        counts: warCounts.get(w.id) ?? ([0, 0, 0] as [number, number, number]),
+      })),
+    ...saved.map((s) => ({
+      value: `saved:${s.id}`,
+      kind: "saved" as const,
+      id: s.id,
+      label: s.name,
+      counts: savedCounts.get(s.id) ?? ([0, 0, 0] as [number, number, number]),
+    })),
+  ];
+}
+
 export type DefensePageData =
   | { kind: "error" }
   | { kind: "no-alliance" }
@@ -124,6 +206,7 @@ export type DefensePageData =
       bans: BanView[];
       members: DefenseMember[];
       champions: ChampionOption[];
+      sources: ImportSource[];
     };
 
 /** Everything the defense page shows, for the requested war and battlegroup (defaults: latest, 1). */
@@ -143,10 +226,11 @@ export async function loadDefensePage(
       requestedBattlegroup !== undefined && [1, 2, 3].includes(requestedBattlegroup)
         ? requestedBattlegroup
         : 1;
-    const [{ defenders, bans }, champions, members] = await Promise.all([
+    const [{ defenders, bans }, champions, members, sources] = await Promise.all([
       getWarDefense(war.id),
       getChampionOptions(),
       getDefenseMembers(overview.members.filter((member) => member.battlegroup === battlegroup)),
+      getImportSources(overview.alliance.id, wars, war.id),
     ]);
     return {
       kind: "ready",
@@ -158,6 +242,7 @@ export async function loadDefensePage(
       bans,
       members,
       champions,
+      sources,
     };
   } catch (error) {
     console.error("Defense unavailable", error);

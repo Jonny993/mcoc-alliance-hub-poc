@@ -77,3 +77,52 @@ export function banSlotsLeft(bans: readonly BanView[], fixed: boolean): number {
   const used = bans.filter((ban) => ban.fixed === fixed).length;
   return (fixed ? FIXED_BANS : MAX_EXTRA_BANS) - used;
 }
+
+/** A defender as copied from another war or a saved defense. */
+export interface DefenseCandidate {
+  battlegroup: number;
+  node: number;
+  memberId: number;
+  championId: number;
+  stars: number;
+}
+
+export interface ImportPlan {
+  accepted: DefenseCandidate[];
+  /** Candidates that no longer fit (member moved or gone, champion not owned any more, over limits). */
+  skipped: DefenseCandidate[];
+}
+
+/**
+ * Decides which copied defenders are still valid today: the member is in that battlegroup, still
+ * owns the champion at those stars, never has the same champion twice, and keeps at most five.
+ * Candidates are taken in node order, so the lowest nodes win when a member has too many.
+ */
+export function planImport(
+  candidates: readonly DefenseCandidate[],
+  members: readonly { id: number; battlegroup: number }[],
+  owns: (memberId: number, championId: number, stars: number) => boolean,
+): ImportPlan {
+  const group = new Map(members.map((member) => [member.id, member.battlegroup]));
+  const perMember = new Map<number, Set<number>>();
+  const accepted: DefenseCandidate[] = [];
+  const skipped: DefenseCandidate[] = [];
+  for (const candidate of [...candidates].sort(
+    (a, b) => a.battlegroup - b.battlegroup || a.node - b.node,
+  )) {
+    const placed = perMember.get(candidate.memberId) ?? new Set<number>();
+    const valid =
+      group.get(candidate.memberId) === candidate.battlegroup &&
+      owns(candidate.memberId, candidate.championId, candidate.stars) &&
+      !placed.has(candidate.championId) &&
+      placed.size < DEFENDERS_PER_MEMBER;
+    if (valid) {
+      placed.add(candidate.championId);
+      perMember.set(candidate.memberId, placed);
+      accepted.push(candidate);
+    } else {
+      skipped.push(candidate);
+    }
+  }
+  return { accepted, skipped };
+}

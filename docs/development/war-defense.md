@@ -11,6 +11,11 @@
 - **Bans.** The opposing alliance's bans are stored per war: 2 fixed bans and up to 5 more. Banned champions cannot be used in attack, whether or not they are on defense. (The attack phase will read `war_bans`.)
 - Confirmations: removing a defender, clearing a battlegroup, deleting a war or a ban always asks; closing the node panel with an unsaved choice asks before discarding it.
 
+## Saved defenses and import
+
+- **Import.** The panel "Saved defenses and import" copies a defense into the open war from another war (the previous season is first in the list) or from a saved defense, for the battlegroup on screen or for all three. It replaces what the target has there, after a confirmation. Defenders that no longer fit are skipped and counted: the player moved to another battlegroup or left, no longer owns that champion at those stars, or already has five.
+- **Save.** "Save current defense" stores the defenders of all three battlegroups under a name (`saved_defenses`, `saved_defense_nodes`). Saved defenses can be loaded into any war and deleted (with confirmation); wars are never touched by that.
+
 ## Data
 
 Tables `wars`, `war_defenders` (unique per war, battlegroup and node; stores member, champion and stars) and `war_bans`, all removed with their war. Defenders point at the champion and star level, not at the roster entry, so editing a roster later does not move the map.
@@ -21,4 +26,4 @@ Same rule as `/admin` and the roster: editing is open locally and on preview dep
 
 ## Not yet
 
-Suggested defenders per node, saved defenses and import from the previous season, prefill from the "On war defense" icon of the My Champions screenshot, node effects in the node panel, and the attack phase.
+Suggested defenders per node, prefill from the "On war defense" icon of the My Champions screenshot, node effects in the node panel, and the attack phase.

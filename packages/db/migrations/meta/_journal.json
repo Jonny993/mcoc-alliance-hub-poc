@@ -64,6 +64,13 @@
       "when": 1797705548746,
       "tag": "0008_war_defense",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797706017944,
+      "tag": "0009_saved_defenses",
+      "breakpoints": true
     }
   ]
 }

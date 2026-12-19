@@ -8,6 +8,7 @@ import { DefenseBoard } from "@/features/defense/defense-board";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { PlayersPanel } from "@/features/defense/players-panel";
 import { loadDefensePage } from "@/features/defense/queries";
+import { SavedDefenses } from "@/features/defense/saved-defenses";
 import { WarActions } from "@/features/defense/war-bar";
 
 export const metadata: Metadata = { title: "Defense" };
@@ -69,7 +70,8 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
     );
   }
 
-  const { wars, war, battlegroup, defaultTier, defenders, bans, members, champions } = data;
+  const { wars, war, battlegroup, defaultTier, defenders, bans, members, champions, sources } =
+    data;
   const label = (w: (typeof wars)[number]) => `${w.name ?? `War ${w.id}`} · tier ${w.tier}`;
   const here = defenders.filter((defender) => defender.battlegroup === battlegroup);
   const href = (query: { war?: number; bg?: number }) => ({
@@ -109,6 +111,18 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
           />
         </div>
       </section>
+
+      <SavedDefenses
+        warId={war.id}
+        battlegroup={battlegroup}
+        sources={sources}
+        targetCounts={
+          [1, 2, 3].map(
+            (bg) => defenders.filter((defender) => defender.battlegroup === bg).length,
+          ) as [number, number, number]
+        }
+        canEdit={canEdit}
+      />
 
       <BansPanel warId={war.id} bans={bans} champions={champions} canEdit={canEdit} />
 

@@ -6,6 +6,7 @@ import {
   memberIsFull,
   pickableChampions,
   placedChampionIdsOf,
+  planImport,
   placedPerMember,
   uniqueCount,
 } from "./rules";
@@ -97,5 +98,50 @@ describe("defense checks", () => {
     const bans = [ban(1, true), ban(2, false), ban(3, false)];
     expect(banSlotsLeft(bans, true)).toBe(1);
     expect(banSlotsLeft(bans, false)).toBe(3);
+  });
+});
+
+describe("planImport", () => {
+  const members = [
+    { id: 1, battlegroup: 1 },
+    { id: 2, battlegroup: 2 },
+  ];
+  const candidate = (node: number, memberId: number, championId: number, battlegroup = 1) => ({
+    battlegroup,
+    node,
+    memberId,
+    championId,
+    stars: 7,
+  });
+  const ownsAll = () => true;
+
+  it("accepts defenders that are still valid", () => {
+    const plan = planImport([candidate(1, 1, 10), candidate(2, 2, 20, 2)], members, ownsAll);
+    expect(plan.accepted).toHaveLength(2);
+    expect(plan.skipped).toHaveLength(0);
+  });
+
+  it("skips a member who moved battlegroup or left", () => {
+    const plan = planImport([candidate(1, 2, 20, 1), candidate(2, 9, 30)], members, ownsAll);
+    expect(plan.accepted).toHaveLength(0);
+    expect(plan.skipped).toHaveLength(2);
+  });
+
+  it("skips a champion the member no longer owns at those stars", () => {
+    const plan = planImport(
+      [candidate(1, 1, 10), candidate(2, 1, 11)],
+      members,
+      (_m, champion) => champion !== 11,
+    );
+    expect(plan.accepted.map((c) => c.championId)).toEqual([10]);
+  });
+
+  it("keeps at most five per member, lowest nodes first, and no champion twice", () => {
+    const many = [10, 11, 12, 13, 14, 15, 10].map((championId, i) =>
+      candidate(i + 1, 1, championId),
+    );
+    const plan = planImport(many.reverse(), members, ownsAll);
+    expect(plan.accepted.map((c) => c.node)).toEqual([1, 2, 3, 4, 5]);
+    expect(plan.skipped.map((c) => c.node)).toEqual([6, 7]);
   });
 });
