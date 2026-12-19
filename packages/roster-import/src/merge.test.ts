@@ -122,4 +122,19 @@ describe("mergeReadings", () => {
     const merged = mergeReadings([faded, manThing, other]);
     expect(merged).toHaveLength(2);
   });
+
+  it("takes the champion from the clean sighting even when a faded one scored higher elsewhere", () => {
+    const art = new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]);
+    const faded = reading("other", 7, {
+      sourceIndex: 0,
+      fingerprint: art,
+      rank: null,
+      signature: null,
+      candidates: [{ id: "other", score: 0.97 }],
+    });
+    const clean = reading("manthing", 7, { sourceIndex: 1, fingerprint: art });
+    const merged = mergeReadings([faded, clean]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]!.championId).toBe("manthing");
+  });
 });

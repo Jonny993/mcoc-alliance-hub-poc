@@ -89,8 +89,10 @@ export function mergeReadings(readings: CardReading[]): ImportedCard[] {
   for (const group of clusters.values()) {
     // Who it is: the sighting the portrait matched most clearly. What it says: the best readable sighting.
     const identified = group.filter((r) => r.candidates.length > 0);
+    // A readable sighting is a clean one: a faded one can match another champion with a high score.
     const identity = [...identified].sort(
-      (a, b) => b.candidates[0]!.score - a.candidates[0]!.score,
+      (a, b) =>
+        Number(usable(b)) - Number(usable(a)) || b.candidates[0]!.score - a.candidates[0]!.score,
     )[0];
     const ranked = [...group].sort(
       (a, b) =>
