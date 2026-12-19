@@ -62,7 +62,7 @@ describe("myChampionsLayout", () => {
     const stars = [7, 6, 5, 4, 3, 7];
     stars.forEach((n, column) => drawStars(image, column, 0, n, SILVER));
     stars.forEach((n, column) => drawStars(image, column, 1, 7 - n + 1, SILVER));
-    const cards = myChampionsLayout.detect(image);
+    const cards = myChampionsLayout.detect(image).filter((c) => !c.clipped);
     expect(cards.map((c) => c.stars)).toEqual([...stars, ...stars.map((n) => 7 - n + 1)]);
     expect(new Set(cards.map((c) => c.layout))).toEqual(new Set(["my-champions"]));
   });
@@ -99,6 +99,26 @@ describe("myChampionsLayout", () => {
     const cards = myChampionsLayout.detect(image);
     expect(cards.filter((c) => c.clipped).length).toBe(6);
     expect(cards.filter((c) => !c.clipped).length).toBe(12);
+  });
+
+  it("adds a last row whose stars are cut off, placed from the rows above it", () => {
+    const image = blank();
+    for (let column = 0; column < 6; column++) {
+      drawStars(image, column, 0, 6, SILVER);
+      drawStars(image, column, 1, 6, SILVER);
+    }
+    const cards = myChampionsLayout.detect(image);
+    const hidden = cards.filter((c) => c.clipped);
+    expect(hidden).toHaveLength(6);
+    // Only the portrait is known: no class, badge or name, and the rarity is the usual one.
+    expect(hidden.every((c) => c.stars === cards[0]!.stars)).toBe(true);
+    expect(hidden.every((c) => c.classIcon === null && !c.nameLine)).toBe(true);
+    const [row1, row2] = [cards[0]!, cards[6]!];
+    expect(hidden[0]!.portrait.y - row2.portrait.y).toBeCloseTo(
+      row2.portrait.y - row1.portrait.y,
+      -1,
+    );
+    expect(hidden[1]!.portrait.x).toBe(cards[1]!.portrait.x);
   });
 
   it("does not take a screen with smaller stars for this one", () => {

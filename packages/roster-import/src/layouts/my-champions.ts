@@ -226,18 +226,58 @@ function rect(row: StarRow, k: number, dx: number, dy: number, w: number, h: num
   return { x: row.cx + dx * k, y: row.cy + dy * k, width: w * k, height: h * k };
 }
 
+/**
+ * The last row of the grid is often cut by the bottom of the screen: the portraits are there but the
+ * stars, name and badges are not. Such a row is placed from the distance between the rows above it, and
+ * only has its portrait to go by. Its rarity is a guess (the most common one on the screen).
+ */
+function cutOffRow(rows: readonly StarRow[], image: RgbaImage): StarRow[] {
+  const lines = [...new Set(rows.map((r) => Math.round(r.cy)))].sort((a, b) => a - b);
+  if (lines.length < 2) return [];
+  const gaps = lines.slice(1).map((y, i) => y - lines[i]!);
+  const rowGap = median(gaps);
+  const last = lines[lines.length - 1]!;
+  const above = rows.filter((r) => Math.abs(r.cy - last) <= 2);
+  const reference = above[0];
+  if (!reference) return [];
+  const cy = last + rowGap;
+  const k = reference.pitch / REFERENCE_PITCH;
+  // Most of the portrait must be on screen, and this row must not be off it entirely.
+  if (cy - 130 * k + 0.85 * 118 * k > image.height) return [];
+  const counts = new Map<number, number>();
+  for (const r of rows) counts.set(r.stars, (counts.get(r.stars) ?? 0) + 1);
+  const stars = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]![0];
+  return above.map((r) => ({ ...r, cy, stars, left: r.cx, right: r.cx }));
+}
+
 export const myChampionsLayout: CardLayout = {
   id: "my-champions",
   detect(image) {
-    return findCardRows(image).map((row): CardGeometry => {
+    const found = findCardRows(image);
+    const hidden = new Set(cutOffRow(found, image));
+    return [...found, ...hidden].map((row): CardGeometry => {
       const k = row.pitch / REFERENCE_PITCH;
       const starWidth = REFERENCE_STAR_WIDTH * k;
+      const portrait = clampRect(rect(row, k, -90, -130, 180, 118), image);
+      // This screen has no "Rank N Sig. NNN" line.
+      const rankLine = { x: 0, y: 0, width: 0, height: 0 };
+      if (hidden.has(row)) {
+        return {
+          layout: "my-champions",
+          stars: row.stars,
+          portrait,
+          rankLine,
+          classIcon: null,
+          ascensionCrest: null,
+          ascensionDigit: null,
+          clipped: true,
+        };
+      }
       return {
         layout: "my-champions",
         stars: row.stars,
-        portrait: clampRect(rect(row, k, -90, -130, 180, 118), image),
-        // This screen has no "Rank N Sig. NNN" line.
-        rankLine: { x: 0, y: 0, width: 0, height: 0 },
+        portrait,
+        rankLine,
         classIcon: rect(row, k, 30, 64, 64, 40),
         ascensionCrest: rect(row, k, 96, 58, 56, 50),
         ascensionDigit: rect(row, k, 114, 70, 18, 22),
