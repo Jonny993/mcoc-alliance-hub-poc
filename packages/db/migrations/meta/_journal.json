@@ -47,8 +47,15 @@
     {
       "idx": 6,
       "version": "7",
-      "when": 1797631303056,
-      "tag": "0006_auth_and_invites",
+      "when": 1797631832521,
+      "tag": "0006_roster_entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797691082596,
+      "tag": "0007_auth_and_invites",
       "breakpoints": true
     }
   ]

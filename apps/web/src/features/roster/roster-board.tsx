@@ -1,0 +1,114 @@
+"use client";
+
+import { Button } from "@mcoc/ui/button";
+import { ChampionCard, championClassLabels } from "@mcoc/ui/champion-card";
+import { Plus } from "lucide-react";
+import { useState } from "react";
+
+import { ConfirmRemoveDialog, EntryDialog } from "./entry-dialog";
+import type { ChampionOption, RosterCardData } from "./types";
+
+type Editing = { kind: "add" } | { kind: "edit"; entry: RosterCardData } | undefined;
+
+/** Count, "Add" button and the card grid of one roster, with the add / edit / remove dialogs. */
+export function RosterBoard({
+  memberId,
+  entries,
+  total,
+  champions,
+  canEdit,
+}: {
+  memberId: number;
+  /** Entries to show (after filters), already sorted. */
+  entries: RosterCardData[];
+  /** Entries in the whole roster. */
+  total: number;
+  champions: ChampionOption[];
+  canEdit: boolean;
+}) {
+  const [editing, setEditing] = useState<Editing>();
+  const [removing, setRemoving] = useState<RosterCardData | undefined>();
+  const filtered = entries.length !== total;
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-small text-fg-muted">
+          <span className="text-body-strong text-fg">{entries.length}</span>{" "}
+          {filtered ? `of ${total} champions` : entries.length === 1 ? "champion" : "champions"}
+        </p>
+        {canEdit && (
+          <Button variant="primary" onClick={() => setEditing({ kind: "add" })}>
+            <Plus aria-hidden /> Add champion
+          </Button>
+        )}
+      </div>
+
+      {total === 0 ? (
+        <p className="rounded-card border-line bg-surface text-body text-fg-muted border p-4">
+          {canEdit ? "This roster is empty. Add the first champion." : "This roster is empty."}
+        </p>
+      ) : entries.length === 0 ? (
+        <p className="rounded-card border-line bg-surface text-body text-fg-muted border p-4">
+          No champion matches these filters.
+        </p>
+      ) : (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(128px,1fr))]">
+          {entries.map((entry) => {
+            const card = (
+              <ChampionCard
+                name={entry.name}
+                championClass={entry.championClass}
+                rarity={`${entry.stars}★`}
+                rank={`R${entry.rank}`}
+                ascension={
+                  entry.ascension > 0
+                    ? (`A${entry.ascension}` as "A1" | "A2" | "A3" | "A4")
+                    : undefined
+                }
+                subtitle={`Sig ${entry.signature}`}
+                imageUrl={entry.portraitUrl}
+                fallbackImageUrl={entry.imageUrl}
+                className="hover:border-accent-ink transition-colors"
+              />
+            );
+            return (
+              <li key={entry.id}>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditing({ kind: "edit", entry })}
+                    aria-label={`${entry.name}, ${championClassLabels[entry.championClass]}, ${entry.stars} stars, rank ${entry.rank}, signature ${entry.signature}: edit`}
+                    className="rounded-card focus-visible:outline-accent-ink block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    {card}
+                  </button>
+                ) : (
+                  card
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {editing && (
+        <EntryDialog
+          // A fresh form for every entry and every opening.
+          key={editing.kind === "edit" ? `edit-${editing.entry.id}` : "add"}
+          memberId={memberId}
+          champions={champions}
+          entry={editing.kind === "edit" ? editing.entry : undefined}
+          open
+          onOpenChange={(open) => !open && setEditing(undefined)}
+          onRemove={setRemoving}
+        />
+      )}
+      <ConfirmRemoveDialog
+        memberId={memberId}
+        entry={removing}
+        onClose={() => setRemoving(undefined)}
+      />
+    </>
+  );
+}

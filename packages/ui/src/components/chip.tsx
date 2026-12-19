@@ -2,19 +2,20 @@ import { Slot } from "radix-ui";
 import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
-import { classColor, type ChampionClass } from "./champion-card";
+import type { ChampionClass } from "./champion-card";
+import { ClassIcon } from "./class-icon";
 
 export const chipClassName =
   "inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border border-line bg-surface-2 px-3.5 text-control whitespace-nowrap text-fg hover:border-accent-ink aria-pressed:border-accent-ink aria-pressed:bg-accent-soft aria-pressed:text-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft aria-[current=true]:text-accent-ink";
 
-/** The small class swatch shown before a class name in a chip. */
+/** The original class icon shown before a class name in a chip. */
 export function ChipDot({ championClass }: { championClass: ChampionClass }) {
   return (
-    <span
-      aria-hidden
+    <ClassIcon
+      championClass={championClass}
+      size={9}
       data-slot="chip-dot"
-      className="size-[9px] shrink-0 rounded-[2px]"
-      style={{ background: classColor(championClass) }}
+      className="rounded-[3px]"
     />
   );
 }

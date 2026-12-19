@@ -2,3 +2,4 @@ export * from "./meta";
 export * from "./catalog";
 export * from "./alliance";
 export * from "./auth";
+export * from "./roster";

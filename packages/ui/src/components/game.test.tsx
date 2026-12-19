@@ -4,10 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { BanChip } from "./ban-chip";
 import { AscensionBadge, ClassBadge, RankBadge, StarBadge } from "./champion-badges";
+import { ChampionCard } from "./champion-card";
 import { ChampionPortrait } from "./champion-portrait";
 import { ChampionPicker, matchesName, type PickerChampion } from "./champion-picker";
 import { ClassIcon, ClassIconProvider, classIcons } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
+import { ChipDot } from "./chip";
 import { MapNode } from "./map-node";
 
 const champions: PickerChampion[] = [
@@ -61,6 +63,23 @@ describe("ClassIcon images", () => {
     expect(mystic).toHaveAttribute("data-source", "symbol");
     fireEvent.error(tech!.querySelector("img")!);
     expect(tech).toHaveAttribute("data-source", "symbol");
+  });
+});
+
+describe("class icons in cards and chips", () => {
+  it("shows the original class icon on champion cards and filter chips", () => {
+    const urls = { science: "https://example.test/science.svg" };
+    const { container } = render(
+      <ClassIconProvider urls={urls}>
+        <ChampionCard name="Ultron" championClass="science" />
+        <ChipDot championClass="science" />
+      </ClassIconProvider>,
+    );
+    const card = container.querySelector("[data-slot=champion-card] [data-slot=class-icon]");
+    expect(card).toHaveAttribute("data-source", "image");
+    const chip = container.querySelector("[data-slot=chip-dot]");
+    expect(chip).toHaveAttribute("data-source", "image");
+    expect(screen.getByText("Science")).toBeInTheDocument();
   });
 });
 

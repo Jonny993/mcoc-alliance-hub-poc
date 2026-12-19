@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
 import { ChampionPortrait } from "./champion-portrait";
+import { ClassIcon } from "./class-icon";
 
 export type ChampionClass = "cosmic" | "tech" | "mutant" | "skill" | "science" | "mystic";
 
@@ -47,7 +48,7 @@ export interface ChampionCardProps extends Omit<ComponentProps<"article">, "chil
 }
 
 /**
- * A champion in a roster or the database. The class colour drives initials, stripe and ascension tag.
+ * A champion in a roster or the database. The class colour drives initials and stripe; the ascension tag is white on every class.
  * Shows the portrait when there is one, the initials in the class colour otherwise. The initials
  * sit behind the portrait, so a portrait that fails to load (empty alt, nothing drawn) leaves them
  * visible without any script: the card renders on the server.
@@ -104,7 +105,7 @@ export function ChampionCard({
           </span>
         )}
         {ascension && (
-          <span className="text-micro text-bg absolute right-1.5 bottom-1.5 rounded-[4px] bg-[var(--cls)] px-1.5 py-0.5">
+          <span className="text-micro absolute right-1.5 bottom-1.5 rounded-[4px] bg-white px-1.5 py-0.5 text-black">
             {ascension}
           </span>
         )}
@@ -113,8 +114,9 @@ export function ChampionCard({
         <h3 className="truncate text-[14px] leading-[18px] font-semibold" title={name}>
           {name}
         </h3>
-        <span className="text-caption text-fg-muted truncate">
-          {subtitle ?? championClassLabels[championClass]}
+        <span className="text-caption text-fg-muted flex min-w-0 items-center gap-1.5">
+          <ClassIcon championClass={championClass} size={9} className="rounded-[3px]" />
+          <span className="truncate">{subtitle ?? championClassLabels[championClass]}</span>
         </span>
       </div>
     </article>

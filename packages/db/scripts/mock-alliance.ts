@@ -79,5 +79,20 @@ if (command === "clear") {
         values (${created.id}, ${name}, ${`${name.toLowerCase()}_tg`}, ${battlegroup}::smallint, ${role}::member_role)`;
     }
   }
-  console.warn("Mock alliance created with 30 members.");
+  // A random roster of 25 champions per member, when the champions are imported.
+  const rosters = await sql`
+    insert into roster_entries (member_id, champion_id, stars, rank, signature, ascension)
+    select m.id, c.id, c.stars, 1 + floor(random() * 5)::int, (floor(random() * 11) * 20)::int,
+           floor(random() * 3)::int
+    from alliance_members m
+    cross join lateral (
+      select id, least(coalesce(max_rarity, 6), case when random() < 0.5 then 7 else 6 end) as stars
+      from champions order by random() limit 25
+    ) c
+    where m.alliance_id = ${created.id}
+    returning id`;
+  console.warn(
+    `Mock alliance created with 30 members and ${rosters.length} roster entries` +
+      (rosters.length === 0 ? " (import the champions first for rosters)." : "."),
+  );
 }

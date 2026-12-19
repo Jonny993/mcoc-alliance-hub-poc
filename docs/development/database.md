@@ -65,3 +65,9 @@ The admin can rename and delete the alliance (members cascade). Tables that belo
 
 - `/admin` imports members from a CSV (`in_game_name`, `telegram_name`, `battlegroup`, `role`; comma or semicolon, as Excel saves it). The template is at `/admin/template.csv`. The import is all or nothing and repeats the limit checks inside the insert statement.
 - Export: `/admin/members.csv` (same format as the import, so it doubles as a backup) and `/admin/members.json`. Cells that start with `=`, `+`, `-` or `@` get a leading apostrophe on export so spreadsheets do not read them as formulas; the import removes it. XLSX is not supported: it needs an extra library, and Excel opens and saves CSV.
+
+### Rosters
+
+`roster_entries` (`packages/db/src/schema/roster.ts`) holds the champions a member owns: member, champion, stars (1–7), rank (1–6), signature level (0–200) and ascension (0–4, 0 = none). There is one entry per member, champion and star level; saving the same combination again updates it. "Awakened" is not stored: in the game it is a signature level above 0. Entries belong to the **member**, not to an account, and are deleted with the member (`on delete cascade`).
+
+The roster is personal. `canEditRoster` in `apps/web/src/features/roster/permissions.ts` is the single place that decides who may edit a member's roster: for now it follows `/admin` (open locally and on preview, read-only in production); once accounts exist (#49) only the account linked to the member may edit it. Admins and officers will be able to **view** other members' rosters; where that view lives (probably inside `/admin`) is not decided yet. The data model already supports it: a roster is read by `member_id`. `pnpm db:mock:reset` seeds 25 random champions per mock member.
