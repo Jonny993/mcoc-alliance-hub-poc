@@ -179,9 +179,11 @@ export function NodeSheet({
         x.entry.name.localeCompare(y.entry.name, "en"),
     );
   }, [members, counts, defenders, node, current]);
+  // The list only shows once a search is typed, plus the champion already chosen.
+  const searching = query.trim() !== "";
   const options = useMemo(
-    () => champions.filter(({ entry }) => query.trim() === "" || matchesName(entry.name, query)),
-    [champions, query],
+    () => (searching ? champions.filter(({ entry }) => matchesName(entry.name, query)) : []),
+    [champions, query, searching],
   );
   const selected = champions.find(({ entry }) => entry.championId === championId);
   const owner = selected?.owners.find((o) => o.member.id === memberId);
@@ -306,63 +308,75 @@ export function NodeSheet({
                 />
               </div>
 
-              <ul aria-label="Champions" className="flex max-h-[34dvh] flex-col overflow-y-auto">
-                {options.map(({ entry, owners }) => {
-                  const isSelected = championId === entry.championId;
-                  const duplicateNode = elsewhere.get(entry.championId);
-                  return (
-                    <li key={entry.championId}>
-                      <button
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => {
-                          setChampionId(entry.championId);
-                          // One possible player: take it. Else keep the holder of the node, or ask.
-                          const holder = owners.find((o) => o.member.id === current?.memberId);
-                          setMemberId(
-                            owners.length === 1 ? owners[0]!.member.id : holder?.member.id,
-                          );
-                        }}
-                        className="hover:bg-surface-2 aria-pressed:bg-accent-soft text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
-                      >
-                        <GlobalAvatar
-                          champion={entry}
-                          isGlobal={hasGlobal(entry.tags, defenseGlobal)}
-                          icon={globalIcon}
-                          size="size-9"
-                          danger={duplicateNode !== undefined}
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate">{entry.name}</span>
-                          {hasGlobal(entry.tags, defenseGlobal) && (
-                            <span className="text-accent-ink text-caption flex items-center gap-1">
-                              <GlobalMark src={globalIcon} className="size-4" /> Gets the global
-                            </span>
-                          )}
-                          {duplicateNode !== undefined && (
-                            <span className="text-danger text-caption block">
-                              Duplicate: already on node {duplicateNode}
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-caption text-fg-muted shrink-0 text-right">
-                          {entry.stars}★ R{entry.rank}
-                          <span className="block">
-                            {owners.length} {owners.length === 1 ? "player" : "players"}
+              {selected && !searching && (
+                <p className="text-small text-fg-muted">
+                  Selected: <span className="text-fg font-semibold">{selected.entry.name}</span>
+                </p>
+              )}
+
+              {searching && (
+                <ul aria-label="Champions" className="flex max-h-[34dvh] flex-col overflow-y-auto">
+                  {options.map(({ entry, owners }) => {
+                    const isSelected = championId === entry.championId;
+                    const duplicateNode = elsewhere.get(entry.championId);
+                    return (
+                      <li key={entry.championId}>
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => {
+                            setChampionId(entry.championId);
+                            // Auto-select only when one player can place it (or it is the node's own
+                            // champion); with several owners the player stays to be chosen.
+                            setMemberId(
+                              owners.length === 1
+                                ? owners[0]!.member.id
+                                : entry.championId === current?.championId
+                                  ? current.memberId
+                                  : undefined,
+                            );
+                          }}
+                          className="hover:bg-surface-2 aria-pressed:bg-accent-soft text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
+                        >
+                          <GlobalAvatar
+                            champion={entry}
+                            isGlobal={hasGlobal(entry.tags, defenseGlobal)}
+                            icon={globalIcon}
+                            size="size-9"
+                            danger={duplicateNode !== undefined}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">{entry.name}</span>
+                            {hasGlobal(entry.tags, defenseGlobal) && (
+                              <span className="text-accent-ink text-caption flex items-center gap-1">
+                                <GlobalMark src={globalIcon} className="size-4" /> Gets the global
+                              </span>
+                            )}
+                            {duplicateNode !== undefined && (
+                              <span className="text-danger text-caption block">
+                                Duplicate: already on node {duplicateNode}
+                              </span>
+                            )}
                           </span>
-                        </span>
-                      </button>
+                          <span className="text-caption text-fg-muted shrink-0 text-right">
+                            {entry.stars}★ R{entry.rank}
+                            <span className="block">
+                              {owners.length} {owners.length === 1 ? "player" : "players"}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {searching && options.length === 0 && (
+                    <li className="text-small text-fg-muted px-2 py-2">
+                      {champions.length === 0
+                        ? "No member of this battlegroup has a champion left to place."
+                        : `No champion matches “${query}”.`}
                     </li>
-                  );
-                })}
-                {options.length === 0 && (
-                  <li className="text-small text-fg-muted px-2 py-2">
-                    {query.trim() !== ""
-                      ? `No champion matches “${query}”.`
-                      : "No member of this battlegroup has a champion left to place."}
-                  </li>
-                )}
-              </ul>
+                  )}
+                </ul>
+              )}
 
               {selected && (
                 <label className="text-small text-fg-muted flex flex-col gap-1">
