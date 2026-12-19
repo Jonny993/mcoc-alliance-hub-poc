@@ -59,7 +59,7 @@ async function portraitToRgba(url: string): Promise<RgbaImage | null> {
 }
 
 // Building the index loads a few hundred portraits: do it once per page visit.
-let indexPromise: Promise<{ index: PortraitIndex; loaded: number }> | undefined;
+let indexPromise: Promise<{ index: PortraitIndex; loaded: number; missing: string[] }> | undefined;
 let indexedFor: readonly ChampionOption[] | undefined;
 
 async function loadIndex(
@@ -70,6 +70,7 @@ async function loadIndex(
   indexedFor = champions;
   indexPromise = (async () => {
     const references: ReferencePortrait[] = [];
+    const missing: string[] = [];
     let done = 0;
     let next = 0;
     const worker = async () => {
@@ -82,12 +83,14 @@ async function loadIndex(
             championClass: champion.championClass,
             image,
           });
+        } else {
+          missing.push(champion.name);
         }
         onProgress(++done, champions.length);
       }
     };
     await Promise.all(Array.from({ length: 6 }, worker));
-    return { index: PortraitIndex.build(references), loaded: references.length };
+    return { index: PortraitIndex.build(references), loaded: references.length, missing };
   })();
   // A failed attempt must not stick.
   indexPromise.catch(() => {
@@ -136,9 +139,11 @@ export async function importFromScreenshots(
 ): Promise<{
   cards: ImportedCard[];
   screenshotsWithCards: number;
+  /** Champions whose portrait could not be loaded: they can never be recognised. */
+  missingPortraits: string[];
   pictures: Map<ImportedCard, string>;
 }> {
-  const { index, loaded } = await loadIndex(champions, (done, total) =>
+  const { index, loaded, missing } = await loadIndex(champions, (done, total) =>
     onStatus({ phase: "portraits", done, total }),
   );
   if (loaded < Math.min(20, champions.length)) {
@@ -175,6 +180,7 @@ export async function importFromScreenshots(
     return {
       cards,
       screenshotsWithCards,
+      missingPortraits: missing,
       pictures: new Map(cards.map((card) => [card, pictures.get(card.source) ?? ""])),
     };
   } finally {

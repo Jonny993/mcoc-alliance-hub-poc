@@ -28,7 +28,14 @@ import {
 } from "../schema";
 import type { ChampionOption } from "../types";
 import { ImportError, importFromScreenshots, type ImportStatus } from "./browser";
-import { duplicateKeys, rowProblem, summarize, toReviewRows, type ReviewRow } from "./review";
+import {
+  duplicateKeys,
+  orderByAttention,
+  rowProblem,
+  summarize,
+  toReviewRows,
+  type ReviewRow,
+} from "./review";
 
 const inputClass =
   "border-line bg-bg text-small text-fg focus:border-accent-ink h-9 w-full min-w-0 rounded-md border px-2 outline-none disabled:opacity-45";
@@ -330,11 +337,10 @@ export function ImportDialog({
     if (files.length === 0) return;
     setStep({ kind: "reading", status: undefined });
     try {
-      const { cards, screenshotsWithCards, pictures } = await importFromScreenshots(
-        files,
-        champions,
-        (status) => setStep({ kind: "reading", status }),
-      );
+      const { cards, screenshotsWithCards, missingPortraits, pictures } =
+        await importFromScreenshots(files, champions, (status) =>
+          setStep({ kind: "reading", status }),
+        );
       if (cards.length === 0) {
         setStep({
           kind: "pick",
@@ -343,12 +349,19 @@ export function ImportDialog({
         });
         return;
       }
-      setNotice(
-        screenshotsWithCards < files.length
-          ? `${files.length - screenshotsWithCards} of ${files.length} screenshots had no readable cards and were skipped.`
-          : undefined,
-      );
-      setRows(toReviewRows(cards, champions, pictures));
+      const parts: string[] = [];
+      if (screenshotsWithCards < files.length) {
+        parts.push(
+          `${files.length - screenshotsWithCards} of ${files.length} screenshots had no readable cards and were skipped.`,
+        );
+      }
+      if (missingPortraits.length > 0) {
+        parts.push(
+          `${missingPortraits.length} champions have no portrait and cannot be recognised, so check the cards for: ${missingPortraits.slice(0, 12).join(", ")}${missingPortraits.length > 12 ? ", …" : ""}.`,
+        );
+      }
+      setNotice(parts.length > 0 ? parts.join(" ") : undefined);
+      setRows(orderByAttention(toReviewRows(cards, champions, pictures), memberId, champions));
       setStep({ kind: "review" });
     } catch (error) {
       setStep({

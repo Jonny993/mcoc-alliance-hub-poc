@@ -35,11 +35,17 @@ function usable(r: CardReading): boolean {
  */
 /** Two sightings of the same card: same rarity, same column, same art (one may be darkened by the screen's fade). */
 const SAME_CARD = 0.6;
+const SAME_ART = 0.35;
 
 function sameCard(a: CardReading, b: CardReading): boolean {
   if (a.stars !== b.stars) return false;
   const [ca, cb] = [a.candidates[0], b.candidates[0]];
-  if (ca && cb && ca.id === cb.id) return true;
+  // The same champion guessed twice is usually one card, unless the art clearly differs: then it is two
+  // different cards the portrait index could not tell apart, and both must stay visible.
+  if (ca && cb && ca.id === cb.id) {
+    if (a.sourceIndex === undefined || b.sourceIndex === undefined) return true;
+    return similarity(a.fingerprint, b.fingerprint) >= SAME_ART;
+  }
   if (a.sourceIndex === undefined || b.sourceIndex === undefined || a.sourceIndex === b.sourceIndex)
     return false;
   if (Math.abs(a.box.x - b.box.x) > 14) return false;
