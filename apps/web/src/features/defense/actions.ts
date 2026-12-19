@@ -4,21 +4,24 @@ import {
   allianceMembers,
   champions,
   DEFENDERS_PER_MEMBER,
+  WAR_NODE_COUNT,
   rosterEntries,
   seasonDefenders,
   seasonGlobals,
   seasons,
 } from "@mcoc/db/schema";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { getAlliance } from "@/features/alliance/queries";
 import { db } from "@/lib/db";
 
 import { canPlanDefense } from "./permissions";
-import { planImport, type DefenseCandidate } from "./rules";
+import { getDefenseMembers, getSeasonDefenders } from "./queries";
+import { planAutoFill, planImport, type DefenseCandidate } from "./rules";
 import {
   clearBattlegroupSchema,
+  deleteSeasonSchema,
   globalSchema,
   importDefenseSchema,
   placeDefenderSchema,
@@ -158,7 +161,8 @@ export async function startSeason(
         startsOn: input.startsOn ?? null,
         endsOn: input.endsOn ?? null,
         plannedWars: input.plannedWars,
-        currentTier: input.currentTier,
+        // No war is opened here: the tier stays the previous season's until a war sets it.
+        currentTier: latest?.currentTier ?? 1,
       })
       .returning({ id: seasons.id });
   } catch (error) {
@@ -211,7 +215,7 @@ export async function startSeason(
   };
 }
 
-/** Changes the dates, the number of wars or the tier of a season. */
+/** Changes the number, kind, dates or planned wars of a season, open or closed. */
 export async function updateSeason(
   _previous: DefenseActionState,
   formData: FormData,
@@ -219,15 +223,68 @@ export async function updateSeason(
   const parsed = updateSeasonSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!canPlanDefense()) return READ_ONLY;
-  const { seasonId, startsOn, endsOn, plannedWars, currentTier } = parsed.data;
-  const updated = await db()
+  const { seasonId, kind, number, startsOn, endsOn, plannedWars } = parsed.data;
+  const season = await openSeason(seasonId);
+  if (!season) return { ok: false, message: "That season no longer exists." };
+  const [duplicate] = await db()
+    .select({ id: seasons.id })
+    .from(seasons)
+    .where(
+      and(
+        eq(seasons.allianceId, season.allianceId),
+        eq(seasons.number, number),
+        eq(seasons.kind, kind),
+        ne(seasons.id, seasonId),
+      ),
+    )
+    .limit(1);
+  if (duplicate) {
+    return {
+      ok: false,
+      message: `${kind === "off_season" ? "The off season after" : "Season"} ${number} already exists.`,
+    };
+  }
+  await db()
     .update(seasons)
-    .set({ startsOn: startsOn ?? null, endsOn: endsOn ?? null, plannedWars, currentTier })
-    .where(eq(seasons.id, seasonId))
-    .returning({ id: seasons.id });
-  if (updated.length === 0) return { ok: false, message: "That season no longer exists." };
+    .set({ kind, number, startsOn: startsOn ?? null, endsOn: endsOn ?? null, plannedWars })
+    .where(eq(seasons.id, seasonId));
   refresh();
   return { ok: true, message: "Season saved." };
+}
+
+/**
+ * Deletes a season with its defense and globals. When it was the open one, the newest remaining
+ * season is reopened, so deleting a season started by mistake puts the previous one back. The page
+ * asks for confirmation first.
+ */
+export async function deleteSeason(
+  _previous: DefenseActionState,
+  formData: FormData,
+): Promise<DefenseActionState> {
+  const parsed = deleteSeasonSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return BAD_INPUT;
+  if (!canPlanDefense()) return READ_ONLY;
+  const season = await openSeason(parsed.data.seasonId);
+  if (!season) return { ok: false, message: "That season no longer exists." };
+  await db().delete(seasons).where(eq(seasons.id, season.id));
+  let reopened = false;
+  if (!season.closedAt) {
+    const [latest] = await db()
+      .select({ id: seasons.id })
+      .from(seasons)
+      .where(eq(seasons.allianceId, season.allianceId))
+      .orderBy(sql`${seasons.id} desc`)
+      .limit(1);
+    if (latest) {
+      await db().update(seasons).set({ closedAt: null }).where(eq(seasons.id, latest.id));
+      reopened = true;
+    }
+  }
+  refresh();
+  return {
+    ok: true,
+    message: reopened ? "Season deleted. The previous season is open again." : "Season deleted.",
+  };
 }
 
 /** Sets the attack or defense global of an open season. */
@@ -238,16 +295,16 @@ export async function saveGlobal(
   const parsed = globalSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!canPlanDefense()) return READ_ONLY;
-  const { seasonId, side, name, tag, lines } = parsed.data;
+  const { seasonId, side, name, tag, championIds, lines } = parsed.data;
   const season = await openSeason(seasonId);
   if (!season) return { ok: false, message: "That season no longer exists." };
   if (season.closedAt) return CLOSED;
   await db()
     .insert(seasonGlobals)
-    .values({ seasonId, side, name, tag, lines })
+    .values({ seasonId, side, name, tag, championIds, lines })
     .onConflictDoUpdate({
       target: [seasonGlobals.seasonId, seasonGlobals.side],
-      set: { name, tag, lines },
+      set: { name, tag, championIds, lines },
     });
   refresh();
   return { ok: true, message: "Global saved." };
@@ -355,20 +412,25 @@ export async function placeDefender(
     };
   }
 
-  await db()
-    .insert(seasonDefenders)
-    .values({
-      seasonId: input.seasonId,
-      battlegroup: input.battlegroup,
-      node: input.node,
-      memberId: input.memberId,
-      championId: input.championId,
-      stars: input.stars,
-    })
-    .onConflictDoUpdate({
-      target: [seasonDefenders.seasonId, seasonDefenders.battlegroup, seasonDefenders.node],
-      set: { memberId: input.memberId, championId: input.championId, stars: input.stars },
-    });
+  // One statement checks the limit and writes, so two quick saves cannot both slip past five.
+  const written = await db().execute<{ id: number }>(sql`
+    insert into season_defenders (season_id, battlegroup, node, member_id, champion_id, stars)
+    select ${input.seasonId}::int, ${input.battlegroup}::smallint, ${input.node}::smallint,
+           ${input.memberId}::int, ${input.championId}::int, ${input.stars}::smallint
+    where (
+      select count(*) from season_defenders
+      where season_id = ${input.seasonId} and battlegroup = ${input.battlegroup}
+        and member_id = ${input.memberId} and node <> ${input.node}
+    ) < ${DEFENDERS_PER_MEMBER}
+    on conflict (season_id, battlegroup, node) do update
+      set member_id = excluded.member_id, champion_id = excluded.champion_id, stars = excluded.stars
+    returning id`);
+  if (written.rows.length === 0) {
+    return {
+      ok: false,
+      message: `That member already has ${DEFENDERS_PER_MEMBER} defenders placed.`,
+    };
+  }
   refresh();
   return { ok: true, message: "Defender saved." };
 }
@@ -470,5 +532,58 @@ export async function importDefense(
       (skipped > 0
         ? ` ${skipped} skipped: the player moved or left, no longer has that champion, or has more than 5.`
         : ""),
+  };
+}
+
+/** Fills the empty nodes of one battlegroup at random, see `planAutoFill`. The page asks first. */
+export async function autoFillBattlegroup(
+  _previous: DefenseActionState,
+  formData: FormData,
+): Promise<DefenseActionState> {
+  const parsed = clearBattlegroupSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return BAD_INPUT;
+  if (!canPlanDefense()) return READ_ONLY;
+  const { seasonId, battlegroup } = parsed.data;
+  const season = await openSeason(seasonId);
+  if (!season) return { ok: false, message: "That season no longer exists." };
+  if (season.closedAt) return CLOSED;
+
+  const groupMembers = await db()
+    .select({
+      id: allianceMembers.id,
+      inGameName: allianceMembers.inGameName,
+      battlegroup: allianceMembers.battlegroup,
+    })
+    .from(allianceMembers)
+    .where(
+      and(
+        eq(allianceMembers.allianceId, season.allianceId),
+        eq(allianceMembers.battlegroup, battlegroup),
+      ),
+    );
+  const [members, defenders] = await Promise.all([
+    getDefenseMembers(groupMembers),
+    getSeasonDefenders(seasonId).then((all) => all.filter((d) => d.battlegroup === battlegroup)),
+  ]);
+  const taken = new Set(defenders.map((defender) => defender.node));
+  const empty = Array.from({ length: WAR_NODE_COUNT }, (_, i) => i + 1).filter(
+    (node) => !taken.has(node),
+  );
+  const plan = planAutoFill(members, defenders, empty);
+  if (plan.length === 0) {
+    return {
+      ok: false,
+      message:
+        "Nothing to add: no empty node, or no member has a champion left that adds no duplicate.",
+    };
+  }
+  await db()
+    .insert(seasonDefenders)
+    .values(plan.map((placement) => ({ seasonId, battlegroup, ...placement })))
+    .onConflictDoNothing();
+  refresh();
+  return {
+    ok: true,
+    message: `${plan.length} defender${plan.length === 1 ? "" : "s"} added at random.`,
   };
 }

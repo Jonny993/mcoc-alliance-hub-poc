@@ -119,7 +119,10 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
           <p className="text-small flex items-center gap-2 font-semibold">
             <GlobalMark src={globalIconUrl()} className="size-5" /> {globals.defense.name}
             <span className="text-fg-muted font-normal">
-              · defenders with the tag {globals.defense.tag}
+              · {seasonLabel(season)} ·{" "}
+              {globals.defense.championIds.length > 0
+                ? `${globals.defense.championIds.length} champions`
+                : `defenders with the tag ${globals.defense.tag}`}
             </span>
           </p>
           {globals.defense.lines.map((line) => (

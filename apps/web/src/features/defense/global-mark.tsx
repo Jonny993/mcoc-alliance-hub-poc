@@ -21,7 +21,7 @@ export function GlobalMark({
       src={src}
       alt=""
       aria-hidden
-      className={cn("rounded-full", className)}
+      className={cn("object-contain", className)}
       onError={() => setFailed(true)}
       {...props}
     />

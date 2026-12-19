@@ -23,7 +23,18 @@ import {
   placedChampionIdsOf,
   placedPerMember,
 } from "./rules";
-import type { DefenderView, DefenseMember, GlobalView } from "./types";
+import {
+  championStats,
+  type DefenderView,
+  type DefenseMember,
+  type GlobalView,
+  type OwnedChampion,
+} from "./types";
+
+interface Owner {
+  member: DefenseMember;
+  entry: OwnedChampion;
+}
 
 /** The effects a node has, and those the season's global adds to a defender that carries its tag. */
 function Effects({
@@ -75,12 +86,36 @@ function Effects({
   );
 }
 
+/** The champion's portrait, with the global's icon on its corner when the global applies to it. */
+function GlobalAvatar({
+  champion,
+  isGlobal,
+  icon,
+  size,
+  danger,
+}: {
+  champion: Parameters<typeof ChampionAvatar>[0];
+  isGlobal: boolean;
+  icon: string;
+  size: string;
+  danger?: boolean;
+}) {
+  return (
+    <span className="relative shrink-0">
+      <ChampionAvatar {...champion} danger={danger ?? false} className={size} />
+      {isGlobal && (
+        <GlobalMark src={icon} data-global className="absolute -bottom-1 -left-1 size-4" />
+      )}
+    </span>
+  );
+}
+
 const select =
   "border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none disabled:opacity-45";
 
 /**
- * Side panel of one node: choose the member, then one of the champions they can still defend with,
- * and save. Closing it with an unsaved choice asks before discarding it.
+ * Side panel of one node: search a champion among those the battlegroup's members can still defend
+ * with, then choose which of the members who own it plays it, and save. Closing it with an unsaved choice asks before discarding it.
  */
 export function NodeSheet({
   seasonId,
@@ -108,32 +143,60 @@ export function NodeSheet({
 }) {
   const current = defenders.find((defender) => defender.node === node);
   const counts = useMemo(() => placedPerMember(defenders), [defenders]);
-  // Start on the member who holds the node, else on the first one who still has a free slot.
-  const [memberId, setMemberId] = useState<number | undefined>(
-    current?.memberId ??
-      (members.find((m) => !memberIsFull(counts.get(m.id) ?? 0, false)) ?? members[0])?.id,
-  );
-  const [choice, setChoice] = useState<{ championId: number; stars: number } | undefined>(
-    current ? { championId: current.championId, stars: current.stars } : undefined,
-  );
+  const [championId, setChampionId] = useState<number | undefined>(current?.championId);
+  const [memberId, setMemberId] = useState<number | undefined>(current?.memberId);
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState<string | undefined>();
   const [confirm, setConfirm] = useState<{ message: string } | { discard: true } | undefined>();
   const [removing, setRemoving] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const member = members.find((m) => m.id === memberId);
+  /**
+   * Every champion any member of the battlegroup could take on this node, once each (at the best
+   * rarity anyone owns it), with the members who could play it. Members who already have five
+   * defenders (and do not hold this node) and champions a member already has elsewhere are left out.
+   */
+  const champions = useMemo(() => {
+    const byChampion = new Map<number, { entry: OwnedChampion; owners: Owner[] }>();
+    for (const m of members) {
+      if (memberIsFull(counts.get(m.id) ?? 0, current?.memberId === m.id)) continue;
+      const own = pickableChampions(
+        m.roster,
+        placedChampionIdsOf(defenders, m.id, node),
+        current?.memberId === m.id ? current.championId : undefined,
+      );
+      for (const entry of own) {
+        const found = byChampion.get(entry.championId);
+        if (!found) byChampion.set(entry.championId, { entry, owners: [{ member: m, entry }] });
+        else {
+          found.owners.push({ member: m, entry });
+          if (
+            entry.stars > found.entry.stars ||
+            (entry.stars === found.entry.stars && entry.rank > found.entry.rank)
+          )
+            found.entry = entry;
+        }
+      }
+    }
+    return [...byChampion.values()].sort(
+      (x, y) =>
+        y.entry.stars - x.entry.stars ||
+        y.entry.rank - x.entry.rank ||
+        x.entry.name.localeCompare(y.entry.name, "en"),
+    );
+  }, [members, counts, defenders, node, current]);
+  // The list only shows once a search is typed, plus the champion already chosen.
+  const searching = query.trim() !== "";
   const options = useMemo(
-    () =>
-      member
-        ? pickableChampions(
-            member.roster,
-            placedChampionIdsOf(defenders, member.id, node),
-            current?.memberId === member.id ? current.championId : undefined,
-          ).filter((entry) => query.trim() === "" || matchesName(entry.name, query))
-        : [],
-    [member, defenders, node, current, query],
+    () => (searching ? champions.filter(({ entry }) => matchesName(entry.name, query)) : []),
+    [champions, query, searching],
   );
+  const selected = champions.find(({ entry }) => entry.championId === championId);
+  const owner = selected?.owners.find((o) => o.member.id === memberId);
+  const member = owner?.member;
+  const choice = owner
+    ? { championId: owner.entry.championId, stars: owner.entry.stars }
+    : undefined;
   /** Champions of this battlegroup that sit on another node: picking one makes a duplicate. */
   const elsewhere = useMemo(
     () => new Map(defenders.filter((d) => d.node !== node).map((d) => [d.championId, d.node])),
@@ -195,11 +258,16 @@ export function NodeSheet({
               aria-label="Current defender"
               className="border-line bg-bg flex items-center gap-3 rounded-md border p-3"
             >
-              <ChampionAvatar {...current} className="size-12" />
+              <GlobalAvatar
+                champion={current}
+                isGlobal={hasGlobal(current, defenseGlobal)}
+                icon={globalIcon}
+                size="size-12"
+              />
               <div className="min-w-0 flex-1">
                 <p className="text-body-strong truncate">{current.name}</p>
                 <p className="text-small text-fg-muted truncate">
-                  {current.memberName} · {current.stars}★
+                  {current.memberName} · {current.stars}★ {championStats(current)}
                 </p>
               </div>
               {canEdit && (
@@ -216,16 +284,10 @@ export function NodeSheet({
             global={defenseGlobal}
             icon={globalIcon}
             applies={
-              choice && member
-                ? hasGlobal(
-                    member.roster.find(
-                      (entry) =>
-                        entry.championId === choice.championId && entry.stars === choice.stars,
-                    )?.tags ?? [],
-                    defenseGlobal,
-                  )
+              owner
+                ? hasGlobal(owner.entry, defenseGlobal)
                 : current
-                  ? hasGlobal(current.tags, defenseGlobal)
+                  ? hasGlobal(current, defenseGlobal)
                   : false
             }
           />
@@ -236,27 +298,6 @@ export function NodeSheet({
             </p>
           ) : (
             <fieldset disabled={!canEdit} className="flex min-h-0 flex-col gap-3">
-              <label className="text-small text-fg-muted flex flex-col gap-1">
-                Player
-                <select
-                  className={select}
-                  value={memberId}
-                  onChange={(event) => {
-                    setMemberId(Number(event.target.value));
-                    setChoice(undefined);
-                  }}
-                >
-                  {members.map((m) => {
-                    const full = memberIsFull(counts.get(m.id) ?? 0, current?.memberId === m.id);
-                    return (
-                      <option key={m.id} value={m.id} disabled={full}>
-                        {m.name} · {counts.get(m.id) ?? 0}/5{full ? " (full)" : ""}
-                      </option>
-                    );
-                  })}
-                </select>
-              </label>
-
               <div className="relative">
                 <Search
                   aria-hidden
@@ -273,53 +314,97 @@ export function NodeSheet({
                 />
               </div>
 
-              <ul aria-label="Champions" className="flex max-h-[42dvh] flex-col overflow-y-auto">
-                {options.map((entry) => {
-                  const selected = choice?.championId === entry.championId;
-                  const duplicateNode = elsewhere.get(entry.championId);
-                  return (
-                    <li key={entry.championId}>
-                      <button
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() =>
-                          setChoice({ championId: entry.championId, stars: entry.stars })
-                        }
-                        className="hover:bg-surface-2 aria-pressed:bg-accent-soft text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
-                      >
-                        <ChampionAvatar
-                          {...entry}
-                          className="size-9"
-                          danger={duplicateNode !== undefined}
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate">{entry.name}</span>
-                          {hasGlobal(entry.tags, defenseGlobal) && (
-                            <span className="text-accent-ink text-caption flex items-center gap-1">
-                              <GlobalMark src={globalIcon} className="size-4" /> Gets the global
+              {selected && !searching && (
+                <p className="text-small text-fg-muted">
+                  Selected: <span className="text-fg font-semibold">{selected.entry.name}</span>
+                </p>
+              )}
+
+              {searching && (
+                <ul aria-label="Champions" className="flex max-h-[34dvh] flex-col overflow-y-auto">
+                  {options.map(({ entry, owners }) => {
+                    const isSelected = championId === entry.championId;
+                    const duplicateNode = elsewhere.get(entry.championId);
+                    return (
+                      <li key={entry.championId}>
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => {
+                            setChampionId(entry.championId);
+                            // Auto-select only when one player can place it (or it is the node's own
+                            // champion); with several owners the player stays to be chosen.
+                            setMemberId(
+                              owners.length === 1
+                                ? owners[0]!.member.id
+                                : entry.championId === current?.championId
+                                  ? current.memberId
+                                  : undefined,
+                            );
+                          }}
+                          className="hover:bg-surface-2 aria-pressed:bg-accent-soft text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
+                        >
+                          <GlobalAvatar
+                            champion={entry}
+                            isGlobal={hasGlobal(entry, defenseGlobal)}
+                            icon={globalIcon}
+                            size="size-9"
+                            danger={duplicateNode !== undefined}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">{entry.name}</span>
+                            {hasGlobal(entry, defenseGlobal) && (
+                              <span className="text-accent-ink text-caption flex items-center gap-1">
+                                <GlobalMark src={globalIcon} className="size-4" /> Gets the global
+                              </span>
+                            )}
+                            {duplicateNode !== undefined && (
+                              <span className="text-danger text-caption block">
+                                Duplicate: already on node {duplicateNode}
+                              </span>
+                            )}
+                          </span>
+                          <span className="text-caption text-fg-muted shrink-0 text-right">
+                            {entry.stars}★ {championStats(entry)}
+                            <span className="block">
+                              {owners.length} {owners.length === 1 ? "player" : "players"}
                             </span>
-                          )}
-                          {duplicateNode !== undefined && (
-                            <span className="text-danger text-caption block">
-                              Duplicate: already on node {duplicateNode}
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-caption text-fg-muted shrink-0">
-                          {entry.stars}★ R{entry.rank}
-                        </span>
-                      </button>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {searching && options.length === 0 && (
+                    <li className="text-small text-fg-muted px-2 py-2">
+                      {champions.length === 0
+                        ? "No member of this battlegroup has a champion left to place."
+                        : `No champion matches “${query}”.`}
                     </li>
-                  );
-                })}
-                {member && options.length === 0 && (
-                  <li className="text-small text-fg-muted px-2 py-2">
-                    {query.trim() !== ""
-                      ? `No champion matches “${query}”.`
-                      : `${member.name} has no other champion to place. Add some in their roster.`}
-                  </li>
-                )}
-              </ul>
+                  )}
+                </ul>
+              )}
+
+              {selected && (
+                <label className="text-small text-fg-muted flex flex-col gap-1">
+                  Player for {selected.entry.name}
+                  <select
+                    className={select}
+                    value={memberId ?? ""}
+                    onChange={(event) => setMemberId(Number(event.target.value))}
+                  >
+                    {memberId === undefined && (
+                      <option value="" disabled>
+                        Choose a player
+                      </option>
+                    )}
+                    {selected.owners.map(({ member: m, entry }) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} · {entry.stars}★ {championStats(entry)} · {counts.get(m.id) ?? 0}/5
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </fieldset>
           )}
 

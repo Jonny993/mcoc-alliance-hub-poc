@@ -20,7 +20,6 @@ const seasonFields = {
     .int("Wars must be a whole number")
     .min(1, "A season has at least 1 war")
     .max(60, "A season has at most 60 wars"),
-  currentTier: z.coerce.number().int().min(1).max(3),
 };
 
 const datesInOrder = (value: { startsOn?: string | undefined; endsOn?: string | undefined }) =>
@@ -36,25 +35,50 @@ export const startSeasonSchema = z
   .refine(datesInOrder, datesMessage);
 
 export const updateSeasonSchema = z
-  .object({ seasonId: id, ...seasonFields })
+  .object({
+    seasonId: id,
+    kind: z.enum(["season", "off_season"]),
+    number: z.coerce.number({ error: "Number must be a number" }).int().min(1).max(9999),
+    ...seasonFields,
+  })
   .refine(datesInOrder, datesMessage);
 
-export const globalSchema = z.object({
-  seasonId: id,
-  side: z.enum(["attack", "defense"]),
-  name: z.string().trim().min(1, "Give the global a name").max(120),
-  tag: z.string().trim().min(1, "Enter the champion tag it applies to").max(80),
-  /** One effect per line. */
-  lines: z
-    .string()
-    .max(4000)
-    .transform((text) =>
-      text
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean),
-    ),
-});
+export const deleteSeasonSchema = z.object({ seasonId: id });
+
+export const globalSchema = z
+  .object({
+    seasonId: id,
+    side: z.enum(["attack", "defense"]),
+    name: z.string().trim().min(1, "Give the global a name").max(120),
+    /** Optional: champions can be picked by hand instead. */
+    tag: z.string().trim().max(80).default(""),
+    /** Champion ids picked by hand, comma separated. */
+    championIds: z
+      .string()
+      .default("")
+      .transform((text) => [
+        ...new Set(
+          text
+            .split(",")
+            .map(Number)
+            .filter((n) => Number.isInteger(n) && n > 0),
+        ),
+      ]),
+    /** One effect per line. */
+    lines: z
+      .string()
+      .max(4000)
+      .transform((text) =>
+        text
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean),
+      ),
+  })
+  .refine((data) => data.tag !== "" || data.championIds.length > 0, {
+    message: "Pick the champions it applies to, or enter a tag",
+    path: ["championIds"],
+  });
 
 export const removeGlobalSchema = z.object({ seasonId: id, side: z.enum(["attack", "defense"]) });
 

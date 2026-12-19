@@ -6,6 +6,7 @@ import { getAlliance } from "@/features/alliance/queries";
 import { AdminTabs } from "@/features/defense/admin-tabs";
 import { canPlanDefense } from "@/features/defense/permissions";
 import {
+  getChampionCatalog,
   getKnownTags,
   getSeasonGlobals,
   getSeasons,
@@ -34,11 +35,12 @@ export default async function SeasonAdminPage() {
     if (overview) {
       const seasons = await getSeasons(overview.alliance.id);
       const current = seasons.find((s) => !s.closed) ?? seasons[0];
-      const [globals, tags] = await Promise.all([
+      const [globals, tags, catalog] = await Promise.all([
         current ? getSeasonGlobals(current.id) : Promise.resolve<SeasonGlobals>({}),
         getKnownTags(),
+        getChampionCatalog(),
       ]);
-      data = { seasons, current, globals, tags };
+      data = { seasons, current, globals, tags, catalog };
     }
   } catch (error) {
     console.error("Season admin unavailable", error);
@@ -62,7 +64,7 @@ export default async function SeasonAdminPage() {
   }
 
   const canEdit = canPlanDefense();
-  const { seasons, current, globals, tags } = data;
+  const { seasons, current, globals, tags, catalog } = data;
   const open = seasons.find((s) => !s.closed);
   const past = seasons.filter((s) => s.id !== current?.id);
 
@@ -106,6 +108,7 @@ export default async function SeasonAdminPage() {
             side="defense"
             global={globals.defense}
             tags={tags}
+            catalog={catalog}
             canEdit={canEdit && !current.closed}
           />
           <GlobalEditor
@@ -114,6 +117,7 @@ export default async function SeasonAdminPage() {
             side="attack"
             global={globals.attack}
             tags={tags}
+            catalog={catalog}
             canEdit={canEdit && !current.closed}
           />
         </>

@@ -114,8 +114,13 @@ export const seasonGlobals = pgTable(
     side: globalSide().notNull(),
     /** Name as printed, such as "Genesis (2026) - 3". */
     name: text().notNull(),
-    /** Champion tag the set applies to, as in `champions.tags`. */
-    tag: text().notNull(),
+    /** Optional champion tag the set applies to, as in `champions.tags`. */
+    tag: text().notNull().default(""),
+    /** Champions the set applies to by choice: Kabam's season tags are not in the wiki import. */
+    championIds: integer()
+      .array()
+      .notNull()
+      .default(sql`'{}'::integer[]`),
     /** Effect lines as printed: the first is the node-like effect, the rest the stat bonuses. */
     lines: text()
       .array()
