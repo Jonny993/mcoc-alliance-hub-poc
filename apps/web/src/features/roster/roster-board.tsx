@@ -2,10 +2,11 @@
 
 import { Button } from "@mcoc/ui/button";
 import { ChampionCard, championClassLabels } from "@mcoc/ui/champion-card";
-import { Plus } from "lucide-react";
+import { ImagePlus, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { ConfirmRemoveDialog, EntryDialog } from "./entry-dialog";
+import { ImportDialog } from "./import/import-dialog";
 import type { ChampionOption, RosterCardData } from "./types";
 
 type Editing = { kind: "add" } | { kind: "edit"; entry: RosterCardData } | undefined;
@@ -16,6 +17,7 @@ export function RosterBoard({
   entries,
   total,
   champions,
+  existing,
   canEdit,
 }: {
   memberId: number;
@@ -24,10 +26,13 @@ export function RosterBoard({
   /** Entries in the whole roster. */
   total: number;
   champions: ChampionOption[];
+  /** Champion and stars of every entry in the whole roster (not only the filtered ones). */
+  existing: { championId: number; stars: number }[];
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState<Editing>();
   const [removing, setRemoving] = useState<RosterCardData | undefined>();
+  const [importing, setImporting] = useState(false);
   const filtered = entries.length !== total;
 
   return (
@@ -38,9 +43,14 @@ export function RosterBoard({
           {filtered ? `of ${total} champions` : entries.length === 1 ? "champion" : "champions"}
         </p>
         {canEdit && (
-          <Button variant="primary" onClick={() => setEditing({ kind: "add" })}>
-            <Plus aria-hidden /> Add champion
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button onClick={() => setImporting(true)}>
+              <ImagePlus aria-hidden /> Import from screenshots
+            </Button>
+            <Button variant="primary" onClick={() => setEditing({ kind: "add" })}>
+              <Plus aria-hidden /> Add champion
+            </Button>
+          </div>
         )}
       </div>
 
@@ -102,6 +112,16 @@ export function RosterBoard({
           open
           onOpenChange={(open) => !open && setEditing(undefined)}
           onRemove={setRemoving}
+        />
+      )}
+      {importing && (
+        <ImportDialog
+          // A fresh dialog every time it opens.
+          memberId={memberId}
+          champions={champions}
+          existing={existing}
+          open
+          onOpenChange={(open) => !open && setImporting(false)}
         />
       )}
       <ConfirmRemoveDialog

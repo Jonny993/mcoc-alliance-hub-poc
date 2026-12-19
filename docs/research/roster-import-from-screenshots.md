@@ -131,3 +131,26 @@ Known limits: needs real-screenshot validation, Hobby plan cannot do server-side
 - Is the card art the same as the wiki portrait, including skins and holo art, or a different crop? This is the main risk and only the benchmark answers it.
 - Do members use other screens (roster list, champion detail) or other aspect ratios than this Battle Deck layout?
 - Legal review of storing derived vectors, before the ADR is accepted.
+
+## Result of the first build (#81, Battle Deck screen)
+
+Built as `packages/roster-import` plus an "Import from screenshots" button on `/roster`. Everything runs in the browser; nothing is uploaded or stored. The pipeline, in the order the pixels are read:
+
+1. **Card layouts are pluggable.** A `CardLayout` finds the cards of one in-game screen and says where each piece lives. The Battle Deck layout looks for the silver (or gold) star glyphs: they are the one bright, neutral shape on the screen, their count is the rarity, and their spacing gives the scale of the whole card, so it is not tied to one phone. Cards sit on a fixed grid, so the detected positions are snapped to it.
+2. **Rank and signature** are read with Tesseract (OCR, self-hosted, no CDN). The game font draws zeros with a slash, which the OCR takes for 8, 9 or 4. The line is read at a few sizes and the majority wins; zeros are then corrected from their shape (a slashed zero splits the inside of the ring into two holes along a diagonal, an 8 into two stacked holes). A signature above 200 is never accepted.
+3. **Ascension** comes from the crest (present or not, then its digit). A "1" is thin and the OCR often misses it, so it is recognised by the small amount of white ink.
+4. **Class** from the hue of the class icon. It narrows the portrait search.
+5. **Champion** by comparing the lower half of the card art (never covered by badges) with the reference portraits at a few zoom/offset windows. It returns the best three candidates.
+6. **Overlapping screenshots** are merged by champion + rarity. The same champion at another rarity is a different roster entry and is kept. Cards that could not be read or are not clearly identified are flagged for the review screen.
+
+Benchmark on the 12 Battle Deck screenshots provided (iPhone, landscape, 7★ and 6★ cards; kept local, never committed): 250 card sightings, 186 distinct cards after merging; every card was found, the star count was right everywhere, and one card in the whole set is flagged as uncertain (two similar portraits). In the browser (headless Chromium) two screenshots are read in about 10 seconds. Rank, signature and ascension were checked by eye against the screenshots on a sample; the full hand-written ground truth is still to be done by the maintainer (see below).
+
+Known limits: the bottom row of some screens is faded by an overlay and cannot be read (those cards are flagged and the user types the values); only the Battle Deck layout is covered here; unawakened champions (gold stars, signature 0) have not been seen in the samples yet; champions that only differ by costume can be swapped (hence the top-3 choice).
+
+### Running the benchmark
+
+```bash
+pnpm --filter @mcoc/roster-import benchmark -- .data/roster-screenshots .data/assets/optimized/champions [truth.json]
+```
+
+Prints the number of distinct cards, how many need review, the margin between the best and second portrait match and, with a `truth.json` (kept in `.data/`, format in `scripts/benchmark.ts`), the accuracy per field.

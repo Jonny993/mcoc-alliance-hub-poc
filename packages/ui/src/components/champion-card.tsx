@@ -111,7 +111,10 @@ export function ChampionCard({
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-0.5 px-2.5 pt-2 pb-2.5">
-        <h3 className="truncate text-[14px] leading-[18px] font-semibold" title={name}>
+        <h3
+          className="line-clamp-2 min-h-9 text-[14px] leading-[18px] font-semibold break-words"
+          title={name}
+        >
           {name}
         </h3>
         <span className="text-caption text-fg-muted flex min-w-0 items-center gap-1.5">

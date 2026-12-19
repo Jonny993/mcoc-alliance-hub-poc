@@ -111,8 +111,15 @@ describe("rosterFacets", () => {
 });
 
 describe("sortRoster", () => {
-  it("sorts by stars, rank, ascension, signature, then name", () => {
+  it("sorts by stars, rank, signature, ascension, then name", () => {
     expect(sortRoster(roster).map((e) => e.id)).toEqual([1, 2, 4, 3]);
+  });
+
+  it("puts the chosen key first", () => {
+    expect(sortRoster(roster, "signature").map((e) => e.id)[0]).toBe(
+      roster.find((e) => e.signature === Math.max(...roster.map((r) => r.signature)))!.id,
+    );
+    expect(sortRoster(roster, "name")[0]!.name).toBe("Aaa");
   });
 
   it("does not change its input", () => {
