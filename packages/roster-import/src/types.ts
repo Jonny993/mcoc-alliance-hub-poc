@@ -1,0 +1,80 @@
+/** Raw pixels, 4 bytes per pixel (R, G, B, A), row-major. Same shape as a browser `ImageData`. */
+export interface RgbaImage {
+  width: number;
+  height: number;
+  data: Uint8Array | Uint8ClampedArray;
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** What a card layout tells us about one card: where each piece lives, in image pixels. */
+export interface CardGeometry {
+  /** Which layout found it. */
+  layout: string;
+  /** Rarity read from the star row, 1 to 7. */
+  stars: number;
+  /** The lower half of the portrait, the part that is never covered by badges. */
+  portrait: Rect;
+  /** The "Rank N Sig. NNN" line. */
+  rankLine: Rect;
+  /** The class icon next to the rating, when the layout has one. */
+  classIcon: Rect | null;
+  /** The ascension crest, when the layout has one. */
+  ascensionCrest: Rect | null;
+  /** The part of the ascension crest that holds the digit. */
+  ascensionDigit: Rect | null;
+  /** True when part of the card is cut off by the screen edge. */
+  clipped: boolean;
+}
+
+/**
+ * A card layout knows how one in-game screen is arranged. Adding another screen
+ * means adding another layout; nothing else changes.
+ */
+export interface CardLayout {
+  id: string;
+  detect(image: RgbaImage): CardGeometry[];
+}
+
+/** Reads a short line of text from an image. Implemented with Tesseract in the app. */
+export interface TextReader {
+  /** `whitelist` limits the characters the engine may return. */
+  read(image: RgbaImage, options: { whitelist: string }): Promise<string>;
+}
+
+export type ChampionClass = "skill" | "science" | "mystic" | "cosmic" | "tech" | "mutant";
+
+export interface ReferencePortrait {
+  /** Anything that identifies the champion to the caller (slug or database id). */
+  id: string;
+  /** The champion's class, used to narrow the search when the class icon was read. */
+  championClass?: ChampionClass | null;
+  image: RgbaImage;
+}
+
+export interface Candidate {
+  id: string;
+  /** Similarity, 0 to 1 (1 = identical). */
+  score: number;
+}
+
+export interface CardReading {
+  layout: string;
+  stars: number;
+  rank: number | null;
+  signature: number | null;
+  ascension: number;
+  championClass: ChampionClass | null;
+  /** Best guesses for the champion, best first. */
+  candidates: Candidate[];
+  /** Raw text read from the card, for the review screen and the benchmark. */
+  rankLineText: string;
+  clipped: boolean;
+  /** Where the card was found, for debugging overlays. */
+  box: Rect;
+}
