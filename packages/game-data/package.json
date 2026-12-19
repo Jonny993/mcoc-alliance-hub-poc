@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Game data ingestion: imports the champion catalog from community sources into the database",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./war": "./src/war/index.ts"
   },
   "scripts": {
     "lint": "eslint .",

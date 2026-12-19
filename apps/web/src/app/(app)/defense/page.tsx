@@ -1,15 +1,15 @@
 import { PageTitle } from "@mcoc/ui/page-title";
 import { cn } from "@mcoc/ui/lib/cn";
+import { Globe } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { BansPanel } from "@/features/defense/bans-panel";
 import { DefenseBoard } from "@/features/defense/defense-board";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { PlayersPanel } from "@/features/defense/players-panel";
 import { loadDefensePage } from "@/features/defense/queries";
-import { SavedDefenses } from "@/features/defense/saved-defenses";
-import { WarActions } from "@/features/defense/war-bar";
+import { SeasonImport } from "@/features/defense/season-import";
+import { seasonLabel } from "@/features/defense/types";
 
 export const metadata: Metadata = { title: "Defense" };
 export const dynamic = "force-dynamic";
@@ -32,8 +32,7 @@ const toNumber = (value: string | string[] | undefined) => {
 
 export default async function DefensePage({ searchParams }: PageProps<"/defense">) {
   const params = await searchParams;
-  const data = await loadDefensePage(toNumber(params.war), toNumber(params.bg));
-  const canEdit = canPlanDefense();
+  const data = await loadDefensePage(toNumber(params.season), toNumber(params.bg));
   const shell = (children: React.ReactNode) => (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
       <PageTitle>Defense</PageTitle>
@@ -57,105 +56,118 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
       </Notice>,
     );
   }
-  if (data.kind === "no-war") {
+  if (data.kind === "no-season") {
     return shell(
-      <>
-        <div className="flex flex-wrap gap-2">
-          <WarActions selected={undefined} defaultTier={data.defaultTier} canEdit={canEdit} />
-        </div>
-        <Notice>
-          {canEdit ? "No war yet. Open a war to plan its defense." : "No war has been opened yet."}
-        </Notice>
-      </>,
+      <Notice>
+        No season has been started yet. Start one in{" "}
+        <Link href="/admin/season" className="text-accent-ink underline">
+          Admin · War season
+        </Link>{" "}
+        to plan its defense.
+      </Notice>,
     );
   }
 
-  const { wars, war, battlegroup, defaultTier, defenders, bans, members, champions, sources } =
-    data;
-  const label = (w: (typeof wars)[number]) => `${w.name ?? `War ${w.id}`} · tier ${w.tier}`;
+  const { seasons, season, battlegroup, defenders, globals, members, counts, nodeEffects } = data;
+  // Only the open season can be planned; past seasons are there to look at.
+  const canEdit = canPlanDefense() && !season.closed;
   const here = defenders.filter((defender) => defender.battlegroup === battlegroup);
-  const href = (query: { war?: number; bg?: number }) => ({
+  const href = (query: { season?: number; bg?: number }) => ({
     pathname: "/defense",
-    query: { war: query.war ?? war.id, bg: query.bg ?? battlegroup },
+    query: { season: query.season ?? season.id, bg: query.bg ?? battlegroup },
   });
+  const targetCounts = [1, 2, 3].map(
+    (bg) => defenders.filter((defender) => defender.battlegroup === bg).length,
+  ) as [number, number, number];
 
   return shell(
     <>
-      {!canEdit && (
+      {!canPlanDefense() && (
         <Notice>
           The defense is read-only here until accounts arrive. Run the app locally to plan it.
         </Notice>
       )}
+      {season.closed && (
+        <Notice>
+          {seasonLabel(season)} is closed: its defense is shown for reference and cannot be changed.
+        </Notice>
+      )}
 
-      <section aria-label="War" className="flex flex-wrap items-center gap-2">
-        <nav
-          aria-label="Wars"
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
+      <nav
+        aria-label="Seasons"
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
+      >
+        {seasons.map((s) => (
+          <Link
+            key={s.id}
+            href={href({ season: s.id })}
+            aria-current={s.id === season.id ? "true" : undefined}
+            className="border-line text-small hover:border-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft rounded-full border px-3 py-1.5 whitespace-nowrap"
+          >
+            {seasonLabel(s)}
+            {s.closed ? "" : " · open"}
+          </Link>
+        ))}
+      </nav>
+
+      {globals.defense && (
+        <section
+          aria-label="Defense global"
+          className="border-accent-ink/40 bg-accent-soft rounded-card flex flex-col gap-1 border p-3"
         >
-          {wars.map((w) => (
-            <Link
-              key={w.id}
-              href={href({ war: w.id })}
-              aria-current={w.id === war.id ? "true" : undefined}
-              className="border-line text-small hover:border-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft rounded-full border px-3 py-1.5 whitespace-nowrap"
-            >
-              {label(w)}
-            </Link>
+          <p className="text-small flex items-center gap-2 font-semibold">
+            <Globe aria-hidden className="size-4" /> {globals.defense.name}
+            <span className="text-fg-muted font-normal">
+              · defenders with the tag {globals.defense.tag}
+            </span>
+          </p>
+          {globals.defense.lines.map((line) => (
+            <p key={line} className="text-small text-fg-muted">
+              {line}
+            </p>
           ))}
-        </nav>
-        <div className="ml-auto flex gap-2">
-          <WarActions
-            selected={{ id: war.id, label: label(war) }}
-            defaultTier={defaultTier}
-            canEdit={canEdit}
-          />
-        </div>
-      </section>
-
-      <SavedDefenses
-        warId={war.id}
-        battlegroup={battlegroup}
-        sources={sources}
-        targetCounts={
-          [1, 2, 3].map(
-            (bg) => defenders.filter((defender) => defender.battlegroup === bg).length,
-          ) as [number, number, number]
-        }
-        canEdit={canEdit}
-      />
-
-      <BansPanel warId={war.id} bans={bans} champions={champions} canEdit={canEdit} />
+        </section>
+      )}
 
       <nav aria-label="Battlegroups" className="flex gap-2">
-        {[1, 2, 3].map((bg) => {
-          const placed = defenders.filter((defender) => defender.battlegroup === bg).length;
-          return (
-            <Link
-              key={bg}
-              href={href({ bg })}
-              aria-current={bg === battlegroup ? "true" : undefined}
-              className={cn(
-                "border-line rounded-card hover:border-accent-ink flex min-w-24 flex-1 items-center justify-between gap-3 border px-4 py-2 md:flex-none",
-                "aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft",
-              )}
-            >
-              <span className="heading font-bold">BG{bg}</span>
-              <span className="text-small text-fg-muted tabular-nums">{placed}/50</span>
-            </Link>
-          );
-        })}
+        {[1, 2, 3].map((bg) => (
+          <Link
+            key={bg}
+            href={href({ bg })}
+            aria-current={bg === battlegroup ? "true" : undefined}
+            className={cn(
+              "border-line rounded-card hover:border-accent-ink flex min-w-24 flex-1 items-center justify-between gap-3 border px-4 py-2 md:flex-none",
+              "aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft",
+            )}
+          >
+            <span className="heading font-bold">BG{bg}</span>
+            <span className="text-small text-fg-muted tabular-nums">{targetCounts[bg - 1]}/50</span>
+          </Link>
+        ))}
       </nav>
 
       <DefenseBoard
-        // A fresh board per war and group, so no open panel carries over.
-        key={`${war.id}-${battlegroup}`}
-        warId={war.id}
+        // A fresh board per season and group, so no open panel carries over.
+        key={`${season.id}-${battlegroup}`}
+        seasonId={season.id}
         battlegroup={battlegroup}
-        title={`${label(war)} · BG${battlegroup} defense`}
+        title={`${seasonLabel(season)} · BG${battlegroup} defense`}
         members={members}
         defenders={here}
         canEdit={canEdit}
+        nodeEffects={nodeEffects}
+        defenseGlobal={globals.defense}
       />
+
+      {canEdit && seasons.length > 1 && (
+        <SeasonImport
+          seasonId={season.id}
+          battlegroup={battlegroup}
+          sources={seasons.filter((s) => s.id !== season.id)}
+          counts={Object.fromEntries(counts)}
+          targetCounts={targetCounts}
+        />
+      )}
 
       <PlayersPanel members={members} defenders={here} />
 

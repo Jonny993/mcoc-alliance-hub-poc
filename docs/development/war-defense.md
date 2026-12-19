@@ -1,29 +1,38 @@
 # War defense
 
-`/defense` plans the defense of an Alliance War before the attack ([#93](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/93)). The attack phase will exclude the champions placed here.
+`/defense` plans the defense of an Alliance War season before the attack ([#93](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/93)). The attack phase will exclude the champions placed here. Seasons and globals are managed in `/admin/season` (Admin → War season).
 
-## Rules
+## Seasons
 
-- A **war** has a tier (1 to 3). Opening a war pre-fills the tier of the previous war; it can be changed before confirming. Tiers 2 and 3 use the tier 1 node list until their real lists are entered (`packages/game-data/src/war/index.ts`).
-- Each **battlegroup** has its own defense: 50 nodes on the classic map, 10 players with 5 defenders each. An officer picks the player and the champion of every node. The result is indicative: players place the defenders in the game. The defense of a group can be exported as a PNG image for them.
+- A **season** is the same for the three battlegroups and numbered (72). Only one is open at a time. An **off season** (the wars between the end of a season and the war before the next one) is a season of its own, with the number of the season it follows; it does not count for the rating but shares the globals of that season.
+- Fields: number, kind, optional start and end dates, planned wars (default 12, changed by admin or officer when Kabam shortens it), and the **current tier**, which decides which node list the defense shows. The tier of each war is given when the war opens; that comes with the attack phase.
+- **Start a season** closes the open one and opens the next with the **defense and the globals of the previous season copied in**, ready to change. Defenders that no longer fit (the player moved or left, no longer owns the champion, has more than five) are left out and counted.
+- Closed seasons stay available in `/defense` and `/admin/season`, read-only.
+
+## Defense
+
+- One defense per season (it also holds for its off season), editable while the season is open. Each **battlegroup** has its own: 50 nodes on the classic map, 10 players with 5 defenders each. An officer picks the player and the champion of every node. It is indicative: players place the defenders in the game. The defense of a group can be exported as a PNG image for them.
 - The node panel offers only the members of that battlegroup, only the highest rarity of each champion they own, and never a champion that member already has on defense. A member keeps at most 5 defenders.
 - **Duplicates.** The same champion on two nodes of a battlegroup is allowed in planning but shown in red (node, map ring, image export). Saving it asks for confirmation, and so does exporting a group that has duplicates: 50 unique defenders per group earn full participation points.
-- **Bans.** The opposing alliance's bans are stored per war: 2 fixed bans and up to 5 more. Banned champions cannot be used in attack, whether or not they are on defense. (The attack phase will read `war_bans`.)
-- Confirmations: removing a defender, clearing a battlegroup, deleting a war or a ban always asks; closing the node panel with an unsaved choice asks before discarding it.
+- **Import.** "Import the defense of" copies another season's defense into the open one, for the battlegroup on screen or for all three, replacing what is there after a confirmation.
+- Confirmations: removing a defender, clearing a battlegroup and removing a global always ask; closing a dialog or the node panel with unsaved input asks before discarding it.
 
-## Saved defenses and import
+## Globals
 
-- **Import.** The panel "Saved defenses and import" copies a defense into the open war from another war (the previous season is first in the list) or from a saved defense, for the battlegroup on screen or for all three. It replaces what the target has there, after a confirmation. Defenders that no longer fit are skipped and counted: the player moved to another battlegroup or left, no longer owns that champion at those stars, or already has five.
-- **Save.** "Save current defense" stores the defenders of all three battlegroups under a name (`saved_defenses`, `saved_defense_nodes`). Saved defenses can be loaded into any war and deleted (with confirmation); wars are never touched by that.
+Each season has an attack and a defense **global**: a name (such as "Genesis (2026) - 3"), the effect lines as printed, and the champion **tag** it applies to (a defender tag for the defense set, an attacker tag for the attack set). A champion is affected when its tags (the ones in the catalog, from the wiki) contain that tag; tags are compared without case, spaces or `#`. The defense page shows a globe badge on affected defenders on the map, and their node panel lists the global's effects after the node's own. The attack global is stored for the attack phase. Globals are informational: the app does not compute with them.
+
+## Node effects
+
+The node panel shows the abilities of the node for the season's current tier, read from `@mcoc/game-data/war`. Tiers 2 and 3 use the tier 1 list as a template until their real lists are entered (`packages/game-data/src/war/index.ts`).
 
 ## Data
 
-Tables `wars`, `war_defenders` (unique per war, battlegroup and node; stores member, champion and stars) and `war_bans`, all removed with their war. Defenders point at the champion and star level, not at the roster entry, so editing a roster later does not move the map.
+Tables `seasons`, `season_defenders` (unique per season, battlegroup and node; stores member, champion and stars) and `season_globals` (unique per season and side). Defenders point at the champion and star level, not at the roster entry, so editing a roster later does not move the map.
 
 ## Permissions
 
-Same rule as `/admin` and the roster: editing is open locally and on preview deployments, read-only in production until accounts and roles exist (`features/defense/permissions.ts`). Later only officers and the admin edit.
+Same rule as `/admin` and the roster: editing is open locally and on preview deployments, read-only in production until accounts and roles exist (`features/defense/permissions.ts`). Later admin and officers edit seasons, globals and the defense.
 
 ## Not yet
 
-Suggested defenders per node, prefill from the "On war defense" icon of the My Champions screenshot, node effects in the node panel, and the attack phase.
+Wars inside a season (opening a war with its tier), the attack phase and its bans (global bans per tier, the opposing alliance's bans per war, ban-immune attackers), suggested defenders per node, prefill from the "On war defense" icon of the My Champions screenshot.

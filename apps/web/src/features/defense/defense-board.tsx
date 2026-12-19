@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { cn } from "@mcoc/ui/lib/cn";
-import { Check, Download, Trash2, TriangleAlert } from "lucide-react";
+import { Check, Download, Globe, Trash2, TriangleAlert } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { clearBattlegroup } from "./actions";
@@ -17,8 +17,8 @@ import { Avatar } from "./avatar";
 import { renderDefenseImage } from "./export-image";
 import { classicMap, sectionLabels, type MapSection } from "./layout";
 import { NodeSheet } from "./node-sheet";
-import { duplicateChampionIds, uniqueCount } from "./rules";
-import type { DefenderView, DefenseMember } from "./types";
+import { duplicateChampionIds, hasGlobal, uniqueCount } from "./rules";
+import type { DefenderView, DefenseMember, GlobalView } from "./types";
 
 function Section({
   section,
@@ -47,20 +47,25 @@ function Section({
  * the node panel, "Clear" and the image export.
  */
 export function DefenseBoard({
-  warId,
+  seasonId,
   battlegroup,
   title,
   members,
   defenders,
   canEdit,
+  nodeEffects,
+  defenseGlobal,
 }: {
-  warId: number;
+  seasonId: number;
   battlegroup: number;
   /** Heading of the exported image. */
   title: string;
   members: readonly DefenseMember[];
   defenders: readonly DefenderView[];
   canEdit: boolean;
+  /** Effects of every node of the season's tier. */
+  nodeEffects: Record<number, readonly { title: string; effect: string }[]>;
+  defenseGlobal: GlobalView | undefined;
 }) {
   const [node, setNode] = useState<number | undefined>();
   const [confirmClear, setConfirmClear] = useState(false);
@@ -91,6 +96,7 @@ export function DefenseBoard({
   const cell = (number: number) => {
     const defender = byNode.get(number);
     const duplicate = defender ? duplicates.has(defender.championId) : false;
+    const global = defender ? hasGlobal(defender.tags, defenseGlobal) : false;
     return (
       <button
         key={number}
@@ -99,13 +105,22 @@ export function DefenseBoard({
         onClick={() => setNode(number)}
         aria-label={
           defender
-            ? `Node ${number}, ${defender.name} by ${defender.memberName}${duplicate ? ", duplicate" : ""}`
+            ? `Node ${number}, ${defender.name} by ${defender.memberName}${duplicate ? ", duplicate" : ""}${global ? ", has the global" : ""}`
             : `Node ${number}, empty`
         }
         className="hover:bg-surface-2/70 focus-visible:outline-accent-ink flex w-[clamp(34px,9vw,60px)] cursor-pointer flex-col items-center gap-1 rounded-md py-1 focus-visible:outline-2"
       >
         {defender ? (
-          <Avatar {...defender} danger={duplicate} className="size-[clamp(30px,8vw,52px)]" />
+          <span className="relative">
+            <Avatar {...defender} danger={duplicate} className="size-[clamp(30px,8vw,52px)]" />
+            {global && (
+              <Globe
+                aria-hidden
+                data-global
+                className="bg-accent text-on-accent absolute -top-1 -right-1 size-4 rounded-full p-0.5"
+              />
+            )}
+          </span>
         ) : (
           <span
             aria-hidden
@@ -226,7 +241,9 @@ export function DefenseBoard({
         <NodeSheet
           // A fresh panel for every node, so no choice leaks from one to the next.
           key={node}
-          warId={warId}
+          seasonId={seasonId}
+          nodeEffects={nodeEffects[node] ?? []}
+          defenseGlobal={defenseGlobal}
           battlegroup={battlegroup}
           node={node}
           members={members}
@@ -250,7 +267,7 @@ export function DefenseBoard({
                 disabled={pending}
                 onClick={() => {
                   const data = new FormData();
-                  data.set("warId", String(warId));
+                  data.set("seasonId", String(seasonId));
                   data.set("battlegroup", String(battlegroup));
                   startTransition(async () => {
                     await clearBattlegroup({ ok: false }, data);

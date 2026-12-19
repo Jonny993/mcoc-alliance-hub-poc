@@ -1,0 +1,359 @@
+"use client";
+
+import { Button } from "@mcoc/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@mcoc/ui/dialog";
+
+import { FormDialog } from "./form-dialog";
+import { Globe, Pencil, Plus, Trash2 } from "lucide-react";
+import { startTransition, useActionState, useState } from "react";
+
+import {
+  removeGlobal,
+  saveGlobal,
+  startSeason,
+  updateSeason,
+  type DefenseActionState,
+} from "./actions";
+import { nextSeasonSuggestions } from "./rules";
+import { seasonLabel, type GlobalView, type SeasonView } from "./types";
+
+const initial: DefenseActionState = { ok: false };
+const inputClass =
+  "border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none";
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="text-small text-fg-muted flex min-w-0 flex-col gap-1">
+      {label}
+      {children}
+    </label>
+  );
+}
+
+function Feedback({ state }: { state: DefenseActionState }) {
+  if (!state.message) return null;
+  return (
+    <p
+      role={state.ok ? "status" : "alert"}
+      className={state.ok ? "text-small" : "text-small text-danger"}
+    >
+      {state.message}
+    </p>
+  );
+}
+
+/** Submits without letting React reset the form, so a refused save keeps what was typed. */
+function submit(event: React.FormEvent<HTMLFormElement>, action: (data: FormData) => void) {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  startTransition(() => action(data));
+}
+
+/** Dates, number of wars and tier of a season. */
+export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdit: boolean }) {
+  const [state, action, pending] = useActionState(
+    async (previous: DefenseActionState, data: FormData) => updateSeason(previous, data),
+    initial,
+  );
+  return (
+    <form onSubmit={(event) => submit(event, action)} className="flex flex-col gap-3">
+      <input type="hidden" name="seasonId" value={season.id} />
+      <fieldset disabled={!canEdit} className="grid gap-3 md:grid-cols-4">
+        <Field label="Starts on">
+          <input
+            type="date"
+            name="startsOn"
+            defaultValue={season.startsOn ?? ""}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Ends on">
+          <input
+            type="date"
+            name="endsOn"
+            defaultValue={season.endsOn ?? ""}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Planned wars">
+          <input
+            type="number"
+            name="plannedWars"
+            min={1}
+            max={60}
+            defaultValue={season.plannedWars}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Current tier">
+          <select name="currentTier" defaultValue={season.currentTier} className={inputClass}>
+            {[1, 2, 3].map((tier) => (
+              <option key={tier} value={tier}>
+                Tier {tier}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </fieldset>
+      <Feedback state={state} />
+      {canEdit && (
+        <div>
+          <Button type="submit" variant="primary" size="sm" disabled={pending}>
+            Save season
+          </Button>
+        </div>
+      )}
+    </form>
+  );
+}
+
+/** Starts the next season or off season: closes the open one and copies its defense and globals. */
+export function StartSeason({
+  latest,
+  open,
+  canEdit,
+}: {
+  latest: SeasonView | undefined;
+  open: SeasonView | undefined;
+  canEdit: boolean;
+}) {
+  const suggestions = nextSeasonSuggestions(latest);
+  const [openDialog, setOpenDialog] = useState(false);
+  const [choice, setChoice] = useState(0);
+  const [state, action, pending] = useActionState(
+    async (previous: DefenseActionState, data: FormData) => {
+      const result = await startSeason(previous, data);
+      if (result.ok) setOpenDialog(false);
+      return result;
+    },
+    initial,
+  );
+  if (!canEdit) return null;
+  const suggestion = suggestions[choice] ?? suggestions[0]!;
+  return (
+    <>
+      <Button variant="primary" size="sm" onClick={() => setOpenDialog(true)}>
+        <Plus aria-hidden /> Start a season
+      </Button>
+      <FormDialog
+        open={openDialog}
+        onClose={() => setOpenDialog(false)}
+        title="Start a season"
+        description={
+          open
+            ? `${seasonLabel(open)} will be closed. The new one starts with its defense and globals, which you can change.`
+            : "The first season of the alliance."
+        }
+        submitLabel="Start"
+        pending={pending}
+        feedback={<Feedback state={state} />}
+        onSubmit={(event) => submit(event, action)}
+      >
+        {suggestions.length > 1 && (
+          <Field label="Next">
+            <select
+              value={choice}
+              onChange={(event) => setChoice(Number(event.target.value))}
+              className={inputClass}
+            >
+              {suggestions.map((s, index) => (
+                <option key={`${s.kind}-${s.number}`} value={index}>
+                  {seasonLabel(s)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        <input type="hidden" name="kind" value={suggestion.kind} />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Number">
+            <input
+              key={suggestion.number}
+              type="number"
+              name="number"
+              min={1}
+              defaultValue={suggestion.number}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Planned wars">
+            <input
+              type="number"
+              name="plannedWars"
+              min={1}
+              max={60}
+              defaultValue={12}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Starts on">
+            <input type="date" name="startsOn" className={inputClass} />
+          </Field>
+          <Field label="Ends on">
+            <input type="date" name="endsOn" className={inputClass} />
+          </Field>
+          <Field label="Tier">
+            <select name="currentTier" defaultValue={open?.currentTier ?? 1} className={inputClass}>
+              {[1, 2, 3].map((tier) => (
+                <option key={tier} value={tier}>
+                  Tier {tier}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+      </FormDialog>
+    </>
+  );
+}
+
+/** One global (attack or defense) of a season: shows it and lets an admin or officer set or remove it. */
+export function GlobalEditor({
+  seasonId,
+  side,
+  global,
+  tags,
+  canEdit,
+}: {
+  seasonId: number;
+  side: "attack" | "defense";
+  global: GlobalView | undefined;
+  /** Tags in the catalog, as suggestions. */
+  tags: readonly string[];
+  canEdit: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [saveState, save, savePending] = useActionState(
+    async (previous: DefenseActionState, data: FormData) => {
+      const result = await saveGlobal(previous, data);
+      if (result.ok) setEditing(false);
+      return result;
+    },
+    initial,
+  );
+  const [removeState, remove, removePending] = useActionState(
+    async (previous: DefenseActionState, data: FormData) => {
+      const result = await removeGlobal(previous, data);
+      if (result.ok) setRemoving(false);
+      return result;
+    },
+    initial,
+  );
+  const title = side === "defense" ? "Defense global" : "Attack global";
+  const tagLabel = side === "defense" ? "Defender tag" : "Attacker tag";
+  return (
+    <section
+      aria-label={title}
+      className="rounded-card border-line bg-surface flex flex-col gap-2 border p-4"
+    >
+      <div className="flex items-center gap-2">
+        <h3 className="heading flex items-center gap-2 text-[15px] font-bold">
+          <Globe aria-hidden className="size-4" /> {title}
+        </h3>
+        {canEdit && (
+          <div className="ml-auto flex gap-2">
+            <Button size="sm" onClick={() => setEditing(true)}>
+              <Pencil aria-hidden /> {global ? "Edit" : "Add"}
+            </Button>
+            {global && (
+              <Button size="sm" variant="danger" onClick={() => setRemoving(true)}>
+                <Trash2 aria-hidden /> Remove
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+      {global ? (
+        <>
+          <p className="text-body-strong">{global.name}</p>
+          <p className="text-small text-fg-muted">
+            {tagLabel}: <span className="text-fg">{global.tag}</span>
+          </p>
+          <ul className="flex flex-col gap-1">
+            {global.lines.map((line) => (
+              <li key={line} className="text-small text-fg-muted">
+                {line}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="text-small text-fg-muted">Not set for this season.</p>
+      )}
+
+      <FormDialog
+        open={editing}
+        onClose={() => setEditing(false)}
+        title={title}
+        description={`The buff set the season applies to ${side === "defense" ? "defenders" : "attackers"} that carry the tag.`}
+        pending={savePending}
+        feedback={<Feedback state={saveState} />}
+        onSubmit={(event) => submit(event, save)}
+      >
+        <input type="hidden" name="seasonId" value={seasonId} />
+        <input type="hidden" name="side" value={side} />
+        <Field label="Name">
+          <input
+            name="name"
+            defaultValue={global?.name ?? ""}
+            placeholder="Genesis (2026) - 3"
+            maxLength={120}
+            className={inputClass}
+          />
+        </Field>
+        <Field label={tagLabel}>
+          <input
+            name="tag"
+            list={`tags-${side}`}
+            defaultValue={global?.tag ?? ""}
+            placeholder="Genesis2026"
+            maxLength={80}
+            className={inputClass}
+          />
+          <datalist id={`tags-${side}`}>
+            {tags.map((tag) => (
+              <option key={tag} value={tag} />
+            ))}
+          </datalist>
+        </Field>
+        <Field label="Effects (one per line)">
+          <textarea
+            name="lines"
+            rows={5}
+            defaultValue={global?.lines.join("\n") ?? ""}
+            className="border-line bg-bg text-small text-fg focus:border-accent-ink min-w-0 rounded-md border p-3 outline-none"
+          />
+        </Field>
+      </FormDialog>
+
+      <Dialog open={removing} onOpenChange={setRemoving}>
+        <DialogContent className="md:w-[min(92vw,440px)]">
+          <form action={remove} className="flex flex-col gap-4 p-5">
+            <DialogTitle>Remove this global?</DialogTitle>
+            <DialogDescription>
+              “{global?.name}” will be removed from this season.
+            </DialogDescription>
+            <input type="hidden" name="seasonId" value={seasonId} />
+            <input type="hidden" name="side" value={side} />
+            {!removeState.ok && <Feedback state={removeState} />}
+            <div className="flex gap-2">
+              <Button type="submit" variant="danger" disabled={removePending}>
+                <Trash2 aria-hidden /> Remove
+              </Button>
+              <DialogClose asChild>
+                <Button>Cancel</Button>
+              </DialogClose>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}

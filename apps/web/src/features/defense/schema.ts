@@ -5,20 +5,61 @@ const id = z.coerce.number().int().positive();
 const battlegroup = z.coerce.number().int().min(1).max(3);
 const node = z.coerce.number().int().min(1).max(WAR_NODE_COUNT);
 
-export const createWarSchema = z.object({
-  tier: z.coerce.number().int().min(1).max(3),
-  name: z
+/** An empty date field means "not set". */
+const optionalDate = z
+  .string()
+  .trim()
+  .transform((value) => (value === "" ? undefined : value))
+  .pipe(z.iso.date("Enter a valid date").optional());
+
+const seasonFields = {
+  startsOn: optionalDate,
+  endsOn: optionalDate,
+  plannedWars: z.coerce
+    .number({ error: "Wars must be a number" })
+    .int("Wars must be a whole number")
+    .min(1, "A season has at least 1 war")
+    .max(60, "A season has at most 60 wars"),
+  currentTier: z.coerce.number().int().min(1).max(3),
+};
+
+const datesInOrder = (value: { startsOn?: string | undefined; endsOn?: string | undefined }) =>
+  !value.startsOn || !value.endsOn || value.startsOn <= value.endsOn;
+const datesMessage = { path: ["endsOn"], error: "The end cannot be before the start" };
+
+export const startSeasonSchema = z
+  .object({
+    kind: z.enum(["season", "off_season"]),
+    number: z.coerce.number({ error: "Number must be a number" }).int().min(1).max(9999),
+    ...seasonFields,
+  })
+  .refine(datesInOrder, datesMessage);
+
+export const updateSeasonSchema = z
+  .object({ seasonId: id, ...seasonFields })
+  .refine(datesInOrder, datesMessage);
+
+export const globalSchema = z.object({
+  seasonId: id,
+  side: z.enum(["attack", "defense"]),
+  name: z.string().trim().min(1, "Give the global a name").max(120),
+  tag: z.string().trim().min(1, "Enter the champion tag it applies to").max(80),
+  /** One effect per line. */
+  lines: z
     .string()
-    .trim()
-    .max(60, "The name can have at most 60 characters")
-    .transform((value) => (value === "" ? undefined : value))
-    .optional(),
+    .max(4000)
+    .transform((text) =>
+      text
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean),
+    ),
 });
 
-export const warIdSchema = z.object({ warId: id });
+export const removeGlobalSchema = z.object({ seasonId: id, side: z.enum(["attack", "defense"]) });
 
 export const placeDefenderSchema = z.object({
-  warId: id,
+  seasonId: id,
   battlegroup,
   node,
   memberId: id,
@@ -31,31 +72,12 @@ export const placeDefenderSchema = z.object({
     .transform((value) => value === "true"),
 });
 
-export const removeDefenderSchema = z.object({ warId: id, battlegroup, node });
-export const clearBattlegroupSchema = z.object({ warId: id, battlegroup });
-
-export const addBanSchema = z.object({
-  warId: id,
-  championId: id,
-  fixed: z.enum(["true", "false"]).transform((value) => value === "true"),
-});
-export const removeBanSchema = z.object({ warId: id, championId: id });
+export const removeDefenderSchema = z.object({ seasonId: id, battlegroup, node });
+export const clearBattlegroupSchema = z.object({ seasonId: id, battlegroup });
 
 export const importDefenseSchema = z.object({
-  warId: id,
-  /** `war:<id>` or `saved:<id>`. */
-  source: z.string().regex(/^(war|saved):\d+$/, "Choose where to import from"),
+  seasonId: id,
+  sourceSeasonId: id,
   /** A battlegroup number, or `all`. */
   scope: z.enum(["all", "1", "2", "3"]),
 });
-
-export const saveDefenseSchema = z.object({
-  warId: id,
-  name: z
-    .string()
-    .trim()
-    .min(1, "Give the defense a name")
-    .max(60, "The name can have at most 60 characters"),
-});
-
-export const savedDefenseIdSchema = z.object({ savedId: id });

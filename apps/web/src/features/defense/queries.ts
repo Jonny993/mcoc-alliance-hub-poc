@@ -4,75 +4,79 @@ import {
   allianceMembers,
   champions,
   rosterEntries,
-  savedDefenseNodes,
-  savedDefenses,
-  warBans,
-  warDefenders,
-  wars,
+  seasonDefenders,
+  seasonGlobals,
+  seasons,
+  type Season,
 } from "@mcoc/db/schema";
-import type { War } from "@mcoc/db/schema";
-import { asc, count, desc, eq, inArray } from "drizzle-orm";
+import { getWarNodes, type WarNodeAbility, type WarTier } from "@mcoc/game-data/war";
+import { asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { getAlliance } from "@/features/alliance/queries";
-import { getChampionOptions } from "@/features/roster/queries";
-import type { ChampionOption } from "@/features/roster/types";
 import { championPortraitUrl } from "@/lib/assets";
 import { db } from "@/lib/db";
 
-import type { BanView, DefenderView, DefenseMember } from "./types";
+import type { DefenderView, DefenseMember, GlobalView, SeasonView } from "./types";
 
-/** Wars of an alliance, newest first. */
-export async function getWars(allianceId: number): Promise<War[]> {
-  return db().select().from(wars).where(eq(wars.allianceId, allianceId)).orderBy(desc(wars.id));
-}
-
-export interface WarDefense {
-  defenders: DefenderView[];
-  bans: BanView[];
-}
-
-/** Everything placed in a war: defenders of all three battlegroups, and the bans. */
-export async function getWarDefense(warId: number): Promise<WarDefense> {
-  const [defenderRows, banRows] = await Promise.all([
-    db()
-      .select({
-        battlegroup: warDefenders.battlegroup,
-        node: warDefenders.node,
-        memberId: warDefenders.memberId,
-        memberName: allianceMembers.inGameName,
-        championId: champions.id,
-        slug: champions.slug,
-        name: champions.name,
-        championClass: champions.championClass,
-        imageUrl: champions.imageUrl,
-        stars: warDefenders.stars,
-      })
-      .from(warDefenders)
-      .innerJoin(allianceMembers, eq(allianceMembers.id, warDefenders.memberId))
-      .innerJoin(champions, eq(champions.id, warDefenders.championId))
-      .where(eq(warDefenders.warId, warId))
-      .orderBy(asc(warDefenders.node)),
-    db()
-      .select({
-        championId: champions.id,
-        slug: champions.slug,
-        name: champions.name,
-        championClass: champions.championClass,
-        imageUrl: champions.imageUrl,
-        fixed: warBans.fixed,
-      })
-      .from(warBans)
-      .innerJoin(champions, eq(champions.id, warBans.championId))
-      .where(eq(warBans.warId, warId))
-      .orderBy(asc(warBans.id)),
-  ]);
+export function toSeasonView(season: Season): SeasonView {
   return {
-    defenders: defenderRows.map(({ slug, ...row }) => ({
-      ...row,
-      portraitUrl: championPortraitUrl(slug),
-    })),
-    bans: banRows.map(({ slug, ...row }) => ({ ...row, portraitUrl: championPortraitUrl(slug) })),
+    id: season.id,
+    number: season.number,
+    kind: season.kind,
+    startsOn: season.startsOn,
+    endsOn: season.endsOn,
+    plannedWars: season.plannedWars,
+    currentTier: season.currentTier,
+    closed: season.closedAt !== null,
   };
+}
+
+/** Seasons of an alliance, newest first. */
+export async function getSeasons(allianceId: number): Promise<SeasonView[]> {
+  const rows = await db()
+    .select()
+    .from(seasons)
+    .where(eq(seasons.allianceId, allianceId))
+    .orderBy(desc(seasons.id));
+  return rows.map(toSeasonView);
+}
+
+export interface SeasonGlobals {
+  attack?: GlobalView;
+  defense?: GlobalView;
+}
+
+export async function getSeasonGlobals(seasonId: number): Promise<SeasonGlobals> {
+  const rows = await db().select().from(seasonGlobals).where(eq(seasonGlobals.seasonId, seasonId));
+  const result: SeasonGlobals = {};
+  for (const row of rows) {
+    result[row.side] = { name: row.name, tag: row.tag, lines: row.lines };
+  }
+  return result;
+}
+
+/** Defenders of a season, all three battlegroups. */
+export async function getSeasonDefenders(seasonId: number): Promise<DefenderView[]> {
+  const rows = await db()
+    .select({
+      battlegroup: seasonDefenders.battlegroup,
+      node: seasonDefenders.node,
+      memberId: seasonDefenders.memberId,
+      memberName: allianceMembers.inGameName,
+      championId: champions.id,
+      slug: champions.slug,
+      name: champions.name,
+      championClass: champions.championClass,
+      imageUrl: champions.imageUrl,
+      tags: champions.tags,
+      stars: seasonDefenders.stars,
+    })
+    .from(seasonDefenders)
+    .innerJoin(allianceMembers, eq(allianceMembers.id, seasonDefenders.memberId))
+    .innerJoin(champions, eq(champions.id, seasonDefenders.championId))
+    .where(eq(seasonDefenders.seasonId, seasonId))
+    .orderBy(asc(seasonDefenders.node));
+  return rows.map(({ slug, ...row }) => ({ ...row, portraitUrl: championPortraitUrl(slug) }));
 }
 
 /** The members of one battlegroup with their rosters, ready for the picker. */
@@ -88,6 +92,7 @@ export async function getDefenseMembers(
       name: champions.name,
       championClass: champions.championClass,
       imageUrl: champions.imageUrl,
+      tags: champions.tags,
       stars: rosterEntries.stars,
       rank: rosterEntries.rank,
     })
@@ -112,137 +117,93 @@ export async function getDefenseMembers(
   }));
 }
 
-/** A defense that can be copied into the open war: another war, or a saved defense. */
-export interface ImportSource {
-  /** `war:<id>` or `saved:<id>`. */
-  value: string;
-  kind: "war" | "saved";
-  id: number;
-  label: string;
-  /** Defenders per battlegroup, index 0 is BG1. */
-  counts: [number, number, number];
+/** Every champion tag in the catalog, to suggest when a global is entered. */
+export async function getKnownTags(): Promise<string[]> {
+  const rows = await db().execute<{ tag: string }>(
+    sql`select distinct unnest(${champions.tags}) as tag from ${champions} order by 1`,
+  );
+  return rows.rows.map((row) => row.tag);
 }
 
-async function countsByGroup(
-  rows: { id: number; battlegroup: number; total: number }[],
+/** Defenders per battlegroup of every season (index 0 is BG1), for the import list. */
+export async function getDefenseCounts(
+  seasonIds: readonly number[],
 ): Promise<Map<number, [number, number, number]>> {
   const result = new Map<number, [number, number, number]>();
+  if (seasonIds.length === 0) return result;
+  const rows = await db()
+    .select({
+      seasonId: seasonDefenders.seasonId,
+      battlegroup: seasonDefenders.battlegroup,
+      total: count(),
+    })
+    .from(seasonDefenders)
+    .where(inArray(seasonDefenders.seasonId, [...seasonIds]))
+    .groupBy(seasonDefenders.seasonId, seasonDefenders.battlegroup);
   for (const row of rows) {
-    const counts = result.get(row.id) ?? [0, 0, 0];
+    const counts = result.get(row.seasonId) ?? [0, 0, 0];
     counts[row.battlegroup - 1] = row.total;
-    result.set(row.id, counts);
+    result.set(row.seasonId, counts);
   }
   return result;
 }
 
-/** Other wars (newest first, so the previous season comes first) and the saved defenses. */
-export async function getImportSources(
-  allianceId: number,
-  wars: readonly War[],
-  currentWarId: number,
-): Promise<ImportSource[]> {
-  const [saved, warRows, savedRows] = await Promise.all([
-    db()
-      .select()
-      .from(savedDefenses)
-      .where(eq(savedDefenses.allianceId, allianceId))
-      .orderBy(desc(savedDefenses.id)),
-    wars.length === 0
-      ? []
-      : db()
-          .select({ id: warDefenders.warId, battlegroup: warDefenders.battlegroup, total: count() })
-          .from(warDefenders)
-          .where(
-            inArray(
-              warDefenders.warId,
-              wars.map((w) => w.id),
-            ),
-          )
-          .groupBy(warDefenders.warId, warDefenders.battlegroup),
-    db()
-      .select({
-        id: savedDefenseNodes.savedDefenseId,
-        battlegroup: savedDefenseNodes.battlegroup,
-        total: count(),
-      })
-      .from(savedDefenseNodes)
-      .innerJoin(savedDefenses, eq(savedDefenses.id, savedDefenseNodes.savedDefenseId))
-      .where(eq(savedDefenses.allianceId, allianceId))
-      .groupBy(savedDefenseNodes.savedDefenseId, savedDefenseNodes.battlegroup),
-  ]);
-  const warCounts = await countsByGroup(warRows);
-  const savedCounts = await countsByGroup(savedRows);
-  return [
-    ...wars
-      .filter((w) => w.id !== currentWarId)
-      .map((w) => ({
-        value: `war:${w.id}`,
-        kind: "war" as const,
-        id: w.id,
-        label: `${w.name ?? `War ${w.id}`} · tier ${w.tier}`,
-        counts: warCounts.get(w.id) ?? ([0, 0, 0] as [number, number, number]),
-      })),
-    ...saved.map((s) => ({
-      value: `saved:${s.id}`,
-      kind: "saved" as const,
-      id: s.id,
-      label: s.name,
-      counts: savedCounts.get(s.id) ?? ([0, 0, 0] as [number, number, number]),
-    })),
-  ];
+/** Node effects of a tier, by node number. */
+export function nodeEffectsOf(tier: number): Record<number, readonly WarNodeAbility[]> {
+  const effects: Record<number, readonly WarNodeAbility[]> = {};
+  for (const node of getWarNodes(tier as WarTier)) effects[node.id] = node.abilities;
+  return effects;
 }
 
 export type DefensePageData =
   | { kind: "error" }
   | { kind: "no-alliance" }
-  | { kind: "no-war"; defaultTier: number }
+  | { kind: "no-season" }
   | {
       kind: "ready";
-      wars: War[];
-      war: War;
+      seasons: SeasonView[];
+      season: SeasonView;
       battlegroup: number;
-      defaultTier: number;
       defenders: DefenderView[];
-      bans: BanView[];
+      globals: SeasonGlobals;
       members: DefenseMember[];
-      champions: ChampionOption[];
-      sources: ImportSource[];
+      counts: Map<number, [number, number, number]>;
+      nodeEffects: Record<number, readonly WarNodeAbility[]>;
     };
 
-/** Everything the defense page shows, for the requested war and battlegroup (defaults: latest, 1). */
+/** Everything the defense page shows, for the requested season and battlegroup. */
 export async function loadDefensePage(
-  requestedWar: number | undefined,
+  requestedSeason: number | undefined,
   requestedBattlegroup: number | undefined,
 ): Promise<DefensePageData> {
   try {
     const overview = await getAlliance();
     if (!overview) return { kind: "no-alliance" };
-    const wars = await getWars(overview.alliance.id);
-    // The tier of the previous war is the likeliest for the next one.
-    const defaultTier = wars[0]?.tier ?? 1;
-    const war = wars.find((w) => w.id === requestedWar) ?? wars[0];
-    if (!war) return { kind: "no-war", defaultTier };
+    const all = await getSeasons(overview.alliance.id);
+    // The open season is the one to plan; the newest one otherwise.
+    const season =
+      all.find((s) => s.id === requestedSeason) ?? all.find((s) => !s.closed) ?? all[0];
+    if (!season) return { kind: "no-season" };
     const battlegroup =
       requestedBattlegroup !== undefined && [1, 2, 3].includes(requestedBattlegroup)
         ? requestedBattlegroup
         : 1;
-    const [{ defenders, bans }, champions, members, sources] = await Promise.all([
-      getWarDefense(war.id),
-      getChampionOptions(),
+    const [defenders, globals, members, counts] = await Promise.all([
+      getSeasonDefenders(season.id),
+      getSeasonGlobals(season.id),
       getDefenseMembers(overview.members.filter((member) => member.battlegroup === battlegroup)),
-      getImportSources(overview.alliance.id, wars, war.id),
+      getDefenseCounts(all.map((s) => s.id)),
     ]);
     return {
       kind: "ready",
-      wars,
-      war,
+      seasons: all,
+      season,
       battlegroup,
-      defaultTier,
       defenders,
-      bans,
+      globals,
       members,
-      champions,
-      sources,
+      counts,
+      nodeEffects: nodeEffectsOf(season.currentTier),
     };
   } catch (error) {
     console.error("Defense unavailable", error);

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  banSlotsLeft,
+  hasGlobal,
+  nextSeasonSuggestions,
   duplicateChampionIds,
   memberIsFull,
   pickableChampions,
@@ -10,7 +11,7 @@ import {
   placedPerMember,
   uniqueCount,
 } from "./rules";
-import type { BanView, DefenderView, OwnedChampion } from "./types";
+import type { DefenderView, OwnedChampion } from "./types";
 
 const owned = (championId: number, name: string, stars: number, rank: number): OwnedChampion => ({
   championId,
@@ -20,6 +21,7 @@ const owned = (championId: number, name: string, stars: number, rank: number): O
   imageUrl: null,
   stars,
   rank,
+  tags: [],
 });
 
 const defender = (node: number, memberId: number, championId: number): DefenderView => ({
@@ -33,6 +35,7 @@ const defender = (node: number, memberId: number, championId: number): DefenderV
   portraitUrl: "",
   imageUrl: null,
   stars: 7,
+  tags: [],
 });
 
 describe("pickableChampions", () => {
@@ -85,19 +88,26 @@ describe("defense checks", () => {
     expect(memberIsFull(5, true)).toBe(false);
     expect(memberIsFull(4, false)).toBe(false);
   });
+});
 
-  it("counts the ban slots left: two fixed and five chosen", () => {
-    const ban = (championId: number, fixed: boolean): BanView => ({
-      championId,
-      name: "",
-      championClass: "tech",
-      portraitUrl: "",
-      imageUrl: null,
-      fixed,
-    });
-    const bans = [ban(1, true), ban(2, false), ban(3, false)];
-    expect(banSlotsLeft(bans, true)).toBe(1);
-    expect(banSlotsLeft(bans, false)).toBe(3);
+describe("globals and seasons", () => {
+  it("matches the global tag ignoring case, spaces and #", () => {
+    const global = { name: "Genesis", tag: "#Genesis 2026", lines: [] };
+    expect(hasGlobal(["Mystic", "genesis2026"], global)).toBe(true);
+    expect(hasGlobal(["Mystic"], global)).toBe(false);
+    expect(hasGlobal(["Mystic"], undefined)).toBe(false);
+    expect(hasGlobal(["x"], { name: "", tag: " # ", lines: [] })).toBe(false);
+  });
+
+  it("suggests the off season, then the next season", () => {
+    expect(nextSeasonSuggestions(undefined)).toEqual([{ kind: "season", number: 1 }]);
+    expect(nextSeasonSuggestions({ kind: "season", number: 72 })).toEqual([
+      { kind: "off_season", number: 72 },
+      { kind: "season", number: 73 },
+    ]);
+    expect(nextSeasonSuggestions({ kind: "off_season", number: 72 })).toEqual([
+      { kind: "season", number: 73 },
+    ]);
   });
 });
 

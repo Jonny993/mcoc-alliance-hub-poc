@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@mcoc/db": "workspace:*",
+    "@mcoc/game-data": "workspace:*",
     "@mcoc/roster-import": "workspace:*",
     "@mcoc/ui": "workspace:*",
     "@vercel/blob": "2.9.0",

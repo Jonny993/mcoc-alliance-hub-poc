@@ -1,9 +1,10 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean,
   check,
+  date,
   index,
   integer,
+  pgEnum,
   pgTable,
   smallint,
   text,
@@ -18,38 +19,60 @@ import { champions } from "./catalog";
 export const WAR_NODE_COUNT = 50;
 /** Defenders one member places in each battlegroup defense. */
 export const DEFENDERS_PER_MEMBER = 5;
-/** Bans of the opposing alliance: two fixed ones (they depend on the tier) plus a few chosen. */
-export const FIXED_BANS = 2;
-export const MAX_EXTRA_BANS = 5;
+/** Wars a season has unless Kabam changes it. */
+export const DEFAULT_PLANNED_WARS = 12;
 
-/** An Alliance War the alliance is planning or has played. It owns the defense and the bans. */
-export const wars = pgTable(
-  "wars",
+/**
+ * An off season is the stretch of wars played between the end of a season and the war before the
+ * next one starts. It does not count for the rating but shares the globals of the season it follows.
+ */
+export const seasonKinds = ["season", "off_season"] as const;
+export type SeasonKind = (typeof seasonKinds)[number];
+export const seasonKind = pgEnum("season_kind", seasonKinds);
+
+/**
+ * A war season of the alliance, the same for its three battlegroups. Only one is open at a time:
+ * starting the next one closes the open one. The defense and the globals belong to the season (an
+ * off season has its own, copied from the previous one when it starts).
+ */
+export const seasons = pgTable(
+  "seasons",
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     allianceId: integer()
       .notNull()
       .references(() => alliances.id, { onDelete: "cascade" }),
-    /** Tier of the war: decides the node list. */
-    tier: smallint().notNull(),
-    /** Optional label, such as the season or the opponent. */
-    name: text(),
+    /** Season number (72). An off season carries the number of the season it follows. */
+    number: integer().notNull(),
+    kind: seasonKind().notNull().default("season"),
+    startsOn: date(),
+    endsOn: date(),
+    plannedWars: smallint().notNull().default(DEFAULT_PLANNED_WARS),
+    /** Tier the alliance plays in now: decides which node list the defense shows (1 to 3). */
+    currentTier: smallint().notNull().default(1),
+    /** Set when the next season starts; empty while the season is open. */
+    closedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("wars_alliance_idx").on(table.allianceId),
-    check("wars_tier_range", sql`${table.tier} between 1 and 3`),
+    uniqueIndex("seasons_unique").on(table.allianceId, table.number, table.kind),
+    uniqueIndex("seasons_one_open")
+      .on(table.allianceId)
+      .where(sql`${table.closedAt} is null`),
+    index("seasons_alliance_idx").on(table.allianceId),
+    check("seasons_tier_range", sql`${table.currentTier} between 1 and 3`),
+    check("seasons_planned_wars_range", sql`${table.plannedWars} between 1 and 60`),
   ],
 );
 
 /** A defender on a node of one battlegroup's map: whose champion it is, and at which stars. */
-export const warDefenders = pgTable(
-  "war_defenders",
+export const seasonDefenders = pgTable(
+  "season_defenders",
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
-    warId: integer()
+    seasonId: integer()
       .notNull()
-      .references(() => wars.id, { onDelete: "cascade" }),
+      .references(() => seasons.id, { onDelete: "cascade" }),
     battlegroup: smallint().notNull(),
     node: smallint().notNull(),
     memberId: integer()
@@ -62,82 +85,47 @@ export const warDefenders = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex("war_defenders_node_unique").on(table.warId, table.battlegroup, table.node),
-    index("war_defenders_member_idx").on(table.warId, table.memberId),
-    check("war_defenders_battlegroup_range", sql`${table.battlegroup} between 1 and 3`),
+    uniqueIndex("season_defenders_node_unique").on(table.seasonId, table.battlegroup, table.node),
+    index("season_defenders_member_idx").on(table.seasonId, table.memberId),
+    check("season_defenders_battlegroup_range", sql`${table.battlegroup} between 1 and 3`),
     check(
-      "war_defenders_node_range",
+      "season_defenders_node_range",
       sql`${table.node} between 1 and ${sql.raw(String(WAR_NODE_COUNT))}`,
     ),
   ],
 );
 
-/** A champion the opposing alliance banned: our players cannot use it in attack. */
-export const warBans = pgTable(
-  "war_bans",
+export const globalSides = ["attack", "defense"] as const;
+export type GlobalSide = (typeof globalSides)[number];
+export const globalSide = pgEnum("global_side", globalSides);
+
+/**
+ * The buff set Kabam applies to a season, one for attack and one for defense. It applies to the
+ * champions that carry its tag (a defender tag for the defense set, an attacker tag for the attack
+ * set). Informational: the app shows it, it does not compute with it.
+ */
+export const seasonGlobals = pgTable(
+  "season_globals",
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
-    warId: integer()
+    seasonId: integer()
       .notNull()
-      .references(() => wars.id, { onDelete: "cascade" }),
-    championId: integer()
-      .notNull()
-      .references(() => champions.id, { onDelete: "cascade" }),
-    /** One of the two bans that always apply in the tier, as opposed to the ones chosen. */
-    fixed: boolean().notNull().default(false),
-  },
-  (table) => [uniqueIndex("war_bans_unique").on(table.warId, table.championId)],
-);
-
-export type War = typeof wars.$inferSelect;
-export type NewWar = typeof wars.$inferInsert;
-export type WarDefender = typeof warDefenders.$inferSelect;
-export type WarBan = typeof warBans.$inferSelect;
-
-/** A named copy of a defense (all three battlegroups) that can be loaded into any war later. */
-export const savedDefenses = pgTable(
-  "saved_defenses",
-  {
-    id: integer().primaryKey().generatedAlwaysAsIdentity(),
-    allianceId: integer()
-      .notNull()
-      .references(() => alliances.id, { onDelete: "cascade" }),
+      .references(() => seasons.id, { onDelete: "cascade" }),
+    side: globalSide().notNull(),
+    /** Name as printed, such as "Genesis (2026) - 3". */
     name: text().notNull(),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Champion tag the set applies to, as in `champions.tags`. */
+    tag: text().notNull(),
+    /** Effect lines as printed: the first is the node-like effect, the rest the stat bonuses. */
+    lines: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
   },
-  (table) => [index("saved_defenses_alliance_idx").on(table.allianceId)],
+  (table) => [uniqueIndex("season_globals_unique").on(table.seasonId, table.side)],
 );
 
-/** One defender of a saved defense: the same facts as `war_defenders`. */
-export const savedDefenseNodes = pgTable(
-  "saved_defense_nodes",
-  {
-    id: integer().primaryKey().generatedAlwaysAsIdentity(),
-    savedDefenseId: integer()
-      .notNull()
-      .references(() => savedDefenses.id, { onDelete: "cascade" }),
-    battlegroup: smallint().notNull(),
-    node: smallint().notNull(),
-    memberId: integer()
-      .notNull()
-      .references(() => allianceMembers.id, { onDelete: "cascade" }),
-    championId: integer()
-      .notNull()
-      .references(() => champions.id, { onDelete: "cascade" }),
-    stars: smallint().notNull(),
-  },
-  (table) => [
-    uniqueIndex("saved_defense_nodes_unique").on(
-      table.savedDefenseId,
-      table.battlegroup,
-      table.node,
-    ),
-    check("saved_defense_nodes_battlegroup_range", sql`${table.battlegroup} between 1 and 3`),
-    check(
-      "saved_defense_nodes_node_range",
-      sql`${table.node} between 1 and ${sql.raw(String(WAR_NODE_COUNT))}`,
-    ),
-  ],
-);
-
-export type SavedDefense = typeof savedDefenses.$inferSelect;
+export type Season = typeof seasons.$inferSelect;
+export type NewSeason = typeof seasons.$inferInsert;
+export type SeasonDefender = typeof seasonDefenders.$inferSelect;
+export type SeasonGlobal = typeof seasonGlobals.$inferSelect;

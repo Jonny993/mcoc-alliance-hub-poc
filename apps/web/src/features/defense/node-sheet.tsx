@@ -10,13 +10,67 @@ import {
 } from "@mcoc/ui/dialog";
 import { matchesName } from "@mcoc/ui/champion-picker";
 import { Sheet, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
-import { Search, Trash2, TriangleAlert } from "lucide-react";
+import { Globe, Search, Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import { placeDefender, removeDefender, type DefenseActionState } from "./actions";
 import { Avatar } from "./avatar";
-import { memberIsFull, pickableChampions, placedChampionIdsOf, placedPerMember } from "./rules";
-import type { DefenderView, DefenseMember } from "./types";
+import {
+  hasGlobal,
+  memberIsFull,
+  pickableChampions,
+  placedChampionIdsOf,
+  placedPerMember,
+} from "./rules";
+import type { DefenderView, DefenseMember, GlobalView } from "./types";
+
+/** The effects a node has, and those the season's global adds to a defender that carries its tag. */
+function Effects({
+  node,
+  effects,
+  global,
+  applies,
+}: {
+  node: number;
+  effects: readonly { title: string; effect: string }[];
+  global: GlobalView | undefined;
+  applies: boolean;
+}) {
+  return (
+    <section aria-label={`Effects of node ${node}`} className="flex flex-col gap-2">
+      <h3 className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
+        Node effects
+      </h3>
+      {effects.length === 0 ? (
+        <p className="text-small text-fg-muted">No effects entered for this node.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {effects.map((effect) => (
+            <li key={effect.title} className="text-small">
+              <p className="font-semibold">{effect.title}</p>
+              <p className="text-fg-muted">{effect.effect}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {global && applies && (
+        <div
+          data-global-effects
+          className="border-accent-ink/50 bg-accent-soft flex flex-col gap-1 rounded-md border p-3"
+        >
+          <p className="text-small flex items-center gap-2 font-semibold">
+            <Globe aria-hidden className="size-4" /> Global: {global.name}
+          </p>
+          {global.lines.map((line) => (
+            <p key={line} className="text-small text-fg-muted">
+              {line}
+            </p>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
 
 const select =
   "border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none disabled:opacity-45";
@@ -26,21 +80,25 @@ const select =
  * and save. Closing it with an unsaved choice asks before discarding it.
  */
 export function NodeSheet({
-  warId,
+  seasonId,
   battlegroup,
   node,
   members,
   defenders,
   canEdit,
+  nodeEffects,
+  defenseGlobal,
   onClose,
 }: {
-  warId: number;
+  seasonId: number;
   battlegroup: number;
   node: number;
   members: readonly DefenseMember[];
   /** Defenders of this battlegroup. */
   defenders: readonly DefenderView[];
   canEdit: boolean;
+  nodeEffects: readonly { title: string; effect: string }[];
+  defenseGlobal: GlobalView | undefined;
   onClose: () => void;
 }) {
   const current = defenders.find((defender) => defender.node === node);
@@ -104,7 +162,7 @@ export function NodeSheet({
   const save = (confirmDuplicate: boolean) => {
     if (!member || !choice) return;
     run(placeDefender, {
-      warId,
+      seasonId,
       battlegroup,
       node,
       memberId: member.id,
@@ -146,6 +204,25 @@ export function NodeSheet({
               )}
             </section>
           )}
+
+          <Effects
+            node={node}
+            effects={nodeEffects}
+            global={defenseGlobal}
+            applies={
+              choice && member
+                ? hasGlobal(
+                    member.roster.find(
+                      (entry) =>
+                        entry.championId === choice.championId && entry.stars === choice.stars,
+                    )?.tags ?? [],
+                    defenseGlobal,
+                  )
+                : current
+                  ? hasGlobal(current.tags, defenseGlobal)
+                  : false
+            }
+          />
 
           {members.length === 0 ? (
             <p className="text-small text-fg-muted">
@@ -211,6 +288,11 @@ export function NodeSheet({
                         />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate">{entry.name}</span>
+                          {hasGlobal(entry.tags, defenseGlobal) && (
+                            <span className="text-accent-ink text-caption flex items-center gap-1">
+                              <Globe aria-hidden className="size-3" /> Gets the global
+                            </span>
+                          )}
                           {duplicateNode !== undefined && (
                             <span className="text-danger text-caption block">
                               Duplicate: already on node {duplicateNode}
@@ -317,7 +399,7 @@ export function NodeSheet({
                 disabled={pending}
                 onClick={() => {
                   setRemoving(false);
-                  run(removeDefender, { warId, battlegroup, node });
+                  run(removeDefender, { seasonId, battlegroup, node });
                 }}
               >
                 <Trash2 aria-hidden /> Remove

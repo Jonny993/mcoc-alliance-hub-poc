@@ -1,6 +1,6 @@
-import { DEFENDERS_PER_MEMBER, FIXED_BANS, MAX_EXTRA_BANS } from "@mcoc/db/schema";
+import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
 
-import type { BanView, DefenderView, OwnedChampion } from "./types";
+import type { DefenderView, GlobalView, OwnedChampion, SeasonView } from "./types";
 
 /**
  * The champions a member can be given on a node: the highest rarity of each champion they own
@@ -72,10 +72,28 @@ export function memberIsFull(placed: number, holdsNode: boolean): boolean {
   return !holdsNode && placed >= DEFENDERS_PER_MEMBER;
 }
 
-/** Whether another ban of that kind fits. Fixed bans and chosen bans have separate limits. */
-export function banSlotsLeft(bans: readonly BanView[], fixed: boolean): number {
-  const used = bans.filter((ban) => ban.fixed === fixed).length;
-  return (fixed ? FIXED_BANS : MAX_EXTRA_BANS) - used;
+/** Whether a champion carries the tag of a global, so the global applies to it. */
+export function hasGlobal(tags: readonly string[], global: GlobalView | undefined): boolean {
+  if (!global) return false;
+  const wanted = normalizeTag(global.tag);
+  return wanted !== "" && tags.some((tag) => normalizeTag(tag) === wanted);
+}
+
+/** Tags are compared without case, spaces, a leading "#" and punctuation: "#Genesis 2026" = "genesis2026". */
+export function normalizeTag(tag: string): string {
+  return tag.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+/** What the next season to start could be: the season after the last one, or its off season. */
+export function nextSeasonSuggestions(
+  latest: Pick<SeasonView, "number" | "kind"> | undefined,
+): { kind: SeasonView["kind"]; number: number }[] {
+  if (!latest) return [{ kind: "season", number: 1 }];
+  if (latest.kind === "off_season") return [{ kind: "season", number: latest.number + 1 }];
+  return [
+    { kind: "off_season", number: latest.number },
+    { kind: "season", number: latest.number + 1 },
+  ];
 }
 
 /** A defender as copied from another war or a saved defense. */

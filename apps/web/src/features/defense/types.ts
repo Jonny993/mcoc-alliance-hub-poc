@@ -12,6 +12,8 @@ export interface DefenderView {
   portraitUrl: string;
   imageUrl: string | null;
   stars: number;
+  /** Champion tags, to match the season's global. */
+  tags: string[];
 }
 
 /** What the picker needs about one champion a member owns. */
@@ -23,6 +25,7 @@ export interface OwnedChampion {
   imageUrl: string | null;
   stars: number;
   rank: number;
+  tags: string[];
 }
 
 export interface DefenseMember {
@@ -33,11 +36,27 @@ export interface DefenseMember {
   roster: OwnedChampion[];
 }
 
-export interface BanView {
-  championId: number;
+/** A season as the pages need it. */
+export interface SeasonView {
+  id: number;
+  number: number;
+  kind: "season" | "off_season";
+  startsOn: string | null;
+  endsOn: string | null;
+  plannedWars: number;
+  currentTier: number;
+  closed: boolean;
+}
+
+/** The buff set of a season for one side. */
+export interface GlobalView {
   name: string;
-  championClass: ChampionClass;
-  portraitUrl: string;
-  imageUrl: string | null;
-  fixed: boolean;
+  tag: string;
+  lines: string[];
+}
+
+export function seasonLabel(season: Pick<SeasonView, "number" | "kind">): string {
+  return season.kind === "off_season"
+    ? `Off season after ${season.number}`
+    : `Season ${season.number}`;
 }

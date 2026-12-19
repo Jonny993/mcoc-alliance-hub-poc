@@ -4,6 +4,7 @@ import { PageTitle } from "@mcoc/ui/page-title";
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 
+import { AdminTabs } from "@/features/defense/admin-tabs";
 import { ImportExport } from "@/features/alliance/import-export";
 import { AllianceHeader } from "@/features/alliance/alliance-settings";
 import { AddMemberDialog, CreateAllianceForm, MemberRow } from "@/features/alliance/forms";
@@ -35,6 +36,7 @@ export default async function AdminPage() {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
         <PageTitle>Admin</PageTitle>
+        <AdminTabs current="alliance" />
         <p
           role="alert"
           className="rounded-card border-line bg-surface text-body text-fg border p-4"
@@ -49,6 +51,7 @@ export default async function AdminPage() {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
         <PageTitle>Admin</PageTitle>
+        <AdminTabs current="alliance" />
         {readOnlyNote}
         <section className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4">
           <h2 className="heading text-fg text-[17px] font-bold">Create the alliance</h2>
@@ -74,6 +77,7 @@ export default async function AdminPage() {
           {MAX_ALLIANCE_MEMBERS} members
         </p>
       </div>
+      <AdminTabs current="alliance" />
       {readOnlyNote}
       <AllianceHeader
         allianceId={alliance.id}
