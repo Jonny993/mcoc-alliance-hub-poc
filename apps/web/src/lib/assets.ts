@@ -44,3 +44,8 @@ export function classIconUrls(): Record<ChampionClass, string> {
     string
   >;
 }
+
+/** The "global" marker of the war (original art, same pipeline as the class icons). */
+export function globalIconUrl(): string {
+  return `${base()}/icons/global.webp`;
+}

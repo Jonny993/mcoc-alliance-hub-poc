@@ -3,9 +3,14 @@ import type { WarNode, WarTier } from "./types";
 
 export type { WarNode, WarNodeAbility, WarTier } from "./types";
 
-/** Node lists entered so far. Tiers 2 and 3 are not entered yet. */
+/**
+ * Node lists per tier. Tiers 2 and 3 use the tier 1 list as a template until their own lists are
+ * entered (the real lists differ slightly): replace the entries here when they arrive.
+ */
 const WAR_NODES_BY_TIER: Partial<Record<WarTier, readonly WarNode[]>> = {
   1: TIER_1_NODES,
+  2: TIER_1_NODES,
+  3: TIER_1_NODES,
 };
 
 /** Tiers whose node list is available, in ascending order. */

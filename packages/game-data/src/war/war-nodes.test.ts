@@ -3,12 +3,13 @@ import { describe, expect, it } from "vitest";
 import { availableWarTiers, getWarNodes } from "./index";
 
 describe("war nodes", () => {
-  it("lists only tier 1 as available for now", () => {
-    expect(availableWarTiers()).toEqual([1]);
+  it("lists the three tiers", () => {
+    expect(availableWarTiers()).toEqual([1, 2, 3]);
   });
 
-  it("throws for a tier whose nodes are not entered yet", () => {
-    expect(() => getWarNodes(2)).toThrow("tier 2");
+  it("uses the tier 1 list as the template for tiers 2 and 3 for now", () => {
+    expect(getWarNodes(2)).toBe(getWarNodes(1));
+    expect(getWarNodes(3)).toBe(getWarNodes(1));
   });
 
   describe("tier 1", () => {

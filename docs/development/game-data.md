@@ -36,7 +36,7 @@ pnpm --filter @mcoc/game-data assets:backup           # downloads what is missin
 pnpm --filter @mcoc/game-data assets:backup --force   # downloads everything again
 ```
 
-It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, each folder with a `manifest.json`. Portraits come from the wiki, with mcoc.gg as a fallback when the wiki refuses a file; the class icons are the colour SVGs from mcoc.gg. The script lists every file it could not download.
+It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, plus `.data/assets/icons/global.<ext>` (the war "global" marker, from the wiki's `File:Global_node.png`), each folder with a `manifest.json`. The wiki's globe is only a stand-in: an `icons/global.<ext>` file you put there yourself (the in-game green marker) is kept, and not replaced unless you pass `--force`. Portraits come from the wiki, with mcoc.gg as a fallback when the wiki refuses a file; the class icons are the colour SVGs from mcoc.gg. The script lists every file it could not download.
 
 To shrink them for the app (portraits to 320px WebP, class icons kept as SVG) into `.data/assets/optimized/`:
 
@@ -49,7 +49,7 @@ pnpm --filter @mcoc/game-data assets:optimize --force   # converts everything ag
 
 ### How the app serves the art
 
-The app asks for `<base>/champions/<slug>.webp` and `<base>/classes/<class>.svg`, where `<base>` is `ASSET_BASE_URL` (a storage URL with the same layout as `.data/assets/optimized`) or, when unset, the local `/assets` route that serves `.data/assets/optimized` straight from disk. Local and deployed code are the same; only the base URL differs.
+The app asks for `<base>/champions/<slug>.webp` and `<base>/classes/<class>.svg` and `<base>/icons/global.webp` (the global marker; the app shows a plain globe symbol while it is missing), where `<base>` is `ASSET_BASE_URL` (a storage URL with the same layout as `.data/assets/optimized`) or, when unset, the local `/assets` route that serves `.data/assets/optimized` straight from disk. Local and deployed code are the same; only the base URL differs.
 
 - A portrait that fails to load falls back to the wiki image stored in `champions.imageUrl`, then to the initials (`ChampionPortrait` in `@mcoc/ui`). A champion released after the last backup therefore still shows its portrait.
 - A class icon that fails to load falls back to the symbol of the class.
@@ -83,4 +83,4 @@ Unit tests use trimmed real API responses in `src/wiki/__fixtures__/`: continuat
 
 ## War nodes
 
-`src/war/` holds the Alliance War node lists per tier: `TIER_1_NODES` in `tier-1.ts` (50 nodes). The app asks for a tier when a war opens and loads its nodes with `getWarNodes(tier)`. Only tier 1 is entered so far; `getWarNodes` throws for the others. Node data was entered by hand by the maintainer and has no external source. A test fails if a `[missing]` placeholder is left in the data.
+`src/war/` holds the Alliance War node lists per tier: `TIER_1_NODES` in `tier-1.ts` (50 nodes). The app asks for a tier when a war opens and loads its nodes with `getWarNodes(tier)`. Only tier 1 is entered so far: tiers 2 and 3 reuse its list as a template until the real lists arrive (replace their entries in `war/index.ts`). The web app reads them through `@mcoc/game-data/war`. Node data was entered by hand by the maintainer and has no external source. A test fails if a `[missing]` placeholder is left in the data.

@@ -1,9 +1,185 @@
+import { PageTitle } from "@mcoc/ui/page-title";
+import { cn } from "@mcoc/ui/lib/cn";
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import { SectionPlaceholder } from "@/features/shell/section-placeholder";
+import { DefenseBoard } from "@/features/defense/defense-board";
+import { canPlanDefense } from "@/features/defense/permissions";
+import { PlayersPanel } from "@/features/defense/players-panel";
+import { GlobalMark } from "@/features/defense/global-mark";
+import { loadDefensePage } from "@/features/defense/queries";
+import { SeasonImport } from "@/features/defense/season-import";
+import { seasonLabel } from "@/features/defense/types";
+import { globalIconUrl } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "Defense" };
+export const dynamic = "force-dynamic";
 
-export default function Page() {
-  return <SectionPlaceholder id="defense" />;
+function Notice({ children, alert = false }: { children: React.ReactNode; alert?: boolean }) {
+  return (
+    <p
+      role={alert ? "alert" : undefined}
+      className="rounded-card border-line bg-surface text-body text-fg-muted border p-4"
+    >
+      {children}
+    </p>
+  );
+}
+
+const toNumber = (value: string | string[] | undefined) => {
+  const parsed = Number(Array.isArray(value) ? value[0] : value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+};
+
+export default async function DefensePage({ searchParams }: PageProps<"/defense">) {
+  const params = await searchParams;
+  const data = await loadDefensePage(toNumber(params.season), toNumber(params.bg));
+  const shell = (children: React.ReactNode) => (
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
+      <PageTitle>Defense</PageTitle>
+      {children}
+    </div>
+  );
+
+  if (data.kind === "error") {
+    return shell(
+      <Notice alert>The defense is not available right now. Try again in a moment.</Notice>,
+    );
+  }
+  if (data.kind === "no-alliance") {
+    return shell(
+      <Notice>
+        The defense belongs to an alliance. Create the alliance and add its members in{" "}
+        <Link href="/admin" className="text-accent-ink underline">
+          Admin
+        </Link>{" "}
+        first.
+      </Notice>,
+    );
+  }
+  if (data.kind === "no-season") {
+    return shell(
+      <Notice>
+        No season has been started yet. Start one in{" "}
+        <Link href="/admin/season" className="text-accent-ink underline">
+          Admin · War season
+        </Link>{" "}
+        to plan its defense.
+      </Notice>,
+    );
+  }
+
+  const { seasons, season, battlegroup, defenders, globals, members, counts, nodeEffects } = data;
+  // Only the open season can be planned; past seasons are there to look at.
+  const canEdit = canPlanDefense() && !season.closed;
+  const here = defenders.filter((defender) => defender.battlegroup === battlegroup);
+  const href = (query: { season?: number; bg?: number }) => ({
+    pathname: "/defense",
+    query: { season: query.season ?? season.id, bg: query.bg ?? battlegroup },
+  });
+  const targetCounts = [1, 2, 3].map(
+    (bg) => defenders.filter((defender) => defender.battlegroup === bg).length,
+  ) as [number, number, number];
+
+  return shell(
+    <>
+      {!canPlanDefense() && (
+        <Notice>
+          The defense is read-only here until accounts arrive. Run the app locally to plan it.
+        </Notice>
+      )}
+      {season.closed && (
+        <Notice>
+          {seasonLabel(season)} is closed: its defense is shown for reference and cannot be changed.
+        </Notice>
+      )}
+
+      <nav
+        aria-label="Seasons"
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
+      >
+        {seasons.map((s) => (
+          <Link
+            key={s.id}
+            href={href({ season: s.id })}
+            aria-current={s.id === season.id ? "true" : undefined}
+            className="border-line text-small hover:border-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft rounded-full border px-3 py-1.5 whitespace-nowrap"
+          >
+            {seasonLabel(s)}
+            {s.closed ? "" : " · open"}
+          </Link>
+        ))}
+      </nav>
+
+      {globals.defense && (
+        <section
+          aria-label="Defense global"
+          className="border-accent-ink/40 bg-accent-soft rounded-card flex flex-col gap-1 border p-3"
+        >
+          <p className="text-small flex items-center gap-2 font-semibold">
+            <GlobalMark src={globalIconUrl()} className="size-5" /> {globals.defense.name}
+            <span className="text-fg-muted font-normal">
+              · {seasonLabel(season)} ·{" "}
+              {globals.defense.championIds.length > 0
+                ? `${globals.defense.championIds.length} champions`
+                : `defenders with the tag ${globals.defense.tag}`}
+            </span>
+          </p>
+          {globals.defense.lines.map((line) => (
+            <p key={line} className="text-small text-fg-muted">
+              {line}
+            </p>
+          ))}
+        </section>
+      )}
+
+      <nav aria-label="Battlegroups" className="flex gap-2">
+        {[1, 2, 3].map((bg) => (
+          <Link
+            key={bg}
+            href={href({ bg })}
+            aria-current={bg === battlegroup ? "true" : undefined}
+            className={cn(
+              "border-line rounded-card hover:border-accent-ink flex min-w-24 flex-1 items-center justify-between gap-3 border px-4 py-2 md:flex-none",
+              "aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft",
+            )}
+          >
+            <span className="heading font-bold">BG{bg}</span>
+            <span className="text-small text-fg-muted tabular-nums">{targetCounts[bg - 1]}/50</span>
+          </Link>
+        ))}
+      </nav>
+
+      <DefenseBoard
+        // A fresh board per season and group, so no open panel carries over.
+        key={`${season.id}-${battlegroup}`}
+        seasonId={season.id}
+        battlegroup={battlegroup}
+        title={`${seasonLabel(season)} · BG${battlegroup} defense`}
+        members={members}
+        defenders={here}
+        canEdit={canEdit}
+        nodeEffects={nodeEffects}
+        defenseGlobal={globals.defense}
+        globalIcon={globalIconUrl()}
+      />
+
+      {canEdit && seasons.length > 1 && (
+        <SeasonImport
+          seasonId={season.id}
+          battlegroup={battlegroup}
+          sources={seasons.filter((s) => s.id !== season.id)}
+          counts={Object.fromEntries(counts)}
+          targetCounts={targetCounts}
+        />
+      )}
+
+      <PlayersPanel members={members} defenders={here} />
+
+      <footer className="text-caption text-fg-muted mt-auto pt-6">
+        Champion portraits © Kabam and Marvel, as published by the Marvel Contest of Champions Wiki
+        (CC BY-SA). Not affiliated with Kabam or Marvel.
+      </footer>
+    </>,
+  );
 }

@@ -57,6 +57,20 @@
       "when": 1797641821920,
       "tag": "0007_roster_estimated_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797711794182,
+      "tag": "0008_war_defense",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797714472395,
+      "tag": "0009_global_champions",
+      "breakpoints": true
     }
   ]
 }

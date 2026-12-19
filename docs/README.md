@@ -21,6 +21,7 @@ Index of the project documentation. Keep this page in sync when a document is ad
 - [Database](development/database.md) – Neon branches, migrations, naming conventions
 - [UI package](development/ui.md) – `@mcoc/ui`: tokens, themes, Tailwind utilities, components, Storybook
 - [Game data](development/game-data.md) – `@mcoc/game-data`: champion import from the MCOC Wiki
+- [War defense](development/war-defense.md) – seasons, `/defense` per battlegroup, globals, image export (#93)
 - [Testing](development/testing.md) – Vitest unit tests, Playwright end-to-end tests
 - [Coding standards](development/coding-standards.md) – ESLint, Prettier, TypeScript rules and conventions
 
