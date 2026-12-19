@@ -11,6 +11,7 @@ import { ClassIcon, ClassIconProvider, classIcons } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
 import { ChipDot } from "./chip";
 import { MapNode } from "./map-node";
+import { WarMap, WarMapSlot, classicWarMap } from "./war-map";
 
 const champions: PickerChampion[] = [
   { id: "1", name: "Mojo", championClass: "mystic" },
@@ -185,5 +186,33 @@ describe("ChampionPortrait", () => {
     expect(img()).toHaveAttribute("src", "https://example.test/b.png");
     fireEvent.error(img() as HTMLImageElement);
     expect(img()).toBeNull();
+  });
+});
+
+describe("WarMap", () => {
+  it("lays out the nodes 1 to 50 exactly once", () => {
+    render(<WarMap renderNode={(n) => <WarMapSlot number={n} />} />);
+    const numbers = screen
+      .getAllByRole("button")
+      .map((b) => Number(b.getAttribute("data-node")))
+      .sort((a, b) => a - b);
+    expect(numbers).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+    expect(classicWarMap.boss).toEqual([50]);
+    expect(screen.getByRole("region", { name: "Step 1" })).toBeInTheDocument();
+  });
+
+  it("describes a slot, marks it selected and reports clicks", async () => {
+    const onClick = vi.fn();
+    render(<WarMapSlot number={5} description="Hulk by Ann" selected danger onClick={onClick} />);
+    const slot = screen.getByRole("button", { name: "Node 5, Hulk by Ann" });
+    expect(slot).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(slot);
+    expect(onClick).toHaveBeenCalled();
+    expect(screen.getByText("5")).toHaveClass("text-danger");
+  });
+
+  it("shows an empty slot as empty", () => {
+    render(<WarMapSlot number={9} />);
+    expect(screen.getByRole("button", { name: "Node 9, empty" })).toBeInTheDocument();
   });
 });

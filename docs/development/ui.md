@@ -35,6 +35,8 @@ Each theme changes the colour tokens and, through `src/styles/theme.css`, the he
 | `class-icon`      | `ClassIcon`, `ClassIconProvider` (original icon URLs from the wiki, like portraits), `classIcons` fallback symbols |
 | `ban-chip`        | `BanChip`: a banned champion, shown once for the whole war                                                         |
 | `map-node`        | `MapNode` (`default`, `mine`, `boss`, `fight`): 40px tap target, label with number and defender                    |
+| `war-map`         | `WarMap` (50-node classic layout, content through `renderNode`) and `WarMapSlot`: shared by war defense and attack |
+| `champion-avatar` | `ChampionAvatar`: round portrait with class ring, red when duplicate                                               |
 | `class-bar`       | `ClassBar` and `championClassOrder` (Cosmic, Tech, Mutant, Skill, Science, Mystic)                                 |
 | `champion-picker` | `ChampionPicker`: search by name plus class chips, filtering done locally on the list it is given                  |
 

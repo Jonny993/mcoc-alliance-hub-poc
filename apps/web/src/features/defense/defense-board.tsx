@@ -9,38 +9,16 @@ import {
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { cn } from "@mcoc/ui/lib/cn";
+import { WarMap, WarMapSlot } from "@mcoc/ui/war-map";
 import { Check, Download, Globe, Trash2, TriangleAlert } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { clearBattlegroup } from "./actions";
-import { Avatar } from "./avatar";
+import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { renderDefenseImage } from "./export-image";
-import { classicMap, sectionLabels, type MapSection } from "./layout";
 import { NodeSheet } from "./node-sheet";
 import { duplicateChampionIds, hasGlobal, uniqueCount } from "./rules";
 import type { DefenderView, DefenseMember, GlobalView } from "./types";
-
-function Section({
-  section,
-  children,
-  className,
-}: {
-  section: MapSection;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section
-      aria-label={sectionLabels[section]}
-      className={cn("rounded-card border-line bg-surface/60 border p-3 md:p-4", className)}
-    >
-      <h3 className="heading text-fg-muted mb-2 text-[11px] font-bold tracking-[0.12em] uppercase">
-        {sectionLabels[section]}
-      </h3>
-      {children}
-    </section>
-  );
-}
 
 /**
  * The defense map of one battlegroup, laid out like the reference app, with the diversity count,
@@ -93,26 +71,28 @@ export function DefenseBoard({
     URL.revokeObjectURL(url);
   };
 
-  const cell = (number: number) => {
+  const renderNode = (number: number) => {
     const defender = byNode.get(number);
     const duplicate = defender ? duplicates.has(defender.championId) : false;
     const global = defender ? hasGlobal(defender.tags, defenseGlobal) : false;
     return (
-      <button
-        key={number}
-        type="button"
-        data-node={number}
-        onClick={() => setNode(number)}
-        aria-label={
+      <WarMapSlot
+        number={number}
+        description={
           defender
-            ? `Node ${number}, ${defender.name} by ${defender.memberName}${duplicate ? ", duplicate" : ""}${global ? ", has the global" : ""}`
-            : `Node ${number}, empty`
+            ? `${defender.name} by ${defender.memberName}${duplicate ? ", duplicate" : ""}${global ? ", has the global" : ""}`
+            : undefined
         }
-        className="hover:bg-surface-2/70 focus-visible:outline-accent-ink flex w-[clamp(34px,9vw,60px)] cursor-pointer flex-col items-center gap-1 rounded-md py-1 focus-visible:outline-2"
+        danger={duplicate}
+        onClick={() => setNode(number)}
       >
-        {defender ? (
+        {defender && (
           <span className="relative">
-            <Avatar {...defender} danger={duplicate} className="size-[clamp(30px,8vw,52px)]" />
+            <ChampionAvatar
+              {...defender}
+              danger={duplicate}
+              className="size-[clamp(30px,8vw,52px)]"
+            />
             {global && (
               <Globe
                 aria-hidden
@@ -121,40 +101,11 @@ export function DefenseBoard({
               />
             )}
           </span>
-        ) : (
-          <span
-            aria-hidden
-            className="border-line size-[clamp(30px,8vw,52px)] rounded-full border-2 border-dashed"
           />
         )}
-        <span
-          className={cn(
-            "text-[11px] leading-none font-semibold tabular-nums",
-            duplicate ? "text-danger" : "text-fg-muted",
-          )}
-        >
-          {number}
-        </span>
-      </button>
+      </WarMapSlot>
     );
   };
-
-  const stepRows = (top: readonly number[], bottom: readonly number[]) => (
-    <div className="grid grid-cols-9">
-      {top.map((topNode, index) => (
-        <div
-          key={topNode}
-          className={cn(
-            "flex flex-col items-center gap-1",
-            index % 3 === 0 && index > 0 && "border-line/70 border-l",
-          )}
-        >
-          {cell(topNode)}
-          {cell(bottom[index]!)}
-        </div>
-      ))}
-    </div>
-  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -203,39 +154,7 @@ export function DefenseBoard({
         </p>
       )}
 
-      <div data-defense-map className="flex flex-col gap-3">
-        <Section section="boss" className="border-danger/40">
-          <div className="flex justify-center">{classicMap.boss.map(cell)}</div>
-        </Section>
-        <Section section="diamonds">
-          <div className="flex flex-col items-center gap-1">
-            {classicMap.diamonds.map((row) => (
-              <div key={row.join("-")} className="flex gap-[clamp(24px,8vw,72px)]">
-                {row.map(cell)}
-              </div>
-            ))}
-          </div>
-        </Section>
-        <Section section="islands">
-          <div className="flex flex-col gap-2">
-            <div className="flex justify-center">
-              <div className="bg-surface-2/50 flex gap-1 rounded-md px-1">
-                {classicMap.islands.centre.map(cell)}
-              </div>
-            </div>
-            <div className="flex justify-between">
-              <div className="bg-surface-2/50 flex gap-1 rounded-md px-1">
-                {classicMap.islands.left.map(cell)}
-              </div>
-              <div className="bg-surface-2/50 flex gap-1 rounded-md px-1">
-                {classicMap.islands.right.map(cell)}
-              </div>
-            </div>
-          </div>
-        </Section>
-        <Section section="step2">{stepRows(classicMap.step2.top, classicMap.step2.bottom)}</Section>
-        <Section section="step1">{stepRows(classicMap.step1.top, classicMap.step1.bottom)}</Section>
-      </div>
+      <WarMap renderNode={renderNode} />
 
       {node !== undefined && (
         <NodeSheet

@@ -14,7 +14,7 @@ import { Globe, Search, Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import { placeDefender, removeDefender, type DefenseActionState } from "./actions";
-import { Avatar } from "./avatar";
+import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import {
   hasGlobal,
   memberIsFull,
@@ -190,7 +190,7 @@ export function NodeSheet({
               aria-label="Current defender"
               className="border-line bg-bg flex items-center gap-3 rounded-md border p-3"
             >
-              <Avatar {...current} className="size-12" />
+              <ChampionAvatar {...current} className="size-12" />
               <div className="min-w-0 flex-1">
                 <p className="text-body-strong truncate">{current.name}</p>
                 <p className="text-small text-fg-muted truncate">
@@ -281,7 +281,7 @@ export function NodeSheet({
                         }
                         className="hover:bg-surface-2 aria-pressed:bg-accent-soft text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
                       >
-                        <Avatar
+                        <ChampionAvatar
                           {...entry}
                           className="size-9"
                           danger={duplicateNode !== undefined}

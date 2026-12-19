@@ -7,7 +7,9 @@ import { AscensionBadge, ClassBadge, RankBadge, StarBadge } from "./champion-bad
 import { ChampionPicker, type PickerChampion } from "./champion-picker";
 import { ClassIcon } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
+import { ChampionAvatar } from "./champion-avatar";
 import { MapNode } from "./map-node";
+import { WarMap, WarMapSlot } from "./war-map";
 
 const meta = { title: "Game" } satisfies Meta;
 export default meta;
@@ -112,3 +114,39 @@ function Picker() {
   );
 }
 export const Picking: Story = { name: "Champion picker", render: () => <Picker /> };
+
+export const WarMapLayout: Story = {
+  render: () => {
+    const Demo = () => {
+      const [selected, setSelected] = useState<number | undefined>(7);
+      const filled = new Set([50, 49, 12, 7, 33]);
+      return (
+        <div className="max-w-[640px]">
+          <WarMap
+            renderNode={(n) => (
+              <WarMapSlot
+                number={n}
+                selected={selected === n}
+                danger={n === 12}
+                description={filled.has(n) ? "Champion" : undefined}
+                onClick={() => setSelected(n)}
+              >
+                {filled.has(n) && (
+                  <ChampionAvatar
+                    name="Hercules"
+                    championClass="cosmic"
+                    portraitUrl=""
+                    imageUrl={null}
+                    danger={n === 12}
+                    className="size-[clamp(30px,8vw,52px)]"
+                  />
+                )}
+              </WarMapSlot>
+            )}
+          />
+        </div>
+      );
+    };
+    return <Demo />;
+  },
+};

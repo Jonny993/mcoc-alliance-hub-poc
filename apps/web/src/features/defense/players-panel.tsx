@@ -2,7 +2,7 @@ import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
 import { cn } from "@mcoc/ui/lib/cn";
 import { Check } from "lucide-react";
 
-import { Avatar } from "./avatar";
+import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { pickableChampions } from "./rules";
 import type { DefenderView, DefenseMember } from "./types";
 
@@ -59,7 +59,7 @@ export function PlayersPanel({
                         title={`${entry.name} ${entry.stars}★ R${entry.rank}${on ? " (on defense)" : ""}`}
                         className="relative"
                       >
-                        <Avatar {...entry} className={cn("size-9", on && "opacity-45")} />
+                        <ChampionAvatar {...entry} className={cn("size-9", on && "opacity-45")} />
                         {on && (
                           <Check
                             aria-label="On defense"
