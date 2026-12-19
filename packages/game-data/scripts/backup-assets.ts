@@ -8,8 +8,9 @@
  * Output: <repo>/.data/assets/champions/<slug>.<ext>, <repo>/.data/assets/classes/<class>.<ext>
  *         and manifest.json in each folder (name, file, source URL).
  */
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 import { fetchChampionPages } from "../src/wiki/api";
@@ -136,6 +137,22 @@ await writeFile(`${championsDir}manifest.json`, `${JSON.stringify(championManife
 console.warn(
   `Portraits in ${championsDir}: ${downloaded} downloaded, ${kept} already there, ${champions.length} champions.`,
 );
+
+// Two champions with the same bytes usually means a stale or wrong file: warn, do not fail.
+// Shared art between real variants (e.g. Magneto and Pre-Buff Magneto) is expected.
+const byHash = new Map<string, string[]>();
+for (const entry of championManifest) {
+  if (!entry.file) continue;
+  const hash = createHash("sha256")
+    .update(await readFile(`${championsDir}${entry.file}`))
+    .digest("hex");
+  byHash.set(hash, [...(byHash.get(hash) ?? []), entry.name]);
+}
+for (const names of byHash.values()) {
+  if (names.length > 1) {
+    console.warn(`Warning: identical portraits for ${names.join(" and ")}. Check the files.`);
+  }
+}
 
 // Class icons: the colour SVGs mcoc.gg shows next to each champion.
 const classesDir = `${root}classes/`;
