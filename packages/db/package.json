@@ -18,6 +18,7 @@
     "db:mock:snapshot": "node scripts/mock-alliance.ts snapshot",
     "db:mock:clear": "node scripts/mock-alliance.ts clear",
     "db:mock:add": "node scripts/mock-alliance.ts add",
+    "db:mock:refill": "node scripts/mock-alliance.ts refill",
     "db:mock:reset": "node scripts/mock-alliance.ts reset",
     "db:studio": "drizzle-kit studio",
     "test": "vitest run",

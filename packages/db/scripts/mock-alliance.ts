@@ -6,6 +6,11 @@
  *   pnpm --filter @mcoc/db db:mock:seed    create the mock alliance (refuses if an alliance exists)
  *   pnpm --filter @mcoc/db db:mock:add     SAFE: add fictitious members (up to 10 per battlegroup)
  *                                          with random rosters to the EXISTING alliance; deletes nothing
+ *   pnpm --filter @mcoc/db db:mock:refill  rebuild the rosters of the fictitious members only (names in
+ *                                          the mock lists) from JooO's (BG1) real roster: 50 random
+ *                                          7★ champions each. Real members, seasons, globals and
+ *                                          defense are untouched; shows what it changes and asks
+ *                                          for confirmation (--yes skips the question)
  *   pnpm --filter @mcoc/db db:mock:clear   delete the mock alliance and its members, nothing else
  *   pnpm --filter @mcoc/db db:mock:reset   DESTRUCTIVE: delete ALL alliances (members, rosters, seasons,
  *                                          globals, defense), then seed the mock. Lists what it wipes,
@@ -94,7 +99,7 @@ if (!url) {
   console.error("DATABASE_URL is required.");
   process.exit(1);
 }
-const commands = ["seed", "add", "clear", "snapshot", "reset"];
+const commands = ["seed", "add", "refill", "clear", "snapshot", "reset"];
 if (!command || !commands.includes(command)) {
   console.error(`Usage: mock-alliance.ts ${commands.join("|")}`);
   process.exit(1);
@@ -259,6 +264,34 @@ const FAKE_NAMES = [
   ["Umbra", "Vortex", "Wraith", "Xenon", "Yonder", "Zephyr", "Argo", "Boreal", "Cobalt", "Dusk"],
 ];
 
+/** JooO of battlegroup 1: the real roster the fictitious members are modelled on. */
+async function findSource(allianceId: number): Promise<number | undefined> {
+  const [row] = await sql`
+    select id from alliance_members
+    where alliance_id = ${allianceId} and battlegroup = 1 and lower(in_game_name) = 'jooo'
+    limit 1`;
+  return row ? (row.id as number) : undefined;
+}
+
+/**
+ * Gives each member 50 random 7★ champions copied (rank, signature, ascension included) from the
+ * source member's roster, or 25 fully random ones when there is no source.
+ */
+async function rosterFrom(memberIds: number[], sourceId: number | undefined): Promise<number> {
+  if (sourceId === undefined) return randomRosters(memberIds);
+  const rows = await sql`
+    insert into roster_entries (member_id, champion_id, stars, rank, signature, ascension)
+    select m.id, s.champion_id, s.stars, s.rank, s.signature, s.ascension
+    from alliance_members m
+    cross join lateral (
+      select champion_id, stars, rank, signature, ascension from roster_entries
+      where member_id = ${sourceId} and stars = 7 order by random() limit 50
+    ) s
+    where m.id = any(${memberIds}::int[])
+    returning id`;
+  return rows.length;
+}
+
 async function randomRosters(memberIds: number[]): Promise<number> {
   const rows = await sql`
     insert into roster_entries (member_id, champion_id, stars, rank, signature, ascension)
@@ -375,12 +408,65 @@ async function add(): Promise<void> {
       count += 1;
     }
   }
-  const rosters = ids.length > 0 ? await randomRosters(ids) : 0;
+  const source = await findSource(alliance.id as number);
+  if (source === undefined) {
+    console.warn("JooO (BG1) was not found: using random rosters instead of copying his.");
+  }
+  const rosters = ids.length > 0 ? await rosterFrom(ids, source) : 0;
   console.warn(
     `Added ${ids.length} fictitious member(s) and ${rosters} roster entries to "${alliance.name}". ` +
       "Nothing was deleted." +
       (ids.length > 0 && rosters === 0 ? " Import the champions first to get rosters." : ""),
   );
+}
+
+/** Rebuilds the rosters of the fictitious members only, from JooO's real roster. */
+async function refill(): Promise<void> {
+  const [alliance] = await sql`select id, name from alliances order by id limit 1`;
+  if (!alliance) {
+    console.error("There is no alliance yet.");
+    process.exit(1);
+  }
+  const source = await findSource(alliance.id as number);
+  if (source === undefined) {
+    console.error('Member "JooO" of battlegroup 1 not found: nothing to copy from.');
+    process.exit(1);
+  }
+  const fake = new Set(FAKE_NAMES.flat().map((name) => name.toLowerCase()));
+  const members = await sql`
+    select m.id, m.in_game_name as name,
+           (select count(*) from roster_entries r where r.member_id = m.id)::int as roster
+    from alliance_members m where m.alliance_id = ${alliance.id} order by m.battlegroup, m.id`;
+  const targets = members.filter((member) => fake.has((member.name as string).toLowerCase()));
+  if (targets.length === 0) {
+    console.warn("No fictitious member found: run db:mock:add first. Nothing changed.");
+    return;
+  }
+  const [sourceInfo] = await sql`
+    select count(*)::int as n from roster_entries where member_id = ${source} and stars = 7`;
+  console.warn(
+    `\nRosters of ${targets.length} fictitious member(s) will be REPLACED, each with ` +
+      `${Math.min(50, sourceInfo!.n as number)} random 7★ champions from JooO (${sourceInfo!.n} available):\n` +
+      targets.map((member) => `  ${member.name}: ${member.roster} entries now`).join("\n") +
+      "\nReal members, seasons, globals and defense are not touched.\n",
+  );
+  if (!process.argv.includes("--yes")) {
+    if (!process.stdin.isTTY) {
+      console.error("Not an interactive terminal: pass --yes to confirm.");
+      process.exit(1);
+    }
+    const rl = createInterface({ input: process.stdin, output: process.stderr });
+    const answer = await rl.question('Type "refill" to continue: ');
+    rl.close();
+    if (answer.trim() !== "refill") {
+      console.warn("Cancelled. Nothing was changed.");
+      process.exit(1);
+    }
+  }
+  const ids = targets.map((member) => member.id as number);
+  await sql`delete from roster_entries where member_id = any(${ids}::int[])`;
+  const rosters = await rosterFrom(ids, source);
+  console.warn(`Done: ${rosters} roster entries for ${ids.length} fictitious member(s).`);
 }
 
 /** Lists what a wipe removes, saves a backup and asks for confirmation. */
@@ -454,6 +540,8 @@ if (command === "snapshot") {
   );
 } else if (command === "add") {
   await add();
+} else if (command === "refill") {
+  await refill();
 } else if (command === "reset") {
   await reset();
 } else {
