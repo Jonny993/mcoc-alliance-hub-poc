@@ -55,7 +55,8 @@ export function ChampionPicker({
               className="hover:bg-surface-2 focus-visible:bg-surface-2 text-small text-fg flex h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
             >
               <ClassIcon championClass={champion.championClass} size={14} />
-              <span className="text-caption text-fg-muted">
+              <span className="min-w-0 flex-1 truncate">{champion.name}</span>
+              <span className="text-caption text-fg-muted shrink-0">
                 {championClassLabels[champion.championClass]}
               </span>
             </button>
