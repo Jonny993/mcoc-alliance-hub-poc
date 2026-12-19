@@ -141,6 +141,49 @@ function groupRelated(rows: ReviewRow[], byId: ReadonlyMap<number, ChampionOptio
   return out;
 }
 
+/**
+ * Puts what needs attention on top: cards with a problem (red) first, then the ones to double check
+ * (violet), then the rest. Cards that belong together stay together, and the order inside each band is kept.
+ */
+export function orderByAttention(
+  rows: readonly ReviewRow[],
+  memberId: number,
+  champions: readonly ChampionOption[],
+): ReviewRow[] {
+  const dupes = duplicateKeys(rows);
+  const bandOf = (row: ReviewRow): number => {
+    const key = `${row.championId}|${row.stars}`;
+    if (rowProblem(row, memberId, champions) || (row.championId !== null && dupes.has(key)))
+      return 0;
+    return row.notes.length > 0 ? 1 : 2;
+  };
+  const bands: number[] = [];
+  const keyBand = new Map<string, number>();
+  rows.forEach((row, i) => {
+    let band = bandOf(row);
+    const key = `${row.championId}|${row.stars}`;
+    // A row shown under a doubtful look-alike stays under it.
+    if (i > 0 && rows[i - 1]!.notes.some((n) => n.includes("just below")))
+      band = Math.min(band, bands[i - 1]!);
+    if (row.championId !== null) {
+      band = Math.min(band, keyBand.get(key) ?? band);
+      keyBand.set(key, band);
+    }
+    bands.push(band);
+  });
+  return rows
+    .map((row, i) => ({
+      row,
+      i,
+      band:
+        row.championId !== null
+          ? (keyBand.get(`${row.championId}|${row.stars}`) ?? bands[i]!)
+          : bands[i]!,
+    }))
+    .sort((a, b) => a.band - b.band || a.i - b.i)
+    .map((x) => x.row);
+}
+
 /** The first problem that would stop this row from being saved, or `undefined`. */
 export function rowProblem(
   row: ReviewRow,

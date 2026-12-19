@@ -64,7 +64,23 @@ for (const file of files) {
 await reader.terminate();
 console.log(`read ${all.length} cards in ${((Date.now() - started) / 1000).toFixed(1)}s`);
 
+if (process.env.DUMP) {
+  for (const [file, readings] of perFile) {
+    for (const r of readings) {
+      const top = r.candidates.map((c) => `${c.id}:${c.score.toFixed(2)}`).join(" ");
+      console.log(
+        `${file} x${r.box.x} y${r.box.y} ${r.stars}* R${r.rank} S${r.signature} A${r.ascension} ${top}`,
+      );
+    }
+  }
+}
 const merged = mergeReadings(all);
+if (process.env.DUMP) {
+  for (const c of merged)
+    console.log(
+      `merged ${c.championId} ${c.stars}* R${c.rank} S${c.signature} A${c.ascension} seen ${c.seen}`,
+    );
+}
 const issues = new Map<string, number>();
 for (const card of merged) for (const i of card.issues) issues.set(i, (issues.get(i) ?? 0) + 1);
 console.log(`\n${merged.length} distinct cards after merging overlaps`);

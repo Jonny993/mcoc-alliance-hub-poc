@@ -4,6 +4,18 @@ import { z } from "zod";
 import { needsVerification } from "./import-merge";
 import type { RosterCardData } from "./types";
 
+export const rosterSorts = ["best", "name", "class", "rank", "signature", "ascension"] as const;
+export type RosterSort = (typeof rosterSorts)[number];
+
+export const rosterSortLabels: Record<RosterSort, string> = {
+  best: "Best first",
+  name: "Name",
+  class: "Class",
+  rank: "Rank",
+  signature: "Signature",
+  ascension: "Ascension",
+};
+
 const optionalInt = (min: number, max: number) =>
   z.coerce.number().int().min(min).max(max).optional().catch(undefined);
 
@@ -15,6 +27,7 @@ const paramsSchema = z.object({
   class: z.enum(championClasses).optional().catch(undefined),
   verify: z.literal("1").optional().catch(undefined),
   view: z.literal("player").optional().catch(undefined),
+  sort: z.enum(rosterSorts).optional().catch(undefined),
 });
 
 export interface RosterFilters {
@@ -32,6 +45,8 @@ export interface RosterParams extends RosterFilters {
   member?: number | undefined;
   /** Show the page as a player sees it: no choice of member. */
   playerView?: boolean | undefined;
+  /** Order of the cards; "best" when not set. */
+  sort?: RosterSort | undefined;
 }
 
 /** Reads the URL; anything invalid is ignored rather than failing the page. */
@@ -50,6 +65,7 @@ export function parseRosterParams(
     class: first(params.class),
     verify: first(params.verify),
     view: first(params.view),
+    sort: first(params.sort),
   });
   return {
     member: parsed.member,
@@ -59,6 +75,7 @@ export function parseRosterParams(
     championClass: parsed.class,
     toVerify: parsed.verify === "1" ? true : undefined,
     playerView: parsed.view === "player" ? true : undefined,
+    sort: parsed.sort && parsed.sort !== "best" ? parsed.sort : undefined,
   };
 }
 
@@ -72,6 +89,7 @@ export function rosterQuery(params: RosterParams): Record<string, string> {
   if (params.championClass) query.class = params.championClass;
   if (params.toVerify) query.verify = "1";
   if (params.playerView) query.view = "player";
+  if (params.sort && params.sort !== "best") query.sort = params.sort;
   return query;
 }
 
@@ -142,14 +160,29 @@ export function rosterFacets(entries: readonly RosterCardData[]): RosterFacets {
   };
 }
 
-/** Best first: stars, rank, ascension and signature, then by name. */
-export function sortRoster(entries: readonly RosterCardData[]): RosterCardData[] {
-  return [...entries].sort(
-    (a, b) =>
-      b.stars - a.stars ||
-      b.rank - a.rank ||
-      b.ascension - a.ascension ||
-      b.signature - a.signature ||
-      a.name.localeCompare(b.name),
-  );
+const byBest = (a: RosterCardData, b: RosterCardData) =>
+  b.stars - a.stars ||
+  b.rank - a.rank ||
+  b.signature - a.signature ||
+  b.ascension - a.ascension ||
+  a.name.localeCompare(b.name);
+
+/**
+ * The default order is "best first": rarity, rank, signature and ascension, then name. (Prestige would be
+ * better, but it is not known yet.) Other orders put their own key first and fall back to best first.
+ */
+export function sortRoster(
+  entries: readonly RosterCardData[],
+  sort: RosterSort = "best",
+): RosterCardData[] {
+  const first: Record<RosterSort, (a: RosterCardData, b: RosterCardData) => number> = {
+    best: () => 0,
+    name: (a, b) => a.name.localeCompare(b.name),
+    class: (a, b) =>
+      championClasses.indexOf(a.championClass) - championClasses.indexOf(b.championClass),
+    rank: (a, b) => b.rank - a.rank,
+    signature: (a, b) => b.signature - a.signature,
+    ascension: (a, b) => b.ascension - a.ascension,
+  };
+  return [...entries].sort((a, b) => first[sort](a, b) || byBest(a, b));
 }

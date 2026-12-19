@@ -12,6 +12,8 @@ import {
   parseRosterParams,
   rosterFacets,
   rosterQuery,
+  rosterSortLabels,
+  rosterSorts,
   sortRoster,
   type RosterParams,
 } from "@/features/roster/filters";
@@ -106,9 +108,10 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
     championClass: params.championClass,
     toVerify: params.toVerify,
     playerView: params.playerView,
+    sort: params.sort,
   };
   const facets = rosterFacets(roster);
-  const shown = sortRoster(applyRosterFilters(roster, filters));
+  const shown = sortRoster(applyRosterFilters(roster, filters), filters.sort);
   const canEdit = canEditRoster(member.id);
   const verifyCount = roster.filter(needsVerification).length;
 
@@ -264,11 +267,28 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
               </Chip>
             </FilterRow>
           )}
+          <FilterRow label="Sort">
+            {rosterSorts.map((value) => (
+              <Chip asChild key={value}>
+                <Link
+                  href={{ pathname: "/roster", query: rosterQuery({ ...filters, sort: value }) }}
+                  scroll={false}
+                  aria-current={(filters.sort ?? "best") === value ? "true" : undefined}
+                >
+                  {rosterSortLabels[value]}
+                </Link>
+              </Chip>
+            ))}
+          </FilterRow>
           {hasRosterFilters(filters) && (
             <Link
               href={{
                 pathname: "/roster",
-                query: rosterQuery({ member: member.id, playerView: filters.playerView }),
+                query: rosterQuery({
+                  member: member.id,
+                  playerView: filters.playerView,
+                  sort: filters.sort,
+                }),
               }}
               scroll={false}
               className="text-small text-accent-ink self-start underline"

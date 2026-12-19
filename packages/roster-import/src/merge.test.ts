@@ -74,7 +74,7 @@ describe("mergeReadings", () => {
   });
 
   it("joins a faded sighting guessed wrongly with the clean one by art similarity", () => {
-    const art = new Float32Array([1, 2, 3, 4, 5, 6, 7, 8]);
+    const art = new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]);
     const clean = reading("blade", 6, { sourceIndex: 1, fingerprint: art });
     const faded = reading("luke", 6, {
       sourceIndex: 0,
@@ -93,10 +93,18 @@ describe("mergeReadings", () => {
   });
 
   it("does not join sightings from the same screenshot", () => {
-    const art = new Float32Array([1, 2, 3, 4, 5, 6, 7, 8]);
+    const art = new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]);
     const merged = mergeReadings([
       reading("a", 6, { sourceIndex: 0, fingerprint: art }),
       reading("b", 6, { sourceIndex: 0, fingerprint: art }),
+    ]);
+    expect(merged).toHaveLength(2);
+  });
+
+  it("keeps two cards that got the same guess but look clearly different", () => {
+    const merged = mergeReadings([
+      reading("a", 7, { sourceIndex: 0, fingerprint: new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]) }),
+      reading("a", 7, { sourceIndex: 1, fingerprint: new Float32Array([0, 1, 0, 0, 0, 0, 0, 0]) }),
     ]);
     expect(merged).toHaveLength(2);
   });

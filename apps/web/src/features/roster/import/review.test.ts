@@ -2,7 +2,14 @@ import type { ImportedCard } from "@mcoc/roster-import";
 import { describe, expect, it } from "vitest";
 
 import type { ChampionOption } from "../types";
-import { duplicateKeys, rowProblem, summarize, toReviewRows, type ReviewRow } from "./review";
+import {
+  duplicateKeys,
+  orderByAttention,
+  rowProblem,
+  summarize,
+  toReviewRows,
+  type ReviewRow,
+} from "./review";
 
 const champion = (id: number, name: string, maxRarity: number | null = 7): ChampionOption => ({
   id,
@@ -181,5 +188,21 @@ describe("toReviewRows order", () => {
     );
     expect(rows.map((r) => r.championId)).toEqual([2, 1, 3]);
     expect(rows[0]!.notes.join(" ")).toMatch(/Dust just below/);
+  });
+});
+
+describe("orderByAttention", () => {
+  it("puts red cards first, then violet, then the rest", () => {
+    const rows = toReviewRows(
+      [
+        card({ championId: "1" }),
+        card({ championId: "2", issues: ["low-confidence"] }),
+        card({ championId: "3", stars: 7 }),
+      ],
+      champions,
+    );
+    const ordered = orderByAttention(rows, 1, champions);
+    // Abomination is not available at 7 stars (red), Korg is doubtful (violet), Dust is fine.
+    expect(ordered.map((r) => r.championId)).toEqual([3, 2, 1]);
   });
 });
