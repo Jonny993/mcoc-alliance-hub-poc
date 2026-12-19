@@ -4,8 +4,9 @@
 // committed): worker script, WebAssembly core (LSTM builds only) and the English language data.
 import { copyFileSync, existsSync, mkdirSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const here = dirname(new URL(import.meta.url).pathname);
+const here = dirname(fileURLToPath(import.meta.url));
 const target = resolve(here, "../public/tesseract");
 
 // Packages are found through their folders: their "exports" do not expose package.json.
