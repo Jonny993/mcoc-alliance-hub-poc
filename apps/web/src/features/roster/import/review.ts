@@ -57,11 +57,6 @@ export function toReviewRows(
     const notes = card.issues
       .map((issue) => NOTE_TEXT[issue])
       .filter((n): n is string => Boolean(n));
-    if (champion && !starsAllowed(card.stars, champion.maxRarity)) {
-      notes.push(
-        `${champion.name} does not exist at ${card.stars}★ (maximum ${champion.maxRarity}★).`,
-      );
-    }
     const rank = card.rank ?? defaultRankFor(card.stars);
     const signature = card.signature ?? maxSignatureFor(card.stars);
     const ascension = card.ascension ?? 0;
@@ -92,9 +87,48 @@ export function toReviewRows(
     };
   });
   // Cards that need a look first, then the strongest champions.
-  return rows.sort(
-    (a, b) => Number(b.notes.length > 0) - Number(a.notes.length > 0) || b.stars - a.stars,
-  );
+  rows.sort((a, b) => Number(b.notes.length > 0) - Number(a.notes.length > 0) || b.stars - a.stars);
+  return groupRelated(rows, byId);
+}
+
+/**
+ * Puts cards that belong together one under the other: the same champion at the same rarity, and a card
+ * that was hard to recognise right before the champion it looks like (when that one is also in the list).
+ */
+function groupRelated(rows: ReviewRow[], byId: ReadonlyMap<number, ChampionOption>): ReviewRow[] {
+  const keyOf = (stars: number, championId: number) => `${championId}|${stars}`;
+  const indexes = new Map<string, number[]>();
+  rows.forEach((row, i) => {
+    if (row.championId === null) return;
+    const key = keyOf(row.stars, row.championId);
+    indexes.set(key, [...(indexes.get(key) ?? []), i]);
+  });
+  const placed = new Set<number>();
+  const out: ReviewRow[] = [];
+  for (const [i, row] of rows.entries()) {
+    if (placed.has(i)) continue;
+    placed.add(i);
+    out.push(row);
+    if (row.championId !== null) {
+      for (const j of indexes.get(keyOf(row.stars, row.championId)) ?? []) {
+        if (placed.has(j)) continue;
+        placed.add(j);
+        out.push(rows[j]!);
+      }
+    }
+    if (row.notes.length === 0) continue;
+    for (const alternative of row.alternatives) {
+      for (const j of indexes.get(keyOf(row.stars, alternative)) ?? []) {
+        if (placed.has(j)) continue;
+        placed.add(j);
+        out.push(rows[j]!);
+        row.notes.push(
+          `It could be ${byId.get(alternative)?.name ?? "the champion"} just below: check they are different cards.`,
+        );
+      }
+    }
+  }
+  return out;
 }
 
 /** The first problem that would stop this row from being saved, or `undefined`. */
@@ -139,7 +173,7 @@ export interface ImportSummary {
   invalid: number;
 }
 
-/** How many rows would add a new entry, update an existing one, or cannot be saved. */
+/** How many rows would add a new entry, update an existing one, or need fixing (invalid, or a duplicate). */
 export function summarize(
   rows: readonly ReviewRow[],
   existing: readonly { championId: number; stars: number }[],
@@ -155,7 +189,11 @@ export function summarize(
       continue;
     }
     const key = `${row.championId}|${row.stars}`;
-    if (counted.has(key)) continue; // a duplicate overwrites the earlier row
+    if (counted.has(key)) {
+      // The same champion and rarity twice: one of them has to go.
+      summary.invalid++;
+      continue;
+    }
     counted.add(key);
     if (have.has(key)) summary.update++;
     else summary.create++;

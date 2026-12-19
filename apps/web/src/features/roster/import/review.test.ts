@@ -59,11 +59,6 @@ describe("toReviewRows", () => {
     expect(row!.notes.join(" ")).toMatch(/adjusted/);
   });
 
-  it("warns when the champion does not exist at that rarity", () => {
-    const [row] = toReviewRows([card({ championId: "3", stars: 7 })], champions);
-    expect(row!.notes.join(" ")).toMatch(/does not exist at 7★/);
-  });
-
   it("leaves the champion empty for an unknown id and puts cards to check first", () => {
     const rows = toReviewRows(
       [card(), card({ championId: "999", issues: ["low-confidence"] })],
@@ -118,8 +113,42 @@ describe("summarize", () => {
       update: 1,
       invalid: 1,
     });
+    // The same champion and rarity twice: the second one has to be fixed or dropped.
+    expect(summarize([row(1, 7), row(1, 7)], [], 10, champions)).toEqual({
+      create: 1,
+      update: 0,
+      invalid: 1,
+    });
   });
   it("finds rows that would overwrite each other", () => {
     expect([...duplicateKeys([row(1, 7), row(1, 7), row(1, 6)])]).toEqual(["1|7"]);
+  });
+});
+
+describe("toReviewRows order", () => {
+  it("puts the same champion at the same rarity one under the other", () => {
+    const rows = toReviewRows(
+      [
+        card({ championId: "1" }),
+        card({ championId: "2", issues: ["unreadable"] }),
+        card({ championId: "1", stars: 6 }),
+        card({ championId: "1" }),
+      ],
+      champions,
+    );
+    expect(rows.map((r) => `${r.championId}|${r.stars}`).join(" ")).toMatch(/1\|7 1\|7/);
+  });
+
+  it("places a doubtful card right before the champion it looks like", () => {
+    const rows = toReviewRows(
+      [
+        card({ championId: "2", alternatives: ["1"], issues: ["low-confidence"] }),
+        card({ championId: "3", stars: 6 }),
+        card({ championId: "1" }),
+      ],
+      champions,
+    );
+    expect(rows.map((r) => r.championId)).toEqual([2, 1, 3]);
+    expect(rows[0]!.notes.join(" ")).toMatch(/Dust just below/);
   });
 });

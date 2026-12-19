@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { ProgressBar } from "@mcoc/ui/progress-bar";
-import { ImagePlus, TriangleAlert, X } from "lucide-react";
+import { Eye, ImagePlus, TriangleAlert, X } from "lucide-react";
 import { useActionState, useMemo, useRef, useState } from "react";
 
 import { importRosterEntries, type ImportActionState } from "../actions";
@@ -69,15 +69,14 @@ function ReviewRowView({
   row,
   champions,
   problem,
-  duplicate,
   existing,
   onChange,
   onDrop,
 }: {
   row: ReviewRow;
   champions: readonly ChampionOption[];
+  /** Something that stops this card from being imported: shown in red. */
   problem: string | undefined;
-  duplicate: boolean;
   existing: boolean;
   onChange: (change: Partial<ReviewRow>) => void;
   onDrop: () => void;
@@ -99,11 +98,14 @@ function ReviewRowView({
       ascension: Math.min(row.ascension, maxAscensionFor(stars)),
     });
 
-  const hasNotes = row.notes.length > 0 || Boolean(problem) || duplicate;
+  // Red: must be fixed (or dropped) before importing. Violet: read with some doubt, worth a look.
+  const tone = problem
+    ? "border-danger bg-danger/5"
+    : row.notes.length > 0
+      ? "border-accent-ink"
+      : "border-line";
   return (
-    <li
-      className={`rounded-card bg-surface flex flex-col gap-3 border p-3 ${hasNotes ? "border-warning" : "border-line"}`}
-    >
+    <li className={`rounded-card bg-surface flex flex-col gap-3 border p-3 ${tone}`}>
       <div className="flex items-start gap-3">
         {row.picture && (
           // eslint-disable-next-line @next/next/no-img-element -- a data URL made in the browser
@@ -243,15 +245,19 @@ function ReviewRowView({
         </Field>
       </div>
 
-      {hasNotes && (
+      {(problem || row.notes.length > 0) && (
         <ul className="text-caption text-fg-muted flex flex-col gap-0.5">
-          {problem && <li className="text-danger">{problem}</li>}
-          {duplicate && (
-            <li>Another card has the same champion and rarity: only the last one is kept.</li>
+          {problem && (
+            <li className="text-danger flex items-start gap-1.5">
+              <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+              <span>
+                <strong>To fix:</strong> {problem}
+              </span>
+            </li>
           )}
           {row.notes.map((note) => (
             <li key={note} className="flex items-start gap-1.5">
-              <TriangleAlert aria-hidden className="text-warning mt-0.5 size-3.5 shrink-0" />
+              <Eye aria-hidden className="text-accent-ink mt-0.5 size-3.5 shrink-0" />
               {note}
             </li>
           ))}
@@ -294,11 +300,22 @@ export function ImportDialog({
     { ok: false } as ImportActionState,
   );
 
-  const problems = useMemo(
-    () => new Map(rows.map((row) => [row.key, rowProblem(row, memberId, champions)])),
-    [rows, memberId, champions],
-  );
-  const dupes = useMemo(() => duplicateKeys(rows), [rows]);
+  const problems = useMemo(() => {
+    const dupes = duplicateKeys(rows);
+    return new Map(
+      rows.map((row) => {
+        const own = rowProblem(row, memberId, champions);
+        if (own) return [row.key, own] as const;
+        if (row.championId !== null && dupes.has(`${row.championId}|${row.stars}`)) {
+          return [
+            row.key,
+            "The same champion and rarity is in this list twice. Keep one: drop the other or change it.",
+          ] as const;
+        }
+        return [row.key, undefined] as const;
+      }),
+    );
+  }, [rows, memberId, champions]);
   const have = useMemo(
     () => new Set(existing.map((e) => `${e.championId}|${e.stars}`)),
     [existing],
@@ -434,6 +451,16 @@ export function ImportDialog({
                 )}
                 .
               </p>
+              <p className="text-caption text-fg-muted flex flex-wrap gap-x-4 gap-y-1">
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden className="border-danger size-3 rounded-sm border-2" /> Red: to
+                  fix before importing
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden className="border-accent-ink size-3 rounded-sm border-2" />{" "}
+                  Violet: read with some doubt, worth a look
+                </span>
+              </p>
               <ul className="flex flex-col gap-3">
                 {rows.map((row) => (
                   <ReviewRowView
@@ -441,9 +468,6 @@ export function ImportDialog({
                     row={row}
                     champions={champions}
                     problem={problems.get(row.key)}
-                    duplicate={
-                      row.championId !== null && dupes.has(`${row.championId}|${row.stars}`)
-                    }
                     existing={row.championId !== null && have.has(`${row.championId}|${row.stars}`)}
                     onChange={(change) =>
                       setRows((all) =>
