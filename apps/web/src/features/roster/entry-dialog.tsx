@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { Plus, Trash2 } from "lucide-react";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 
 import { removeRosterEntry, saveRosterEntry, type RosterActionState } from "./actions";
 import { ChampionPicker } from "./champion-picker";
@@ -55,6 +55,23 @@ function Feedback({ state }: { state: RosterActionState }) {
       {state.message}
     </p>
   );
+}
+
+/**
+ * Sends the form to the action without letting React reset it afterwards: a reset puts every select back
+ * on its first option (R6, 7★), whatever the user had chosen, when the save is refused.
+ */
+function submitWithoutReset(
+  event: FormEvent<HTMLFormElement>,
+  action: (formData: FormData) => void,
+) {
+  event.preventDefault();
+  const submitter = (event.nativeEvent as SubmitEvent).submitter;
+  const data = new FormData(
+    event.currentTarget,
+    submitter instanceof HTMLElement ? submitter : null,
+  );
+  startTransition(() => action(data));
 }
 
 /**
@@ -118,7 +135,10 @@ export function EntryDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="md:w-[min(92vw,560px)]">
-        <form action={action} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+        <form
+          onSubmit={(event) => submitWithoutReset(event, action)}
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5"
+        >
           <DialogTitle>{entry ? "Edit champion" : "Add to roster"}</DialogTitle>
           <DialogDescription>
             {entry
@@ -126,7 +146,10 @@ export function EntryDialog({
               : "Adding a champion you already have at the same stars updates it."}
           </DialogDescription>
           <input type="hidden" name="memberId" value={memberId} />
-          {champion && <input type="hidden" name="championId" value={champion.id} />}
+          {champion && (
+            // An entry's own id is the roster entry; the champion is what it points to.
+            <input type="hidden" name="championId" value={entry ? entry.championId : champion.id} />
+          )}
           {entry && <input type="hidden" name="entryId" value={entry.id} />}
 
           {champion ? (
