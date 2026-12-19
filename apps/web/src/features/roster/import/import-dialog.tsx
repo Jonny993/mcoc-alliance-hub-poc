@@ -288,6 +288,7 @@ export function ImportDialog({
   const [step, setStep] = useState<Step>({ kind: "pick" });
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [notice, setNotice] = useState<string | undefined>();
+  const [confirmingClose, setConfirmingClose] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [saveState, saveAction, saving] = useActionState(
@@ -360,11 +361,27 @@ export function ImportDialog({
     }
   }
 
+  // ESC, X, the overlay and Cancel all land here: unsaved work is never dropped without asking.
+  const hasUnsavedWork = step.kind === "review" || step.kind === "reading";
+  function handleOpenChange(next: boolean) {
+    if (!next && hasUnsavedWork) {
+      setConfirmingClose(true);
+      return;
+    }
+    onOpenChange(next);
+  }
+  function discard() {
+    setConfirmingClose(false);
+    setRows([]);
+    setStep({ kind: "pick" });
+    onOpenChange(false);
+  }
+
   const progress = step.kind === "reading" ? statusText(step.status) : undefined;
   const saveable = rows.filter((row) => !problems.get(row.key));
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="md:w-[min(94vw,860px)]">
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
           <DialogTitle>Import from screenshots</DialogTitle>
@@ -518,6 +535,24 @@ export function ImportDialog({
           )}
         </div>
       </DialogContent>
+      <Dialog open={confirmingClose} onOpenChange={setConfirmingClose}>
+        <DialogContent className="md:w-[min(94vw,440px)]">
+          <div className="flex flex-col gap-4 p-5">
+            <DialogTitle>Discard the import?</DialogTitle>
+            <DialogDescription>
+              {step.kind === "review"
+                ? `The ${rows.length} cards read from your screenshots will be lost. Nothing has been saved to your roster yet.`
+                : "The screenshots are still being read. If you leave now, the work is lost and nothing is saved."}
+            </DialogDescription>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => setConfirmingClose(false)}>
+                Keep reviewing
+              </Button>
+              <Button onClick={discard}>Discard</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }

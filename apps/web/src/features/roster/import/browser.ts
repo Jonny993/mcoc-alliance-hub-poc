@@ -163,6 +163,7 @@ export async function importFromScreenshots(
       const found = await readScreenshot(image, {
         reader,
         portraits: index,
+        sourceIndex: i,
         onProgress: (done, total) =>
           onStatus({ phase: "reading", file: i + 1, files: files.length, done, total }),
       });

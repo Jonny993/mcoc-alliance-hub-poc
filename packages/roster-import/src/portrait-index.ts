@@ -17,6 +17,14 @@ const ZOOMS = [0.88, 0.94, 1];
 const TOPS = [0.14, 0.19, 0.24, 0.29];
 const SHIFTS = [-0.03, 0, 0.03];
 
+/**
+ * A small description of the card art that survives a darkened or faded card. Two sightings of the same
+ * card in overlapping screenshots score close to 1 against each other, different champions 0.5 or less.
+ */
+export function fingerprint(image: RgbaImage, rect: Rect): Float32Array {
+  return describe(image, rect);
+}
+
 function describe(image: RgbaImage, rect: Rect): Float32Array {
   const small = resample(image, rect, DESC_W, DESC_H);
   const v = new Float32Array(DESC_W * DESC_H * 3);
@@ -48,6 +56,12 @@ export interface MatchOptions {
   /** Narrow the search to one class (the class icon was read). */
   championClass?: ChampionClass | null;
   limit?: number;
+}
+
+export function similarity(a: ArrayLike<number>, b: ArrayLike<number>): number {
+  let dot = 0;
+  for (let i = 0; i < a.length; i++) dot += a[i]! * b[i]!;
+  return dot;
 }
 
 export class PortraitIndex {

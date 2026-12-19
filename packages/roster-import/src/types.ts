@@ -78,4 +78,8 @@ export interface CardReading {
   clipped: boolean;
   /** Where the card was found, for debugging overlays. */
   box: Rect;
+  /** Look of the card art, to recognise the same card in another screenshot. */
+  fingerprint: Float32Array;
+  /** Which screenshot of the batch this came from (set by the caller). */
+  sourceIndex?: number | undefined;
 }

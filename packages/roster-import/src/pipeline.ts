@@ -4,7 +4,7 @@ import { prepareForOcr } from "./image";
 import { battleDeckLayout } from "./layouts/battle-deck";
 import { parseRankLine } from "./parse";
 import { fixSlashedZeros } from "./zeros";
-import type { PortraitIndex } from "./portrait-index";
+import { fingerprint, type PortraitIndex } from "./portrait-index";
 import type { CardGeometry, CardLayout, CardReading, RgbaImage, TextReader } from "./types";
 
 export interface ReadOptions {
@@ -12,6 +12,8 @@ export interface ReadOptions {
   portraits: PortraitIndex;
   /** Layouts to try, in order. The first one that finds cards wins. */
   layouts?: CardLayout[];
+  /** Index of this screenshot in the batch; lets the merge tell two screenshots apart. */
+  sourceIndex?: number;
   /** Called after each card, for a progress bar. */
   onProgress?: (done: number, total: number) => void;
 }
@@ -92,6 +94,8 @@ async function readCard(
     rankLineText,
     clipped: card.clipped,
     box: card.portrait,
+    fingerprint: fingerprint(image, card.portrait),
+    sourceIndex: options.sourceIndex,
   };
 }
 
