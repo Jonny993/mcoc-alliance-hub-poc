@@ -37,6 +37,9 @@ const defender = (node: number, memberId: number, championId: number): DefenderV
   portraitUrl: "",
   imageUrl: null,
   stars: 7,
+  rank: 5,
+  signature: 0,
+  ascension: 0,
   tags: [],
 });
 
