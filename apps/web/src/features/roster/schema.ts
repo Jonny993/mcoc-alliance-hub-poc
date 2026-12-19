@@ -29,6 +29,13 @@ export const rosterInputSchema = z
     signature: integerInRange("Signature", 0, MAX_SIGNATURE),
     ascension: integerInRange("Ascension", 0, MAX_ASCENSION),
   })
+  .refine((input) => input.rank <= maxRankFor(input.stars), {
+    path: ["rank"],
+    error: (issue) => {
+      const stars = (issue.input as { stars: number }).stars;
+      return `Rank must be between 1 and ${maxRankFor(stars)} for ${stars}★ champions`;
+    },
+  })
   .refine((input) => input.signature <= maxSignatureFor(input.stars), {
     path: ["signature"],
     error: (issue) => {
@@ -55,7 +62,21 @@ export const starOptions = Array.from(
   { length: MAX_STARS - MIN_STARS + 1 },
   (_, i) => MAX_STARS - i,
 );
-export const rankOptions = Array.from({ length: MAX_RANK - MIN_RANK + 1 }, (_, i) => MAX_RANK - i);
+/**
+ * Highest rank at a star level: 1★ R2, 2★ R3, 3★ R4, 4★ to 6★ R5, 7★ R6 (R6 is expected around
+ * Christmas 2026).
+ */
+export function maxRankFor(stars: number): number {
+  if (stars >= 7) return 6;
+  if (stars >= 4) return 5;
+  return stars + 1;
+}
+
+/** Ranks offered at a star level, highest first. */
+export function rankOptionsFor(stars: number): number[] {
+  const max = maxRankFor(stars);
+  return Array.from({ length: max - MIN_RANK + 1 }, (_, i) => max - i);
+}
 /**
  * Highest ascension a champion can have at a star level: 7★ up to A3 (A4 is planned), 4★ to 6★
  * only A1, lower rarities cannot be ascended. Raise it here when the game adds levels.

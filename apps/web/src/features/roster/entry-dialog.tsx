@@ -22,7 +22,8 @@ import {
   DEFAULT_RANK,
   maxSignatureFor,
   normalizeSignature,
-  rankOptions,
+  maxRankFor,
+  rankOptionsFor,
   starOptionsFor,
 } from "./schema";
 import type { ChampionOption, RosterCardData } from "./types";
@@ -107,6 +108,7 @@ export function EntryDialog({
   const shownStars = starChoices.includes(stars) ? stars : (starChoices[0] ?? stars);
   // Ascension depends on the rarity: lower rarities have fewer levels, or none.
   const ascensionChoices = ascensionOptionsFor(shownStars);
+  const shownRank = Math.min(rank, maxRankFor(shownStars));
   const signatureMax = maxSignatureFor(shownStars);
   const shownSignature = normalizeSignature(signature, signatureMax);
   const shownAscension = Math.min(ascension, ascensionChoices.length - 1);
@@ -181,11 +183,11 @@ export function EntryDialog({
             <Field label="Rank">
               <select
                 name="rank"
-                value={rank}
+                value={shownRank}
                 onChange={(event) => setRank(Number(event.target.value))}
                 className={inputClass}
               >
-                {rankOptions.map((value) => (
+                {rankOptionsFor(shownStars).map((value) => (
                   <option key={value} value={value}>
                     R{value}
                   </option>

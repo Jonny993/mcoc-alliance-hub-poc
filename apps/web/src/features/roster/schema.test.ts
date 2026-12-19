@@ -4,6 +4,8 @@ import {
   ascensionLabel,
   ascensionOptionsFor,
   maxAscensionFor,
+  maxRankFor,
+  rankOptionsFor,
   maxSignatureFor,
   normalizeSignature,
   rosterInputSchema,
@@ -142,16 +144,27 @@ describe("signature by rarity", () => {
 
   it("rejects a signature above the rarity's maximum", () => {
     expect(
-      rosterInputSchema.safeParse({ ...valid, stars: "4", signature: "100", ascension: "0" })
-        .success,
+      rosterInputSchema.safeParse({
+        ...valid,
+        stars: "4",
+        rank: "3",
+        signature: "100",
+        ascension: "0",
+      }).success,
     ).toBe(false);
     expect(
-      rosterInputSchema.safeParse({ ...valid, stars: "4", signature: "99", ascension: "0" })
-        .success,
+      rosterInputSchema.safeParse({
+        ...valid,
+        stars: "4",
+        rank: "3",
+        signature: "99",
+        ascension: "0",
+      }).success,
     ).toBe(true);
     const result = rosterInputSchema.safeParse({
       ...valid,
       stars: "2",
+      rank: "2",
       signature: "150",
       ascension: "0",
     });
@@ -163,5 +176,31 @@ describe("signature by rarity", () => {
   it("clamps typed values to a given maximum", () => {
     expect(normalizeSignature("555", 99)).toBe("99");
     expect(normalizeSignature("42", 99)).toBe("42");
+  });
+});
+
+describe("rank by rarity", () => {
+  it("follows the rank table of the game", () => {
+    expect([1, 2, 3, 4, 5, 6, 7].map(maxRankFor)).toEqual([2, 3, 4, 5, 5, 5, 6]);
+    expect(rankOptionsFor(7)).toEqual([6, 5, 4, 3, 2, 1]);
+    expect(rankOptionsFor(6)).toEqual([5, 4, 3, 2, 1]);
+    expect(rankOptionsFor(1)).toEqual([2, 1]);
+  });
+
+  it("rejects a rank above the rarity's maximum", () => {
+    expect(rosterInputSchema.safeParse({ ...valid, stars: "7", rank: "6" }).success).toBe(true);
+    expect(
+      rosterInputSchema.safeParse({
+        ...valid,
+        stars: "3",
+        rank: "5",
+        ascension: "0",
+        signature: "9",
+      }).success,
+    ).toBe(false);
+    const result = rosterInputSchema.safeParse({ ...valid, stars: "6", rank: "6", ascension: "0" });
+    expect(result.success ? "" : result.error.issues[0]?.message).toBe(
+      "Rank must be between 1 and 5 for 6★ champions",
+    );
   });
 });
