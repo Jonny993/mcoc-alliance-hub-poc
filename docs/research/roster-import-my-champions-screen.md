@@ -6,15 +6,15 @@ Second in-game screen supported by `packages/roster-import` (issue #82), next to
 
 A grid of 6 cards per row (phone in landscape). Per card:
 
-| Field     | On the card                                | How it is read                                                                                                  |
-| --------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Champion  | Name printed under the stars               | OCR of the name line, fuzzy match against our champion names, the class breaks ties                             |
-| Rarity    | Number of stars                            | Star blobs, measured by the outermost star of the card                                                          |
-| Awakened  | Star colour: silver = awakened, gold = not | Colour majority inside the star row. Awakened is the same as a signature above 0                                |
-| Class     | Icon next to the rating                    | Average hue of the icon, as on the Battle Deck                                                                  |
-| Ascension | Number on the winged badge, bottom right   | Gold wings = badge present; the digit is read with OCR (several settings, first valid digit wins). No badge = 0 |
-| Rank      | Not shown                                  | -                                                                                                               |
-| Signature | Not shown (only whether it is above 0)     | -                                                                                                               |
+| Field     | On the card                                | How it is read                                                                                                                                                        |
+| --------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Champion  | Name printed under the stars               | OCR of the name line, fuzzy match against our champion names, the class breaks ties                                                                                   |
+| Rarity    | Number of stars                            | Star blobs, measured by the outermost star of the card                                                                                                                |
+| Awakened  | Star colour: silver = awakened, gold = not | Colour majority inside the star row. Awakened is the same as a signature above 0                                                                                      |
+| Class     | Icon next to the rating                    | Average hue of the icon, as on the Battle Deck                                                                                                                        |
+| Ascension | Number on the winged badge, bottom right   | Gold wings = badge present; the digit is read with the Battle Deck reader (a thin "1" is recognised by its shape, other digits by OCR at several sizes). No badge = 0 |
+| Rank      | Not shown                                  | -                                                                                                                                                                     |
+| Signature | Not shown (only whether it is above 0)     | -                                                                                                                                                                     |
 
 Ignored: the rating (it depends on rank, signature and unlocked domains, so it cannot be turned back into a rank), the relic icon, the awakening-materials indicator. The red icon at the top right means the champion is on war defence; it will be used by the war defence work, not here.
 

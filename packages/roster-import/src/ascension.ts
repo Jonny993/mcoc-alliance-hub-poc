@@ -1,54 +1,66 @@
 import { clampRect, prepareForOcr } from "./image";
 import type { Rect, RgbaImage, TextReader } from "./types";
 
-/** True when the winged badge is there: its wings are gold, nothing else near it is. */
+/** The crest has a gold wing: a good amount of orange-gold pixels means it is there. */
 export function hasAscensionCrest(image: RgbaImage, crest: Rect): boolean {
   const r = clampRect(crest, image);
-  if (r.width === 0 || r.height === 0) return false;
   let gold = 0;
   for (let y = r.y; y < r.y + r.height; y++) {
     for (let x = r.x; x < r.x + r.width; x++) {
-      const i = (y * image.width + x) * 4;
-      const red = image.data[i]!;
-      const green = image.data[i + 1]!;
-      const blue = image.data[i + 2]!;
-      if (red > 170 && green > 110 && blue < 110 && red - blue > 90) gold++;
+      const p = (y * image.width + x) * 4;
+      const R = image.data[p]!;
+      const G = image.data[p + 1]!;
+      const B = image.data[p + 2]!;
+      if (R > 150 && G > 90 && B < 110 && R - B > 70) gold++;
     }
   }
-  return gold / (r.width * r.height) > 0.08;
+  return gold > r.width * r.height * 0.06;
 }
 
-/** Scale, padding (in pixels) and polarity to try, in order. One digit on a coloured disc is hard for OCR, and no single setting reads them all. */
-const ATTEMPTS = [
-  { scale: 4, pad: 0 },
-  { scale: 8, pad: 6 },
-  { scale: 6, pad: 3 },
-] as const;
-
-/**
- * Reads the ascension level on the badge: 0 when there is no badge, the digit
- * when it can be read, null when there is a badge whose digit could not be read.
- */
+/** Reads the digit inside the crest. Returns 0 when there is no crest, null when the crest is there but unreadable. */
 export async function readAscension(
   image: RgbaImage,
   crest: Rect,
   digit: Rect,
   reader: TextReader,
-  maxLevel = 4,
 ): Promise<number | null> {
   if (!hasAscensionCrest(image, crest)) return 0;
-  for (const { scale, pad } of ATTEMPTS) {
+  // A "1" is a thin stroke and the OCR often misses it; its shape gives it away.
+  if (looksLikeOne(image, digit)) return 1;
+  // The digit is tiny and the engine is picky about size: try a few framings and take the first answer.
+  const grow = [0, 0.2, -0.1];
+  const scales = [5, 8, 3];
+  for (let i = 0; i < scales.length; i++) {
+    const g = grow[i]! * digit.width;
     const area = {
-      x: digit.x - pad,
-      y: digit.y - pad,
-      width: digit.width + 2 * pad,
-      height: digit.height + 2 * pad,
+      x: digit.x - g / 2,
+      y: digit.y - g / 2,
+      width: digit.width + g,
+      height: digit.height + g,
     };
-    const text = await reader.read(prepareForOcr(image, area, scale, true), {
-      whitelist: "0123456789",
+    const text = await reader.read(prepareForOcr(image, area, scales[i]!), {
+      whitelist: "1234",
+      kind: "word",
     });
-    const level = Number(text.match(/\d/)?.[0]);
-    if (level >= 1 && level <= maxLevel) return level;
+    const value = Number(text.replace(/\D/g, "").slice(0, 1));
+    if (value >= 1 && value <= 4) return value;
   }
   return null;
+}
+
+/**
+ * A "1" is a thin stroke: far less near-white ink than a 2, 3 or 4 in the same box
+ * (about 10 to 18 pixels against 25 or more at the reference size).
+ */
+function looksLikeOne(image: RgbaImage, digit: Rect): boolean {
+  const r = clampRect(digit, image);
+  let ink = 0;
+  for (let y = r.y; y < r.y + r.height; y++) {
+    for (let x = r.x; x < r.x + r.width; x++) {
+      const p = (y * image.width + x) * 4;
+      if (Math.min(image.data[p]!, image.data[p + 1]!, image.data[p + 2]!) >= 170) ink++;
+    }
+  }
+  const scale = (digit.width / 14) ** 2;
+  return ink >= 5 * scale && ink <= 21 * scale;
 }

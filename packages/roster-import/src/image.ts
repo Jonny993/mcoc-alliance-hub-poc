@@ -67,30 +67,35 @@ export function resample(
   return { width: outWidth, height: outHeight, data: out };
 }
 
-/** Grey, contrast-stretched, scaled-up copy of a region: the shape OCR likes best. */
-export function prepareForOcr(
-  image: RgbaImage,
-  rect: Rect,
-  scale: number,
-  invert = false,
-): RgbaImage {
+/**
+ * Grey, contrast-stretched, scaled-up copy of a region with a margin around it:
+ * the shape OCR likes best. The margin matters: without it the engine drops
+ * glyphs that touch the border.
+ */
+export function prepareForOcr(image: RgbaImage, rect: Rect, scale: number, margin = 10): RgbaImage {
   const r = clampRect(rect, image);
-  const out = resample(image, r, Math.round(r.width * scale), Math.round(r.height * scale));
-  const grey = new Float64Array(out.width * out.height);
+  const inner = resample(image, r, Math.round(r.width * scale), Math.round(r.height * scale));
+  const grey = new Float64Array(inner.width * inner.height);
   let lo = 255;
   let hi = 0;
   for (let i = 0; i < grey.length; i++) {
     const v =
-      0.299 * out.data[i * 4]! + 0.587 * out.data[i * 4 + 1]! + 0.114 * out.data[i * 4 + 2]!;
+      0.299 * inner.data[i * 4]! + 0.587 * inner.data[i * 4 + 1]! + 0.114 * inner.data[i * 4 + 2]!;
     grey[i] = v;
     if (v < lo) lo = v;
     if (v > hi) hi = v;
   }
   const range = Math.max(1, hi - lo);
-  for (let i = 0; i < grey.length; i++) {
-    let v = ((grey[i]! - lo) / range) * 255;
-    if (invert) v = 255 - v;
-    out.data[i * 4] = out.data[i * 4 + 1] = out.data[i * 4 + 2] = v;
+  const width = inner.width + margin * 2;
+  const height = inner.height + margin * 2;
+  const out = new Uint8Array(width * height * 4);
+  for (let i = 3; i < out.length; i += 4) out[i] = 255;
+  for (let y = 0; y < inner.height; y++) {
+    for (let x = 0; x < inner.width; x++) {
+      const v = ((grey[y * inner.width + x]! - lo) / range) * 255;
+      const o = ((y + margin) * width + x + margin) * 4;
+      out[o] = out[o + 1] = out[o + 2] = v;
+    }
   }
-  return out;
+  return { width, height, data: out };
 }

@@ -58,11 +58,11 @@ export async function createTesseractReader(
   });
   let queue: Promise<unknown> = Promise.resolve();
   return {
-    read(image, { whitelist }) {
+    read(image, { whitelist, kind = "line" }) {
       const run = async () => {
         await worker.setParameters({
           tessedit_char_whitelist: whitelist,
-          tessedit_pageseg_mode: PSM.SINGLE_LINE,
+          tessedit_pageseg_mode: kind === "word" ? PSM.SINGLE_WORD : PSM.SINGLE_LINE,
         });
         const result = await worker.recognize(encodeBmp(image) as never);
         return result.data.text.trim();

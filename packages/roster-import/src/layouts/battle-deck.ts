@@ -98,7 +98,61 @@ export function findStarRows(image: RgbaImage): StarRow[] {
     }
     flush();
   }
-  return keepGridAligned(rows.filter((r) => r.stars >= 2));
+  return snapToGrid(keepGridAligned(rows.filter((r) => r.stars >= 2)));
+}
+
+/**
+ * Star centres wobble by a few pixels (a dim star shifts the blob), but the cards
+ * themselves sit on an exact grid. Fit the columns and rows with a straight line and
+ * move every card onto it, so the small boxes (the ascension digit!) land right.
+ */
+function snapToGrid(rows: StarRow[]): StarRow[] {
+  if (rows.length < 4) return rows;
+  const snap = (values: number[], pitch: number): ((v: number) => number) => {
+    const origin = Math.min(...values);
+    const index = (v: number) => Math.round((v - origin) / pitch);
+    const points = values.map((v) => [index(v), v] as const);
+    // Theil-Sen: median of pairwise slopes, then median intercept. Robust to a few bad blobs.
+    const slopes: number[] = [];
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        if (points[j]![0] !== points[i]![0]) {
+          slopes.push((points[j]![1] - points[i]![1]) / (points[j]![0] - points[i]![0]));
+        }
+      }
+    }
+    const slope = slopes.length > 0 ? median(slopes) : pitch;
+    const intercept = median(points.map(([c, v]) => v - slope * c));
+    return (v) => intercept + slope * index(v);
+  };
+  const strong = rows.filter((r) => r.stars >= 5);
+  const xs = [...new Set(strong.map((r) => Math.round(r.x)))].sort((a, b) => a - b);
+  const xGaps = xs
+    .slice(1)
+    .map((v, i) => v - xs[i]!)
+    .filter((g) => g > 20);
+  const ys = [...new Set(strong.map((r) => Math.round(r.y)))].sort((a, b) => a - b);
+  const yGaps = ys
+    .slice(1)
+    .map((v, i) => v - ys[i]!)
+    .filter((g) => g > 20);
+  const xPitch = xGaps.length > 0 ? Math.min(...xGaps) : 0;
+  const yPitch = yGaps.length > 0 ? Math.min(...yGaps) : 0;
+  const fitX =
+    xPitch > 0 && xs.length >= 3
+      ? snap(
+          rows.map((r) => r.x),
+          xPitch,
+        )
+      : (v: number) => v;
+  const fitY =
+    yPitch > 0 && ys.length >= 3
+      ? snap(
+          rows.map((r) => r.y),
+          yPitch,
+        )
+      : (v: number) => v;
+  return rows.map((r) => ({ ...r, x: fitX(r.x), y: fitY(r.y) }));
 }
 
 /** True when `value` sits on the grid `origin + n * step`, give or take `tolerance`. */
@@ -155,10 +209,10 @@ export const battleDeckLayout: CardLayout = {
         layout: "battle-deck",
         stars: row.stars,
         portrait: clampRect(portrait, image),
-        rankLine: clampRect(rect(row, k, -2, 31, 180, 22), image),
+        rankLine: clampRect(rect(row, k, -2, 29, 180, 25), image),
         classIcon: rect(row, k, 2, 55, 28, 28),
         ascensionCrest: rect(row, k, 136, 52, 36, 32),
-        ascensionDigit: rect(row, k, 146, 61, 16, 16),
+        ascensionDigit: rect(row, k, 147, 59, 14, 17),
         // Portrait or rating row falls off the screen.
         clipped: portrait.y < 0 || top + 84 * k > image.height,
       };

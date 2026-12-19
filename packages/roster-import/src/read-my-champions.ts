@@ -28,8 +28,6 @@ const NAME_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012
 export interface MyChampionsOptions {
   champions: NamedChampion[];
   reader: TextReader;
-  /** Highest ascension level the digit may have. */
-  maxAscension?: number;
 }
 
 /** Reads one card found by the "My Champions" layout. */
@@ -46,13 +44,7 @@ export async function readMyChampionsCard(
     : "";
   const ascension =
     card.ascensionCrest && card.ascensionDigit
-      ? await readAscension(
-          image,
-          card.ascensionCrest,
-          card.ascensionDigit,
-          options.reader,
-          options.maxAscension,
-        )
+      ? await readAscension(image, card.ascensionCrest, card.ascensionDigit, options.reader)
       : 0;
   return {
     layout: "my-champions",

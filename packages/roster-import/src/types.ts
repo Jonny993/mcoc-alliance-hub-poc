@@ -48,7 +48,7 @@ export interface CardLayout {
 /** Reads a short line of text from an image. Implemented with Tesseract in the app. */
 export interface TextReader {
   /** `whitelist` limits the characters the engine may return. */
-  read(image: RgbaImage, options: { whitelist: string }): Promise<string>;
+  read(image: RgbaImage, options: { whitelist: string; kind?: "line" | "word" }): Promise<string>;
 }
 
 export type ChampionClass = "skill" | "science" | "mystic" | "cosmic" | "tech" | "mutant";
@@ -72,7 +72,8 @@ export interface CardReading {
   stars: number;
   rank: number | null;
   signature: number | null;
-  ascension: number;
+  /** 0 = none, null = could not be read (crest present but unclear, or card cut off). */
+  ascension: number | null;
   championClass: ChampionClass | null;
   /** Best guesses for the champion, best first. */
   candidates: Candidate[];
