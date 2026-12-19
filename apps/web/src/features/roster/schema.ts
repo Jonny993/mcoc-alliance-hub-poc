@@ -56,6 +56,24 @@ export const rosterInputSchema = z
 
 export type RosterInput = z.infer<typeof rosterInputSchema>;
 
+/** What the "verify" dialog sends: the entries to change and the values to set (blank = leave). */
+export const rosterBulkSchema = z
+  .object({
+    memberId: id,
+    entryIds: z.array(id).min(1, "Nothing to verify.").max(1000),
+    rank: integerInRange("Rank", MIN_RANK, MAX_RANK).optional(),
+    signature: integerInRange("Signature", 0, MAX_SIGNATURE).optional(),
+    intent: z.enum(["apply", "confirm"]),
+  })
+  .refine(
+    (input) =>
+      input.intent === "confirm" || input.rank !== undefined || input.signature !== undefined,
+    {
+      path: ["rank"],
+      error: "Choose a rank or a signature to set.",
+    },
+  );
+
 export const rosterRemoveSchema = z.object({ entryId: id, memberId: id });
 
 export const starOptions = Array.from(

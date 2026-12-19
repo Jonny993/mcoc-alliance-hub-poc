@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -43,6 +44,12 @@ export const rosterEntries = pgTable(
     rank: smallint().notNull(),
     signature: smallint().notNull().default(0),
     ascension: smallint().notNull().default(0),
+    /**
+     * True when the rank (or signature) was not read from a screenshot or typed by the member but
+     * guessed by an import, so it still needs to be checked. Saving the entry by hand clears both.
+     */
+    rankEstimated: boolean().notNull().default(false),
+    signatureEstimated: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

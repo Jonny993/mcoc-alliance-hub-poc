@@ -207,10 +207,12 @@ function ReviewRowView({
             ))}
           </select>
         </Field>
-        <Field label="Rank">
+        <Field label={row.rankEstimated ? "Rank (to verify)" : "Rank"}>
           <select
             value={row.rank}
-            onChange={(event) => onChange({ rank: Number(event.target.value) })}
+            onChange={(event) =>
+              onChange({ rank: Number(event.target.value), rankEstimated: false })
+            }
             className={inputClass}
           >
             {rankOptionsFor(row.stars).map((value) => (
@@ -220,7 +222,9 @@ function ReviewRowView({
             ))}
           </select>
         </Field>
-        <Field label={`Signature (0–${signatureMax})`}>
+        <Field
+          label={`Signature (0–${signatureMax})${row.signatureEstimated ? ", to verify" : ""}`}
+        >
           <input
             type="text"
             inputMode="numeric"
@@ -231,6 +235,7 @@ function ReviewRowView({
             onChange={(event) =>
               onChange({
                 signature: Number(normalizeSignature(event.target.value, signatureMax) || 0),
+                signatureEstimated: false,
               })
             }
             className={inputClass}
@@ -345,7 +350,7 @@ export function ImportDialog({
         setStep({
           kind: "pick",
           error:
-            "No champion cards were found. Use screenshots of the Battle Deck screen (the grid of champion cards).",
+            "No champion cards were found. Use screenshots of the Battle Deck or My Champions screen (the grid of champion cards).",
         });
         return;
       }
@@ -402,9 +407,11 @@ export function ImportDialog({
           {step.kind === "pick" && (
             <>
               <DialogDescription>
-                Pick screenshots of the in-game Battle Deck (the grid of champion cards).
-                Overlapping screenshots are fine: duplicates are merged. The same champion at
-                different rarities is kept as separate entries.
+                Pick screenshots of the in-game Battle Deck or My Champions screen (a grid of
+                champion cards). Battle Deck shows rank and signature; My Champions does not, so
+                those are filled in with the usual values and marked to verify. Overlapping
+                screenshots are fine: duplicates are merged, and the Battle Deck wins. The same
+                champion at different rarities is kept as separate entries.
               </DialogDescription>
               <p className="text-small text-fg-muted">
                 Screenshots are read in your browser. They are not uploaded and not stored.
@@ -467,10 +474,20 @@ export function ImportDialog({
                     rank: r.rank,
                     signature: r.signature,
                     ascension: r.ascension,
+                    rankEstimated: r.rankEstimated,
+                    signatureEstimated: r.signatureEstimated,
+                    awakened: r.awakened,
                   })),
                 )}
               />
               {notice && <p className="text-small text-fg-muted">{notice}</p>}
+              {rows.some((row) => row.rankEstimated || row.signatureEstimated) && (
+                <p className="text-small text-fg-muted">
+                  Rank or signature are not on every screenshot. Where they were missing they are
+                  set to the usual values and marked &quot;to verify&quot;; a value you already have
+                  in your roster is kept. Change a value here to confirm it.
+                </p>
+              )}
               <p className="text-small" role="status">
                 <span className="text-body-strong">{rows.length}</span> cards found:{" "}
                 {summary.create} new, {summary.update} already in your roster

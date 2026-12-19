@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { compareClasses } from "@/lib/class-order";
 
+import { needsVerification } from "./import-merge";
 import type { RosterCardData } from "./types";
 
 export const rosterSortKeys = ["stars", "rank", "signature", "ascension", "name", "class"] as const;
@@ -42,6 +43,8 @@ export interface RosterFilters {
   /** 0 selects champions that are not ascended. */
   ascension: number[];
   championClasses: ChampionClass[];
+  /** Only entries with a rank or signature that an import guessed. */
+  toVerify: boolean;
 }
 
 /** What the roster shows on entering: 7★ champions at R4 or R5, every class. */
@@ -50,6 +53,7 @@ export const defaultRosterFilters: RosterFilters = {
   rank: [5, 4],
   ascension: [],
   championClasses: [],
+  toVerify: false,
 };
 
 export const noRosterFilters: RosterFilters = {
@@ -57,6 +61,7 @@ export const noRosterFilters: RosterFilters = {
   rank: [],
   ascension: [],
   championClasses: [],
+  toVerify: false,
 };
 
 /** True when the filters leave out some champions. */
@@ -66,7 +71,7 @@ export function hasActiveFilters(filters: RosterFilters): boolean {
       filters.rank.length +
       filters.ascension.length +
       filters.championClasses.length >
-    0
+      0 || filters.toVerify
   );
 }
 
@@ -142,6 +147,7 @@ export function parseRosterParams(
       rank: parseNumbers(first(params.rank), 1, 6, defaultRosterFilters.rank),
       ascension: parseNumbers(first(params.asc), 0, 4, defaultRosterFilters.ascension),
       championClasses: parseClasses(first(params.class), defaultRosterFilters.championClasses),
+      toVerify: first(params.verify) === "1",
     },
     sort: parseSort(first(params.sort)),
   };
@@ -172,6 +178,7 @@ export function rosterQuery(params: RosterQueryInput): Record<string, string> {
   if (!sameList(filters.ascension, defaults.ascension)) query.asc = filters.ascension.join(",");
   if (!sameList(filters.championClasses, defaults.championClasses))
     query.class = filters.championClasses.join(",");
+  if (filters.toVerify) query.verify = "1";
   if (params.sort && sortToString(params.sort) !== sortToString(defaultRosterSort))
     query.sort = sortToString(params.sort);
   return query;
@@ -183,7 +190,8 @@ export function hasChangedFilters(filters: RosterFilters): boolean {
     !sameList(filters.stars, defaultRosterFilters.stars) ||
     !sameList(filters.rank, defaultRosterFilters.rank) ||
     !sameList(filters.ascension, defaultRosterFilters.ascension) ||
-    !sameList(filters.championClasses, defaultRosterFilters.championClasses)
+    !sameList(filters.championClasses, defaultRosterFilters.championClasses) ||
+    filters.toVerify
   );
 }
 
@@ -218,7 +226,8 @@ export function applyRosterFilters(
       ok(filters.stars, entry.stars) &&
       ok(filters.rank, entry.rank) &&
       ok(filters.ascension, entry.ascension) &&
-      ok(filters.championClasses, entry.championClass),
+      ok(filters.championClasses, entry.championClass) &&
+      (!filters.toVerify || needsVerification(entry)),
   );
 }
 

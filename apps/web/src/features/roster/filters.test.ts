@@ -29,6 +29,8 @@ function entry(overrides: Partial<RosterCardData> & { id: number }): RosterCardD
     rank: 3,
     signature: 0,
     ascension: 0,
+    rankEstimated: false,
+    signatureEstimated: false,
     ...overrides,
   };
 }
@@ -49,6 +51,7 @@ describe("parseRosterParams", () => {
       rank: [5, 4],
       ascension: [],
       championClasses: [],
+      toVerify: false,
     });
     expect(params.sort).toEqual(defaultRosterSort);
   });
@@ -69,6 +72,7 @@ describe("parseRosterParams", () => {
       rank: [5],
       ascension: [0],
       championClasses: ["cosmic", "tech"],
+      toVerify: false,
     });
   });
 
@@ -93,6 +97,31 @@ describe("parseRosterParams", () => {
   });
 });
 
+describe("entries to verify", () => {
+  const mixed = [
+    entry({ id: 1 }),
+    entry({ id: 2, rankEstimated: true }),
+    entry({ id: 3, signatureEstimated: true }),
+  ];
+
+  it("reads and writes the filter in the URL", () => {
+    expect(parseRosterParams({ verify: "1" }).filters.toVerify).toBe(true);
+    expect(parseRosterParams({ verify: "yes" }).filters.toVerify).toBe(false);
+    expect(rosterQuery({ filters: { ...defaultRosterFilters, toVerify: true } })).toEqual({
+      verify: "1",
+    });
+    expect(hasChangedFilters({ ...defaultRosterFilters, toVerify: true })).toBe(true);
+    expect(hasActiveFilters({ ...noRosterFilters, toVerify: true })).toBe(true);
+  });
+
+  it("keeps only the entries with a guessed rank or signature", () => {
+    expect(
+      applyRosterFilters(mixed, { ...noRosterFilters, toVerify: true }).map((e) => e.id),
+    ).toEqual([2, 3]);
+    expect(applyRosterFilters(mixed, noRosterFilters).map((e) => e.id)).toEqual([1, 2, 3]);
+  });
+});
+
 describe("rosterQuery", () => {
   it("leaves out whatever is the default", () => {
     expect(rosterQuery({})).toEqual({});
@@ -103,7 +132,12 @@ describe("rosterQuery", () => {
   it("writes changed and emptied filters, so they survive a reload", () => {
     expect(
       rosterQuery({
-        filters: { stars: [], rank: [5, 4], ascension: [0], championClasses: ["skill", "tech"] },
+        filters: {
+          ...noRosterFilters,
+          rank: [5, 4],
+          ascension: [0],
+          championClasses: ["skill", "tech"],
+        },
       }),
     ).toEqual({ stars: "", asc: "0", class: "skill,tech" });
   });
@@ -111,7 +145,13 @@ describe("rosterQuery", () => {
   it("round-trips through the parser", () => {
     const params = {
       member: 4,
-      filters: { stars: [6], rank: [], ascension: [1, 0], championClasses: ["mystic" as const] },
+      filters: {
+        stars: [6],
+        rank: [],
+        ascension: [1, 0],
+        championClasses: ["mystic" as const],
+        toVerify: false,
+      },
       sort: [{ key: "name" as const, direction: "desc" as const }],
     };
     const parsed = parseRosterParams(rosterQuery(params));

@@ -30,6 +30,7 @@ import { MemberSelect } from "@/features/roster/member-select";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
 import { getChampionOptions, getRoster } from "@/features/roster/queries";
 import { RosterBoard } from "@/features/roster/roster-board";
+import { needsVerification } from "@/features/roster/import-merge";
 import { ascensionLabel } from "@/features/roster/schema";
 import type { ChampionOption, RosterCardData } from "@/features/roster/types";
 
@@ -112,13 +113,14 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
   const facets = rosterFacets(roster);
   const shown = sortRoster(applyRosterFilters(roster, filters), sort);
   const canEdit = canEditRoster(member.id);
+  const verifyCount = roster.filter(needsVerification).length;
 
   const link = (change: RosterQueryInput) => ({
     pathname: "/roster",
     query: rosterQuery({ member: member.id, playerView, filters, sort, ...change }),
   });
   /** Link that adds a value to a filter, or removes it when it is already there: filters combine. */
-  const toggle = <K extends keyof RosterFilters>(
+  const toggle = <K extends "stars" | "rank" | "ascension" | "championClasses">(
     key: K,
     value: RosterFilters[K][number],
     order: (a: RosterFilters[K][number], b: RosterFilters[K][number]) => number,
@@ -249,6 +251,20 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                   </Link>
                 </Chip>
               ))}
+            </FilterRow>
+          )}
+          {(filters.toVerify || verifyCount > 0) && (
+            <FilterRow label="Check">
+              <Chip asChild>
+                <Link
+                  href={link({ filters: { ...filters, toVerify: !filters.toVerify } })}
+                  scroll={false}
+                  aria-current={filters.toVerify ? "true" : undefined}
+                >
+                  To verify
+                  <ChipCount>{verifyCount}</ChipCount>
+                </Link>
+              </Chip>
             </FilterRow>
           )}
           <FilterRow label="Sort">

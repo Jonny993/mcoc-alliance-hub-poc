@@ -14,6 +14,9 @@ export interface RosterCardData {
   rank: number;
   signature: number;
   ascension: number;
+  /** Guessed by an import, not read or typed: still to verify. */
+  rankEstimated: boolean;
+  signatureEstimated: boolean;
 }
 
 /** A champion that can be added to a roster. */

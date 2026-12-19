@@ -21,6 +21,11 @@ export interface ReviewRow {
   rank: number;
   signature: number;
   ascension: number;
+  /** The rank (or signature) was not on any screenshot: it is the usual value, still to verify. */
+  rankEstimated: boolean;
+  signatureEstimated: boolean;
+  /** Silver stars, when a My Champions screenshot showed the card. */
+  awakened: boolean | null;
   /** How many screenshots showed this card. */
   seen: number;
   /** Things the user should look at; empty when the card was read with confidence. */
@@ -58,7 +63,9 @@ export function toReviewRows(
       .map((issue) => NOTE_TEXT[issue])
       .filter((n): n is string => Boolean(n));
     const rank = card.rank ?? defaultRankFor(card.stars);
-    const signature = card.signature ?? maxSignatureFor(card.stars);
+    // Gold stars are a signature of 0 that was read; anything else that is missing is a guess.
+    const signatureRead = card.signature !== null || card.awakened === false;
+    const signature = card.signature ?? (card.awakened === false ? 0 : maxSignatureFor(card.stars));
     const ascension = card.ascension ?? 0;
     // Values the rules do not allow are pulled to the nearest allowed one, and flagged.
     const clamped = {
@@ -81,6 +88,9 @@ export function toReviewRows(
         .filter((id): id is number => id !== null && byId.has(id)),
       stars: card.stars,
       ...clamped,
+      rankEstimated: card.rank === null,
+      signatureEstimated: !signatureRead,
+      awakened: card.awakened,
       seen: card.seen,
       notes,
       picture: pictures?.get(card) || undefined,

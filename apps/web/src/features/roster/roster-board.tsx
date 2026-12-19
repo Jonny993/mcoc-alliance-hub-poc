@@ -8,12 +8,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@mcoc/ui/dropdown-menu";
-import { ChevronDown, ImagePlus, Pencil, Plus } from "lucide-react";
+import { ChevronDown, ImagePlus, ListChecks, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { ConfirmRemoveDialog, EntryDialog } from "./entry-dialog";
 import { ImportDialog } from "./import/import-dialog";
+import { needsVerification } from "./import-merge";
 import type { ChampionOption, RosterCardData } from "./types";
+import { VerifyDialog } from "./verify-dialog";
 
 type Editing = { kind: "add" } | { kind: "edit"; entry: RosterCardData } | undefined;
 
@@ -38,6 +40,8 @@ export function RosterBoard({
 }) {
   const [editing, setEditing] = useState<Editing>();
   const [removing, setRemoving] = useState<RosterCardData | undefined>();
+  const [verifying, setVerifying] = useState(false);
+  const toVerify = entries.filter(needsVerification);
   const [importing, setImporting] = useState(false);
   const filtered = entries.length !== total;
 
@@ -49,21 +53,28 @@ export function RosterBoard({
           {filtered ? `of ${total} champions` : entries.length === 1 ? "champion" : "champions"}
         </p>
         {canEdit && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="primary">
-                <Plus aria-hidden /> Add champion(s) <ChevronDown aria-hidden />
+          <div className="flex flex-wrap justify-end gap-2">
+            {toVerify.length > 0 && (
+              <Button onClick={() => setVerifying(true)}>
+                <ListChecks aria-hidden /> Verify {toVerify.length}
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setEditing({ kind: "add" })}>
-                <Pencil aria-hidden size={16} /> Add one by hand
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setImporting(true)}>
-                <ImagePlus aria-hidden size={16} /> Import from screenshots
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="primary">
+                  <Plus aria-hidden /> Add champion(s) <ChevronDown aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setEditing({ kind: "add" })}>
+                  <Pencil aria-hidden size={16} /> Add one by hand
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setImporting(true)}>
+                  <ImagePlus aria-hidden size={16} /> Import from screenshots
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         )}
       </div>
 
@@ -83,13 +94,13 @@ export function RosterBoard({
                 name={entry.name}
                 championClass={entry.championClass}
                 rarity={`${entry.stars}★`}
-                rank={`R${entry.rank}`}
+                rank={`R${entry.rank}${entry.rankEstimated ? "?" : ""}`}
                 ascension={
                   entry.ascension > 0
                     ? (`A${entry.ascension}` as "A1" | "A2" | "A3" | "A4")
                     : undefined
                 }
-                subtitle={`Sig ${entry.signature}`}
+                subtitle={`Sig ${entry.signature}${entry.signatureEstimated ? "?" : ""}`}
                 imageUrl={entry.portraitUrl}
                 fallbackImageUrl={entry.imageUrl}
                 className="hover:border-accent-ink transition-colors"
@@ -101,7 +112,7 @@ export function RosterBoard({
                   <button
                     type="button"
                     onClick={() => setEditing({ kind: "edit", entry })}
-                    aria-label={`${entry.name}, ${championClassLabels[entry.championClass]}, ${entry.stars} stars, rank ${entry.rank}, signature ${entry.signature}: edit`}
+                    aria-label={`${entry.name}, ${championClassLabels[entry.championClass]}, ${entry.stars} stars, rank ${entry.rank}, signature ${entry.signature}${needsVerification(entry) ? ", to verify" : ""}: edit`}
                     className="rounded-card focus-visible:outline-accent-ink block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     {card}
@@ -125,6 +136,14 @@ export function RosterBoard({
           open
           onOpenChange={(open) => !open && setEditing(undefined)}
           onRemove={setRemoving}
+        />
+      )}
+      {verifying && (
+        <VerifyDialog
+          memberId={memberId}
+          entries={toVerify}
+          open
+          onOpenChange={(open) => !open && setVerifying(false)}
         />
       )}
       {importing && (
