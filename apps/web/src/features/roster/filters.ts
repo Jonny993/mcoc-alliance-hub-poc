@@ -1,6 +1,8 @@
 import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { z } from "zod";
 
+import { compareClasses } from "@/lib/class-order";
+
 import { needsVerification } from "./import-merge";
 import type { RosterCardData } from "./types";
 
@@ -155,7 +157,7 @@ export function rosterFacets(entries: readonly RosterCardData[]): RosterFacets {
     ),
     championClass: tally(
       entries.map((entry) => entry.championClass),
-      (a, b) => championClasses.indexOf(a) - championClasses.indexOf(b),
+      compareClasses,
     ),
   };
 }
@@ -178,8 +180,7 @@ export function sortRoster(
   const first: Record<RosterSort, (a: RosterCardData, b: RosterCardData) => number> = {
     best: () => 0,
     name: (a, b) => a.name.localeCompare(b.name),
-    class: (a, b) =>
-      championClasses.indexOf(a.championClass) - championClasses.indexOf(b.championClass),
+    class: (a, b) => compareClasses(a.championClass, b.championClass),
     rank: (a, b) => b.rank - a.rank,
     signature: (a, b) => b.signature - a.signature,
     ascension: (a, b) => b.ascension - a.ascension,

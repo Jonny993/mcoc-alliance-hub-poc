@@ -1,6 +1,8 @@
 import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { z } from "zod";
 
+import { compareClasses } from "@/lib/class-order";
+
 export const catalogSorts = ["rarity", "name", "class"] as const;
 export type CatalogSort = (typeof catalogSorts)[number];
 export const catalogSortLabels: Record<CatalogSort, string> = {
@@ -75,8 +77,7 @@ export function sortCatalog<
   const first: Record<CatalogSort, (a: T, b: T) => number> = {
     rarity: (a, b) => rarity(b) - rarity(a),
     name: () => 0,
-    class: (a, b) =>
-      championClasses.indexOf(a.championClass) - championClasses.indexOf(b.championClass),
+    class: (a, b) => compareClasses(a.championClass, b.championClass),
   };
   return [...champions].sort((a, b) => first[sort](a, b) || a.name.localeCompare(b.name));
 }
