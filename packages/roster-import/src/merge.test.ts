@@ -108,6 +108,51 @@ describe("mergeReadings", () => {
     ]);
     expect(merged).toHaveLength(2);
   });
+
+  it("never chains two cards of one screenshot into a single card", () => {
+    const art = new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]);
+    const faded = reading("x", 7, {
+      sourceIndex: 0,
+      fingerprint: art,
+      rank: null,
+      signature: null,
+    });
+    const manThing = reading("manthing", 7, { sourceIndex: 1, fingerprint: art });
+    const other = reading("other", 7, { sourceIndex: 1, fingerprint: art });
+    const merged = mergeReadings([faded, manThing, other]);
+    expect(merged).toHaveLength(2);
+  });
+
+  it("takes the champion from the clean sighting even when a faded one scored higher elsewhere", () => {
+    const art = new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]);
+    const faded = reading("other", 7, {
+      sourceIndex: 0,
+      fingerprint: art,
+      rank: null,
+      signature: null,
+      candidates: [{ id: "other", score: 0.97 }],
+    });
+    const clean = reading("manthing", 7, { sourceIndex: 1, fingerprint: art });
+    const merged = mergeReadings([faded, clean]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]!.championId).toBe("manthing");
+  });
+
+  it("keeps a clean card whose art resembles a faded one of another champion", () => {
+    const hercules = new Float32Array([1, 0, 0, 0, 0, 0, 0, 0]);
+    const torch = new Float32Array([0.64, Math.sqrt(1 - 0.64 * 0.64), 0, 0, 0, 0, 0, 0]);
+    const merged = mergeReadings([
+      reading("hercules", 7, {
+        sourceIndex: 0,
+        fingerprint: hercules,
+        rank: null,
+        signature: null,
+      }),
+      reading("hercules", 7, { sourceIndex: 1, fingerprint: hercules }),
+      reading("humantorch", 7, { sourceIndex: 2, fingerprint: torch }),
+    ]);
+    expect(merged.map((c) => c.championId).sort()).toEqual(["hercules", "humantorch"]);
+  });
 });
 
 describe("mergeReadings with the My Champions screen", () => {

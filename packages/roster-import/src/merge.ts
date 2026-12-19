@@ -42,22 +42,28 @@ function usable(r: CardReading): boolean {
  * another rarity is a different roster entry and is kept.
  */
 /** Two sightings of the same card: same rarity, same column, same art (one may be darkened by the screen's fade). */
-const SAME_CARD = 0.6;
+const SAME_CARD = 0.8;
 const SAME_ART = 0.35;
 
-function sameCard(a: CardReading, b: CardReading): boolean {
-  if (a.stars !== b.stars) return false;
+/** How sure we are that two sightings are one card (0 = not the same card). */
+function sameCardScore(a: CardReading, b: CardReading): number {
+  if (a.stars !== b.stars) return 0;
+  const known = a.sourceIndex !== undefined && b.sourceIndex !== undefined;
+  // One screenshot never shows the same card twice.
+  if (known && a.sourceIndex === b.sourceIndex) return 0;
   const [ca, cb] = [a.candidates[0], b.candidates[0]];
+  const art = similarity(a.fingerprint, b.fingerprint);
   // The same champion guessed twice is usually one card, unless the art clearly differs: then it is two
   // different cards the portrait index could not tell apart, and both must stay visible.
   if (ca && cb && ca.id === cb.id) {
-    if (a.sourceIndex === undefined || b.sourceIndex === undefined) return true;
-    return similarity(a.fingerprint, b.fingerprint) >= SAME_ART;
+    if (!known) return 1;
+    return art >= SAME_ART ? 1 + art : 0;
   }
-  if (a.sourceIndex === undefined || b.sourceIndex === undefined || a.sourceIndex === b.sourceIndex)
-    return false;
-  if (Math.abs(a.box.x - b.box.x) > 14) return false;
-  return similarity(a.fingerprint, b.fingerprint) >= SAME_CARD;
+  if (!known || Math.abs(a.box.x - b.box.x) > 14) return 0;
+  // Different guesses: only a faded sighting can be a misread of a clearer one. Two readable cards that were
+  // recognised differently are different cards, and look-alike art (up to 0.64 measured) must not join them.
+  if (usable(a) && usable(b)) return 0;
+  return art >= SAME_CARD ? art : 0;
 }
 
 /**
@@ -67,13 +73,25 @@ function sameCard(a: CardReading, b: CardReading): boolean {
  * rarity is a different roster entry and is kept.
  */
 export function mergeReadings(readings: CardReading[]): ImportedCard[] {
-  // Union-find over sightings that look like the same card.
+  // Join the surest pairs first, and never put two sightings of one screenshot in the same cluster: a chain of
+  // look-alikes must not swallow a card that is really different.
   const parent = readings.map((_, i) => i);
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i]!)));
+  const sources = readings.map((r) => new Set(r.sourceIndex === undefined ? [] : [r.sourceIndex]));
+  const pairs: { i: number; j: number; score: number }[] = [];
   for (let i = 0; i < readings.length; i++) {
     for (let j = i + 1; j < readings.length; j++) {
-      if (sameCard(readings[i]!, readings[j]!)) parent[find(j)] = find(i);
+      const score = sameCardScore(readings[i]!, readings[j]!);
+      if (score > 0) pairs.push({ i, j, score });
     }
+  }
+  pairs.sort((x, y) => y.score - x.score);
+  for (const { i, j } of pairs) {
+    const [ri, rj] = [find(i), find(j)];
+    if (ri === rj) continue;
+    if ([...sources[rj]!].some((source) => sources[ri]!.has(source))) continue;
+    parent[rj] = ri;
+    for (const source of sources[rj]!) sources[ri]!.add(source);
   }
   const clusters = new Map<number, CardReading[]>();
   readings.forEach((r, i) => clusters.set(find(i), [...(clusters.get(find(i)) ?? []), r]));
@@ -82,8 +100,10 @@ export function mergeReadings(readings: CardReading[]): ImportedCard[] {
   for (const group of clusters.values()) {
     // Who it is: the sighting the portrait matched most clearly. What it says: the best readable sighting.
     const identified = group.filter((r) => r.candidates.length > 0);
+    // A readable sighting is a clean one: a faded one can match another champion with a high score.
     const identity = [...identified].sort(
-      (a, b) => b.candidates[0]!.score - a.candidates[0]!.score,
+      (a, b) =>
+        Number(usable(b)) - Number(usable(a)) || b.candidates[0]!.score - a.candidates[0]!.score,
     )[0];
     const ranked = [...group].sort(
       (a, b) =>

@@ -74,6 +74,23 @@ if (process.env.DUMP) {
     }
   }
 }
+if (process.env.PAIRS) {
+  const { similarity } = await import("../src/portrait-index");
+  const flat = [...perFile.entries()].flatMap(([file, rs]) => rs.map((r) => ({ file, r })));
+  for (let i = 0; i < flat.length; i++)
+    for (let j = i + 1; j < flat.length; j++) {
+      const a = flat[i]!,
+        b = flat[j]!;
+      if (a.file === b.file || a.r.stars !== b.r.stars || Math.abs(a.r.box.x - b.r.box.x) > 14)
+        continue;
+      const sim = similarity(a.r.fingerprint, b.r.fingerprint);
+      if (sim < 0.45) continue;
+      const same = a.r.candidates[0]?.id === b.r.candidates[0]?.id;
+      console.log(
+        `pair ${sim.toFixed(2)} ${same ? "same" : "DIFF"} ${a.file}@${a.r.box.y} ${a.r.candidates[0]?.id}(R${a.r.rank}) | ${b.file}@${b.r.box.y} ${b.r.candidates[0]?.id}(R${b.r.rank})`,
+      );
+    }
+}
 const merged = mergeReadings(all);
 if (process.env.DUMP) {
   for (const c of merged)
