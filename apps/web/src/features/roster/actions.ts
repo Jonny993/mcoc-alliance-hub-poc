@@ -8,7 +8,9 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 
 import { canEditRoster } from "./permissions";
-import { rosterInputSchema, rosterRemoveSchema, starsAllowed } from "./schema";
+import { planBulkVerify } from "./bulk-verify";
+import { resolveReviewedRow, type RosterValues } from "./import-merge";
+import { rosterBulkSchema, rosterInputSchema, rosterRemoveSchema, starsAllowed } from "./schema";
 
 export interface RosterActionState {
   ok: boolean;
@@ -68,6 +70,9 @@ export async function saveRosterEntry(
           rank: values.rank,
           signature: values.signature,
           ascension: values.ascension,
+          // Saved by hand: nothing here is a guess any more.
+          rankEstimated: false,
+          signatureEstimated: false,
           updatedAt: sql`now()`,
         })
         .where(and(eq(rosterEntries.id, entryId), eq(rosterEntries.memberId, values.memberId)))
@@ -83,6 +88,8 @@ export async function saveRosterEntry(
             rank: values.rank,
             signature: values.signature,
             ascension: values.ascension,
+            rankEstimated: false,
+            signatureEstimated: false,
             updatedAt: sql`now()`,
           },
         });
@@ -138,6 +145,9 @@ const importRowsSchema = z.array(
     rank: z.number(),
     signature: z.number(),
     ascension: z.number(),
+    rankEstimated: z.boolean().default(false),
+    signatureEstimated: z.boolean().default(false),
+    awakened: z.boolean().nullable().default(null),
   }),
 );
 
@@ -165,7 +175,10 @@ export async function importRosterEntries(
 
   const memberId = Number(formData.get("memberId"));
   // Same champion and stars twice: the later row wins, as it would in the review screen.
-  const unique = new Map<string, z.infer<typeof rosterInputSchema>>();
+  const unique = new Map<
+    string,
+    { input: z.infer<typeof rosterInputSchema>; row: (typeof rows.data)[number] }
+  >();
   for (const [index, row] of rows.data.entries()) {
     const parsed = rosterInputSchema.safeParse({ ...row, memberId });
     if (!parsed.success) {
@@ -174,9 +187,10 @@ export async function importRosterEntries(
         message: `Row ${index + 1}: ${parsed.error.issues[0]?.message ?? "check the values."}`,
       };
     }
-    unique.set(`${parsed.data.championId}|${parsed.data.stars}`, parsed.data);
+    unique.set(`${parsed.data.championId}|${parsed.data.stars}`, { input: parsed.data, row });
   }
-  const values = [...unique.values()].map(({ entryId: _entryId, ...rest }) => rest);
+  const reviewed = [...unique.values()];
+  const values = reviewed.map(({ input: { entryId: _entryId, ...rest } }) => rest);
   if (!canEditRoster(memberId)) return READ_ONLY;
 
   const known = await db()
@@ -196,7 +210,15 @@ export async function importRosterEntries(
   }
 
   const existing = await db()
-    .select({ championId: rosterEntries.championId, stars: rosterEntries.stars })
+    .select({
+      championId: rosterEntries.championId,
+      stars: rosterEntries.stars,
+      rank: rosterEntries.rank,
+      signature: rosterEntries.signature,
+      ascension: rosterEntries.ascension,
+      rankEstimated: rosterEntries.rankEstimated,
+      signatureEstimated: rosterEntries.signatureEstimated,
+    })
     .from(rosterEntries)
     .where(
       and(
@@ -204,19 +226,30 @@ export async function importRosterEntries(
         inArray(rosterEntries.championId, [...byId.keys()]),
       ),
     );
-  const have = new Set(existing.map((e) => `${e.championId}|${e.stars}`));
+  const have = new Map<string, RosterValues>(
+    existing.map(({ championId, stars, ...stored }) => [`${championId}|${stars}`, stored]),
+  );
   const updated = values.filter((v) => have.has(`${v.championId}|${v.stars}`)).length;
+  // Numbers the screenshots did not show never replace what the roster already has.
+  const resolved = reviewed.map(({ input, row }) => ({
+    memberId,
+    championId: input.championId,
+    stars: input.stars,
+    ...resolveReviewedRow(have.get(`${input.championId}|${input.stars}`) ?? null, row),
+  }));
 
   try {
     await db()
       .insert(rosterEntries)
-      .values(values)
+      .values(resolved)
       .onConflictDoUpdate({
         target: [rosterEntries.memberId, rosterEntries.championId, rosterEntries.stars],
         set: {
           rank: sql`excluded.rank`,
           signature: sql`excluded.signature`,
           ascension: sql`excluded.ascension`,
+          rankEstimated: sql`excluded.rank_estimated`,
+          signatureEstimated: sql`excluded.signature_estimated`,
           updatedAt: sql`now()`,
         },
       });
@@ -231,6 +264,72 @@ export async function importRosterEntries(
     created: values.length - updated,
     updated,
     message: `${values.length} champions imported.`,
+    savedAt: Date.now(),
+  };
+}
+
+/** A blank form field means "leave it": `z.coerce` would turn it into 0. */
+function blankToUndefined(value: FormDataEntryValue | null): FormDataEntryValue | undefined {
+  return value === null || value === "" ? undefined : value;
+}
+
+/**
+ * Sets a rank and/or a signature on the entries of a roster whose numbers are guesses (an import
+ * that could not read them), or confirms the guesses as they are. Numbers that were typed or read
+ * are never touched, even if their id is in the request.
+ */
+export async function verifyRosterEntries(
+  _previous: RosterActionState,
+  formData: FormData,
+): Promise<RosterActionState> {
+  const parsed = rosterBulkSchema.safeParse({
+    memberId: formData.get("memberId"),
+    entryIds: formData.getAll("entryId"),
+    rank: blankToUndefined(formData.get("rank")),
+    signature: blankToUndefined(formData.get("signature")),
+    intent: formData.get("intent"),
+  });
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the fields." };
+  }
+  const input = parsed.data;
+  if (!canEditRoster(input.memberId)) return READ_ONLY;
+
+  const entries = await db()
+    .select({
+      id: rosterEntries.id,
+      stars: rosterEntries.stars,
+      rankEstimated: rosterEntries.rankEstimated,
+      signatureEstimated: rosterEntries.signatureEstimated,
+    })
+    .from(rosterEntries)
+    .where(
+      and(eq(rosterEntries.memberId, input.memberId), inArray(rosterEntries.id, input.entryIds)),
+    );
+  const changes = planBulkVerify(entries, {
+    rank: input.rank,
+    signature: input.signature,
+    confirm: input.intent === "confirm",
+  });
+  for (const change of changes) {
+    await db()
+      .update(rosterEntries)
+      .set({
+        ...(change.rank !== undefined ? { rank: change.rank } : {}),
+        ...(change.signature !== undefined ? { signature: change.signature } : {}),
+        ...(change.clearRank ? { rankEstimated: false } : {}),
+        ...(change.clearSignature ? { signatureEstimated: false } : {}),
+        updatedAt: sql`now()`,
+      })
+      .where(
+        and(eq(rosterEntries.memberId, input.memberId), inArray(rosterEntries.id, change.ids)),
+      );
+  }
+  revalidatePath("/roster");
+  const count = new Set(changes.flatMap((change) => change.ids)).size;
+  return {
+    ok: true,
+    message: count === 1 ? "1 champion updated." : `${count} champions updated.`,
     savedAt: Date.now(),
   };
 }

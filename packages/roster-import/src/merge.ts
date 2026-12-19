@@ -12,6 +12,8 @@ export interface ImportedCard {
   rank: number | null;
   signature: number | null;
   ascension: number | null;
+  /** Silver stars, when a My Champions screenshot showed the card. Awakened is the same as a signature above 0. */
+  awakened: boolean | null;
   /** How many screenshots showed this card. */
   seen: number;
   /** What the user should look at before saving. */
@@ -24,8 +26,14 @@ export interface ImportedCard {
 export const MIN_SCORE = 0.7;
 export const MIN_MARGIN = 0.08;
 
+/** The My Champions screen has no rank or signature; every other screen does. */
+function showsRank(r: CardReading): boolean {
+  return r.layout !== "my-champions";
+}
+
 function usable(r: CardReading): boolean {
-  return !r.clipped && r.rank !== null && r.signature !== null;
+  if (r.clipped) return false;
+  return showsRank(r) ? r.rank !== null && r.signature !== null : true;
 }
 
 /**
@@ -100,6 +108,8 @@ export function mergeReadings(readings: CardReading[]): ImportedCard[] {
     const ranked = [...group].sort(
       (a, b) =>
         Number(usable(b)) - Number(usable(a)) ||
+        // A screen that shows rank and signature beats one that does not.
+        Number(showsRank(b)) - Number(showsRank(a)) ||
         Number(b.ascension !== null) - Number(a.ascension !== null) ||
         (b.candidates[0]?.score ?? 0) - (a.candidates[0]?.score ?? 0),
     );
@@ -108,12 +118,14 @@ export function mergeReadings(readings: CardReading[]): ImportedCard[] {
     // A crest that could not be read is "unknown", not a disagreement.
     const distinct = new Set(
       group
-        .filter((r) => usable(r) && r.ascension !== null)
+        .filter((r) => usable(r) && showsRank(r) && r.ascension !== null)
         .map((r) => `${r.rank}|${r.signature}|${r.ascension}`),
     );
     if (distinct.size > 1) issues.push("conflict");
     if (!usable(best)) issues.push(best.clipped ? "clipped" : "unreadable");
-    if (best.ascension === null && usable(best)) issues.push("ascension-unknown");
+    // Ascension is on both screens: take it from whichever sighting could read it.
+    const ascension = best.ascension ?? group.find((r) => r.ascension !== null)?.ascension ?? null;
+    if (ascension === null && usable(best)) issues.push("ascension-unknown");
     const candidates = identity?.candidates ?? [];
     const [first, second] = candidates;
     if (first && (first.score < MIN_SCORE || (second && first.score - second.score < MIN_MARGIN))) {
@@ -125,7 +137,8 @@ export function mergeReadings(readings: CardReading[]): ImportedCard[] {
       stars: best.stars,
       rank: best.rank,
       signature: best.signature,
-      ascension: best.ascension,
+      ascension,
+      awakened: group.find((r) => r.awakened != null)?.awakened ?? null,
       seen: group.length,
       issues: first ? issues : [...issues, "unreadable"],
       source: identity ?? best,

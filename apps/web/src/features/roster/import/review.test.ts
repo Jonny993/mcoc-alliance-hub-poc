@@ -28,6 +28,7 @@ const card = (extra: Partial<ImportedCard> = {}): ImportedCard => ({
   rank: 5,
   signature: 200,
   ascension: 2,
+  awakened: null,
   seen: 1,
   issues: [],
   source: {} as ImportedCard["source"],
@@ -76,6 +77,30 @@ describe("toReviewRows", () => {
   });
 });
 
+describe("toReviewRows: estimated values", () => {
+  it("reads values from a Battle Deck card as read", () => {
+    const [row] = toReviewRows([card()], champions);
+    expect(row).toMatchObject({ rankEstimated: false, signatureEstimated: false });
+  });
+
+  it("marks rank and signature as estimated for a My Champions card with silver stars", () => {
+    const [row] = toReviewRows([card({ rank: null, signature: null, awakened: true })], champions);
+    expect(row).toMatchObject({
+      rank: 4,
+      signature: 200,
+      rankEstimated: true,
+      signatureEstimated: true,
+      awakened: true,
+    });
+    expect(row!.notes).toEqual([]);
+  });
+
+  it("reads gold stars as a signature of 0, not as a guess", () => {
+    const [row] = toReviewRows([card({ rank: null, signature: null, awakened: false })], champions);
+    expect(row).toMatchObject({ signature: 0, signatureEstimated: false, rankEstimated: true });
+  });
+});
+
 describe("rowProblem", () => {
   const base: ReviewRow = {
     key: "0",
@@ -85,6 +110,9 @@ describe("rowProblem", () => {
     rank: 5,
     signature: 200,
     ascension: 2,
+    rankEstimated: false,
+    signatureEstimated: false,
+    awakened: null,
     seen: 1,
     notes: [],
   };
@@ -110,6 +138,9 @@ describe("summarize", () => {
     rank: 5,
     signature: 200,
     ascension: 0,
+    rankEstimated: false,
+    signatureEstimated: false,
+    awakened: null,
     seen: 1,
     notes: [],
   });

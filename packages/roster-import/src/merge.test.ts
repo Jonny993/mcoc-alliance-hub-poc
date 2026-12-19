@@ -154,3 +154,49 @@ describe("mergeReadings", () => {
     expect(merged.map((c) => c.championId).sort()).toEqual(["hercules", "humantorch"]);
   });
 });
+
+describe("mergeReadings with the My Champions screen", () => {
+  const screen = (id: string, stars: number, extra: Partial<CardReading> = {}) =>
+    reading(id, stars, {
+      layout: "my-champions",
+      rank: null,
+      signature: null,
+      ascension: 2,
+      awakened: true,
+      ...extra,
+    });
+
+  it("keeps a card seen only on My Champions without calling it unreadable", () => {
+    const [card] = mergeReadings([screen("dust", 7)]);
+    expect(card).toMatchObject({
+      rank: null,
+      signature: null,
+      ascension: 2,
+      awakened: true,
+      issues: [],
+    });
+  });
+
+  it("takes rank and signature from the Battle Deck and the rest from either screen", () => {
+    const [card] = mergeReadings([
+      screen("dust", 7, { awakened: false }),
+      reading("dust", 7, { rank: 4, signature: 150, ascension: null }),
+    ]);
+    expect(card).toMatchObject({
+      rank: 4,
+      signature: 150,
+      ascension: 2,
+      awakened: false,
+      seen: 2,
+    });
+  });
+
+  it("flags a My Champions card that is cut off", () => {
+    const [card] = mergeReadings([screen("dust", 7, { clipped: true })]);
+    expect(card?.issues).toContain("clipped");
+  });
+
+  it("keeps the same champion at another rarity as a separate card", () => {
+    expect(mergeReadings([screen("dust", 7), screen("dust", 6)])).toHaveLength(2);
+  });
+});

@@ -28,6 +28,10 @@ export interface CardGeometry {
   ascensionCrest: Rect | null;
   /** The part of the ascension crest that holds the digit. */
   ascensionDigit: Rect | null;
+  /** Bounding box of the star row, used to tell silver (awakened) from gold stars. */
+  starRow?: Rect;
+  /** The champion's name line, on layouts that print it. */
+  nameLine?: Rect | null;
   /** True when part of the card is cut off by the screen edge. */
   clipped: boolean;
 }
@@ -75,6 +79,8 @@ export interface CardReading {
   candidates: Candidate[];
   /** Raw text read from the card, for the review screen and the benchmark. */
   rankLineText: string;
+  /** Silver stars (My Champions screen only; the Battle Deck does not show it). */
+  awakened?: boolean | null;
   clipped: boolean;
   /** Where the card was found, for debugging overlays. */
   box: Rect;
