@@ -48,7 +48,7 @@ export interface ChampionCardProps extends Omit<ComponentProps<"article">, "chil
 }
 
 /**
- * A champion in a roster or the database. The class colour drives initials, stripe and ascension tag.
+ * A champion in a roster or the database. The class colour drives initials and stripe; the ascension tag is white on every class.
  * Shows the portrait when there is one, the initials in the class colour otherwise. The initials
  * sit behind the portrait, so a portrait that fails to load (empty alt, nothing drawn) leaves them
  * visible without any script: the card renders on the server.
@@ -105,7 +105,7 @@ export function ChampionCard({
           </span>
         )}
         {ascension && (
-          <span className="text-micro text-bg absolute right-1.5 bottom-1.5 rounded-[4px] bg-[var(--cls)] px-1.5 py-0.5">
+          <span className="text-micro absolute right-1.5 bottom-1.5 rounded-[4px] bg-white px-1.5 py-0.5 text-black">
             {ascension}
           </span>
         )}
