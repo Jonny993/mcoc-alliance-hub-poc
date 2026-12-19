@@ -5,6 +5,9 @@ export interface Component {
   y1: number;
   /** Number of pixels. */
   area: number;
+  /** Centre of mass. */
+  cx: number;
+  cy: number;
 }
 
 /** Keeps a pixel only if the whole (2r+1) x (2r+1) square around it is set. Thin strokes (text) vanish, solid blobs (stars) stay. */
@@ -39,12 +42,14 @@ export function components(mask: Uint8Array, width: number, height: number): Com
     stack.push(start);
     const startX = start % width;
     const startY = (start - startX) / width;
-    const c: Component = { x0: startX, y0: startY, x1: startX, y1: startY, area: 0 };
+    const c: Component = { x0: startX, y0: startY, x1: startX, y1: startY, area: 0, cx: 0, cy: 0 };
     while (stack.length > 0) {
       const p = stack.pop()!;
       const x = p % width;
       const y = (p - x) / width;
       c.area++;
+      c.cx += x;
+      c.cy += y;
       if (x < c.x0) c.x0 = x;
       if (x > c.x1) c.x1 = x;
       if (y < c.y0) c.y0 = y;
@@ -62,6 +67,8 @@ export function components(mask: Uint8Array, width: number, height: number): Com
         }
       }
     }
+    c.cx /= c.area;
+    c.cy /= c.area;
     found.push(c);
   }
   return found;
