@@ -117,8 +117,9 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 **Goal:** plan a full Alliance War.
 
 - Seasons and wars, Classic 50-node map, three battlegroups
+- **Defense first** ([#93](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/93)): the attack phase must exclude champions already on defense, so defense placement is built before attack
 - Defense placement with defender diversity check
-- Attack paths and node assignments per player
+- Attack paths and node assignments per player (after defense)
 - "My fights" view per player
 - Copyable chat message summarising each player's assignments
 
@@ -127,6 +128,9 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 - **Tier when opening a war.** The war asks for its tier (season or off-season). It is pre-filled from the previous war and can be changed before confirming.
 - **Node lists per tier.** The node lists differ slightly between tiers. Map them once from online sources (mcoc.gg and the MCOC wiki on Fandom), store them in the codebase and reuse them. Opening a war with a tier loads its nodes.
 - **Dependencies.** Needs members (M4) and rosters (M5).
+- **Defense rules (2026-12-19).** Defense is planned per battlegroup (they can differ): 50 nodes, 10 members with 5 defenders each, chosen and placed by an officer. Only that group's members are offered, only the highest rarity of each champion, and never a champion the member already has on defense. Duplicate champions in a group are shown in red and need a confirmation to save (50 unique defenders per group earn full participation points). The result is exported as an image for the members who place the defenders in the game.
+- **Bans.** The opposing alliance's bans are recorded per war: 2 fixed bans (they depend on the tier) and up to 5 more. Banned champions cannot be used in attack, whether or not they are on defense.
+- **Counter search (later).** A counter search lists only members who have the champion and do not have it on defense.
 - **Later, separate issues.** Upload one template file with the three group maps and the defender placement, loaded onto the three war maps. Counters stay manual for now; the counter suggestion algorithm comes later (M7).
 
 **Exit criteria:** a real war is planned in the app end to end.
