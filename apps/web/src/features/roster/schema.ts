@@ -18,16 +18,27 @@ const integerInRange = (label: string, min: number, max: number) =>
     .max(max, `${label} must be between ${min} and ${max}`);
 
 /** What the add / edit form sends. An empty signature field counts as 0. */
-export const rosterInputSchema = z.object({
-  /** Set when editing: the entry to change (its stars may change too). */
-  entryId: id.optional(),
-  memberId: id,
-  championId: id,
-  stars: integerInRange("Stars", MIN_STARS, MAX_STARS),
-  rank: integerInRange("Rank", MIN_RANK, MAX_RANK),
-  signature: integerInRange("Signature", 0, MAX_SIGNATURE),
-  ascension: integerInRange("Ascension", 0, MAX_ASCENSION),
-});
+export const rosterInputSchema = z
+  .object({
+    /** Set when editing: the entry to change (its stars may change too). */
+    entryId: id.optional(),
+    memberId: id,
+    championId: id,
+    stars: integerInRange("Stars", MIN_STARS, MAX_STARS),
+    rank: integerInRange("Rank", MIN_RANK, MAX_RANK),
+    signature: integerInRange("Signature", 0, MAX_SIGNATURE),
+    ascension: integerInRange("Ascension", 0, MAX_ASCENSION),
+  })
+  .refine((input) => input.ascension <= maxAscensionFor(input.stars), {
+    path: ["ascension"],
+    error: (issue) => {
+      const stars = (issue.input as { stars: number }).stars;
+      const max = maxAscensionFor(stars);
+      return max === 0
+        ? `${stars}★ champions cannot be ascended`
+        : `${stars}★ champions can only be ascended up to A${max}`;
+    },
+  });
 
 export type RosterInput = z.infer<typeof rosterInputSchema>;
 
@@ -38,7 +49,21 @@ export const starOptions = Array.from(
   (_, i) => MAX_STARS - i,
 );
 export const rankOptions = Array.from({ length: MAX_RANK - MIN_RANK + 1 }, (_, i) => MAX_RANK - i);
-export const ascensionOptions = Array.from({ length: MAX_ASCENSION + 1 }, (_, i) => i);
+/**
+ * Highest ascension a champion can have at a star level: 7★ up to A2 (A3 and A4 are planned),
+ * 4★ to 6★ only A1, lower rarities cannot be ascended. Raise it here when the game adds levels.
+ * Whether a given champion can be ascended at all is not in our data yet.
+ */
+export function maxAscensionFor(stars: number): number {
+  if (stars >= 7) return 2;
+  if (stars >= 4) return 1;
+  return 0;
+}
+
+/** Ascension levels offered at a star level, from 0 (none). */
+export function ascensionOptionsFor(stars: number): number[] {
+  return Array.from({ length: maxAscensionFor(stars) + 1 }, (_, i) => i);
+}
 
 export function ascensionLabel(ascension: number): string {
   return ascension > 0 ? `A${ascension}` : "None";

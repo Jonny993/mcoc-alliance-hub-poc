@@ -19,7 +19,7 @@ import { removeRosterEntry, saveRosterEntry, type RosterActionState } from "./ac
 import { ChampionPicker } from "./champion-picker";
 import {
   ascensionLabel,
-  ascensionOptions,
+  ascensionOptionsFor,
   DEFAULT_RANK,
   DEFAULT_SIGNATURE,
   normalizeSignature,
@@ -102,6 +102,10 @@ export function EntryDialog({
   );
   // Only the star levels the champion has; a leftover choice above its maximum falls back to it.
   const starChoices = starOptionsFor(champion?.maxRarity ?? null);
+  const shownStars = starChoices.includes(stars) ? stars : (starChoices[0] ?? stars);
+  // Ascension depends on the rarity: lower rarities have fewer levels, or none.
+  const ascensionChoices = ascensionOptionsFor(shownStars);
+  const shownAscension = Math.min(ascension, ascensionChoices.length - 1);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -159,7 +163,7 @@ export function EntryDialog({
             <Field label="Rarity">
               <select
                 name="stars"
-                value={starChoices.includes(stars) ? stars : (starChoices[0] ?? stars)}
+                value={shownStars}
                 onChange={(event) => setStars(Number(event.target.value))}
                 className={inputClass}
               >
@@ -199,13 +203,15 @@ export function EntryDialog({
               />
             </Field>
             <Field label="Ascension">
+              {ascensionChoices.length === 1 && <input type="hidden" name="ascension" value={0} />}
               <select
-                name="ascension"
-                value={ascension}
+                name={ascensionChoices.length > 1 ? "ascension" : undefined}
+                value={shownAscension}
+                disabled={ascensionChoices.length === 1}
                 onChange={(event) => setAscension(Number(event.target.value))}
                 className={inputClass}
               >
-                {ascensionOptions.map((value) => (
+                {ascensionChoices.map((value) => (
                   <option key={value} value={value}>
                     {ascensionLabel(value)}
                   </option>

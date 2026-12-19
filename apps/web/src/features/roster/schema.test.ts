@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   ascensionLabel,
+  ascensionOptionsFor,
+  maxAscensionFor,
   normalizeSignature,
   rosterInputSchema,
   rosterRemoveSchema,
@@ -105,5 +107,29 @@ describe("normalizeSignature", () => {
     ["1a2", "12"],
   ])("%j becomes %j", (input, expected) => {
     expect(normalizeSignature(input)).toBe(expected);
+  });
+});
+
+describe("ascension by rarity", () => {
+  it("allows A2 at 7★, A1 at 4★ to 6★ and none below", () => {
+    expect([7, 6, 5, 4, 3, 2, 1].map(maxAscensionFor)).toEqual([2, 1, 1, 1, 0, 0, 0]);
+    expect(ascensionOptionsFor(7)).toEqual([0, 1, 2]);
+    expect(ascensionOptionsFor(3)).toEqual([0]);
+  });
+
+  it("rejects an ascension the rarity cannot have", () => {
+    expect(rosterInputSchema.safeParse({ ...valid, stars: "6", ascension: "2" }).success).toBe(
+      false,
+    );
+    expect(rosterInputSchema.safeParse({ ...valid, stars: "3", ascension: "1" }).success).toBe(
+      false,
+    );
+    expect(rosterInputSchema.safeParse({ ...valid, stars: "7", ascension: "2" }).success).toBe(
+      true,
+    );
+    const result = rosterInputSchema.safeParse({ ...valid, stars: "5", ascension: "2" });
+    expect(result.success ? "" : result.error.issues[0]?.message).toBe(
+      "5★ champions can only be ascended up to A1",
+    );
   });
 });
