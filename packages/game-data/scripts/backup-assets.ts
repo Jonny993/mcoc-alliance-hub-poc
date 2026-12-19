@@ -177,6 +177,17 @@ const iconsDir = `${root}icons/`;
 await mkdir(iconsDir, { recursive: true });
 const iconManifest: Entry[] = [];
 for (const [name, wikiFile] of [["global", "File:Global_node.png"]] as const) {
+  // An icon you put there yourself (the in-game one) is never replaced by the wiki's.
+  const own = ["png", "webp", "jpg", "jpeg", "svg"].find((ext) =>
+    existsSync(`${iconsDir}${name}.${ext}`),
+  );
+  if (own && !force) {
+    iconManifest.push({ name, file: `${name}.${own}`, source: null });
+    console.warn(
+      `  ${name}: keeping ${name}.${own} (delete it or pass --force to fetch the wiki's)`,
+    );
+    continue;
+  }
   const info = await fetch(
     `${WIKI_ORIGIN}/api.php?action=query&titles=${encodeURIComponent(wikiFile)}&prop=imageinfo&iiprop=url&format=json`,
     { headers: { "User-Agent": USER_AGENT } },

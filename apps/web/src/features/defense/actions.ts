@@ -410,20 +410,25 @@ export async function placeDefender(
     };
   }
 
-  await db()
-    .insert(seasonDefenders)
-    .values({
-      seasonId: input.seasonId,
-      battlegroup: input.battlegroup,
-      node: input.node,
-      memberId: input.memberId,
-      championId: input.championId,
-      stars: input.stars,
-    })
-    .onConflictDoUpdate({
-      target: [seasonDefenders.seasonId, seasonDefenders.battlegroup, seasonDefenders.node],
-      set: { memberId: input.memberId, championId: input.championId, stars: input.stars },
-    });
+  // One statement checks the limit and writes, so two quick saves cannot both slip past five.
+  const written = await db().execute<{ id: number }>(sql`
+    insert into season_defenders (season_id, battlegroup, node, member_id, champion_id, stars)
+    select ${input.seasonId}::int, ${input.battlegroup}::smallint, ${input.node}::smallint,
+           ${input.memberId}::int, ${input.championId}::int, ${input.stars}::smallint
+    where (
+      select count(*) from season_defenders
+      where season_id = ${input.seasonId} and battlegroup = ${input.battlegroup}
+        and member_id = ${input.memberId} and node <> ${input.node}
+    ) < ${DEFENDERS_PER_MEMBER}
+    on conflict (season_id, battlegroup, node) do update
+      set member_id = excluded.member_id, champion_id = excluded.champion_id, stars = excluded.stars
+    returning id`);
+  if (written.rows.length === 0) {
+    return {
+      ok: false,
+      message: `That member already has ${DEFENDERS_PER_MEMBER} defenders placed.`,
+    };
+  }
   refresh();
   return { ok: true, message: "Defender saved." };
 }

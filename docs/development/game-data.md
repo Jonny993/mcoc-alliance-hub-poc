@@ -36,7 +36,7 @@ pnpm --filter @mcoc/game-data assets:backup           # downloads what is missin
 pnpm --filter @mcoc/game-data assets:backup --force   # downloads everything again
 ```
 
-It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, plus `.data/assets/icons/global.<ext>` (the war "global" marker, from the wiki's `File:Global_node.png`), each folder with a `manifest.json`. Portraits come from the wiki, with mcoc.gg as a fallback when the wiki refuses a file; the class icons are the colour SVGs from mcoc.gg. The script lists every file it could not download.
+It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, plus `.data/assets/icons/global.<ext>` (the war "global" marker, from the wiki's `File:Global_node.png`), each folder with a `manifest.json`. The wiki's globe is only a stand-in: an `icons/global.<ext>` file you put there yourself (the in-game green marker) is kept, and not replaced unless you pass `--force`. Portraits come from the wiki, with mcoc.gg as a fallback when the wiki refuses a file; the class icons are the colour SVGs from mcoc.gg. The script lists every file it could not download.
 
 To shrink them for the app (portraits to 320px WebP, class icons kept as SVG) into `.data/assets/optimized/`:
 
