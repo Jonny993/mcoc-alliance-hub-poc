@@ -6,6 +6,7 @@
  * Usage: pnpm --filter @mcoc/game-data assets:optimize [--force]
  * Output: <repo>/.data/assets/optimized/champions/<slug>.webp
  *         <repo>/.data/assets/optimized/classes/<class>.svg
+ *         <repo>/.data/assets/optimized/icons/<name>.webp
  */
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readdir } from "node:fs/promises";
@@ -28,6 +29,7 @@ async function list(dir: string): Promise<string[]> {
 
 await mkdir(`${out}champions`, { recursive: true });
 await mkdir(`${out}classes`, { recursive: true });
+await mkdir(`${out}icons`, { recursive: true });
 
 let converted = 0;
 let kept = 0;
@@ -60,3 +62,21 @@ for (const file of await list(`${root}classes/`)) {
   icons++;
 }
 console.warn(`Class icons: ${icons} copied. Output in ${out}`);
+
+let otherIcons = 0;
+for (const file of await list(`${root}icons/`)) {
+  if (file === "manifest.json") continue;
+  const name = file.replace(/\.[^.]+$/, "");
+  const target = `${out}icons/${name}.webp`;
+  if (!force && existsSync(target)) continue;
+  try {
+    await sharp(`${root}icons/${file}`)
+      .resize({ width: 128, withoutEnlargement: true })
+      .webp({ quality: 90 })
+      .toFile(target);
+    otherIcons++;
+  } catch (error) {
+    console.warn(`  ${file}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+console.warn(`Icons: ${otherIcons} converted.`);

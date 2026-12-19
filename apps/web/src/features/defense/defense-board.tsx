@@ -9,13 +9,14 @@ import {
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { cn } from "@mcoc/ui/lib/cn";
-import { Check, Download, Globe, Trash2, TriangleAlert } from "lucide-react";
+import { Check, Download, Trash2, TriangleAlert } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { clearBattlegroup } from "./actions";
 import { Avatar } from "./avatar";
 import { renderDefenseImage } from "./export-image";
 import { classicMap, sectionLabels, type MapSection } from "./layout";
+import { GlobalMark } from "./global-mark";
 import { NodeSheet } from "./node-sheet";
 import { duplicateChampionIds, hasGlobal, uniqueCount } from "./rules";
 import type { DefenderView, DefenseMember, GlobalView } from "./types";
@@ -55,6 +56,7 @@ export function DefenseBoard({
   canEdit,
   nodeEffects,
   defenseGlobal,
+  globalIcon,
 }: {
   seasonId: number;
   battlegroup: number;
@@ -66,6 +68,8 @@ export function DefenseBoard({
   /** Effects of every node of the season's tier. */
   nodeEffects: Record<number, readonly { title: string; effect: string }[]>;
   defenseGlobal: GlobalView | undefined;
+  /** URL of the original "global" marker. */
+  globalIcon: string;
 }) {
   const [node, setNode] = useState<number | undefined>();
   const [confirmClear, setConfirmClear] = useState(false);
@@ -114,10 +118,10 @@ export function DefenseBoard({
           <span className="relative">
             <Avatar {...defender} danger={duplicate} className="size-[clamp(30px,8vw,52px)]" />
             {global && (
-              <Globe
-                aria-hidden
+              <GlobalMark
+                src={globalIcon}
                 data-global
-                className="bg-accent text-on-accent absolute -top-1 -right-1 size-4 rounded-full p-0.5"
+                className="absolute -top-1 -right-1 size-4"
               />
             )}
           </span>
@@ -244,6 +248,7 @@ export function DefenseBoard({
           seasonId={seasonId}
           nodeEffects={nodeEffects[node] ?? []}
           defenseGlobal={defenseGlobal}
+          globalIcon={globalIcon}
           battlegroup={battlegroup}
           node={node}
           members={members}

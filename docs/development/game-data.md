@@ -36,7 +36,7 @@ pnpm --filter @mcoc/game-data assets:backup           # downloads what is missin
 pnpm --filter @mcoc/game-data assets:backup --force   # downloads everything again
 ```
 
-It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, each folder with a `manifest.json`. Portraits come from the wiki, with mcoc.gg as a fallback when the wiki refuses a file; the class icons are the colour SVGs from mcoc.gg. The script lists every file it could not download.
+It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, plus `.data/assets/icons/global.<ext>` (the war "global" marker, from the wiki's `File:Global_node.png`), each folder with a `manifest.json`. Portraits come from the wiki, with mcoc.gg as a fallback when the wiki refuses a file; the class icons are the colour SVGs from mcoc.gg. The script lists every file it could not download.
 
 To shrink them for the app (portraits to 320px WebP, class icons kept as SVG) into `.data/assets/optimized/`:
 
@@ -49,7 +49,7 @@ pnpm --filter @mcoc/game-data assets:optimize --force   # converts everything ag
 
 ### How the app serves the art
 
-The app asks for `<base>/champions/<slug>.webp` and `<base>/classes/<class>.svg`, where `<base>` is `ASSET_BASE_URL` (a storage URL with the same layout as `.data/assets/optimized`) or, when unset, the local `/assets` route that serves `.data/assets/optimized` straight from disk. Local and deployed code are the same; only the base URL differs.
+The app asks for `<base>/champions/<slug>.webp` and `<base>/classes/<class>.svg` and `<base>/icons/global.webp` (the global marker; the app shows a plain globe symbol while it is missing), where `<base>` is `ASSET_BASE_URL` (a storage URL with the same layout as `.data/assets/optimized`) or, when unset, the local `/assets` route that serves `.data/assets/optimized` straight from disk. Local and deployed code are the same; only the base URL differs.
 
 - A portrait that fails to load falls back to the wiki image stored in `champions.imageUrl`, then to the initials (`ChampionPortrait` in `@mcoc/ui`). A champion released after the last backup therefore still shows its portrait.
 - A class icon that fails to load falls back to the symbol of the class.
