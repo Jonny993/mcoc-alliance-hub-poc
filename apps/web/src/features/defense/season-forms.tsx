@@ -55,7 +55,7 @@ function submit(event: React.FormEvent<HTMLFormElement>, action: (data: FormData
   startTransition(() => action(data));
 }
 
-/** Dates, number of wars and tier of a season. */
+/** Dates and number of wars of a season. */
 export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdit: boolean }) {
   const [state, action, pending] = useActionState(
     async (previous: DefenseActionState, data: FormData) => updateSeason(previous, data),
@@ -64,7 +64,7 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
   return (
     <form onSubmit={(event) => submit(event, action)} className="flex flex-col gap-3">
       <input type="hidden" name="seasonId" value={season.id} />
-      <fieldset disabled={!canEdit} className="grid gap-3 md:grid-cols-4">
+      <fieldset disabled={!canEdit} className="grid gap-3 md:grid-cols-3">
         <Field label="Starts on">
           <input
             type="date"
@@ -90,15 +90,6 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
             defaultValue={season.plannedWars}
             className={inputClass}
           />
-        </Field>
-        <Field label="Current tier">
-          <select name="currentTier" defaultValue={season.currentTier} className={inputClass}>
-            {[1, 2, 3].map((tier) => (
-              <option key={tier} value={tier}>
-                Tier {tier}
-              </option>
-            ))}
-          </select>
         </Field>
       </fieldset>
       <Feedback state={state} />
@@ -197,15 +188,6 @@ export function StartSeason({
           </Field>
           <Field label="Ends on">
             <input type="date" name="endsOn" className={inputClass} />
-          </Field>
-          <Field label="Tier">
-            <select name="currentTier" defaultValue={open?.currentTier ?? 1} className={inputClass}>
-              {[1, 2, 3].map((tier) => (
-                <option key={tier} value={tier}>
-                  Tier {tier}
-                </option>
-              ))}
-            </select>
           </Field>
         </div>
       </FormDialog>

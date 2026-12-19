@@ -20,7 +20,6 @@ const seasonFields = {
     .int("Wars must be a whole number")
     .min(1, "A season has at least 1 war")
     .max(60, "A season has at most 60 wars"),
-  currentTier: z.coerce.number().int().min(1).max(3),
 };
 
 const datesInOrder = (value: { startsOn?: string | undefined; endsOn?: string | undefined }) =>

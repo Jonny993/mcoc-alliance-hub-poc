@@ -158,7 +158,8 @@ export async function startSeason(
         startsOn: input.startsOn ?? null,
         endsOn: input.endsOn ?? null,
         plannedWars: input.plannedWars,
-        currentTier: input.currentTier,
+        // No war is opened here: the tier stays the previous season's until a war sets it.
+        currentTier: latest?.currentTier ?? 1,
       })
       .returning({ id: seasons.id });
   } catch (error) {
@@ -211,7 +212,7 @@ export async function startSeason(
   };
 }
 
-/** Changes the dates, the number of wars or the tier of a season. */
+/** Changes the dates or the number of wars of a season. */
 export async function updateSeason(
   _previous: DefenseActionState,
   formData: FormData,
@@ -219,10 +220,10 @@ export async function updateSeason(
   const parsed = updateSeasonSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!canPlanDefense()) return READ_ONLY;
-  const { seasonId, startsOn, endsOn, plannedWars, currentTier } = parsed.data;
+  const { seasonId, startsOn, endsOn, plannedWars } = parsed.data;
   const updated = await db()
     .update(seasons)
-    .set({ startsOn: startsOn ?? null, endsOn: endsOn ?? null, plannedWars, currentTier })
+    .set({ startsOn: startsOn ?? null, endsOn: endsOn ?? null, plannedWars })
     .where(eq(seasons.id, seasonId))
     .returning({ id: seasons.id });
   if (updated.length === 0) return { ok: false, message: "That season no longer exists." };

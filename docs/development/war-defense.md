@@ -5,7 +5,7 @@
 ## Seasons
 
 - A **season** is the same for the three battlegroups and numbered (72). Only one is open at a time. An **off season** (the wars between the end of a season and the war before the next one) is a season of its own, with the number of the season it follows; it does not count for the rating but shares the globals of that season.
-- Fields: number, kind, optional start and end dates, planned wars (default 12, changed by admin or officer when Kabam shortens it), and the **current tier**, which decides which node list the defense shows. The tier of each war is given when the war opens; that comes with the attack phase.
+- Fields: number, kind, optional start and end dates and planned wars (default 12, changed by admin or officer when Kabam shortens it). Starting a season opens no war. The season also keeps the **current tier**, which decides which node list the defense shows: it is carried over from the previous season (tier 1 for the first) until opening a war, which will set the tier, exists.
 - **Start a season** closes the open one and opens the next with the **defense and the globals of the previous season copied in**, ready to change. Defenders that no longer fit (the player moved or left, no longer owns the champion, has more than five) are left out and counted.
 - Closed seasons stay available in `/defense` and `/admin/season`, read-only.
 
