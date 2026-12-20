@@ -21,6 +21,8 @@
     "./map-node": "./src/components/map-node.tsx",
     "./war-map": "./src/components/war-map.tsx",
     "./accordion": "./src/components/accordion.tsx",
+    "./popover": "./src/components/popover.tsx",
+    "./champion-hint": "./src/components/champion-hint.tsx",
     "./form-dialog": "./src/components/form-dialog.tsx",
     "./global-mark": "./src/components/global-mark.tsx",
     "./nav-tabs": "./src/components/nav-tabs.tsx",

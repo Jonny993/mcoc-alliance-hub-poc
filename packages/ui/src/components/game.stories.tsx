@@ -8,6 +8,7 @@ import { ChampionPicker, type PickerChampion } from "./champion-picker";
 import { ClassIcon } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
 import { ChampionAvatar } from "./champion-avatar";
+import { ChampionHint } from "./champion-hint";
 import { MapNode } from "./map-node";
 import { WarMap, WarMapSlot } from "./war-map";
 
@@ -149,4 +150,48 @@ export const WarMapLayout: Story = {
     };
     return <Demo />;
   },
+};
+
+export const ChampionHints: Story = {
+  render: () => (
+    <div className="flex gap-3 p-16">
+      <ChampionHint
+        name="Hercules"
+        championClass="cosmic"
+        portraitUrl=""
+        imageUrl={null}
+        stars={7}
+        rank={5}
+        signature={200}
+        ascension={2}
+        note="On defense"
+      >
+        <ChampionAvatar
+          name="Hercules"
+          championClass="cosmic"
+          portraitUrl=""
+          imageUrl={null}
+          className="size-10"
+        />
+      </ChampionHint>
+      <ChampionHint
+        name="Kate Bishop"
+        championClass="skill"
+        portraitUrl=""
+        imageUrl={null}
+        stars={7}
+        rank={4}
+        signature={0}
+        ascension={null}
+      >
+        <ChampionAvatar
+          name="Kate Bishop"
+          championClass="skill"
+          portraitUrl=""
+          imageUrl={null}
+          className="size-10"
+        />
+      </ChampionHint>
+    </div>
+  ),
 };

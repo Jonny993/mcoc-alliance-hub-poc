@@ -6,6 +6,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
+import { ChampionHint } from "@mcoc/ui/champion-hint";
 import { pickableChampions } from "./rules";
 import type { DefenderView, DefenseMember } from "./types";
 
@@ -26,7 +27,7 @@ export function PlayersPanel({
         id="players-title"
         className="heading text-caption text-fg-muted font-bold tracking-[0.1em] uppercase"
       >
-        Rank 5 and 4 champions of the players
+        7★ rank 5 and 4 champions of the players
       </h2>
       <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {members.map((member) => (
@@ -55,7 +56,10 @@ function MemberCard({
   const list = useRef<HTMLUListElement>(null);
   const placed = defenders.filter((d) => d.memberId === member.id);
   const placedIds = new Set(placed.map((d) => d.championId));
-  const strong = pickableChampions(member.roster, new Set()).filter((e) => e.rank >= 4);
+  // Only 7★ champions defend in practice, so the ranks below count them alone.
+  const strong = pickableChampions(member.roster, new Set()).filter(
+    (e) => e.stars === 7 && e.rank >= 4,
+  );
   const r5 = strong.filter((e) => e.rank >= 5).length;
   const r4 = strong.length - r5;
   const shown =
@@ -113,8 +117,8 @@ function MemberCard({
       {shown.length === 0 ? (
         <p className="text-small text-fg-muted h-[5.25rem]">
           {rank
-            ? `No rank ${rank} champion in the roster.`
-            : "No rank 4 or 5 champion in the roster."}
+            ? `No 7★ rank ${rank} champion in the roster.`
+            : "No 7★ rank 4 or 5 champion in the roster."}
         </p>
       ) : (
         <ul
@@ -128,19 +132,17 @@ function MemberCard({
           {shown.map((entry) => {
             const on = placedIds.has(entry.championId);
             return (
-              <li
-                key={entry.championId}
-                title={`${entry.name} ${entry.stars}★ R${entry.rank}${on ? " (on defense)" : ""}`}
-                className="relative"
-              >
-                <ChampionAvatar {...entry} className={cn("size-9", on && "opacity-45")} />
-                {on && (
-                  <Check
-                    aria-label="On defense"
-                    className="text-class-science absolute inset-0 m-auto size-5"
-                    strokeWidth={3.5}
-                  />
-                )}
+              <li key={entry.championId} className="relative">
+                <ChampionHint {...entry} className="relative" note={on ? "On defense" : undefined}>
+                  <ChampionAvatar {...entry} className={cn("size-9", on && "opacity-45")} />
+                  {on && (
+                    <Check
+                      aria-hidden
+                      className="text-class-science absolute inset-0 m-auto size-5"
+                      strokeWidth={3.5}
+                    />
+                  )}
+                </ChampionHint>
               </li>
             );
           })}

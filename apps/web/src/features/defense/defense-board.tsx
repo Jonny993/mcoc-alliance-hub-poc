@@ -8,18 +8,35 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@mcoc/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@mcoc/ui/dropdown-menu";
 import { cn } from "@mcoc/ui/lib/cn";
 import { WarMap, WarMapSlot } from "@mcoc/ui/war-map";
-import { Check, Download, Shuffle, Trash2, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Download,
+  Map as MapIcon,
+  Shuffle,
+  Table2,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { autoFillBattlegroup, clearBattlegroup, type DefenseActionState } from "./actions";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
-import { renderDefenseImage } from "./export-image";
+import { renderAssignmentsImage, renderDefenseImage } from "./export-image";
 import { GlobalMark } from "@mcoc/ui/global-mark";
 import { NodeSheet } from "./node-sheet";
 import { duplicateChampionIds, hasGlobal, uniqueCount } from "./rules";
 import type { DefenderView, DefenseMember, GlobalView } from "./types";
+
+type ExportKind = "map" | "players";
 
 /**
  * The defense map of one battlegroup, laid out like the reference app, with the diversity count,
@@ -53,7 +70,8 @@ export function DefenseBoard({
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmFill, setConfirmFill] = useState(false);
   const [fillResult, setFillResult] = useState<DefenseActionState | undefined>();
-  const [confirmExport, setConfirmExport] = useState(false);
+  /** The export waiting for the "duplicates" confirmation. */
+  const [confirmExport, setConfirmExport] = useState<ExportKind | undefined>();
   const [exportError, setExportError] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
 
@@ -62,9 +80,16 @@ export function DefenseBoard({
   const unique = uniqueCount(defenders);
   const hasDuplicates = duplicates.size > 0;
 
-  const exportImage = async () => {
+  const exportImage = async (kind: ExportKind) => {
     setExportError(undefined);
-    const blob = await renderDefenseImage(title, defenders, duplicates);
+    const options = {
+      globalIcon,
+      hasGlobal: (defender: DefenderView) => hasGlobal(defender, defenseGlobal),
+    };
+    const blob =
+      kind === "map"
+        ? await renderDefenseImage(title, defenders, duplicates, options)
+        : await renderAssignmentsImage(title, defenders, duplicates, options);
     if (!blob) {
       setExportError("The image could not be created. Try again, or reload the page.");
       return;
@@ -72,10 +97,12 @@ export function DefenseBoard({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `defense-bg${battlegroup}.png`;
+    link.download = `defense-bg${battlegroup}${kind === "players" ? "-players" : ""}.png`;
     link.click();
     URL.revokeObjectURL(url);
   };
+  const requestExport = (kind: ExportKind) =>
+    hasDuplicates ? setConfirmExport(kind) : void exportImage(kind);
 
   const renderNode = (number: number) => {
     const defender = byNode.get(number);
@@ -134,13 +161,21 @@ export function DefenseBoard({
           )}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            disabled={defenders.length === 0}
-            onClick={() => (hasDuplicates ? setConfirmExport(true) : void exportImage())}
-          >
-            <Download aria-hidden /> Export image
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" disabled={defenders.length === 0}>
+                <Download aria-hidden /> Export image <ChevronDown aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => requestExport("map")}>
+                <MapIcon aria-hidden size={16} /> Map
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => requestExport("players")}>
+                <Table2 aria-hidden size={16} /> Players and assignments
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {canEdit && (
             <Button
               size="sm"
@@ -260,7 +295,10 @@ export function DefenseBoard({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={confirmExport} onOpenChange={setConfirmExport}>
+      <Dialog
+        open={confirmExport !== undefined}
+        onOpenChange={(open) => !open && setConfirmExport(undefined)}
+      >
         <DialogContent className="md:w-[min(92vw,440px)]">
           <div className="flex flex-col gap-4 p-5">
             <DialogTitle className="text-danger">Export with duplicates?</DialogTitle>
@@ -273,8 +311,9 @@ export function DefenseBoard({
               <Button
                 variant="danger"
                 onClick={() => {
-                  setConfirmExport(false);
-                  void exportImage();
+                  const kind = confirmExport;
+                  setConfirmExport(undefined);
+                  if (kind) void exportImage(kind);
                 }}
               >
                 <Check aria-hidden /> Export anyway

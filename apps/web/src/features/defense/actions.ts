@@ -552,6 +552,7 @@ export async function autoFillBattlegroup(
     .select({
       id: allianceMembers.id,
       inGameName: allianceMembers.inGameName,
+      telegramName: allianceMembers.telegramName,
       battlegroup: allianceMembers.battlegroup,
     })
     .from(allianceMembers)

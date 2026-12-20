@@ -68,6 +68,7 @@ export async function getSeasonDefenders(seasonId: number): Promise<DefenderView
       node: seasonDefenders.node,
       memberId: seasonDefenders.memberId,
       memberName: allianceMembers.inGameName,
+      telegramName: allianceMembers.telegramName,
       championId: champions.id,
       slug: champions.slug,
       name: champions.name,
@@ -97,7 +98,12 @@ export async function getSeasonDefenders(seasonId: number): Promise<DefenderView
 
 /** The members of one battlegroup with their rosters, ready for the picker. */
 export async function getDefenseMembers(
-  members: readonly { id: number; inGameName: string; battlegroup: number }[],
+  members: readonly {
+    id: number;
+    inGameName: string;
+    telegramName: string | null;
+    battlegroup: number;
+  }[],
 ): Promise<DefenseMember[]> {
   if (members.length === 0) return [];
   const rows = await db()
@@ -125,6 +131,7 @@ export async function getDefenseMembers(
   return members.map((member) => ({
     id: member.id,
     name: member.inGameName,
+    telegramName: member.telegramName,
     battlegroup: member.battlegroup,
     roster: rows
       .filter((row) => row.memberId === member.id)

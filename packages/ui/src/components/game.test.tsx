@@ -11,6 +11,7 @@ import { ClassIcon, ClassIconProvider, classIcons } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
 import { ChipDot } from "./chip";
 import { MapNode } from "./map-node";
+import { ChampionHint } from "./champion-hint";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
 import { FormDialog } from "./form-dialog";
 import { Input, NativeSelect, Textarea } from "./input";
@@ -302,5 +303,35 @@ describe("Accordion", () => {
     expect(screen.getByText("Second body")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "First" }));
     expect(screen.queryByText("First body")).toBeNull();
+  });
+});
+
+describe("ChampionHint", () => {
+  const hint = (
+    <ChampionHint
+      name="Hercules"
+      championClass="cosmic"
+      portraitUrl=""
+      imageUrl={null}
+      stars={7}
+      rank={5}
+      signature={200}
+      ascension={2}
+      note="On defense"
+    >
+      <span>H</span>
+    </ChampionHint>
+  );
+
+  it("keeps the details open after a click, and closes them with a second click", async () => {
+    render(hint);
+    expect(screen.queryByText("Sig 200")).toBeNull();
+    const trigger = screen.getByRole("button", { name: /Hercules, 7★ rank 5/ });
+    await userEvent.click(trigger);
+    expect(screen.getByText("Sig 200")).toBeVisible();
+    expect(screen.getByText("On defense")).toBeVisible();
+    expect(screen.getByLabelText("Ascension 2")).toBeInTheDocument();
+    await userEvent.click(trigger);
+    expect(screen.queryByText("Sig 200")).toBeNull();
   });
 });
