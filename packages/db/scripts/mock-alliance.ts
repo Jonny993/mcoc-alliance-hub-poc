@@ -5,12 +5,12 @@
  * Usage:
  *   pnpm --filter @mcoc/db db:mock:seed    create the mock alliance (refuses if an alliance exists)
  *   pnpm --filter @mcoc/db db:mock:add     SAFE: add the fictitious members (real names, no Telegram, max 10 per
- *                                          battlegroup) to the EXISTING alliance, each with 100 random 7★
+ *                                          battlegroup) to the EXISTING alliance, each with every 7★
  *                                          champions at rank 5; deletes nothing. With --replace-old it first
  *                                          deletes the older made-up members (Aegis, Blaze, ...) after listing
  *                                          them and asking you to type "replace"
  *   pnpm --filter @mcoc/db db:mock:refill  replace the rosters of the fictitious members only (names in the
- *                                          mock lists) with 100 random 7★ champions at rank 5. Real members,
+ *                                          mock lists) with every 7★ champion at rank 5. Real members,
  *                                          seasons, globals and defense are untouched; shows what it changes
  *                                          and asks for confirmation (--yes skips the question)
  *   pnpm --filter @mcoc/db db:mock:clear   delete the mock alliance and its members, nothing else
@@ -308,13 +308,12 @@ const OLD_FAKE_NAMES = [
   ["Umbra", "Vortex", "Wraith", "Xenon", "Yonder", "Zephyr", "Argo", "Boreal", "Cobalt", "Dusk"],
 ];
 
-/** Every fictitious member gets this many random champions that exist at 7★, all at rank 5. */
-const MOCK_ROSTER_SIZE = 100;
+/** Every fictitious member gets all the champions that exist at 7★, all at rank 5. */
 const MOCK_RANK = 5;
 const MOCK_SIGNATURE = 20;
 
 /**
- * Gives each member 100 random distinct champions that exist at 7★ (`max_rarity = 7`), at rank 5,
+ * Gives each member every champion that exists at 7★ (`max_rarity = 7`), at rank 5,
  * signature 20 and no ascension. Existing roster rows of those members are left alone.
  */
 async function mockRosters(memberIds: number[]): Promise<number> {
@@ -323,7 +322,7 @@ async function mockRosters(memberIds: number[]): Promise<number> {
     select m.id, c.id, 7, ${MOCK_RANK}, ${MOCK_SIGNATURE}, 0
     from alliance_members m
     cross join lateral (
-      select id from champions where max_rarity = 7 order by random() limit ${MOCK_ROSTER_SIZE}
+      select id from champions where max_rarity = 7
     ) c
     where m.id = any(${memberIds}::int[])
     on conflict do nothing
@@ -523,7 +522,7 @@ async function refill(): Promise<void> {
   }
   console.warn(
     `\nRosters of ${targets.length} fictitious member(s) will be REPLACED, each with ` +
-      `${MOCK_ROSTER_SIZE} random 7★ champions at rank ${MOCK_RANK}:\n` +
+      `every 7★ champion at rank ${MOCK_RANK}:\n` +
       targets.map((member) => `  ${member.name}: ${member.roster} entries now`).join("\n") +
       "\nReal members, seasons, globals and defense are not touched.\n",
   );
