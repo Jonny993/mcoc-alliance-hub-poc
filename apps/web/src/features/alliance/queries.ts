@@ -41,3 +41,16 @@ export async function getAllianceName(): Promise<string | undefined> {
     return undefined;
   }
 }
+
+export interface AllianceSummary {
+  id: number;
+  name: string;
+}
+
+/** Every alliance of the hub, oldest first. */
+export async function getAllianceSummaries(): Promise<AllianceSummary[]> {
+  return db()
+    .select({ id: alliances.id, name: alliances.name })
+    .from(alliances)
+    .orderBy(asc(alliances.id));
+}

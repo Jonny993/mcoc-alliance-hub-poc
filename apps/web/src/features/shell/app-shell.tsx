@@ -1,6 +1,6 @@
 "use client";
 
-import { Settings } from "lucide-react";
+import { ChevronDown, Settings } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -46,10 +46,13 @@ function Brand() {
 export function AppShell({
   children,
   allianceName,
+  showHub = false,
 }: {
   children: ReactNode;
   /** The alliance being looked at: MCOC Alliance HUB is the container, the alliance is inside it. */
   allianceName?: string | undefined;
+  /** Admins only: the name links to the hub with all the alliances. */
+  showHub?: boolean;
 }) {
   const pathname = usePathname();
   const current = sectionIdForPath(pathname);
@@ -88,9 +91,20 @@ export function AppShell({
             <Logo variant={appLogoVariant} size={36} className="lg:hidden" />
             <div className="flex min-w-0 flex-col">
               <span className="text-caption text-fg-muted">MCOC Alliance HUB</span>
-              <span className="text-small text-fg truncate font-semibold">
-                {allianceName ?? "No alliance yet"}
-              </span>
+              {showHub ? (
+                <Link
+                  href="/hub"
+                  aria-label="All alliances"
+                  className="text-small text-fg hover:text-accent-ink flex min-w-0 items-center gap-1 font-semibold"
+                >
+                  <span className="truncate">{allianceName ?? "No alliance yet"}</span>
+                  <ChevronDown aria-hidden className="text-fg-muted size-4 shrink-0" />
+                </Link>
+              ) : (
+                <span className="text-small text-fg truncate font-semibold">
+                  {allianceName ?? "No alliance yet"}
+                </span>
+              )}
             </div>
           </div>
           <SettingsLink className="hidden md:inline-flex lg:hidden" />
