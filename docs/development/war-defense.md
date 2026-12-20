@@ -37,4 +37,4 @@ Same rule as `/admin` and the roster: editing is open locally and on preview dep
 
 ## Not yet
 
-Wars inside a season (opening a war with its tier), the attack phase and its bans (global bans per tier, the opposing alliance's bans per war, ban-immune attackers), suggested defenders per node, prefill from the "On war defense" icon of the My Champions screenshot.
+The attack phase is in [War attack](war-attack.md). Suggested defenders per node, prefill from the "On war defense" icon of the My Champions screenshot.

@@ -53,6 +53,8 @@ export interface SeasonView {
   startsOn: string | null;
   endsOn: string | null;
   plannedWars: number;
+  /** Different champions an attacker brings to a war this season. */
+  attackersPerMember: number;
   currentTier: number;
   closed: boolean;
 }

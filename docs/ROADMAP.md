@@ -119,7 +119,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 - Seasons and wars, Classic 50-node map, three battlegroups
 - **Defense first** ([#93](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/93)): the attack phase must exclude champions already on defense, so defense placement is built before attack
 - Defense placement with defender diversity check
-- Attack paths and node assignments per player (after defense)
+- Attack paths and node assignments per player (after defense) ([#102](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/102))
 - "My fights" view per player
 - Copyable chat message summarising each player's assignments
 
