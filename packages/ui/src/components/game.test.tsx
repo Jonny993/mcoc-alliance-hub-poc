@@ -211,6 +211,11 @@ describe("WarMap", () => {
     expect(screen.getByText("5")).toHaveClass("text-danger");
   });
 
+  it("keeps the empty circle when the content is false", () => {
+    const { container } = render(<WarMapSlot number={9}>{false}</WarMapSlot>);
+    expect(container.querySelector("span[aria-hidden]")).not.toBeNull();
+  });
+
   it("shows an empty slot as empty", () => {
     render(<WarMapSlot number={9} />);
     expect(screen.getByRole("button", { name: "Node 9, empty" })).toBeInTheDocument();

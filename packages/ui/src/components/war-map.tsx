@@ -156,7 +156,7 @@ export function WarMapSlot({
         selected && "bg-surface-2",
       )}
     >
-      {children ?? (
+      {children || (
         <span
           aria-hidden
           className="border-fg-muted/60 bg-surface-2/40 size-[clamp(30px,8vw,52px)] rounded-full border-2 border-dashed"
