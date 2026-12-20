@@ -7,7 +7,7 @@ import { cn } from "../lib/cn";
 /**
  * A champion portrait that never shows a broken image. It tries `src`, then `fallbackSrc`, then
  * renders nothing, so whatever sits behind it (the initials) stays visible. While an image is
- * still loading a soft pulse covers the initials and the portrait fades in, so cards do not flick
+ * still loading a flat placeholder (no animation: pages can hold thousands) covers the initials and the portrait fades in, so cards do not flick
  * from initials to picture one by one. Server-rendered, so without script a failing `src` simply
  * leaves the initials and a working one shows at once.
  */
@@ -48,11 +48,7 @@ export function ChampionPortrait({
   return (
     <>
       {loading && (
-        <span
-          aria-hidden
-          data-slot="portrait-loading"
-          className="bg-surface-2 absolute inset-0 animate-pulse"
-        />
+        <span aria-hidden data-slot="portrait-loading" className="bg-surface-2 absolute inset-0" />
       )}
       <img
         ref={ref}
