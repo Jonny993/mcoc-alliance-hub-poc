@@ -49,44 +49,48 @@ function MemberCard({
   member: DefenseMember;
   defenders: readonly DefenderView[];
 }) {
-  /** Only one rank is shown at a time; clicking the active one shows both again. */
-  const [rank, setRank] = useState<4 | 5 | undefined>();
+  /** The highest rank is selected by default; clicking the active rank shows every rank. */
+  const [choice, setChoice] = useState<number | "all" | undefined>();
   const placed = defenders.filter((d) => d.memberId === member.id);
   const placedIds = new Set(placed.map((d) => d.championId));
   // Only 7★ champions defend in practice, so the ranks below count them alone.
   const strong = pickableChampions(member.roster, new Set()).filter(
     (e) => e.stars === 7 && e.rank >= 4,
   );
-  const r5 = strong.filter((e) => e.rank >= 5).length;
-  const r4 = strong.length - r5;
-  const shown =
-    rank === undefined ? strong : strong.filter((e) => (rank === 5 ? e.rank >= 5 : e.rank === 4));
+  const highest = strong.reduce((max, e) => Math.max(max, e.rank), 0);
+  const rank = choice === undefined ? (highest > 0 ? highest : "all") : choice;
+  // R5 and R4 are always offered; a higher rank (R6...) appears as soon as a champion has it.
+  const ranks = [...new Set([5, 4, ...strong.map((e) => e.rank)])].sort((a, b) => b - a);
+  const shown = rank === "all" ? strong : strong.filter((e) => e.rank === rank);
 
-  const rankButton = (value: 4 | 5, count: number) => (
-    <button
-      type="button"
-      aria-pressed={rank === value}
-      disabled={count === 0 && rank !== value}
-      onClick={() => {
-        setRank(rank === value ? undefined : value);
-      }}
-      className={cn(
-        "rounded-pill border px-2 py-0.5 tabular-nums",
-        rank === value
-          ? "border-accent bg-accent text-on-accent font-semibold"
-          : "border-line text-fg-muted hover:text-fg hover:border-accent-ink cursor-pointer disabled:cursor-default disabled:opacity-45",
-      )}
-    >
-      R{value} {count}
-    </button>
-  );
+  const rankButton = (value: number) => {
+    const count = strong.filter((e) => e.rank === value).length;
+    return (
+      <button
+        key={value}
+        type="button"
+        aria-pressed={rank === value}
+        disabled={count === 0 && rank !== value}
+        onClick={() => {
+          setChoice(rank === value ? "all" : value);
+        }}
+        className={cn(
+          "rounded-pill border px-2 py-0.5 tabular-nums",
+          rank === value
+            ? "border-accent bg-accent text-on-accent font-semibold"
+            : "border-line text-fg-muted hover:text-fg hover:border-accent-ink cursor-pointer disabled:cursor-default disabled:opacity-45",
+        )}
+      >
+        R{value} {count}
+      </button>
+    );
+  };
   return (
     <article className="rounded-card border-line bg-surface border p-3">
       <header className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-body-strong truncate">{member.name}</h3>
         <span className="text-caption flex shrink-0 items-center gap-1.5 tabular-nums">
-          {rankButton(5, r5)}
-          {rankButton(4, r4)}
+          {ranks.map(rankButton)}
           <span
             className={cn(
               "ml-1 font-semibold",
@@ -99,7 +103,7 @@ function MemberCard({
       </header>
       {shown.length === 0 ? (
         <p className="text-small text-fg-muted h-[8.5rem]">
-          {rank
+          {rank !== "all"
             ? `No 7★ rank ${rank} champion in the roster.`
             : "No 7★ rank 4 or 5 champion in the roster."}
         </p>

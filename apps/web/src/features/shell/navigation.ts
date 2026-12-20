@@ -6,6 +6,7 @@ import {
   Map,
   Shield,
   ShieldCheck,
+  Settings,
   Star,
   Target,
   Users,
@@ -65,17 +66,17 @@ function item(id: string): NavItem {
   return found;
 }
 
-/** Phone bottom bar: four sections and More (the rest, plus settings). */
+/** Phone bottom bar: roster, defense, war, settings and More (the rest). */
 export const bottomItems: NavItem[] = [
-  item("war"),
-  item("defense"),
   item("roster"),
-  item("counters"),
+  item("defense"),
+  item("war"),
+  { id: "settings", href: "/settings", label: "Settings", icon: Settings },
   { id: "more", href: "/more", label: "More", icon: Ellipsis },
 ];
 
 /** Sections reached from More on phone. */
-export const moreIds = ["videos", "members", "stats", "admin", "champions", "relics", "settings"];
+export const moreIds = ["counters", "videos", "members", "stats", "admin", "champions", "relics"];
 
 export const sections: Record<string, Section> = {
   war: {

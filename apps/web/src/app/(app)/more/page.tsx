@@ -1,4 +1,4 @@
-import { ChevronRight, Settings } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
@@ -17,13 +17,7 @@ export default function MorePage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <PageTitle>More</PageTitle>
-      {[
-        ...groups,
-        {
-          label: "App",
-          items: [{ id: "settings", href: "/settings", label: "Settings", icon: Settings }],
-        },
-      ].map((group) => (
+      {groups.map((group) => (
         <section key={group.label} className="flex flex-col gap-2">
           <h2 className="text-overline text-fg-muted uppercase">{group.label}</h2>
           <ul className="rounded-card border-line bg-surface flex flex-col overflow-hidden border">

@@ -75,7 +75,8 @@ export function toChampionRecord(
     .filter(([category]) => page.categories.includes(category))
     .map(([, value]) => value);
 
-  if (rarities.length === 0 && page.categories.includes(TROPHY_CATEGORY)) {
+  // Trophy recruits stop below 6★; real trophy champions (Thanos) reach it.
+  if (page.categories.includes(TROPHY_CATEGORY) && Math.max(0, ...rarities) < 6) {
     return { skipped: "trophy-recruit" };
   }
 
