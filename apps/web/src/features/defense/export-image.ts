@@ -153,6 +153,36 @@ function toBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
 }
 
 /**
+ * Writes a name under a node: on one line when it fits, otherwise on two lines (split where the
+ * second line is most useful), and only the very longest are cut with an ellipsis.
+ */
+function drawNodeLabel(
+  context: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+) {
+  context.font = "11px system-ui, sans-serif";
+  if (context.measureText(text).width <= maxWidth) {
+    context.fillText(text, x, y);
+    return;
+  }
+  context.font = "10px system-ui, sans-serif";
+  // The longest start that fits on the first line; the rest goes on the second.
+  let cut = text.length;
+  while (cut > 1 && context.measureText(text.slice(0, cut)).width > maxWidth) cut -= 1;
+  const separator = Math.max(
+    text.lastIndexOf("_", cut),
+    text.lastIndexOf(" ", cut),
+    text.lastIndexOf("-", cut),
+  );
+  if (separator > cut / 2) cut = separator + 1;
+  context.fillText(text.slice(0, cut).trimEnd(), x, y);
+  context.fillText(fit(context, text.slice(cut), maxWidth), x, y + 11);
+}
+
+/**
  * Draws the defense of one battlegroup as a PNG: the classic map, a portrait on each node with its
  * number and the player who places it (Telegram name first). Duplicated champions get a red ring and
  * champions with the global its badge. Resolves with `null` when the browser cannot produce the image
@@ -228,9 +258,8 @@ export async function renderDefenseImage(
     context.fillStyle = "#F1F3F8";
     context.fillText(String(node), x, y + layout.radius + 4);
     if (defender) {
-      context.font = "11px system-ui, sans-serif";
       context.fillStyle = "#A9B1C3";
-      context.fillText(fit(context, exportName(defender), 88), x, y + layout.radius + 19);
+      drawNodeLabel(context, exportName(defender), x, y + layout.radius + 19, 92);
     }
   }
 

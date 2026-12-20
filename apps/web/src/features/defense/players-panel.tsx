@@ -149,7 +149,7 @@ function MemberCard({
           })}
         </ul>
       )}
-      {(overflowing || open) && (
+      {overflowing || open ? (
         <button
           type="button"
           aria-expanded={open}
@@ -163,6 +163,9 @@ function MemberCard({
             className={cn("size-4 transition-transform", open && "rotate-180")}
           />
         </button>
+      ) : (
+        // Same height as the button, so cards with a short list are as tall as the others.
+        <div aria-hidden className="mt-2 h-6" />
       )}
     </article>
   );

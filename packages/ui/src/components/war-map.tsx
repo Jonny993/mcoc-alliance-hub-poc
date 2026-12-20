@@ -102,17 +102,11 @@ export function WarMap({ renderNode, className }: WarMapProps) {
       <Section section="islands">
         <div className="flex flex-col gap-2">
           <div className="flex justify-center">
-            <div className="bg-surface-2/50 flex gap-1 rounded-md px-1">
-              {islands.centre.map(cell)}
-            </div>
+            <div className="flex gap-1">{islands.centre.map(cell)}</div>
           </div>
           <div className="flex justify-between">
-            <div className="bg-surface-2/50 flex gap-1 rounded-md px-1">
-              {islands.left.map(cell)}
-            </div>
-            <div className="bg-surface-2/50 flex gap-1 rounded-md px-1">
-              {islands.right.map(cell)}
-            </div>
+            <div className="flex gap-1">{islands.left.map(cell)}</div>
+            <div className="flex gap-1">{islands.right.map(cell)}</div>
           </div>
         </div>
       </Section>
