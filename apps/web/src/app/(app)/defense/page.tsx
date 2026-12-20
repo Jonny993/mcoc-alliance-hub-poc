@@ -129,10 +129,13 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
           aria-label="Defense global"
           className="border-accent-ink/40 bg-accent-soft rounded-card flex flex-col gap-1 border p-3"
         >
-          <p className="text-small flex items-center gap-2 font-semibold">
-            <GlobalMark src={globalIconUrl()} className="size-5" /> {globals.defense.name}
-            <span className="text-fg-muted font-normal">
-              · {seasonLabel(season)} ·{" "}
+          <p className="text-small flex flex-wrap items-center gap-x-2 font-semibold">
+            <GlobalMark src={globalIconUrl()} className="size-5" />
+            <span>{globals.defense.name}</span>
+            {/* On a phone the name keeps the whole first row and the details take the next one. */}
+            <span className="text-fg-muted font-normal max-md:basis-full">
+              <span className="max-md:hidden">· </span>
+              {seasonLabel(season)} ·{" "}
               {globals.defense.championIds.length > 0
                 ? `${globals.defense.championIds.length} champions`
                 : `defenders with the tag ${globals.defense.tag}`}
