@@ -19,6 +19,8 @@ export interface ChampionRecord {
   sourceUrl: string;
   /** Portrait hosted by the wiki (Kabam art, shown with attribution). */
   imageUrl: string | null;
+  /** Whether the champion can be ascended (wiki infobox); null when the wiki does not say. */
+  ascendable: boolean | null;
   /** Wiki "Champion Tags" and "Origin" categories: alignment, size, playstyle, affiliations. */
   tags: string[];
   /** Wiki "Ability" categories: abilities, immunities and resistances. */
@@ -89,6 +91,7 @@ export function toChampionRecord(
     sourceId: String(page.pageid),
     sourceUrl: wikiPageUrl(page.title),
     imageUrl: page.imageUrl ?? null,
+    ascendable: page.ascendable ?? null,
     ...groupCategories(page.categories, groups),
   };
 }
