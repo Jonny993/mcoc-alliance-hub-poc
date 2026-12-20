@@ -173,10 +173,10 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
             size="sm"
             href={{ pathname: "/roster", query: rosterQuery({ member: member.id, filters, sort }) }}
           >
-            <Eye aria-hidden /> Exit player view
+            <Eye aria-hidden /> Exit<span className="max-md:hidden"> player view</span>
           </ButtonLink>
         ) : (
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex items-end gap-3 max-md:w-full md:flex-wrap">
             <MemberSelect
               members={members.members.map((m) => ({
                 id: m.id,
@@ -192,7 +192,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                 query: rosterQuery({ member: member.id, playerView: true, filters, sort }),
               }}
             >
-              <Eye aria-hidden /> Preview as player
+              <Eye aria-hidden /> Preview<span className="max-md:hidden"> as player</span>
             </ButtonLink>
           </div>
         )}

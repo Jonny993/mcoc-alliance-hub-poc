@@ -29,7 +29,7 @@ export function MemberSelect({
   const groups = [...new Set(members.map((member) => member.battlegroup))].sort();
   return (
     <>
-      <label className="text-small text-fg-muted flex min-w-0 flex-col gap-1">
+      <label className="text-small text-fg-muted flex min-w-0 flex-1 flex-col gap-1 md:flex-none">
         Member
         <NativeSelect
           value={selectedId}
