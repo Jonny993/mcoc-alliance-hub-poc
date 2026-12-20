@@ -133,11 +133,16 @@ function MemberCard({
         >
           {shown.map((entry) => {
             const on = placedIds.has(entry.championId);
+            const global = hasGlobal(entry, defenseGlobal);
             return (
               <li key={entry.championId} className="relative">
-                <ChampionHint {...entry} className="relative" note={on ? "On defense" : undefined}>
+                <ChampionHint
+                  {...entry}
+                  className="relative"
+                  note={hintNote(on, global ? defenseGlobal?.name : undefined)}
+                >
                   <ChampionAvatar {...entry} className={cn("size-10", on && "opacity-45")} />
-                  {hasGlobal(entry, defenseGlobal) && (
+                  {global && (
                     <GlobalMark
                       src={globalIcon}
                       data-global
@@ -158,5 +163,16 @@ function MemberCard({
         </ul>
       )}
     </article>
+  );
+}
+
+/** The extra lines of a champion's tooltip: on defense already, and the season's global it carries. */
+function hintNote(onDefense: boolean, globalName: string | undefined) {
+  if (!onDefense && globalName === undefined) return undefined;
+  return (
+    <>
+      {globalName !== undefined && <span className="block">Has the global: {globalName}</span>}
+      {onDefense && <span className="block">On defense</span>}
+    </>
   );
 }
