@@ -72,3 +72,7 @@ python3 gen2.py S-Members-Tablet   # writes ../canvas/S-Members-Tablet.dc.html
 `canvas.json` is edited on the canvas (positions, notes); `canvas2.py` is the one-off script that added the Cosmic Arena page and is kept for reference.
 
 Set `DESIGN_CANVAS_DIR` to write somewhere else. The roster artboards in `canvas/` contain edits made directly on the canvas that `gen.py` does not reproduce, so do not regenerate them from scratch.
+
+## Logo and loaders
+
+`@mcoc/ui` ships three original logo proposals (`hub`, `shield`, `node`), drawn in SVG with theme tokens only so they follow the active theme. All three stay in the library; `apps/web/src/lib/brand.ts` picks the one the app uses. Each has its own loader animation (nodes pulse, light scan, ring draws), disabled when the user prefers reduced motion. Also provided: `Loader` (page or full screen, still caption with animated dots), `Spinner` (inline, also `Button loading`) and `Skeleton`. See Storybook, "Brand and loaders".

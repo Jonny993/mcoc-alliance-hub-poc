@@ -43,7 +43,9 @@
     "./card": "./src/components/card.tsx",
     "./stat-tile": "./src/components/stat-tile.tsx",
     "./progress-bar": "./src/components/progress-bar.tsx",
-    "./list-row": "./src/components/list-row.tsx"
+    "./list-row": "./src/components/list-row.tsx",
+    "./logo": "./src/components/logo.tsx",
+    "./loader": "./src/components/loader.tsx"
   },
   "scripts": {
     "lint": "eslint .",

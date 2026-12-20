@@ -19,3 +19,102 @@
 @source "../";
 @source not "../**/*.stories.tsx";
 @source not "../**/*.test.tsx";
+
+/* Logo loaders (components/logo.tsx). Motion is off for people who ask for reduced motion. */
+@keyframes logo-node-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  40% {
+    transform: scale(1.35);
+    opacity: 1;
+  }
+}
+
+@keyframes logo-scan {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(120px);
+  }
+}
+
+@keyframes logo-spark {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.4);
+  }
+}
+
+@keyframes logo-ring {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  70%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes logo-core {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.3);
+  }
+}
+
+@keyframes loader-dots {
+  0% {
+    content: "";
+  }
+  25% {
+    content: ".";
+  }
+  50% {
+    content: "..";
+  }
+  75%,
+  100% {
+    content: "...";
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="logo"][data-animated="true"] [data-part="node"],
+  [data-slot="logo"][data-animated="true"] [data-part="spark"],
+  [data-slot="logo"][data-animated="true"] [data-part="core"] {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part="node"] {
+    animation: logo-node-pulse 1.2s ease-in-out infinite;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part="scan"] {
+    animation: logo-scan 1.6s ease-in-out infinite;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part="spark"] {
+    animation: logo-spark 1.6s ease-in-out infinite;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part="ring"] {
+    animation: logo-ring 1.6s ease-in-out infinite;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part="core"] {
+    animation: logo-core 1.6s ease-in-out infinite;
+  }
+  .loader-dots::after {
+    content: "";
+    display: inline-block;
+    width: 1.5em;
+    text-align: left;
+    animation: loader-dots 1.2s steps(1, end) infinite;
+  }
+}

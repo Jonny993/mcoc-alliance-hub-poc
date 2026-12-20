@@ -7,6 +7,9 @@ import { usePathname } from "next/navigation";
 import type { ComponentProps, ReactNode } from "react";
 
 import { BottomNav, NavRail, Sidebar } from "@mcoc/ui/app-nav";
+import { Logo } from "@mcoc/ui/logo";
+
+import { appLogoVariant } from "@/lib/brand";
 
 import { bottomItems, moreIds, navGroups, sectionIdForPath } from "./navigation";
 
@@ -30,9 +33,7 @@ function SettingsLink({ className }: { className?: string }) {
 function Brand() {
   return (
     <Link href="/" className="flex items-center gap-2.5 px-2.5 pb-2">
-      <span className="bg-accent text-on-accent flex size-8 items-center justify-center rounded-md text-[12px] font-bold">
-        AH
-      </span>
+      <Logo variant={appLogoVariant} size={32} />
       <span className="heading text-fg text-[13px] font-bold">Alliance Hub</span>
     </Link>
   );
