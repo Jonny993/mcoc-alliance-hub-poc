@@ -92,7 +92,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
             aria-current={filters.championClass ? undefined : "true"}
           >
             All
-            {catalog && <ChipCount>{catalog.total}</ChipCount>}
+            {catalog && <ChipCount hideOnPhone>{catalog.total}</ChipCount>}
           </Link>
         </Chip>
         {classDisplayOrder.map((cls) => (
@@ -109,8 +109,8 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
               aria-current={filters.championClass === cls ? "true" : undefined}
             >
               <ChipDot championClass={cls} />
-              {championClassLabels[cls]}
-              {catalog && <ChipCount>{catalog.counts[cls] ?? 0}</ChipCount>}
+              <span className="max-md:sr-only">{championClassLabels[cls]}</span>
+              {catalog && <ChipCount hideOnPhone>{catalog.counts[cls] ?? 0}</ChipCount>}
             </Link>
           </Chip>
         ))}

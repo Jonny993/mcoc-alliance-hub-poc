@@ -21,9 +21,21 @@ export function ChipDot({ championClass }: { championClass: ChampionClass }) {
 }
 
 /** A count after the chip label, muted unless the chip is selected. */
-export function ChipCount({ children }: { children: React.ReactNode }) {
+export function ChipCount({
+  children,
+  hideOnPhone = false,
+}: {
+  children: React.ReactNode;
+  /** Leave the count out below 768px, where the rows are tight. */
+  hideOnPhone?: boolean;
+}) {
   return (
-    <span className="text-fg-muted text-[13px] [[aria-current=true]_&]:text-inherit [[aria-pressed=true]_&]:text-inherit">
+    <span
+      className={cn(
+        "text-fg-muted text-[13px] [[aria-current=true]_&]:text-inherit [[aria-pressed=true]_&]:text-inherit",
+        hideOnPhone && "max-md:hidden",
+      )}
+    >
       {children}
     </span>
   );

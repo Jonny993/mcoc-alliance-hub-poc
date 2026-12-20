@@ -229,7 +229,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                       aria-current={chip.on ? "true" : undefined}
                     >
                       {chip.text}
-                      <ChipCount>{chip.count}</ChipCount>
+                      <ChipCount hideOnPhone>{chip.count}</ChipCount>
                     </Link>
                   </Chip>
                 ))}
@@ -245,8 +245,8 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                     aria-current={filters.championClasses.includes(value) ? "true" : undefined}
                   >
                     <ClassIcon championClass={value} size={14} />
-                    {championClassLabels[value]}
-                    <ChipCount>{count}</ChipCount>
+                    <span className="max-md:sr-only">{championClassLabels[value]}</span>
+                    <ChipCount hideOnPhone>{count}</ChipCount>
                   </Link>
                 </Chip>
               ))}
