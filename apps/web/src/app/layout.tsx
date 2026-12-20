@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   // iOS home screen: opens full screen, titled with the app name, status bar over the page.
   appleWebApp: {
     capable: true,
-    title: "Alliance HUB",
+    title: "MCOC Alliance HUB",
     statusBarStyle: "black-translucent",
   },
   formatDetection: { telephone: false },
