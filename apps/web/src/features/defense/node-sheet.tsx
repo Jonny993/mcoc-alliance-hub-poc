@@ -52,23 +52,18 @@ function Effects({
   global: GlobalView | undefined;
   applies: boolean;
 }) {
+  /** The node's own effects plus the global's card when it applies. */
+  const count = effects.length + (global && applies ? 1 : 0);
   return (
     <section aria-label={`Effects of node ${node}`} className="flex flex-col gap-2">
       <h3 className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
         Node effects
+        {count > 0 && <span className="text-fg ml-1 tabular-nums">({count})</span>}
       </h3>
       {effects.length === 0 && !(global && applies) ? (
         <p className="text-small text-fg-muted">No effects entered for this node.</p>
       ) : (
-        <Accordion
-          type="multiple"
-          // Every effect starts open, like the reference app; a card closes to save space.
-          defaultValue={[
-            ...effects.map((effect) => effect.title),
-            ...(global && applies ? ["global"] : []),
-          ]}
-          className="flex flex-col gap-2"
-        >
+        <Accordion type="multiple" className="flex flex-col gap-2">
           {effects.map((effect) => (
             <AccordionItem key={effect.title} value={effect.title}>
               <AccordionTrigger>{effect.title}</AccordionTrigger>

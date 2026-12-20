@@ -3,7 +3,7 @@
 import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
 import { cn } from "@mcoc/ui/lib/cn";
 import { Check, ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { pickableChampions } from "./rules";
@@ -49,19 +49,60 @@ function MemberCard({
   defenders: readonly DefenderView[];
 }) {
   const [open, setOpen] = useState(false);
+  /** Only one rank is shown at a time; clicking the active one shows both again. */
+  const [rank, setRank] = useState<4 | 5 | undefined>();
+  const [overflowing, setOverflowing] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
   const placed = defenders.filter((d) => d.memberId === member.id);
   const placedIds = new Set(placed.map((d) => d.championId));
   const strong = pickableChampions(member.roster, new Set()).filter((e) => e.rank >= 4);
   const r5 = strong.filter((e) => e.rank >= 5).length;
+  const r4 = strong.length - r5;
+  const shown =
+    rank === undefined ? strong : strong.filter((e) => (rank === 5 ? e.rank >= 5 : e.rank === 4));
+
+  // The "Show all" button is only worth showing when the champions do not fit in two rows.
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    const measure = () => {
+      if (!open) setOverflowing(element.scrollHeight > element.clientHeight + 1);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [open, shown.length]);
+
+  const rankButton = (value: 4 | 5, count: number) => (
+    <button
+      type="button"
+      aria-pressed={rank === value}
+      disabled={count === 0 && rank !== value}
+      onClick={() => {
+        setRank(rank === value ? undefined : value);
+        setOpen(false);
+      }}
+      className={cn(
+        "rounded-pill border px-2 py-0.5 tabular-nums",
+        rank === value
+          ? "border-accent bg-accent text-on-accent font-semibold"
+          : "border-line text-fg-muted hover:text-fg hover:border-accent-ink cursor-pointer disabled:cursor-default disabled:opacity-45",
+      )}
+    >
+      R{value} {count}
+    </button>
+  );
   return (
     <article className="rounded-card border-line bg-surface border p-3">
       <header className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-body-strong truncate">{member.name}</h3>
-        <span className="text-caption text-fg-muted shrink-0 tabular-nums">
-          R5 {r5} · R4 {strong.length - r5}
+        <span className="text-caption flex shrink-0 items-center gap-1.5 tabular-nums">
+          {rankButton(5, r5)}
+          {rankButton(4, r4)}
           <span
             className={cn(
-              "ml-2 font-semibold",
+              "ml-1 font-semibold",
               placed.length === DEFENDERS_PER_MEMBER ? "text-class-science" : "text-fg",
             )}
           >
@@ -69,19 +110,22 @@ function MemberCard({
           </span>
         </span>
       </header>
-      {strong.length === 0 ? (
+      {shown.length === 0 ? (
         <p className="text-small text-fg-muted h-[5.25rem]">
-          No rank 4 or 5 champion in the roster.
+          {rank
+            ? `No rank ${rank} champion in the roster.`
+            : "No rank 4 or 5 champion in the roster."}
         </p>
       ) : (
         <ul
+          ref={list}
           id={`roster-${member.id}`}
           className={cn(
             "flex flex-wrap content-start gap-1.5",
-            !open && "h-[5.25rem] overflow-hidden",
+            open ? "max-h-64 overflow-y-auto" : "h-[5.25rem] overflow-hidden",
           )}
         >
-          {strong.map((entry) => {
+          {shown.map((entry) => {
             const on = placedIds.has(entry.championId);
             return (
               <li
@@ -102,19 +146,21 @@ function MemberCard({
           })}
         </ul>
       )}
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={`roster-${member.id}`}
-        onClick={() => setOpen((value) => !value)}
-        className="text-caption text-fg-muted hover:text-fg mt-2 flex h-6 w-full cursor-pointer items-center justify-center gap-1"
-      >
-        {open ? "Show less" : `Show all ${strong.length}`}
-        <ChevronDown
-          aria-hidden
-          className={cn("size-4 transition-transform", open && "rotate-180")}
-        />
-      </button>
+      {(overflowing || open) && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={`roster-${member.id}`}
+          onClick={() => setOpen((value) => !value)}
+          className="text-caption text-fg-muted hover:text-fg mt-2 flex h-6 w-full cursor-pointer items-center justify-center gap-1"
+        >
+          {open ? "Show less" : `Show all ${shown.length}`}
+          <ChevronDown
+            aria-hidden
+            className={cn("size-4 transition-transform", open && "rotate-180")}
+          />
+        </button>
+      )}
     </article>
   );
 }
