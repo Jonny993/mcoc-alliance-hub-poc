@@ -177,7 +177,8 @@ export function DefenseBoard({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" disabled={defenders.length === 0}>
-                <Download aria-hidden /> Export image <ChevronDown aria-hidden />
+                <Download aria-hidden /> Export<span className="max-md:hidden"> image</span>{" "}
+                <ChevronDown aria-hidden />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -195,7 +196,7 @@ export function DefenseBoard({
               disabled={defenders.length >= 50}
               onClick={() => setConfirmFill(true)}
             >
-              <Shuffle aria-hidden /> Auto-fill
+              <Shuffle aria-hidden /> <span className="max-md:hidden">Auto-</span>fill
             </Button>
           )}
           {canEdit && (
@@ -205,7 +206,7 @@ export function DefenseBoard({
               disabled={defenders.length === 0}
               onClick={() => setConfirmClear(true)}
             >
-              <Trash2 aria-hidden /> Clear BG{battlegroup}
+              <Trash2 aria-hidden /> Clear<span className="max-md:hidden"> BG{battlegroup}</span>
             </Button>
           )}
         </div>

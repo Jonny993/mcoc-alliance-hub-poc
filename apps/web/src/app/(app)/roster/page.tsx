@@ -2,6 +2,7 @@ import { championClassLabels } from "@mcoc/ui/champion-card";
 import { Chip, ChipCount } from "@mcoc/ui/chip";
 import { ClassIcon } from "@mcoc/ui/class-icon";
 import { PageTitle } from "@mcoc/ui/page-title";
+import { Eye } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -24,6 +25,7 @@ import {
   type RosterQueryInput,
 } from "@/features/roster/filters";
 import { compareClasses } from "@/lib/class-order";
+import { ButtonLink } from "@/features/shared/button-link";
 import { SortChips } from "@/features/shared/sort-chips";
 import { MemberSelect } from "@/features/roster/member-select";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
@@ -167,12 +169,12 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle>Roster</PageTitle>
         {playerView ? (
-          <Link
+          <ButtonLink
+            size="sm"
             href={{ pathname: "/roster", query: rosterQuery({ member: member.id, filters, sort }) }}
-            className="text-small text-accent-ink underline"
           >
-            Exit player view
-          </Link>
+            <Eye aria-hidden /> Exit player view
+          </ButtonLink>
         ) : (
           <div className="flex flex-wrap items-end gap-3">
             <MemberSelect
@@ -183,15 +185,15 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
               }))}
               selectedId={member.id}
             />
-            <Link
+            <ButtonLink
+              size="md"
               href={{
                 pathname: "/roster",
                 query: rosterQuery({ member: member.id, playerView: true, filters, sort }),
               }}
-              className="text-small text-accent-ink pb-2.5 underline"
             >
-              Preview as player
-            </Link>
+              <Eye aria-hidden /> Preview as player
+            </ButtonLink>
           </div>
         )}
       </div>
