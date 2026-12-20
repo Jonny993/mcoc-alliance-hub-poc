@@ -6,6 +6,8 @@ import { PageTitle } from "@mcoc/ui/page-title";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { LinkPending } from "@/features/shared/link-pending";
+
 import { canPlanDefense } from "@/features/defense/permissions";
 import { seasonLabel } from "@/features/defense/types";
 import { loadWarPage } from "@/features/war/queries";
@@ -179,6 +181,7 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
               className="border-line text-small hover:border-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft rounded-full border px-3 py-1.5 whitespace-nowrap"
             >
               {warLabel(season, w, true, w.opponent)} · T{w.tier}
+              <LinkPending />
             </Link>
           ))}
         </nav>
@@ -260,7 +263,10 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
                 )}
               >
                 <span className="heading font-bold">BG{bg}</span>
-                <span className="text-small text-fg-muted tabular-nums">{assigned[bg - 1]}/50</span>
+                <span className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums">
+                  <LinkPending />
+                  {assigned[bg - 1]}/50
+                </span>
               </Link>
             ))}
           </nav>

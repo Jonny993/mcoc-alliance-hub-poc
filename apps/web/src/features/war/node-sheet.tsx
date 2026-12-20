@@ -59,6 +59,7 @@ export function WarNodeSheet({
   attackGlobal,
   globalIcon,
   onClose,
+  onSaving,
 }: {
   warId: number;
   battlegroup: number;
@@ -78,6 +79,8 @@ export function WarNodeSheet({
   attackGlobal: GlobalView | undefined;
   globalIcon: string;
   onClose: () => void;
+  /** The map is being updated: true when a save starts, false if it failed. */
+  onSaving?: (saving: boolean) => void;
 }) {
   const current = nodes.find((n) => n.node === node);
   const [defenderId, setDefenderId] = useState<number | undefined>(current?.defender?.id);
@@ -176,10 +179,14 @@ export function WarNodeSheet({
     for (const [key, value] of Object.entries(data)) {
       if (value !== undefined) formData.set(key, String(value));
     }
+    onSaving?.(true);
     startTransition(async () => {
       const result = await action({ ok: false }, formData);
       if (result.ok) onClose();
-      else setMessage(result.message);
+      else {
+        onSaving?.(false);
+        setMessage(result.message);
+      }
     });
   };
 
@@ -459,7 +466,7 @@ export function WarNodeSheet({
 
           {canEdit ? (
             <div className="flex flex-wrap gap-2">
-              <Button variant="primary" disabled={!changed || pending} onClick={save}>
+              <Button variant="primary" loading={pending} disabled={!changed} onClick={save}>
                 Save plan
               </Button>
               {current && (
@@ -509,7 +516,7 @@ export function WarNodeSheet({
             <div className="flex gap-2">
               <Button
                 variant="danger"
-                disabled={pending}
+                loading={pending}
                 onClick={() => {
                   setClearing(false);
                   run(clearWarNode, { warId, battlegroup, node });

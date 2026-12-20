@@ -15,6 +15,10 @@ import { WarMap, WarMapSlot } from "@mcoc/ui/war-map";
 import { Check, ClipboardCopy, Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
+import { Loader } from "@mcoc/ui/loader";
+
+import { appLoaderVariant } from "@/lib/brand";
+
 import type { DefenseActionState } from "@/features/defense/actions";
 import { hasGlobal } from "@/features/defense/rules";
 import type { DefenseMember, GlobalView } from "@/features/defense/types";
@@ -70,6 +74,9 @@ export function WarBoard({
   const [confirmClear, setConfirmClear] = useState(false);
   const [copied, setCopied] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
+  /** The nodes as they were when a save started: until new ones arrive the map is stale. */
+  const [savedFrom, setSavedFrom] = useState<readonly WarNodeView[] | undefined>();
+  const updating = (pending || savedFrom === nodes) && node === undefined && !confirmClear;
 
   const banned = useMemo(
     () => bannedSet(fixedBanIds, warBanIds, immuneIds),
@@ -192,7 +199,21 @@ export function WarBoard({
       </div>
 
       <div className="grid items-start gap-4 xl:grid-cols-[1fr_320px]">
-        <WarMap renderNode={renderNode} />
+        <div className="relative" aria-busy={updating || undefined}>
+          <WarMap renderNode={renderNode} />
+          {updating && (
+            <div className="bg-bg/70 rounded-card absolute inset-0 z-10">
+              <div className="sticky top-[calc(46vh-1rem)] -translate-y-1/2">
+                <Loader
+                  variant={appLoaderVariant}
+                  size={120}
+                  label="Updating the map"
+                  className="min-h-0 pb-0"
+                />
+              </div>
+            </div>
+          )}
+        </div>
 
         <section aria-labelledby="players-title" className="flex flex-col gap-2">
           <h2
@@ -296,6 +317,7 @@ export function WarBoard({
           attackGlobal={attackGlobal}
           globalIcon={globalIcon}
           onClose={() => setNode(undefined)}
+          onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
         />
       )}
 
@@ -310,7 +332,7 @@ export function WarBoard({
             <div className="flex gap-2">
               <Button
                 variant="danger"
-                disabled={pending}
+                loading={pending}
                 onClick={() => {
                   const data = new FormData();
                   data.set("warId", String(warId));

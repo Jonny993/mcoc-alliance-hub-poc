@@ -173,7 +173,7 @@ export function WarSettings({
             <input type="hidden" name="warId" value={war.id} />
             {!deleteState.ok && <Feedback state={deleteState} />}
             <div className="flex gap-2">
-              <Button type="submit" variant="danger" disabled={deletePending}>
+              <Button type="submit" variant="danger" loading={deletePending}>
                 <Trash2 aria-hidden /> Delete
               </Button>
               <DialogClose asChild>
