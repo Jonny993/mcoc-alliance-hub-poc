@@ -311,18 +311,21 @@ const OLD_FAKE_NAMES = [
 /** Every fictitious member gets all the champions that exist at 7★, all at rank 5. */
 const MOCK_RANK = 5;
 const MOCK_SIGNATURE = 200;
+/** Ascension of the champions that can ascend (the wiki `ascendable` flag); the others stay at 0. */
+const MOCK_ASCENSION = 2;
 
 /**
  * Gives each member every champion that exists at 7★ (`max_rarity = 7`), at rank 5,
- * signature 200 and no ascension. Existing roster rows of those members are left alone.
+ * signature 200 and ascension A2 when the champion can ascend (`champions.ascendable`, from the wiki; unknown counts as no). Existing roster rows of those members are left alone.
  */
 async function mockRosters(memberIds: number[]): Promise<number> {
   const rows = await sql`
     insert into roster_entries (member_id, champion_id, stars, rank, signature, ascension)
-    select m.id, c.id, 7, ${MOCK_RANK}, ${MOCK_SIGNATURE}, 0
+    select m.id, c.id, 7, ${MOCK_RANK}, ${MOCK_SIGNATURE},
+           case when c.ascendable then ${MOCK_ASCENSION} else 0 end
     from alliance_members m
     cross join lateral (
-      select id from champions where max_rarity = 7
+      select id, ascendable from champions where max_rarity = 7
     ) c
     where m.id = any(${memberIds}::int[])
     on conflict do nothing

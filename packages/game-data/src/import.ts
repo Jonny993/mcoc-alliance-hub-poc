@@ -22,6 +22,7 @@ export async function upsertChampions(db: Database, records: ChampionRecord[]): 
         maxRarity: sql`excluded.max_rarity`,
         sourceUrl: sql`excluded.source_url`,
         imageUrl: sql`excluded.image_url`,
+        ascendable: sql`excluded.ascendable`,
         tags: sql`excluded.tags`,
         abilities: sql`excluded.abilities`,
         updatedAt: sql`now()`,

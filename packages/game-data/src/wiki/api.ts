@@ -7,6 +7,8 @@ export interface WikiPage {
   categories: string[];
   /** The page's lead image (the champion portrait on champion pages): 256px wide, or the original file with `original: true`. */
   imageUrl?: string | undefined;
+  /** The infobox `ascendable` flag: true/false, or null when the page does not say. */
+  ascendable?: boolean | null | undefined;
 }
 
 interface ApiPage {
@@ -17,6 +19,19 @@ interface ApiPage {
   original?: { source: string };
   images?: { title: string }[];
   imageinfo?: { url: string }[];
+  revisions?: { slots?: { main?: { content?: string } } }[];
+}
+
+/**
+ * Reads the infobox `|ascendable = Yes/No` line of a champion page. The wiki writes it in any case
+ * and sometimes with a note ("Yes (store)"); a missing or unclear value gives null.
+ */
+export function parseAscendable(wikitext: string | undefined): boolean | null {
+  const value = /^\s*\|\s*ascendable\s*=\s*([^\n|]*)/im.exec(wikitext ?? "")?.[1]?.trim();
+  if (!value) return null;
+  if (/^yes\b/i.test(value)) return true;
+  if (/^no\b/i.test(value)) return false;
+  return null;
 }
 
 interface SearchResponse {
@@ -67,7 +82,9 @@ export function championQuery(
     gcmtitle: "Category:Champion",
     gcmnamespace: "0",
     gcmlimit: "50",
-    prop: "categories|pageimages",
+    prop: "categories|pageimages|revisions",
+    rvprop: "content",
+    rvslots: "main",
     clshow: "!hidden",
     cllimit: "max",
     ...(original ? { piprop: "original" } : { piprop: "thumbnail", pithumbsize: "256" }),
@@ -159,6 +176,8 @@ export async function fetchChampionPages(
       }
       const image = original ? page.original?.source : page.thumbnail?.source;
       if (image) entry.imageUrl = image;
+      const content = page.revisions?.[0]?.slots?.main?.content;
+      if (content !== undefined) entry.ascendable = parseAscendable(content);
       pages.set(page.pageid, entry);
     }
 
