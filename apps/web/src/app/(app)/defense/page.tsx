@@ -185,7 +185,12 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
         />
       )}
 
-      <PlayersPanel members={members} defenders={here} />
+      <PlayersPanel
+        members={members}
+        defenders={here}
+        defenseGlobal={globals.defense}
+        globalIcon={globalIconUrl()}
+      />
 
       <footer className="text-caption text-fg-muted mt-auto pt-6">
         Champion portraits © Kabam and Marvel, as published by the Marvel Contest of Champions Wiki

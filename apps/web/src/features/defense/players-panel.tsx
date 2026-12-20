@@ -7,8 +7,9 @@ import { useState } from "react";
 
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { ChampionHint } from "@mcoc/ui/champion-hint";
-import { pickableChampions } from "./rules";
-import type { DefenderView, DefenseMember } from "./types";
+import { GlobalMark } from "@mcoc/ui/global-mark";
+import { hasGlobal, pickableChampions } from "./rules";
+import type { DefenderView, DefenseMember, GlobalView } from "./types";
 
 /**
  * One card per member of the battlegroup: how many defenders they have placed (out of five) and
@@ -17,9 +18,13 @@ import type { DefenderView, DefenseMember } from "./types";
 export function PlayersPanel({
   members,
   defenders,
+  defenseGlobal,
+  globalIcon,
 }: {
   members: readonly DefenseMember[];
   defenders: readonly DefenderView[];
+  defenseGlobal: GlobalView | undefined;
+  globalIcon: string;
 }) {
   return (
     <section aria-labelledby="players-title" className="flex flex-col gap-3">
@@ -31,7 +36,13 @@ export function PlayersPanel({
       </h2>
       <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {members.map((member) => (
-          <MemberCard key={member.id} member={member} defenders={defenders} />
+          <MemberCard
+            key={member.id}
+            member={member}
+            defenders={defenders}
+            defenseGlobal={defenseGlobal}
+            globalIcon={globalIcon}
+          />
         ))}
       </div>
     </section>
@@ -45,9 +56,13 @@ export function PlayersPanel({
 function MemberCard({
   member,
   defenders,
+  defenseGlobal,
+  globalIcon,
 }: {
   member: DefenseMember;
   defenders: readonly DefenderView[];
+  defenseGlobal: GlobalView | undefined;
+  globalIcon: string;
 }) {
   /** The highest rank is selected by default; clicking the active rank shows every rank. */
   const [choice, setChoice] = useState<number | "all" | undefined>();
@@ -122,6 +137,13 @@ function MemberCard({
               <li key={entry.championId} className="relative">
                 <ChampionHint {...entry} className="relative" note={on ? "On defense" : undefined}>
                   <ChampionAvatar {...entry} className={cn("size-10", on && "opacity-45")} />
+                  {hasGlobal(entry, defenseGlobal) && (
+                    <GlobalMark
+                      src={globalIcon}
+                      data-global
+                      className="absolute -bottom-1 -left-1 size-5 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
+                    />
+                  )}
                   {on && (
                     <Check
                       aria-hidden
