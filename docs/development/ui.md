@@ -75,9 +75,12 @@ Import each from its own entry, for example `@mcoc/ui/select`.
 | `badge`                | `Badge`, `SeasonBadge`                                                                             |
 | `chip`                 | `Chip`, `ChipDot`, `ChipCount`                                                                     |
 | `icon`                 | `Icon` (17 design system names mapped to lucide-react), `iconNames`                                |
-| `input`                | `Input`, `SearchField`                                                                             |
+| `input`                | `Input`, `NativeSelect`, `Textarea` (one field look, `sm` for dense tables), `SearchField`         |
 | `select`               | `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem` (Radix, keyboard friendly) |
 | `tabs`                 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`, `SegmentedControl` (accent-filled tab list)      |
+| `nav-tabs`             | `NavTabs`: tabs that are links to sibling pages (pass the router link with `renderLink`)           |
+| `form-dialog`          | `FormDialog`: dialog with a form that asks before discarding what was typed                        |
+| `global-mark`          | `GlobalMark`: the war global icon, with a globe fallback                                           |
 | `card`                 | `Card` (optional section title)                                                                    |
 | `stat-tile`            | `StatTile`                                                                                         |
 | `progress-bar`         | `ProgressBar` (`role="progressbar"`, optional class colour)                                        |

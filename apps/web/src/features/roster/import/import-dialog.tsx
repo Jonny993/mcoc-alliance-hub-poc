@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { ProgressBar } from "@mcoc/ui/progress-bar";
+import { Input, NativeSelect } from "@mcoc/ui/input";
 import { Eye, ImagePlus, TriangleAlert, X } from "lucide-react";
 import { useActionState, useMemo, useRef, useState } from "react";
 
@@ -36,9 +37,6 @@ import {
   toReviewRows,
   type ReviewRow,
 } from "./review";
-
-const inputClass =
-  "border-line bg-bg text-small text-fg focus:border-accent-ink h-9 w-full min-w-0 rounded-md border px-2 outline-none disabled:opacity-45";
 
 type Step =
   | { kind: "pick"; error?: string }
@@ -192,10 +190,10 @@ function ReviewRowView({
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         <Field label="Rarity">
-          <select
+          <NativeSelect
+            size="sm"
             value={row.stars}
             onChange={(event) => setStars(Number(event.target.value))}
-            className={inputClass}
           >
             {(starChoices.includes(row.stars)
               ? starChoices
@@ -205,27 +203,28 @@ function ReviewRowView({
                 {value}★
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
         <Field label={row.rankEstimated ? "Rank (to verify)" : "Rank"}>
-          <select
+          <NativeSelect
+            size="sm"
             value={row.rank}
             onChange={(event) =>
               onChange({ rank: Number(event.target.value), rankEstimated: false })
             }
-            className={inputClass}
           >
             {rankOptionsFor(row.stars).map((value) => (
               <option key={value} value={value}>
                 R{value}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
         <Field
           label={`Signature (0–${signatureMax})${row.signatureEstimated ? ", to verify" : ""}`}
         >
-          <input
+          <Input
+            size="sm"
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
@@ -238,22 +237,21 @@ function ReviewRowView({
                 signatureEstimated: false,
               })
             }
-            className={inputClass}
           />
         </Field>
         <Field label="Ascension">
-          <select
+          <NativeSelect
+            size="sm"
             value={Math.min(row.ascension, ascensionChoices.length - 1)}
             disabled={ascensionChoices.length === 1}
             onChange={(event) => onChange({ ascension: Number(event.target.value) })}
-            className={inputClass}
           >
             {ascensionChoices.map((value) => (
               <option key={value} value={value}>
                 {ascensionLabel(value)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
       </div>
 

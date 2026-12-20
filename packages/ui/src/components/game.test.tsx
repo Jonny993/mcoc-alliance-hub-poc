@@ -11,6 +11,9 @@ import { ClassIcon, ClassIconProvider, classIcons } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
 import { ChipDot } from "./chip";
 import { MapNode } from "./map-node";
+import { FormDialog } from "./form-dialog";
+import { Input, NativeSelect, Textarea } from "./input";
+import { NavTabs } from "./nav-tabs";
 import { WarMap, WarMapSlot, classicWarMap } from "./war-map";
 
 const champions: PickerChampion[] = [
@@ -219,5 +222,61 @@ describe("WarMap", () => {
   it("shows an empty slot as empty", () => {
     render(<WarMapSlot number={9} />);
     expect(screen.getByRole("button", { name: "Node 9, empty" })).toBeInTheDocument();
+  });
+});
+
+describe("form fields", () => {
+  it("share one look and keep their own props", () => {
+    render(
+      <>
+        <Input aria-label="Name" size="sm" />
+        <NativeSelect aria-label="Kind" defaultValue="b">
+          <option value="a">A</option>
+          <option value="b">B</option>
+        </NativeSelect>
+        <Textarea aria-label="Notes" />
+      </>,
+    );
+    expect(screen.getByLabelText("Name")).toHaveClass("h-9");
+    expect(screen.getByLabelText("Kind")).toHaveValue("b");
+    expect(screen.getByLabelText("Notes").tagName).toBe("TEXTAREA");
+  });
+});
+
+describe("NavTabs", () => {
+  it("marks the current section", () => {
+    render(
+      <NavTabs
+        label="Sections"
+        current="b"
+        items={[
+          { id: "a", href: "/a", label: "A" },
+          { id: "b", href: "/b", label: "B" },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "B" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "A" })).not.toHaveAttribute("aria-current");
+  });
+});
+
+describe("FormDialog", () => {
+  it("asks before discarding what was typed", async () => {
+    const onClose = vi.fn();
+    render(
+      <FormDialog
+        open
+        onClose={onClose}
+        title="Edit"
+        description="Edit it"
+        pending={false}
+        onSubmit={(event) => event.preventDefault()}
+      >
+        <Input aria-label="Name" />
+      </FormDialog>,
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

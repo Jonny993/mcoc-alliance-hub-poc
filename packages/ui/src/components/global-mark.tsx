@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@mcoc/ui/lib/cn";
+import { cn } from "../lib/cn";
 import { Globe } from "lucide-react";
 import { useState, type ComponentProps } from "react";
 
@@ -16,7 +16,6 @@ export function GlobalMark({
   const [failed, setFailed] = useState(false);
   if (failed) return <Globe aria-hidden className={className} />;
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- art from our own asset route
     <img
       src={src}
       alt=""

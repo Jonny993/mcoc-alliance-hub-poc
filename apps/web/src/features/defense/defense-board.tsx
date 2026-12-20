@@ -16,7 +16,7 @@ import { useState, useTransition } from "react";
 import { autoFillBattlegroup, clearBattlegroup, type DefenseActionState } from "./actions";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { renderDefenseImage } from "./export-image";
-import { GlobalMark } from "./global-mark";
+import { GlobalMark } from "@mcoc/ui/global-mark";
 import { NodeSheet } from "./node-sheet";
 import { duplicateChampionIds, hasGlobal, uniqueCount } from "./rules";
 import type { DefenderView, DefenseMember, GlobalView } from "./types";

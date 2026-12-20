@@ -2,7 +2,7 @@
 
 import { championClassLabels } from "@mcoc/ui/champion-card";
 import { ClassIcon } from "@mcoc/ui/class-icon";
-import { Search } from "lucide-react";
+import { SearchField } from "@mcoc/ui/input";
 import { useId, useMemo, useState } from "react";
 
 import { searchChampions } from "./search";
@@ -24,26 +24,18 @@ export function ChampionPicker({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative">
-        <Search
-          aria-hidden
-          className="text-fg-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-        />
-        <input
-          type="search"
-          role="combobox"
-          aria-expanded={results.length > 0}
-          aria-controls={listId}
-          aria-label="Search champion"
-          placeholder="Search champion"
-          autoComplete="off"
-          autoFocus
-          disabled={disabled}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border pr-3 pl-9 outline-none disabled:opacity-45"
-        />
-      </div>
+      <SearchField
+        role="combobox"
+        aria-expanded={results.length > 0}
+        aria-controls={listId}
+        aria-label="Search champion"
+        placeholder="Search champion"
+        autoComplete="off"
+        autoFocus
+        disabled={disabled}
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
       <ul id={listId} role="listbox" aria-label="Matching champions" className="flex flex-col">
         {results.map((champion) => (
           <li key={champion.id} role="presentation">

@@ -10,12 +10,13 @@ import {
 } from "@mcoc/ui/dialog";
 import { matchesName } from "@mcoc/ui/champion-picker";
 import { Sheet, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
-import { Search, Trash2, TriangleAlert } from "lucide-react";
+import { Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import { placeDefender, removeDefender, type DefenseActionState } from "./actions";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
-import { GlobalMark } from "./global-mark";
+import { NativeSelect, SearchField } from "@mcoc/ui/input";
+import { GlobalMark } from "@mcoc/ui/global-mark";
 import {
   hasGlobal,
   memberIsFull,
@@ -109,9 +110,6 @@ function GlobalAvatar({
     </span>
   );
 }
-
-const select =
-  "border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none disabled:opacity-45";
 
 /**
  * Side panel of one node: search a champion among those the battlegroup's members can still defend
@@ -298,21 +296,13 @@ export function NodeSheet({
             </p>
           ) : (
             <fieldset disabled={!canEdit} className="flex min-h-0 flex-col gap-3">
-              <div className="relative">
-                <Search
-                  aria-hidden
-                  className="text-fg-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-                />
-                <input
-                  type="search"
-                  aria-label="Search champion"
-                  placeholder="Search champion"
-                  autoComplete="off"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full rounded-md border pr-3 pl-9 outline-none"
-                />
-              </div>
+              <SearchField
+                aria-label="Search champion"
+                placeholder="Search champion"
+                autoComplete="off"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
 
               {selected && !searching && (
                 <p className="text-small text-fg-muted">
@@ -387,8 +377,7 @@ export function NodeSheet({
               {selected && (
                 <label className="text-small text-fg-muted flex flex-col gap-1">
                   Player for {selected.entry.name}
-                  <select
-                    className={select}
+                  <NativeSelect
                     value={memberId ?? ""}
                     onChange={(event) => setMemberId(Number(event.target.value))}
                   >
@@ -402,7 +391,7 @@ export function NodeSheet({
                         {m.name} · {entry.stars}★ {championStats(entry)} · {counts.get(m.id) ?? 0}/5
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
               )}
             </fieldset>

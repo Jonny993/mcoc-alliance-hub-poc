@@ -6,7 +6,7 @@ import Link from "next/link";
 import { DefenseBoard } from "@/features/defense/defense-board";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { PlayersPanel } from "@/features/defense/players-panel";
-import { GlobalMark } from "@/features/defense/global-mark";
+import { GlobalMark } from "@mcoc/ui/global-mark";
 import { loadDefensePage } from "@/features/defense/queries";
 import { SeasonImport } from "@/features/defense/season-import";
 import { seasonLabel } from "@/features/defense/types";

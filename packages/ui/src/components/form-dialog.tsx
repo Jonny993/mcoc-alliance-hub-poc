@@ -1,13 +1,7 @@
 "use client";
 
-import { Button } from "@mcoc/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@mcoc/ui/dialog";
+import { Button } from "./button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "./dialog";
 import { useState, type FormEvent, type ReactNode } from "react";
 
 /**
