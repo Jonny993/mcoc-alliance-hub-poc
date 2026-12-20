@@ -26,6 +26,7 @@ export function toSeasonView(season: Season): SeasonView {
     startsOn: season.startsOn,
     endsOn: season.endsOn,
     plannedWars: season.plannedWars,
+    attackersPerMember: season.attackersPerMember,
     currentTier: season.currentTier,
     closed: season.closedAt !== null,
   };

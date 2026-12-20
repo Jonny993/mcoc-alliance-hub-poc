@@ -14,6 +14,8 @@ import {
 } from "@/features/defense/queries";
 import { GlobalEditor, SeasonSettings, StartSeason } from "@/features/defense/season-forms";
 import { seasonLabel } from "@/features/defense/types";
+import { getTierSettings } from "@/features/war/queries";
+import { TierSettingsEditor } from "@/features/war/war-forms";
 
 export const metadata: Metadata = { title: "Admin · War season" };
 export const dynamic = "force-dynamic";
@@ -35,12 +37,13 @@ export default async function SeasonAdminPage() {
     if (overview) {
       const seasons = await getSeasons(overview.alliance.id);
       const current = seasons.find((s) => !s.closed) ?? seasons[0];
-      const [globals, tags, catalog] = await Promise.all([
+      const [globals, tags, catalog, tiers] = await Promise.all([
         current ? getSeasonGlobals(current.id) : Promise.resolve<SeasonGlobals>({}),
         getKnownTags(),
         getChampionCatalog(),
+        current ? getTierSettings(current.id) : Promise.resolve([]),
       ]);
-      data = { seasons, current, globals, tags, catalog };
+      data = { seasons, current, globals, tags, catalog, tiers };
     }
   } catch (error) {
     console.error("Season admin unavailable", error);
@@ -64,7 +67,7 @@ export default async function SeasonAdminPage() {
   }
 
   const canEdit = canPlanDefense();
-  const { seasons, current, globals, tags, catalog } = data;
+  const { seasons, current, globals, tags, catalog, tiers } = data;
   const open = seasons.find((s) => !s.closed);
   const past = seasons.filter((s) => s.id !== current?.id);
 
@@ -117,6 +120,13 @@ export default async function SeasonAdminPage() {
             side="attack"
             global={globals.attack}
             tags={tags}
+            catalog={catalog}
+            canEdit={canEdit && !current.closed}
+          />
+          <TierSettingsEditor
+            key={`tiers-${current.id}`}
+            seasonId={current.id}
+            tiers={tiers}
             catalog={catalog}
             canEdit={canEdit && !current.closed}
           />

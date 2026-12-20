@@ -8,6 +8,7 @@ import {
   rosterEntries,
   seasonDefenders,
   seasonGlobals,
+  seasonTierSettings,
   seasons,
 } from "@mcoc/db/schema";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
@@ -163,6 +164,7 @@ export async function startSeason(
         plannedWars: input.plannedWars,
         // No war is opened here: the tier stays the previous season's until a war sets it.
         currentTier: latest?.currentTier ?? 1,
+        attackersPerMember: latest?.attackersPerMember ?? 3,
       })
       .returning({ id: seasons.id });
   } catch (error) {
@@ -204,6 +206,22 @@ export async function startSeason(
         );
     }
   }
+  if (latest) {
+    const previousTiers = await db()
+      .select()
+      .from(seasonTierSettings)
+      .where(eq(seasonTierSettings.seasonId, latest.id));
+    if (previousTiers.length > 0) {
+      await db()
+        .insert(seasonTierSettings)
+        .values(
+          previousTiers.map(({ id: _id, seasonId: _seasonId, ...rest }) => ({
+            ...rest,
+            seasonId: created.id,
+          })),
+        );
+    }
+  }
   refresh();
   return {
     ok: true,
@@ -223,7 +241,7 @@ export async function updateSeason(
   const parsed = updateSeasonSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!canPlanDefense()) return READ_ONLY;
-  const { seasonId, kind, number, startsOn, endsOn, plannedWars } = parsed.data;
+  const { seasonId, kind, number, startsOn, endsOn, plannedWars, attackersPerMember } = parsed.data;
   const season = await openSeason(seasonId);
   if (!season) return { ok: false, message: "That season no longer exists." };
   const [duplicate] = await db()
@@ -246,7 +264,14 @@ export async function updateSeason(
   }
   await db()
     .update(seasons)
-    .set({ kind, number, startsOn: startsOn ?? null, endsOn: endsOn ?? null, plannedWars })
+    .set({
+      kind,
+      number,
+      startsOn: startsOn ?? null,
+      endsOn: endsOn ?? null,
+      plannedWars,
+      attackersPerMember,
+    })
     .where(eq(seasons.id, seasonId));
   refresh();
   return { ok: true, message: "Season saved." };

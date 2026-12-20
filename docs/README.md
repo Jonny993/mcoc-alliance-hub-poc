@@ -22,6 +22,7 @@ Index of the project documentation. Keep this page in sync when a document is ad
 - [UI package](development/ui.md) – `@mcoc/ui`: tokens, themes, Tailwind utilities, components, Storybook
 - [Game data](development/game-data.md) – `@mcoc/game-data`: champion import from the MCOC Wiki
 - [War defense](development/war-defense.md) – seasons, `/defense` per battlegroup, globals, image export (#93)
+- [War attack](development/war-attack.md) – wars with tier, bans, `/war` per battlegroup, attacker assignments (#102)
 - [Testing](development/testing.md) – Vitest unit tests, Playwright end-to-end tests
 - [Coding standards](development/coding-standards.md) – ESLint, Prettier, TypeScript rules and conventions
 

@@ -28,9 +28,9 @@ import { resolveNameList, splitNameList } from "./name-list";
 import { nextSeasonSuggestions } from "./rules";
 import { seasonLabel, type GlobalView, type SeasonView } from "./types";
 
-const initial: DefenseActionState = { ok: false };
+export const initial: DefenseActionState = { ok: false };
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="text-small text-fg-muted flex min-w-0 flex-col gap-1">
       {label}
@@ -39,7 +39,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Feedback({ state }: { state: DefenseActionState }) {
+export function Feedback({ state }: { state: DefenseActionState }) {
   if (!state.message) return null;
   return (
     <p
@@ -52,7 +52,7 @@ function Feedback({ state }: { state: DefenseActionState }) {
 }
 
 /** Submits without letting React reset the form, so a refused save keeps what was typed. */
-function submit(event: React.FormEvent<HTMLFormElement>, action: (data: FormData) => void) {
+export function submit(event: React.FormEvent<HTMLFormElement>, action: (data: FormData) => void) {
   event.preventDefault();
   const data = new FormData(event.currentTarget);
   startTransition(() => action(data));
@@ -69,6 +69,11 @@ function changes(season: SeasonView, data: FormData): string[] {
   }
   if (Number(read("plannedWars")) !== season.plannedWars) {
     list.push(`Planned wars: ${season.plannedWars} → ${read("plannedWars")}`);
+  }
+  if (Number(read("attackersPerMember")) !== season.attackersPerMember) {
+    list.push(
+      `Champions an attacker brings: ${season.attackersPerMember} → ${read("attackersPerMember")}`,
+    );
   }
   if (read("startsOn") !== (season.startsOn ?? "")) {
     list.push(`Starts on: ${season.startsOn ?? "not set"} → ${read("startsOn") || "not set"}`);
@@ -131,6 +136,15 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
               min={1}
               max={60}
               defaultValue={season.plannedWars}
+            />
+          </Field>
+          <Field label="Champions an attacker brings">
+            <Input
+              type="number"
+              name="attackersPerMember"
+              min={1}
+              max={5}
+              defaultValue={season.attackersPerMember}
             />
           </Field>
           <Field label="Starts on">
@@ -302,12 +316,20 @@ export function StartSeason({
  * Picks the champions a global applies to: type to search, tick to add, untick to remove. Every
  * control is a checkbox so the surrounding form notices the change; the ids travel in one field.
  */
-function ChampionSetField({
+export function ChampionSetField({
   catalog,
   defaultIds,
+  name = "championIds",
+  label = "Champions it applies to",
+  max,
 }: {
   catalog: readonly { id: number; name: string }[];
   defaultIds: readonly number[];
+  /** Name of the hidden field that carries the ids. */
+  name?: string;
+  label?: string;
+  /** At most this many champions can be picked. */
+  max?: number;
 }) {
   const [ids, setIds] = useState<number[]>([...defaultIds]);
   const [query, setQuery] = useState("");
@@ -335,7 +357,11 @@ function ChampionSetField({
   };
   const toggle = (id: number) =>
     setIds((current) =>
-      current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
+      current.includes(id)
+        ? current.filter((x) => x !== id)
+        : max !== undefined && current.length >= max
+          ? current
+          : [...current, id],
     );
   const byId = new Map(catalog.map((champion) => [champion.id, champion.name]));
   const matches =
@@ -344,8 +370,11 @@ function ChampionSetField({
       : catalog.filter((champion) => matchesName(champion.name, query)).slice(0, 30);
   return (
     <div className="text-small text-fg-muted flex min-w-0 flex-col gap-2">
-      <span>Champions it applies to ({ids.length})</span>
-      <input type="hidden" name="championIds" value={ids.join(",")} />
+      <span>
+        {label} ({ids.length}
+        {max === undefined ? "" : `/${max}`})
+      </span>
+      <input type="hidden" name={name} value={ids.join(",")} />
       <SearchField
         aria-label="Search champion"
         placeholder="Search champion to add"

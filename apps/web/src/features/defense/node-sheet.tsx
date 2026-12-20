@@ -39,7 +39,7 @@ interface Owner {
 }
 
 /** The effects a node has, and those the season's global adds to a defender that carries its tag. */
-function Effects({
+export function Effects({
   node,
   effects,
   global,
@@ -95,7 +95,7 @@ function Effects({
 }
 
 /** The champion's portrait, with the global's icon on its corner when the global applies to it. */
-function GlobalAvatar({
+export function GlobalAvatar({
   champion,
   isGlobal,
   icon,
