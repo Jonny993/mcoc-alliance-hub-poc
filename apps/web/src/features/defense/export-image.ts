@@ -1,15 +1,41 @@
 import { exportLayout, sectionLabels } from "./layout";
 import { exportName, type DefenderView } from "./types";
 
-const classColors: Record<string, string> = {
-  cosmic: "#22B8CF",
-  tech: "#4C7DFF",
-  mutant: "#F2C230",
-  skill: "#E5484D",
-  science: "#3DBE6B",
-  mystic: "#A970FF",
-};
-const DANGER = "#FF5A5F";
+/** The colours of the theme in use, read from the page, so the images look like the app. */
+interface Theme {
+  bg: string;
+  surface: string;
+  surface2: string;
+  line: string;
+  text: string;
+  muted: string;
+  accent: string;
+  onAccent: string;
+  danger: string;
+  classes: Record<string, string>;
+}
+
+function readTheme(): Theme {
+  const style = getComputedStyle(document.documentElement);
+  const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+  return {
+    bg: read("--bg", "#0E1116"),
+    surface: read("--surface", "#161A22"),
+    surface2: read("--surface-2", "#1E2330"),
+    line: read("--line", "#2A303C"),
+    text: read("--text", "#F1F3F8"),
+    muted: read("--text-muted", "#8A93A6"),
+    accent: read("--accent", "#7C5CFF"),
+    onAccent: read("--on-accent", "#FFFFFF"),
+    danger: read("--danger", "#FF5A5F"),
+    classes: Object.fromEntries(
+      ["cosmic", "tech", "mutant", "skill", "science", "mystic"].map((name) => [
+        name,
+        read(`--class-${name}`, "#8A93A6"),
+      ]),
+    ),
+  };
+}
 const TITLE_H = 64;
 const MARGIN = 24;
 
@@ -60,6 +86,7 @@ export interface ExportOptions {
 }
 
 interface Prepared {
+  theme: Theme;
   portraits: Map<DefenderView, HTMLImageElement | undefined>;
   globalIcon: HTMLImageElement | undefined;
 }
@@ -74,7 +101,7 @@ async function prepare(
     ),
     options.globalIcon ? loadImage(options.globalIcon) : Promise.resolve(undefined),
   ]);
-  return { portraits: new Map(portraits), globalIcon };
+  return { theme: readTheme(), portraits: new Map(portraits), globalIcon };
 }
 
 /** A round portrait with its class ring (red when duplicated) and the global badge on its corner. */
@@ -88,18 +115,20 @@ function drawDefender(
   prepared: Prepared,
   carriesGlobal: boolean,
 ) {
-  const color = duplicate ? DANGER : (classColors[defender.championClass] ?? "#8A93A6");
+  const color = duplicate
+    ? prepared.theme.danger
+    : (prepared.theme.classes[defender.championClass] ?? prepared.theme.muted);
   context.save();
   context.beginPath();
   context.arc(x, y, radius, 0, Math.PI * 2);
-  context.fillStyle = "#1E2330";
+  context.fillStyle = prepared.theme.surface2;
   context.fill();
   context.clip();
   const portrait = prepared.portraits.get(defender);
   if (portrait) {
     context.drawImage(portrait, x - radius, y - radius, radius * 2, radius * 2);
   } else {
-    context.fillStyle = "#8A93A6";
+    context.fillStyle = prepared.theme.muted;
     context.font = `700 ${Math.round(radius * 0.6)}px system-ui, sans-serif`;
     context.textAlign = "center";
     context.textBaseline = "middle";
@@ -119,15 +148,15 @@ function drawDefender(
     context.save();
     context.beginPath();
     context.arc(bx, by, badge, 0, Math.PI * 2);
-    context.fillStyle = "#0E1116";
+    context.fillStyle = prepared.theme.bg;
     context.fill();
     context.clip();
     if (prepared.globalIcon) {
       context.drawImage(prepared.globalIcon, bx - badge, by - badge, badge * 2, badge * 2);
     } else {
-      context.fillStyle = "#7C5CFF";
+      context.fillStyle = prepared.theme.accent;
       context.fillRect(bx - badge, by - badge, badge * 2, badge * 2);
-      context.fillStyle = "#FFFFFF";
+      context.fillStyle = prepared.theme.onAccent;
       context.font = `700 ${Math.round(badge * 1.2)}px system-ui, sans-serif`;
       context.textAlign = "center";
       context.textBaseline = "middle";
@@ -137,7 +166,7 @@ function drawDefender(
     context.beginPath();
     context.arc(bx, by, badge, 0, Math.PI * 2);
     context.lineWidth = 2;
-    context.strokeStyle = "#0E1116";
+    context.strokeStyle = prepared.theme.bg;
     context.stroke();
   }
 }
@@ -205,24 +234,25 @@ export async function renderDefenseImage(
 
   const byNode = new Map(defenders.map((defender) => [defender.node, defender]));
   const prepared = await prepare(defenders, options);
+  const t = prepared.theme;
 
-  context.fillStyle = "#0E1116";
+  context.fillStyle = t.bg;
   context.fillRect(0, 0, width, height);
-  context.fillStyle = "#F1F3F8";
+  context.fillStyle = t.text;
   context.font = "700 26px system-ui, sans-serif";
   context.textBaseline = "top";
   context.fillText(title, MARGIN, MARGIN);
   context.translate(MARGIN, MARGIN + TITLE_H);
 
   for (const section of layout.sections) {
-    context.fillStyle = "#161A22";
-    context.strokeStyle = "#2A303C";
+    context.fillStyle = t.surface;
+    context.strokeStyle = t.line;
     context.lineWidth = 1;
     context.beginPath();
     context.roundRect(section.x, section.y, section.width, section.height, 10);
     context.fill();
     context.stroke();
-    context.fillStyle = "#8A93A6";
+    context.fillStyle = t.muted;
     context.font = "700 12px system-ui, sans-serif";
     context.textAlign = "left";
     context.textBaseline = "top";
@@ -245,20 +275,20 @@ export async function renderDefenseImage(
     } else {
       context.beginPath();
       context.arc(x, y, layout.radius, 0, Math.PI * 2);
-      context.fillStyle = "#1E2330";
+      context.fillStyle = t.surface2;
       context.fill();
       context.lineWidth = 3;
-      context.strokeStyle = "#2A303C";
+      context.strokeStyle = t.line;
       context.stroke();
     }
 
     context.textAlign = "center";
     context.textBaseline = "top";
     context.font = "700 13px system-ui, sans-serif";
-    context.fillStyle = "#F1F3F8";
+    context.fillStyle = t.text;
     context.fillText(String(node), x, y + layout.radius + 4);
     if (defender) {
-      context.fillStyle = "#A9B1C3";
+      context.fillStyle = t.muted;
       drawNodeLabel(context, exportName(defender), x, y + layout.radius + 19, 92);
     }
   }
@@ -314,10 +344,11 @@ export async function renderAssignmentsImage(
   const context = canvas.getContext("2d");
   if (!context) return null;
   const prepared = await prepare(defenders, options);
+  const t = prepared.theme;
 
-  context.fillStyle = "#0E1116";
+  context.fillStyle = t.bg;
   context.fillRect(0, 0, width, height);
-  context.fillStyle = "#F1F3F8";
+  context.fillStyle = t.text;
   context.font = "700 26px system-ui, sans-serif";
   context.textAlign = "left";
   context.textBaseline = "top";
@@ -325,8 +356,8 @@ export async function renderAssignmentsImage(
 
   rows.forEach((row, index) => {
     const top = MARGIN + TITLE_H + index * (ROW_H + 8);
-    context.fillStyle = index % 2 === 0 ? "#161A22" : "#131720";
-    context.strokeStyle = "#2A303C";
+    context.fillStyle = index % 2 === 0 ? t.surface : t.surface2;
+    context.strokeStyle = t.line;
     context.lineWidth = 1;
     context.beginPath();
     context.roundRect(MARGIN, top, width - MARGIN * 2, ROW_H, 12);
@@ -344,12 +375,12 @@ export async function renderAssignmentsImage(
     ].filter(Boolean);
     context.textAlign = "left";
     context.textBaseline = "middle";
-    context.fillStyle = "#F1F3F8";
+    context.fillStyle = t.text;
     context.font = NAME_FONT;
     const nameY = details.length > 0 ? top + ROW_H / 2 - 10 : top + ROW_H / 2;
     context.fillText(fit(context, shown, NAME_W - 36), MARGIN + 18, nameY);
     if (details.length > 0) {
-      context.fillStyle = "#8A93A6";
+      context.fillStyle = t.muted;
       context.font = "13px system-ui, sans-serif";
       context.fillText(
         fit(context, details.join("  ·  "), NAME_W - 36),
@@ -358,7 +389,7 @@ export async function renderAssignmentsImage(
       );
     }
 
-    context.strokeStyle = "#2A303C";
+    context.strokeStyle = t.line;
     context.beginPath();
     context.moveTo(MARGIN + NAME_W, top + 14);
     context.lineTo(MARGIN + NAME_W, top + ROW_H - 14);
@@ -380,7 +411,7 @@ export async function renderAssignmentsImage(
       context.textAlign = "center";
       context.textBaseline = "top";
       context.font = "700 13px system-ui, sans-serif";
-      context.fillStyle = "#F1F3F8";
+      context.fillStyle = t.text;
       context.fillText(`N${defender.node}`, x, y + AVATAR_R + 5);
     });
   });

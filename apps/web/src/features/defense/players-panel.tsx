@@ -2,8 +2,8 @@
 
 import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
 import { cn } from "@mcoc/ui/lib/cn";
-import { Check, ChevronDown } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
+import { useState } from "react";
 
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { ChampionHint } from "@mcoc/ui/champion-hint";
@@ -39,8 +39,8 @@ export function PlayersPanel({
 }
 
 /**
- * One member: every card has the same collapsed height (two rows of champions); a click opens the
- * whole list downwards, like an accordion, without moving the other cards.
+ * One member: every card has the same height (three rows of champions) and scrolls when the list is
+ * longer. The player's 7★ champions of rank 5 and 4 can be filtered by rank.
  */
 function MemberCard({
   member,
@@ -49,11 +49,8 @@ function MemberCard({
   member: DefenseMember;
   defenders: readonly DefenderView[];
 }) {
-  const [open, setOpen] = useState(false);
   /** Only one rank is shown at a time; clicking the active one shows both again. */
   const [rank, setRank] = useState<4 | 5 | undefined>();
-  const [overflowing, setOverflowing] = useState(false);
-  const list = useRef<HTMLUListElement>(null);
   const placed = defenders.filter((d) => d.memberId === member.id);
   const placedIds = new Set(placed.map((d) => d.championId));
   // Only 7★ champions defend in practice, so the ranks below count them alone.
@@ -65,19 +62,6 @@ function MemberCard({
   const shown =
     rank === undefined ? strong : strong.filter((e) => (rank === 5 ? e.rank >= 5 : e.rank === 4));
 
-  // The "Show all" button is only worth showing when the champions do not fit in two rows.
-  useLayoutEffect(() => {
-    const element = list.current;
-    if (!element) return;
-    const measure = () => {
-      if (!open) setOverflowing(element.scrollHeight > element.clientHeight + 1);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [open, shown.length]);
-
   const rankButton = (value: 4 | 5, count: number) => (
     <button
       type="button"
@@ -85,7 +69,6 @@ function MemberCard({
       disabled={count === 0 && rank !== value}
       onClick={() => {
         setRank(rank === value ? undefined : value);
-        setOpen(false);
       }}
       className={cn(
         "rounded-pill border px-2 py-0.5 tabular-nums",
@@ -122,12 +105,11 @@ function MemberCard({
         </p>
       ) : (
         <ul
-          ref={list}
           id={`roster-${member.id}`}
           className={cn(
-            // Five fixed columns even when there are fewer champions, so every card looks alike.
-            "grid grid-cols-5 content-start justify-items-center gap-2",
-            open ? "max-h-[17.5rem] overflow-y-auto" : "h-[8.5rem] overflow-hidden",
+            // Five fixed columns and a fixed height of three rows, so every card looks alike; the
+            // scrollbar only appears when the list is longer, and its space is always kept.
+            "grid h-[8.5rem] [scrollbar-gutter:stable] grid-cols-5 content-start justify-items-center gap-2 overflow-y-auto",
           )}
         >
           {shown.map((entry) => {
@@ -148,24 +130,6 @@ function MemberCard({
             );
           })}
         </ul>
-      )}
-      {overflowing || open ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={`roster-${member.id}`}
-          onClick={() => setOpen((value) => !value)}
-          className="text-caption text-fg-muted hover:text-fg mt-2 flex h-6 w-full cursor-pointer items-center justify-center gap-1"
-        >
-          {open ? "Show less" : `Show all ${shown.length}`}
-          <ChevronDown
-            aria-hidden
-            className={cn("size-4 transition-transform", open && "rotate-180")}
-          />
-        </button>
-      ) : (
-        // Same height as the button, so cards with a short list are as tall as the others.
-        <div aria-hidden className="mt-2 h-6" />
       )}
     </article>
   );
