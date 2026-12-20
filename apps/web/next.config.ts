@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   typedRoutes: true,
+  // Hide the round Next.js dev-tools badge in `next dev` (it covers the bottom bar on a phone).
+  devIndicators: false,
   // Open the dev server from a phone on the same network (http://<pc-ip>:3000): without this Next
   // blocks its scripts from other hosts, the page never becomes interactive and only plain links work.
   // Private network ranges only, and only used by `next dev`.

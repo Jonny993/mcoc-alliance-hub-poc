@@ -295,7 +295,7 @@ export function WarNodeSheet({
           )}
 
           {canEdit && !defender && (
-            <fieldset className="flex min-h-0 flex-col gap-2">
+            <fieldset className="flex shrink-0 flex-col gap-2">
               <SearchField
                 aria-label="Search opposing defender"
                 placeholder="Search the opposing defender"
@@ -329,7 +329,7 @@ export function WarNodeSheet({
           )}
 
           {canEdit && !selected && (
-            <fieldset className="flex min-h-0 flex-col gap-2">
+            <fieldset className="flex shrink-0 flex-col gap-2">
               <SearchField
                 aria-label="Search attacker"
                 placeholder="Search the champion to attack with"

@@ -307,7 +307,7 @@ export function NodeSheet({
               This battlegroup has no members yet. Add them in Admin.
             </p>
           ) : (
-            <fieldset disabled={!canEdit} className="flex min-h-0 flex-col gap-3">
+            <fieldset disabled={!canEdit} className="flex shrink-0 flex-col gap-3">
               <SearchField
                 aria-label="Search champion"
                 placeholder="Search champion"
