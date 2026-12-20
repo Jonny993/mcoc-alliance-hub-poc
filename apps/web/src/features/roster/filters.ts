@@ -2,17 +2,22 @@ import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { z } from "zod";
 
 import { compareClasses } from "@/lib/class-order";
+import {
+  cycleSort as cycleCriteria,
+  parseSortParam,
+  sortByCriteria,
+  sortToString,
+  type SortCriterion as GenericSortCriterion,
+  type SortDirection,
+} from "@/lib/multi-sort";
 
 import { needsVerification } from "./import-merge";
 import type { RosterCardData } from "./types";
 
 export const rosterSortKeys = ["stars", "rank", "signature", "ascension", "name", "class"] as const;
 export type RosterSortKey = (typeof rosterSortKeys)[number];
-export type SortDirection = "asc" | "desc";
-export interface SortCriterion {
-  key: RosterSortKey;
-  direction: SortDirection;
-}
+export type { SortDirection };
+export type SortCriterion = GenericSortCriterion<RosterSortKey>;
 
 export const rosterSortLabels: Record<RosterSortKey, string> = {
   stars: "Rarity",
@@ -111,20 +116,7 @@ function parseClasses(value: string | undefined, fallback: ChampionClass[]): Cha
 
 function parseSort(value: string | undefined): SortCriterion[] {
   if (value === undefined) return [...defaultRosterSort];
-  const seen = new Set<RosterSortKey>();
-  const criteria: SortCriterion[] = [];
-  for (const item of value.split(",")) {
-    const [key, direction] = item.split(":");
-    const parsed = z.enum(rosterSortKeys).safeParse(key);
-    if (!parsed.success || seen.has(parsed.data)) continue;
-    seen.add(parsed.data);
-    criteria.push({
-      key: parsed.data,
-      direction:
-        direction === "asc" || direction === "desc" ? direction : naturalDirection(parsed.data),
-    });
-  }
-  return criteria;
+  return parseSortParam(value, rosterSortKeys, naturalDirection);
 }
 
 /**
@@ -155,9 +147,6 @@ export function parseRosterParams(
 
 const sameList = (a: readonly unknown[], b: readonly unknown[]) =>
   a.length === b.length && a.every((value, i) => value === b[i]);
-
-const sortToString = (sort: readonly SortCriterion[]) =>
-  sort.map((c) => `${c.key}:${c.direction}`).join(",");
 
 export interface RosterQueryInput {
   member?: number | undefined;
@@ -207,13 +196,7 @@ export function toggleValue<T>(list: readonly T[], value: T, order: (a: T, b: T)
  * its direction, and a third click takes it out.
  */
 export function cycleSort(sort: readonly SortCriterion[], key: RosterSortKey): SortCriterion[] {
-  const current = sort.find((c) => c.key === key);
-  if (!current) return [{ key, direction: naturalDirection(key) }, ...sort];
-  if (current.direction === naturalDirection(key))
-    return sort.map((c) =>
-      c.key === key ? { key, direction: c.direction === "asc" ? "desc" : "asc" } : c,
-    );
-  return sort.filter((c) => c.key !== key);
+  return cycleCriteria(sort, key, naturalDirection);
 }
 
 export function applyRosterFilters(
@@ -291,12 +274,7 @@ export function sortRoster(
   entries: readonly RosterCardData[],
   sort: readonly SortCriterion[] = defaultRosterSort,
 ): RosterCardData[] {
-  const criteria = [...sort, ...defaultRosterSort];
-  return [...entries].sort((a, b) => {
-    for (const { key, direction } of criteria) {
-      const result = compareBy[key](a, b);
-      if (result !== 0) return direction === "asc" ? result : -result;
-    }
-    return a.name.localeCompare(b.name);
-  });
+  return sortByCriteria(entries, [...sort, ...defaultRosterSort], compareBy, (a, b) =>
+    a.name.localeCompare(b.name),
+  );
 }

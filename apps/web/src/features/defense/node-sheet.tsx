@@ -16,6 +16,7 @@ import { useMemo, useState, useTransition } from "react";
 import { placeDefender, removeDefender, type DefenseActionState } from "./actions";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { NativeSelect, SearchField } from "@mcoc/ui/input";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@mcoc/ui/accordion";
 import { GlobalMark } from "@mcoc/ui/global-mark";
 import {
   hasGlobal,
@@ -56,32 +57,43 @@ function Effects({
       <h3 className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
         Node effects
       </h3>
-      {effects.length === 0 ? (
+      {effects.length === 0 && !(global && applies) ? (
         <p className="text-small text-fg-muted">No effects entered for this node.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {effects.map((effect) => (
-            <li key={effect.title} className="text-small">
-              <p className="font-semibold">{effect.title}</p>
-              <p className="text-fg-muted">{effect.effect}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-      {global && applies && (
-        <div
-          data-global-effects
-          className="border-accent-ink/50 bg-accent-soft flex flex-col gap-1 rounded-md border p-3"
+        <Accordion
+          type="multiple"
+          // Every effect starts open, like the reference app; a card closes to save space.
+          defaultValue={[
+            ...effects.map((effect) => effect.title),
+            ...(global && applies ? ["global"] : []),
+          ]}
+          className="flex flex-col gap-2"
         >
-          <p className="text-small flex items-center gap-2 font-semibold">
-            <GlobalMark src={icon} className="size-5" /> Global: {global.name}
-          </p>
-          {global.lines.map((line) => (
-            <p key={line} className="text-small text-fg-muted">
-              {line}
-            </p>
+          {effects.map((effect) => (
+            <AccordionItem key={effect.title} value={effect.title}>
+              <AccordionTrigger>{effect.title}</AccordionTrigger>
+              <AccordionContent>{effect.effect}</AccordionContent>
+            </AccordionItem>
           ))}
-        </div>
+          {global && applies && (
+            <AccordionItem
+              value="global"
+              data-global-effects
+              className="border-accent-ink/50 bg-accent-soft"
+            >
+              <AccordionTrigger>
+                <span className="flex items-center gap-2">
+                  <GlobalMark src={icon} className="size-5" /> Global: {global.name}
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="flex flex-col gap-1">
+                {global.lines.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </AccordionContent>
+            </AccordionItem>
+          )}
+        </Accordion>
       )}
     </section>
   );

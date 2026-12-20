@@ -20,6 +20,7 @@
     "./ban-chip": "./src/components/ban-chip.tsx",
     "./map-node": "./src/components/map-node.tsx",
     "./war-map": "./src/components/war-map.tsx",
+    "./accordion": "./src/components/accordion.tsx",
     "./form-dialog": "./src/components/form-dialog.tsx",
     "./global-mark": "./src/components/global-mark.tsx",
     "./nav-tabs": "./src/components/nav-tabs.tsx",

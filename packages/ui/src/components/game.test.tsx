@@ -11,6 +11,7 @@ import { ClassIcon, ClassIconProvider, classIcons } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
 import { ChipDot } from "./chip";
 import { MapNode } from "./map-node";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
 import { FormDialog } from "./form-dialog";
 import { Input, NativeSelect, Textarea } from "./input";
 import { NavTabs } from "./nav-tabs";
@@ -278,5 +279,28 @@ describe("FormDialog", () => {
     await userEvent.type(screen.getByLabelText("Name"), "x");
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("Accordion", () => {
+  it("opens and closes a card from its header", async () => {
+    render(
+      <Accordion type="multiple" defaultValue={["a"]}>
+        <AccordionItem value="a">
+          <AccordionTrigger>First</AccordionTrigger>
+          <AccordionContent>First body</AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="b">
+          <AccordionTrigger>Second</AccordionTrigger>
+          <AccordionContent>Second body</AccordionContent>
+        </AccordionItem>
+      </Accordion>,
+    );
+    expect(screen.getByText("First body")).toBeVisible();
+    expect(screen.queryByText("Second body")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Second" }));
+    expect(screen.getByText("Second body")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "First" }));
+    expect(screen.queryByText("First body")).toBeNull();
   });
 });

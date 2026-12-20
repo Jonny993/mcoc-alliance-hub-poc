@@ -43,7 +43,7 @@ export function NavTabs<T extends NavTabItem>({
     <nav
       aria-label={label}
       data-slot="nav-tabs"
-      className={cn("border-line flex gap-1 overflow-x-auto border-b", className)}
+      className={cn("border-line flex flex-wrap gap-x-1 border-b", className)}
     >
       {items.map((item) => {
         const active = item.id === current;

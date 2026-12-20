@@ -24,6 +24,7 @@ import {
 import { matchesName } from "@mcoc/ui/champion-picker";
 import { Input, NativeSelect, SearchField } from "@mcoc/ui/input";
 
+import { resolveNameList, splitNameList } from "./name-list";
 import { nextSeasonSuggestions } from "./rules";
 import { seasonLabel, type GlobalView, type SeasonView } from "./types";
 
@@ -310,6 +311,28 @@ function ChampionSetField({
 }) {
   const [ids, setIds] = useState<number[]>([...defaultIds]);
   const [query, setQuery] = useState("");
+  const [note, setNote] = useState<string | undefined>();
+  /** Text with commas is a list of names: the champions found are added, the rest stays to fix. */
+  const onSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value;
+    if (!/[,;]/.test(value)) {
+      setNote(undefined);
+      setQuery(value);
+      return;
+    }
+    const pasted = (event.nativeEvent as InputEvent).inputType === "insertFromPaste";
+    const parts = splitNameList(value);
+    // While typing, the last name is still being written: it stays in the field.
+    const inProgress = !pasted && !/[,;]\s*$/.test(value) ? parts.pop() : undefined;
+    const { ids: found, unresolved } = resolveNameList(parts, catalog);
+    setIds((current) => [...current, ...found.filter((id) => !current.includes(id))]);
+    setQuery([...unresolved, ...(inProgress ? [inProgress] : [])].join(", "));
+    setNote(
+      found.length === 0 && unresolved.length === 0
+        ? undefined
+        : `${found.length} added${unresolved.length > 0 ? `. Not found or unclear: ${unresolved.join(", ")}` : ""}`,
+    );
+  };
   const toggle = (id: number) =>
     setIds((current) =>
       current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
@@ -328,8 +351,14 @@ function ChampionSetField({
         placeholder="Search champion to add"
         autoComplete="off"
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={onSearchChange}
       />
+      <p className="text-caption">Tip: paste a list separated by commas to add them all at once.</p>
+      {note && (
+        <p role="status" className={note.includes("Not found") ? "text-danger" : "text-fg"}>
+          {note}
+        </p>
+      )}
       {matches.length > 0 && (
         <ul
           aria-label="Results"

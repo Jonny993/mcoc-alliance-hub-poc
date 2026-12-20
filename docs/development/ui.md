@@ -81,6 +81,7 @@ Import each from its own entry, for example `@mcoc/ui/select`.
 | `nav-tabs`             | `NavTabs`: tabs that are links to sibling pages (pass the router link with `renderLink`)           |
 | `form-dialog`          | `FormDialog`: dialog with a form that asks before discarding what was typed                        |
 | `global-mark`          | `GlobalMark`: the war global icon, with a globe fallback                                           |
+| `accordion`            | `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionContent`: collapsible cards (Radix)    |
 | `card`                 | `Card` (optional section title)                                                                    |
 | `stat-tile`            | `StatTile`                                                                                         |
 | `progress-bar`         | `ProgressBar` (`role="progressbar"`, optional class colour)                                        |

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
 import { Button } from "./button";
 import { FormDialog } from "./form-dialog";
 import { GlobalMark } from "./global-mark";
@@ -73,5 +74,26 @@ export const GlobalMarks: Story = {
       <span>Icon fails to load:</span>
       <GlobalMark src="/missing.png" className="size-6" />
     </div>
+  ),
+};
+
+export const AccordionCards: Story = {
+  render: () => (
+    <Accordion type="multiple" defaultValue={["a", "b"]} className="flex max-w-md flex-col gap-2">
+      <AccordionItem value="a">
+        <AccordionTrigger>Healthy Disposition</AccordionTrigger>
+        <AccordionContent>The Defender rotates between Stun, Slow and Heal Block.</AccordionContent>
+      </AccordionItem>
+      <AccordionItem value="b">
+        <AccordionTrigger>Combat Déjà vu (Intensify)</AccordionTrigger>
+        <AccordionContent>
+          Whenever the Attacker lands the same Basic Attack twice…
+        </AccordionContent>
+      </AccordionItem>
+      <AccordionItem value="c">
+        <AccordionTrigger>Closed by default</AccordionTrigger>
+        <AccordionContent>Hidden until opened.</AccordionContent>
+      </AccordionItem>
+    </Accordion>
   ),
 };

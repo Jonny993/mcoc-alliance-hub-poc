@@ -7,12 +7,15 @@ import { PageTitle } from "@mcoc/ui/page-title";
 
 import { ChampionDialog, type Neighbour } from "@/features/catalog/champion-dialog";
 import {
+  catalogNaturalDirection,
   catalogQuery,
   catalogSortLabels,
+  defaultCatalogSort,
   catalogSorts,
   parseCatalogFilters,
   sortCatalog,
 } from "@/features/catalog/filters";
+import { SortChips } from "@/features/shared/sort-chips";
 import { SearchBox } from "@/features/catalog/search-box";
 import { championPortraitUrl } from "@/lib/assets";
 import { classDisplayOrder } from "@/lib/class-order";
@@ -120,20 +123,16 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
         <span className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
           Sort
         </span>
-        {catalogSorts.map((value) => (
-          <Chip asChild key={value}>
-            <Link
-              href={{
-                pathname: "/champions",
-                query: catalogQuery({ ...listFilters, sort: value }),
-              }}
-              scroll={false}
-              aria-current={(filters.sort ?? "rarity") === value ? "true" : undefined}
-            >
-              {catalogSortLabels[value]}
-            </Link>
-          </Chip>
-        ))}
+        <SortChips
+          keys={catalogSorts}
+          labels={catalogSortLabels}
+          sort={filters.sort ?? defaultCatalogSort}
+          natural={catalogNaturalDirection}
+          hrefFor={(next) => ({
+            pathname: "/champions",
+            query: catalogQuery({ ...listFilters, sort: next }),
+          })}
+        />
       </nav>
 
       {!catalog ? (
