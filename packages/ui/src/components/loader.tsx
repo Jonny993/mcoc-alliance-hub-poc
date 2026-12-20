@@ -29,7 +29,7 @@ export function Loader({
       aria-live="polite"
       className={cn(
         "flex flex-col items-center justify-center gap-4",
-        fullscreen ? "bg-bg fixed inset-0 z-50" : "min-h-[50vh] w-full",
+        fullscreen ? "bg-bg fixed inset-0 z-50" : "min-h-[calc(100dvh-12rem)] w-full pb-[8vh]",
         className,
       )}
       {...props}

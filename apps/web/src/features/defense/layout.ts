@@ -14,6 +14,8 @@ export interface ExportLayout {
   radius: number;
   nodes: { node: number; x: number; y: number }[];
   sections: { section: MapSection; x: number; y: number; width: number; height: number }[];
+  /** Vertical bars that split the step rows into groups of three paths, like on screen. */
+  dividers: { x: number; top: number; bottom: number }[];
 }
 
 const CELL_W = 96;
@@ -27,6 +29,7 @@ const MAP_W = 9 * CELL_W;
 export function exportLayout(): ExportLayout {
   const nodes: ExportLayout["nodes"] = [];
   const sections: ExportLayout["sections"] = [];
+  const dividers: ExportLayout["dividers"] = [];
   let y = 0;
 
   const section = (key: MapSection, rows: number) => {
@@ -61,7 +64,10 @@ export function exportLayout(): ExportLayout {
     top = section(key, 2);
     map.top.forEach((node, i) => place(node, CELL_W * (i + 0.5), 0, top));
     map.bottom.forEach((node, i) => place(node, CELL_W * (i + 0.5), 1, top));
+    for (const column of [3, 6]) {
+      dividers.push({ x: CELL_W * column, top, bottom: top + 2 * ROW_H });
+    }
   }
 
-  return { width: MAP_W, height: y - GAP, radius: 30, nodes, sections };
+  return { width: MAP_W, height: y - GAP, radius: 30, nodes, sections, dividers };
 }

@@ -225,8 +225,16 @@ export function DefenseBoard({
       <div className="relative" aria-busy={pending || awaitingMap || undefined}>
         <WarMap renderNode={renderNode} />
         {(pending || awaitingMap) && (
-          <div className="bg-bg/70 rounded-card absolute inset-0 z-10 flex items-start justify-center pt-24">
-            <Loader variant={appLoaderVariant} size={72} label="Updating the map" />
+          <div className="bg-bg/70 rounded-card absolute inset-0 z-10">
+            {/* Stays where the page loader sits: a bit above the middle of the screen. */}
+            <div className="sticky top-[calc(46vh-1rem)] -translate-y-1/2">
+              <Loader
+                variant={appLoaderVariant}
+                size={120}
+                label="Updating the map"
+                className="min-h-0 pb-0"
+              />
+            </div>
           </div>
         )}
       </div>

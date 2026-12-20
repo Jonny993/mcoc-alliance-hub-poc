@@ -259,6 +259,15 @@ export async function renderDefenseImage(
     context.fillText(sectionLabels[section.section].toUpperCase(), section.x + 12, section.y + 8);
   }
 
+  context.strokeStyle = t.line;
+  context.lineWidth = 2;
+  for (const { x, top, bottom } of layout.dividers) {
+    context.beginPath();
+    context.moveTo(x, top);
+    context.lineTo(x, bottom);
+    context.stroke();
+  }
+
   for (const { node, x, y } of layout.nodes) {
     const defender = byNode.get(node);
     if (defender) {
