@@ -84,6 +84,8 @@ export function DefenseBoard({
   /** The defenders as they were when a placement was saved: until new ones arrive the map is stale. */
   const [savedFrom, setSavedFrom] = useState<readonly DefenderView[] | undefined>();
   const awaitingMap = savedFrom === defenders;
+  /** The overlay waits until the side panel and the confirm dialogs are closed. */
+  const updating = (pending || awaitingMap) && node === undefined && !confirmFill && !confirmClear;
 
   const byNode = new Map(defenders.map((defender) => [defender.node, defender]));
   const duplicates = duplicateChampionIds(defenders);
@@ -222,9 +224,9 @@ export function DefenseBoard({
         </p>
       )}
 
-      <div className="relative" aria-busy={pending || awaitingMap || undefined}>
+      <div className="relative" aria-busy={updating || undefined}>
         <WarMap renderNode={renderNode} />
-        {(pending || awaitingMap) && (
+        {updating && (
           <div className="bg-bg/70 rounded-card absolute inset-0 z-10">
             {/* Stays where the page loader sits: a bit above the middle of the screen. */}
             <div className="sticky top-[calc(46vh-1rem)] -translate-y-1/2">

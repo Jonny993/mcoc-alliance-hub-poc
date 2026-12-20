@@ -43,7 +43,7 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
       <span className="text-small text-fg-muted shrink-0 md:w-24">{label}</span>
       <nav
         aria-label={`Filter by ${label.toLowerCase()}`}
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0"
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0"
       >
         {children}
       </nav>

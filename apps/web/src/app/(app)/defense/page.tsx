@@ -108,7 +108,7 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
 
       <nav
         aria-label="Seasons"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
       >
         {seasons.map((s) => (
           <Link

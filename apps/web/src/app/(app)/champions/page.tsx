@@ -80,7 +80,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
 
       <nav
         aria-label="Filter by class"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
       >
         <Chip asChild>
           <Link
@@ -118,7 +118,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
 
       <nav
         aria-label="Sort"
-        className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0"
+        className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0"
       >
         <span className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
           Sort

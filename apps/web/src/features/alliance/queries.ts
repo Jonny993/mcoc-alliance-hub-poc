@@ -26,3 +26,18 @@ export async function getAlliance(): Promise<AllianceOverview | null> {
     );
   return { alliance, members };
 }
+
+/** Just the name of the alliance, for the page header. `undefined` when there is none or the database is out of reach. */
+export async function getAllianceName(): Promise<string | undefined> {
+  try {
+    const [alliance] = await db()
+      .select({ name: alliances.name })
+      .from(alliances)
+      .orderBy(asc(alliances.id))
+      .limit(1);
+    return alliance?.name;
+  } catch (error) {
+    console.error("Alliance name unavailable", error);
+    return undefined;
+  }
+}

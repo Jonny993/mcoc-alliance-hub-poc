@@ -2,13 +2,15 @@ import type { ReactNode } from "react";
 
 import { ClassIconProvider } from "@mcoc/ui/class-icon";
 
+import { getAllianceName } from "@/features/alliance/queries";
 import { AppShell } from "@/features/shell/app-shell";
 import { classIconUrls } from "@/lib/assets";
 
-export default function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const allianceName = await getAllianceName();
   return (
     <ClassIconProvider urls={classIconUrls()}>
-      <AppShell>{children}</AppShell>
+      <AppShell allianceName={allianceName}>{children}</AppShell>
     </ClassIconProvider>
   );
 }
