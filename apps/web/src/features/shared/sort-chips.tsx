@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
+import { LinkPending } from "@/features/shared/link-pending";
 import { cycleSort, type SortCriterion, type SortDirection } from "@/lib/multi-sort";
 
 /**
@@ -42,6 +43,7 @@ export function SortChips<K extends string>({
               }
             >
               {labels[key]}
+              <LinkPending size={12} />
               {criterion && (
                 <>
                   <Arrow aria-hidden size={14} />

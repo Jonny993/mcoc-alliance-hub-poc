@@ -34,7 +34,7 @@ function Brand() {
   return (
     <Link href="/" className="flex items-center gap-2.5 px-2.5 pb-2">
       <Logo variant={appLogoVariant} size={32} />
-      <span className="heading text-fg text-[13px] font-bold">Alliance Hub</span>
+      <span className="heading text-fg text-[13px] font-bold">MCOC Alliance HUB</span>
     </Link>
   );
 }
@@ -77,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="border-line flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5 md:border-b md:px-6 lg:px-8">
           <div className="flex min-w-0 flex-col">
-            <span className="text-caption text-fg-muted">MCOC Alliance Hub</span>
+            <span className="text-caption text-fg-muted">MCOC Alliance HUB</span>
             <span className="text-small text-fg font-semibold">Proof of concept</span>
           </div>
           <SettingsLink className="hidden md:inline-flex lg:hidden" />

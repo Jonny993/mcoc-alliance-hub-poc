@@ -3,6 +3,8 @@ import { cn } from "@mcoc/ui/lib/cn";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { LinkPending } from "@/features/shared/link-pending";
+
 import { DefenseBoard } from "@/features/defense/defense-board";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { PlayersPanel } from "@/features/defense/players-panel";
@@ -117,6 +119,7 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
           >
             {seasonLabel(s)}
             {s.closed ? "" : " · open"}
+            <LinkPending />
           </Link>
         ))}
       </nav>
@@ -155,7 +158,10 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
             )}
           >
             <span className="heading font-bold">BG{bg}</span>
-            <span className="text-small text-fg-muted tabular-nums">{targetCounts[bg - 1]}/50</span>
+            <span className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums">
+              <LinkPending />
+              {targetCounts[bg - 1]}/50
+            </span>
           </Link>
         ))}
       </nav>

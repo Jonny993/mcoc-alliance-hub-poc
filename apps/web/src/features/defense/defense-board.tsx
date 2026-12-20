@@ -28,6 +28,10 @@ import {
 } from "lucide-react";
 import { useState, useTransition } from "react";
 
+import { Loader } from "@mcoc/ui/loader";
+
+import { appLoaderVariant } from "@/lib/brand";
+
 import { autoFillBattlegroup, clearBattlegroup, type DefenseActionState } from "./actions";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { renderAssignmentsImage, renderDefenseImage } from "./export-image";
@@ -215,7 +219,14 @@ export function DefenseBoard({
         </p>
       )}
 
-      <WarMap renderNode={renderNode} />
+      <div className="relative" aria-busy={pending || undefined}>
+        <WarMap renderNode={renderNode} />
+        {pending && (
+          <div className="bg-bg/70 rounded-card absolute inset-0 z-10 flex items-start justify-center pt-24">
+            <Loader variant={appLoaderVariant} size={72} label="Updating the map" />
+          </div>
+        )}
+      </div>
 
       {node !== undefined && (
         <NodeSheet

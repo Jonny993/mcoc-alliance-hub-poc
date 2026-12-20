@@ -10,11 +10,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "MCOC Alliance Hub",
-    template: "%s · MCOC Alliance Hub",
+    default: "MCOC Alliance HUB",
+    template: "%s · MCOC Alliance HUB",
   },
   description: "Plan Alliance War with your alliance: rosters, war maps, defense and attack paths.",
-  applicationName: "MCOC Alliance Hub",
+  applicationName: "MCOC Alliance HUB",
 };
 
 export const viewport: Viewport = {

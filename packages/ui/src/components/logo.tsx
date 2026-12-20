@@ -3,7 +3,7 @@ import { useId, type ComponentProps } from "react";
 import { cn } from "../lib/cn";
 
 /**
- * The three logo proposals for MCOC Alliance Hub, all original and drawn only with theme
+ * The three logo proposals for MCOC Alliance HUB, all original and drawn only with theme
  * tokens (`--accent`, `--accent-ink`, `--accent-soft`, `--line`, `--surface`), so they follow
  * the active theme. All three are kept in the library on purpose: the app picks one in
  * `apps/web/src/lib/brand.ts`.

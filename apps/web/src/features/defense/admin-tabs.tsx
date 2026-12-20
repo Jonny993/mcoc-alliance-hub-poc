@@ -1,6 +1,8 @@
 import { NavTabs } from "@mcoc/ui/nav-tabs";
 import Link from "next/link";
 
+import { LinkPending } from "@/features/shared/link-pending";
+
 const tabs = [
   { id: "alliance", href: "/admin", label: "Alliance" },
   { id: "season", href: "/admin/season", label: "War season" },
@@ -16,6 +18,7 @@ export function AdminTabs({ current }: { current: "alliance" | "season" }) {
       renderLink={({ item, ...props }) => (
         <Link href={item.href} {...props}>
           {item.label}
+          <LinkPending />
         </Link>
       )}
     />

@@ -21,8 +21,8 @@ describe("Logo", () => {
   });
 
   it("is announced when it has a label and animated on request", () => {
-    render(<Logo label="MCOC Alliance Hub" animated />);
-    expect(screen.getByRole("img", { name: "MCOC Alliance Hub" })).toHaveAttribute(
+    render(<Logo label="MCOC Alliance HUB" animated />);
+    expect(screen.getByRole("img", { name: "MCOC Alliance HUB" })).toHaveAttribute(
       "data-animated",
       "true",
     );
