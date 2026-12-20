@@ -60,7 +60,12 @@ export interface CatalogFilters {
 export interface CatalogParams extends CatalogFilters {
   /** Slug of the champion open in the detail dialog. */
   champion?: string | undefined;
+  /** How many champions the list shows (a page at a time keeps phones fast). */
+  show?: number | undefined;
 }
+
+/** Champions shown per page of the catalog list. */
+export const catalogPageSize = 60;
 
 /** Reads the filters from the URL; anything invalid is ignored rather than failing the page. */
 export function parseCatalogFilters(
@@ -90,6 +95,7 @@ export function catalogQuery(filters: CatalogParams): Record<string, string> {
   if (filters.championClass) query.class = filters.championClass;
   if (filters.query) query.q = filters.query;
   if (filters.champion) query.champion = filters.champion;
+  if (filters.show && filters.show > catalogPageSize) query.show = String(filters.show);
   if (filters.sort && sortToString(filters.sort) !== sortToString(defaultCatalogSort))
     query.sort = sortToString(filters.sort);
   return query;

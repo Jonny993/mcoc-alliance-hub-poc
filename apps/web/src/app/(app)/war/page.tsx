@@ -173,8 +173,8 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-small text-fg-muted">{seasonLabel(season)}</p>
-        <div className="ml-auto flex flex-wrap gap-2">
+        <p className="text-small text-fg-muted max-md:basis-full">{seasonLabel(season)}</p>
+        <div className="flex flex-wrap gap-2 md:ml-auto">
           {war && <WarSettings war={war} label={label} catalog={champions} canEdit={canEdit} />}
           <OpenWar
             seasonId={season.id}

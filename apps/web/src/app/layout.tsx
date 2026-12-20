@@ -15,11 +15,28 @@ export const metadata: Metadata = {
   },
   description: "Plan Alliance War with your alliance: rosters, war maps, defense and attack paths.",
   applicationName: "MCOC Alliance HUB",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  // iOS home screen: opens full screen, titled with the app name, status bar over the page.
+  appleWebApp: {
+    capable: true,
+    title: "Alliance HUB",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Like a native app: no pinch zoom (also stops iOS zooming into focused inputs).
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   themeColor: "#0a0e24",
 };
