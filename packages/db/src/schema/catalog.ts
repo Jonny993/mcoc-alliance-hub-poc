@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   integer,
   pgEnum,
@@ -34,6 +35,8 @@ export const champions = pgTable(
     sourceUrl: text().notNull(),
     /** Portrait URL from the source (Kabam art hosted by the wiki); null when the source has none. */
     imageUrl: text(),
+    /** Whether the champion can be ascended (wiki infobox flag); null when the source does not say. */
+    ascendable: boolean(),
     /** Source tags: alignment, size, playstyle, affiliations, origin. */
     tags: text()
       .array()

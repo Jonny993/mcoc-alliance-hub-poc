@@ -4,13 +4,15 @@
  *
  * Usage:
  *   pnpm --filter @mcoc/db db:mock:seed    create the mock alliance (refuses if an alliance exists)
- *   pnpm --filter @mcoc/db db:mock:add     SAFE: add fictitious members (up to 10 per battlegroup)
- *                                          with random rosters to the EXISTING alliance; deletes nothing
- *   pnpm --filter @mcoc/db db:mock:refill  rebuild the rosters of the fictitious members only (names in
- *                                          the mock lists) from JooO's (BG1) real roster: 50 random
- *                                          7★ champions each. Real members, seasons, globals and
- *                                          defense are untouched; shows what it changes and asks
- *                                          for confirmation (--yes skips the question)
+ *   pnpm --filter @mcoc/db db:mock:add     SAFE: add the fictitious members (real names, no Telegram, max 10 per
+ *                                          battlegroup) to the EXISTING alliance, each with every 7★
+ *                                          champions at rank 5; deletes nothing. With --replace-old it first
+ *                                          deletes the older made-up members (Aegis, Blaze, ...) after listing
+ *                                          them and asking you to type "replace"
+ *   pnpm --filter @mcoc/db db:mock:refill  replace the rosters of the fictitious members only (names in the
+ *                                          mock lists) with every 7★ champion at rank 5. Real members,
+ *                                          seasons, globals and defense are untouched; shows what it changes
+ *                                          and asks for confirmation (--yes skips the question)
  *   pnpm --filter @mcoc/db db:mock:clear   delete the mock alliance and its members, nothing else
  *   pnpm --filter @mcoc/db db:mock:reset   DESTRUCTIVE: delete ALL alliances (members, rosters, seasons,
  *                                          globals, defense), then seed the mock. Lists what it wipes,
@@ -38,6 +40,8 @@ try {
   // No root .env file: rely on the environment.
 }
 
+/** Same as `MEMBERS_PER_BATTLEGROUP` in the schema (not imported: this script runs as plain Node). */
+const MEMBERS_PER_BATTLEGROUP = 10;
 const MOCK_NAME = "Mock Alliance (dev)";
 /** Real names and rosters: private, so it lives in the git-ignored `.data/` folder. */
 const SNAPSHOT_FILE = fileURLToPath(new URL("../../../.data/mock-snapshot.json", import.meta.url));
@@ -258,51 +262,73 @@ async function restoreSeasons(snapshot: Snapshot, allianceId: number): Promise<v
   );
 }
 
+/** Real in-game names of the alliance (names only: no Telegram), by battlegroup. */
 const FAKE_NAMES = [
+  [
+    "DoB16",
+    "Eli Z Spartacus",
+    "Vascgo",
+    "Milos Feast",
+    "SJP~7",
+    "Azgamingbat23",
+    "RAYS-IW",
+    "Evil Frenchman",
+    "Chico Haze",
+  ],
+  [
+    "ItzSLip",
+    "GOAT",
+    "Shinkyuu",
+    "Mr Vacuum",
+    "Doom Slap",
+    "Shaqobe",
+    "SmellyStinkhole",
+    "Aditya9",
+    "Loca82",
+    "RA-1005",
+  ],
+  [
+    "Vacuum II",
+    "phraegius",
+    "Thompson710",
+    "Thobeikzhen",
+    "LUV MUSL",
+    "Secretagentman",
+    "TimmyBlack",
+    "KB24~4",
+    "cayyyz",
+    "ShredderN7",
+  ],
+];
+
+/** Names of the older made-up mock members, removed only with `add --replace-old`. */
+const OLD_FAKE_NAMES = [
   ["Aegis", "Blaze", "Cinder", "Drift", "Ember", "Flux", "Gale", "Hex", "Ion", "Jolt"],
   ["Kestrel", "Lynx", "Mirage", "Nova", "Onyx", "Pulse", "Quill", "Rune", "Sable", "Talon"],
   ["Umbra", "Vortex", "Wraith", "Xenon", "Yonder", "Zephyr", "Argo", "Boreal", "Cobalt", "Dusk"],
 ];
 
-/** JooO of battlegroup 1: the real roster the fictitious members are modelled on. */
-async function findSource(allianceId: number): Promise<number | undefined> {
-  const [row] = await sql`
-    select id from alliance_members
-    where alliance_id = ${allianceId} and battlegroup = 1 and lower(in_game_name) = 'jooo'
-    limit 1`;
-  return row ? (row.id as number) : undefined;
-}
+/** Every fictitious member gets all the champions that exist at 7★, all at rank 5. */
+const MOCK_RANK = 5;
+const MOCK_SIGNATURE = 200;
+/** Ascension of the champions that can ascend (the wiki `ascendable` flag); the others stay at 0. */
+const MOCK_ASCENSION = 2;
 
 /**
- * Gives each member 50 random 7★ champions copied (rank, signature, ascension included) from the
- * source member's roster, or 25 fully random ones when there is no source.
+ * Gives each member every champion that exists at 7★ (`max_rarity = 7`), at rank 5,
+ * signature 200 and ascension A2 when the champion can ascend (`champions.ascendable`, from the wiki; unknown counts as no). Existing roster rows of those members are left alone.
  */
-async function rosterFrom(memberIds: number[], sourceId: number | undefined): Promise<number> {
-  if (sourceId === undefined) return randomRosters(memberIds);
+async function mockRosters(memberIds: number[]): Promise<number> {
   const rows = await sql`
     insert into roster_entries (member_id, champion_id, stars, rank, signature, ascension)
-    select m.id, s.champion_id, s.stars, s.rank, s.signature, s.ascension
+    select m.id, c.id, 7, ${MOCK_RANK}, ${MOCK_SIGNATURE},
+           case when c.ascendable then ${MOCK_ASCENSION} else 0 end
     from alliance_members m
     cross join lateral (
-      select champion_id, stars, rank, signature, ascension from roster_entries
-      where member_id = ${sourceId} and stars = 7 order by random() limit 50
-    ) s
-    where m.id = any(${memberIds}::int[])
-    returning id`;
-  return rows.length;
-}
-
-async function randomRosters(memberIds: number[]): Promise<number> {
-  const rows = await sql`
-    insert into roster_entries (member_id, champion_id, stars, rank, signature, ascension)
-    select m.id, c.id, c.stars, 1 + floor(random() * 5)::int, (floor(random() * 11) * 20)::int,
-           floor(random() * 3)::int
-    from alliance_members m
-    cross join lateral (
-      select id, least(coalesce(max_rarity, 6), case when random() < 0.5 then 7 else 6 end) as stars
-      from champions order by random() limit 25
+      select id, ascendable from champions where max_rarity = 7
     ) c
     where m.id = any(${memberIds}::int[])
+    on conflict do nothing
     returning id`;
   return rows.length;
 }
@@ -368,12 +394,12 @@ async function seed(): Promise<void> {
         const role = position === 0 ? "officer" : "member";
         const [row] = await sql`
           insert into alliance_members (alliance_id, in_game_name, telegram_name, battlegroup, role)
-          values (${created.id}, ${name}, ${`${name.toLowerCase()}_tg`}, ${index + 1}::smallint, ${role}::member_role)
+          values (${created.id}, ${name}, null, ${index + 1}::smallint, ${role}::member_role)
           returning id`;
         ids.push(row!.id as number);
       }
     }
-    rosters = await randomRosters(ids);
+    rosters = await mockRosters(ids);
   }
   console.warn(
     `Mock alliance created with ${snapshot ? snapshot.members.length : 30} members and ${rosters} roster entries` +
@@ -381,55 +407,110 @@ async function seed(): Promise<void> {
   );
 }
 
-/** Adds fictitious members to the existing alliance. Never deletes or updates anything. */
+/** Asks the user to type `word`, unless `--yes` was passed. Exits when not confirmed. */
+async function confirm(word: string): Promise<void> {
+  if (process.argv.includes("--yes")) return;
+  if (!process.stdin.isTTY) {
+    console.error("Not an interactive terminal: pass --yes to confirm.");
+    process.exit(1);
+  }
+  const rl = createInterface({ input: process.stdin, output: process.stderr });
+  const answer = await rl.question(`Type "${word}" to continue: `);
+  rl.close();
+  if (answer.trim() !== word) {
+    console.warn("Cancelled. Nothing was changed.");
+    process.exit(1);
+  }
+}
+
+/**
+ * Adds the fictitious members (real names, no Telegram) to the existing alliance, each with a mock
+ * roster. Never deletes or updates anything, unless `--replace-old` is passed: that first deletes
+ * the older made-up members (Aegis, Blaze, ...) after listing them and asking for confirmation.
+ */
 async function add(): Promise<void> {
   const [alliance] = await sql`select id, name from alliances order by id limit 1`;
   if (!alliance) {
     console.error("There is no alliance yet: create one in /admin first (or run db:mock:seed).");
     process.exit(1);
   }
+  if (process.argv.includes("--replace-old")) {
+    const old = new Set(OLD_FAKE_NAMES.flat().map((name) => name.toLowerCase()));
+    const found = (
+      await sql`
+        select m.id, m.in_game_name as name, m.battlegroup,
+               (select count(*) from roster_entries r where r.member_id = m.id)::int as roster
+        from alliance_members m where m.alliance_id = ${alliance.id} order by m.battlegroup, m.id`
+    ).filter((member) => old.has((member.name as string).toLowerCase()));
+    if (found.length > 0) {
+      const defenders = (await hasSeasonTables())
+        ? ((
+            await sql`
+              select count(*)::int as n from season_defenders
+              where member_id = any(${found.map((member) => member.id as number)}::int[])`
+          )[0]!.n as number)
+        : 0;
+      console.warn(
+        `\n${found.length} older made-up member(s) will be DELETED, with their rosters` +
+          ` and ${defenders} defender placement(s):\n` +
+          found
+            .map(
+              (member) =>
+                `  BG${member.battlegroup} ${member.name} (${member.roster} roster entries)`,
+            )
+            .join("\n") +
+          "\nReal members, seasons and globals are not touched.\n",
+      );
+      await confirm("replace");
+      await sql`delete from alliance_members where id = any(${found.map((member) => member.id as number)}::int[])`;
+    } else {
+      console.warn("No older made-up member found: nothing to delete.");
+    }
+  }
   const members = await sql`
     select lower(in_game_name) as name, battlegroup from alliance_members
     where alliance_id = ${alliance.id}`;
   const taken = new Set(members.map((member) => member.name as string));
   const ids: number[] = [];
+  const noRoom: string[] = [];
   for (const [index, group] of FAKE_NAMES.entries()) {
     const battlegroup = index + 1;
     let count = members.filter((member) => member.battlegroup === battlegroup).length;
     for (const name of group) {
-      if (count >= 10) break;
       if (taken.has(name.toLowerCase())) continue;
+      if (count >= MEMBERS_PER_BATTLEGROUP) {
+        noRoom.push(`BG${battlegroup} ${name}`);
+        continue;
+      }
       const [row] = await sql`
         insert into alliance_members (alliance_id, in_game_name, telegram_name, battlegroup, role)
-        values (${alliance.id}, ${name}, ${`${name.toLowerCase()}_tg`}, ${battlegroup}::smallint,
-                'member'::member_role)
+        values (${alliance.id}, ${name}, null, ${battlegroup}::smallint, 'member'::member_role)
         returning id`;
       ids.push(row!.id as number);
       count += 1;
     }
   }
-  const source = await findSource(alliance.id as number);
-  if (source === undefined) {
-    console.warn("JooO (BG1) was not found: using random rosters instead of copying his.");
-  }
-  const rosters = ids.length > 0 ? await rosterFrom(ids, source) : 0;
+  const rosters = ids.length > 0 ? await mockRosters(ids) : 0;
   console.warn(
     `Added ${ids.length} fictitious member(s) and ${rosters} roster entries to "${alliance.name}". ` +
       "Nothing was deleted." +
-      (ids.length > 0 && rosters === 0 ? " Import the champions first to get rosters." : ""),
+      (ids.length > 0 && rosters === 0
+        ? " No 7★ champion found: import the champions first to get rosters."
+        : ""),
   );
+  if (noRoom.length > 0) {
+    console.warn(
+      `Not added, battlegroup full (${MEMBERS_PER_BATTLEGROUP} max): ${noRoom.join(", ")}. ` +
+        "Move or remove someone in /admin, then run this again.",
+    );
+  }
 }
 
-/** Rebuilds the rosters of the fictitious members only, from JooO's real roster. */
+/** Rebuilds the rosters of the fictitious members only (names in the mock lists). */
 async function refill(): Promise<void> {
   const [alliance] = await sql`select id, name from alliances order by id limit 1`;
   if (!alliance) {
     console.error("There is no alliance yet.");
-    process.exit(1);
-  }
-  const source = await findSource(alliance.id as number);
-  if (source === undefined) {
-    console.error('Member "JooO" of battlegroup 1 not found: nothing to copy from.');
     process.exit(1);
   }
   const fake = new Set(FAKE_NAMES.flat().map((name) => name.toLowerCase()));
@@ -442,30 +523,16 @@ async function refill(): Promise<void> {
     console.warn("No fictitious member found: run db:mock:add first. Nothing changed.");
     return;
   }
-  const [sourceInfo] = await sql`
-    select count(*)::int as n from roster_entries where member_id = ${source} and stars = 7`;
   console.warn(
     `\nRosters of ${targets.length} fictitious member(s) will be REPLACED, each with ` +
-      `${Math.min(50, sourceInfo!.n as number)} random 7★ champions from JooO (${sourceInfo!.n} available):\n` +
+      `every 7★ champion at rank ${MOCK_RANK}:\n` +
       targets.map((member) => `  ${member.name}: ${member.roster} entries now`).join("\n") +
       "\nReal members, seasons, globals and defense are not touched.\n",
   );
-  if (!process.argv.includes("--yes")) {
-    if (!process.stdin.isTTY) {
-      console.error("Not an interactive terminal: pass --yes to confirm.");
-      process.exit(1);
-    }
-    const rl = createInterface({ input: process.stdin, output: process.stderr });
-    const answer = await rl.question('Type "refill" to continue: ');
-    rl.close();
-    if (answer.trim() !== "refill") {
-      console.warn("Cancelled. Nothing was changed.");
-      process.exit(1);
-    }
-  }
+  await confirm("refill");
   const ids = targets.map((member) => member.id as number);
   await sql`delete from roster_entries where member_id = any(${ids}::int[])`;
-  const rosters = await rosterFrom(ids, source);
+  const rosters = await mockRosters(ids);
   console.warn(`Done: ${rosters} roster entries for ${ids.length} fictitious member(s).`);
 }
 
