@@ -310,11 +310,11 @@ const OLD_FAKE_NAMES = [
 
 /** Every fictitious member gets all the champions that exist at 7★, all at rank 5. */
 const MOCK_RANK = 5;
-const MOCK_SIGNATURE = 20;
+const MOCK_SIGNATURE = 200;
 
 /**
  * Gives each member every champion that exists at 7★ (`max_rarity = 7`), at rank 5,
- * signature 20 and no ascension. Existing roster rows of those members are left alone.
+ * signature 200 and no ascension. Existing roster rows of those members are left alone.
  */
 async function mockRosters(memberIds: number[]): Promise<number> {
   const rows = await sql`
