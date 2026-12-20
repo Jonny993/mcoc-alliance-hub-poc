@@ -11,14 +11,16 @@ import { cn } from "../lib/cn";
  * - `hub`: a hexagon (the hub) linked to three nodes, one per battlegroup. Animation: the nodes pulse in turn.
  * - `shield`: an angular shield with an "A" and a cosmic spark. Animation: a light scans across.
  * - `node`: a war-map node ring with the alliance dot inside. Animation: the ring draws itself.
+ * - `energy`: segmented rings and an octagonal core with a colour-split glitch (proposed by the maintainer). Animation: the colour layers jitter.
  */
-export const logoVariants = ["hub", "shield", "node"] as const;
+export const logoVariants = ["hub", "shield", "node", "energy"] as const;
 export type LogoVariant = (typeof logoVariants)[number];
 
 export const logoVariantLabels: Record<LogoVariant, string> = {
   hub: "Hub and nodes",
   shield: "Shield",
   node: "War node",
+  energy: "Energy core",
 };
 
 export interface LogoProps extends Omit<ComponentProps<"svg">, "children"> {
@@ -39,6 +41,13 @@ function hexagonPoints(r: number): string {
   }).join(" ");
 }
 
+const energyOuter =
+  "M 444.26 267.0 A 195 195 0 0 1 399.38 375.34 M 375.34 399.38 A 195 195 0 0 1 267.0 444.26 M 233.0 444.26 A 195 195 0 0 1 124.66 399.38 M 100.62 375.34 A 195 195 0 0 1 55.74 267.0 M 55.74 233.0 A 195 195 0 0 1 100.62 124.66 M 124.66 100.62 A 195 195 0 0 1 233.0 55.74 M 267.0 55.74 A 195 195 0 0 1 375.34 100.62 M 399.38 124.66 A 195 195 0 0 1 444.26 233.0";
+const energyMiddle =
+  "M 401.17 265.89 A 152 152 0 0 1 396.11 291.9 L 347.01 290.18 L 382.94 323.69 A 152 152 0 0 1 368.13 345.66 M 345.66 368.13 A 152 152 0 0 1 323.69 382.94 L 290.18 347.01 L 291.9 396.11 A 152 152 0 0 1 265.89 401.17 M 234.11 401.17 A 152 152 0 0 1 208.1 396.11 L 209.82 347.01 L 176.31 382.94 A 152 152 0 0 1 154.34 368.13 M 131.87 345.66 A 152 152 0 0 1 117.06 323.69 L 152.99 290.18 L 103.89 291.9 A 152 152 0 0 1 98.83 265.89 M 98.83 234.11 A 152 152 0 0 1 103.89 208.1 L 152.99 209.82 L 117.06 176.31 A 152 152 0 0 1 131.87 154.34 M 154.34 131.87 A 152 152 0 0 1 176.31 117.06 L 209.82 152.99 L 208.1 103.89 A 152 152 0 0 1 234.11 98.83 M 265.89 98.83 A 152 152 0 0 1 291.9 103.89 L 290.18 152.99 L 323.69 117.06 A 152 152 0 0 1 345.66 131.87 M 368.13 154.34 A 152 152 0 0 1 382.94 176.31 L 347.01 209.82 L 396.11 208.1 A 152 152 0 0 1 401.17 234.11";
+const energyCore =
+  "M 317.63 257.11 L 310.16 265.0 L 303.14 281.93 L 302.85 292.79 L 292.79 302.85 L 281.93 303.14 L 265.0 310.16 L 257.11 317.63 L 242.89 317.63 L 235.0 310.16 L 218.07 303.14 L 207.21 302.85 L 197.15 292.79 L 196.86 281.93 L 189.84 265.0 L 182.37 257.11 L 182.37 242.89 L 189.84 235.0 L 196.86 218.07 L 197.15 207.21 L 207.21 197.15 L 218.07 196.86 L 235.0 189.84 L 242.89 182.37 L 257.11 182.37 L 265.0 189.84 L 281.93 196.86 L 292.79 197.15 L 302.85 207.21 L 303.14 218.07 L 310.16 235.0 L 317.63 242.89 Z";
+
 const hubNodes = [
   { x: 32, y: 7 },
   { x: 53.65, y: 44.5 },
@@ -54,13 +63,14 @@ export function Logo({
   ...props
 }: LogoProps) {
   const clipId = useId();
+  const coreId = useId();
   const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
   return (
     <svg
       data-slot="logo"
       data-variant={variant}
       data-animated={animated ? "true" : undefined}
-      viewBox="0 0 64 64"
+      viewBox={variant === "energy" ? "0 0 500 500" : "0 0 64 64"}
       width={size}
       height={size}
       fill="none"
@@ -170,6 +180,43 @@ export function Logo({
             );
           })}
         </g>
+      )}
+
+      {variant === "energy" && (
+        <>
+          <defs>
+            <g id={coreId} fill="none" strokeLinecap="round" strokeLinejoin="round">
+              <path strokeWidth={11} d={energyOuter} />
+              <path strokeWidth={10} d={energyMiddle} />
+              <path strokeWidth={10} d={energyCore} />
+            </g>
+            <clipPath id={`${clipId}-slice`}>
+              <rect x={0} y={168} width={500} height={14} />
+              <rect x={0} y={318} width={500} height={12} />
+            </clipPath>
+          </defs>
+          <use
+            data-part="glitch-a"
+            href={`#${coreId}`}
+            stroke="var(--accent)"
+            transform="translate(-5, -2)"
+            opacity={0.9}
+          />
+          <use
+            data-part="glitch-b"
+            href={`#${coreId}`}
+            stroke="var(--danger)"
+            transform="translate(5, 2)"
+            opacity={0.9}
+          />
+          <use href={`#${coreId}`} stroke="var(--text)" />
+          <g clipPath={`url(#${clipId}-slice)`} transform="translate(10, 0)">
+            <g data-part="glitch-slice">
+              <use href={`#${coreId}`} stroke="var(--accent)" transform="translate(-4, 0)" />
+              <use href={`#${coreId}`} stroke="var(--text)" />
+            </g>
+          </g>
+        </>
       )}
     </svg>
   );
