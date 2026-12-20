@@ -238,7 +238,9 @@ export async function renderDefenseImage(
 }
 
 const ROW_H = 92;
-const NAME_W = 230;
+const MIN_NAME_W = 230;
+const MAX_NAME_W = 520;
+const NAME_FONT = "700 19px system-ui, sans-serif";
 const SLOT_W = 84;
 const AVATAR_R = 28;
 
@@ -262,6 +264,19 @@ export async function renderAssignmentsImage(
       exportName(a[0]!).localeCompare(exportName(b[0]!), "en", { sensitivity: "base" }),
     );
   const slots = Math.max(5, ...rows.map((row) => row.length));
+  // The column is as wide as the longest name needs, so no name is cut.
+  const measure = document.createElement("canvas").getContext("2d");
+  let nameWidth = MIN_NAME_W;
+  if (measure) {
+    measure.font = NAME_FONT;
+    for (const row of rows) {
+      nameWidth = Math.max(
+        nameWidth,
+        Math.ceil(measure.measureText(exportName(row[0]!)).width) + 40,
+      );
+    }
+  }
+  const NAME_W = Math.min(nameWidth, MAX_NAME_W);
   const width = MARGIN * 2 + NAME_W + slots * SLOT_W;
   const height = MARGIN * 2 + TITLE_H + rows.length * (ROW_H + 8) - 8;
   const canvas = document.createElement("canvas");
@@ -289,22 +304,30 @@ export async function renderAssignmentsImage(
     context.fill();
     context.stroke();
 
+    // Telegram name first; the in-game name and the global count use the space under it.
+    const first = row[0]!;
+    const shown = exportName(first);
+    const details = [
+      shown !== first.memberName ? first.memberName : undefined,
+      row.some((defender) => options.hasGlobal(defender))
+        ? `${row.filter((defender) => options.hasGlobal(defender)).length} with the global`
+        : undefined,
+    ].filter(Boolean);
     context.textAlign = "left";
     context.textBaseline = "middle";
     context.fillStyle = "#F1F3F8";
-    context.font = "700 19px system-ui, sans-serif";
-    context.fillText(
-      fit(context, exportName(row[0]!), NAME_W - 36),
-      MARGIN + 18,
-      top + ROW_H / 2 - 9,
-    );
-    context.fillStyle = "#8A93A6";
-    context.font = "13px system-ui, sans-serif";
-    context.fillText(
-      `${row.length} defender${row.length === 1 ? "" : "s"}`,
-      MARGIN + 18,
-      top + ROW_H / 2 + 14,
-    );
+    context.font = NAME_FONT;
+    const nameY = details.length > 0 ? top + ROW_H / 2 - 10 : top + ROW_H / 2;
+    context.fillText(fit(context, shown, NAME_W - 36), MARGIN + 18, nameY);
+    if (details.length > 0) {
+      context.fillStyle = "#8A93A6";
+      context.font = "13px system-ui, sans-serif";
+      context.fillText(
+        fit(context, details.join("  ·  "), NAME_W - 36),
+        MARGIN + 18,
+        top + ROW_H / 2 + 14,
+      );
+    }
 
     context.strokeStyle = "#2A303C";
     context.beginPath();

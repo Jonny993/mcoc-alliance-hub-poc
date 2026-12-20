@@ -115,7 +115,7 @@ function MemberCard({
         </span>
       </header>
       {shown.length === 0 ? (
-        <p className="text-small text-fg-muted h-[5.25rem]">
+        <p className="text-small text-fg-muted h-[8.5rem]">
           {rank
             ? `No 7★ rank ${rank} champion in the roster.`
             : "No 7★ rank 4 or 5 champion in the roster."}
@@ -125,8 +125,9 @@ function MemberCard({
           ref={list}
           id={`roster-${member.id}`}
           className={cn(
-            "flex flex-wrap content-start gap-1.5",
-            open ? "max-h-64 overflow-y-auto" : "h-[5.25rem] overflow-hidden",
+            // Five fixed columns even when there are fewer champions, so every card looks alike.
+            "grid grid-cols-5 content-start justify-items-center gap-2",
+            open ? "max-h-[17.5rem] overflow-y-auto" : "h-[8.5rem] overflow-hidden",
           )}
         >
           {shown.map((entry) => {
@@ -134,7 +135,7 @@ function MemberCard({
             return (
               <li key={entry.championId} className="relative">
                 <ChampionHint {...entry} className="relative" note={on ? "On defense" : undefined}>
-                  <ChampionAvatar {...entry} className={cn("size-9", on && "opacity-45")} />
+                  <ChampionAvatar {...entry} className={cn("size-10", on && "opacity-45")} />
                   {on && (
                     <Check
                       aria-hidden

@@ -34,7 +34,8 @@ import { renderAssignmentsImage, renderDefenseImage } from "./export-image";
 import { GlobalMark } from "@mcoc/ui/global-mark";
 import { NodeSheet } from "./node-sheet";
 import { duplicateChampionIds, hasGlobal, uniqueCount } from "./rules";
-import type { DefenderView, DefenseMember, GlobalView } from "./types";
+import { exportFileName, exportTitle } from "./export-names";
+import type { DefenderView, DefenseMember, GlobalView, SeasonView } from "./types";
 
 type ExportKind = "map" | "players";
 
@@ -45,7 +46,8 @@ type ExportKind = "map" | "players";
 export function DefenseBoard({
   seasonId,
   battlegroup,
-  title,
+  allianceName,
+  season,
   members,
   defenders,
   canEdit,
@@ -55,8 +57,9 @@ export function DefenseBoard({
 }: {
   seasonId: number;
   battlegroup: number;
-  /** Heading of the exported image. */
-  title: string;
+  /** Shown on the exported images and in their file names. */
+  allianceName: string;
+  season: SeasonView;
   members: readonly DefenseMember[];
   defenders: readonly DefenderView[];
   canEdit: boolean;
@@ -82,6 +85,7 @@ export function DefenseBoard({
 
   const exportImage = async (kind: ExportKind) => {
     setExportError(undefined);
+    const title = exportTitle(allianceName, season, battlegroup);
     const options = {
       globalIcon,
       hasGlobal: (defender: DefenderView) => hasGlobal(defender, defenseGlobal),
@@ -97,7 +101,7 @@ export function DefenseBoard({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `defense-bg${battlegroup}${kind === "players" ? "-players" : ""}.png`;
+    link.download = exportFileName(allianceName, battlegroup, kind, new Date());
     link.click();
     URL.revokeObjectURL(url);
   };

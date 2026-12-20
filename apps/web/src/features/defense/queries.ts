@@ -196,6 +196,7 @@ export type DefensePageData =
       kind: "ready";
       seasons: SeasonView[];
       season: SeasonView;
+      allianceName: string;
       battlegroup: number;
       defenders: DefenderView[];
       globals: SeasonGlobals;
@@ -231,6 +232,7 @@ export async function loadDefensePage(
       kind: "ready",
       seasons: all,
       season,
+      allianceName: overview.alliance.name,
       battlegroup,
       defenders,
       globals,

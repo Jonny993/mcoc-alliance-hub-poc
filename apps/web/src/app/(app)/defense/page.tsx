@@ -69,7 +69,17 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
     );
   }
 
-  const { seasons, season, battlegroup, defenders, globals, members, counts, nodeEffects } = data;
+  const {
+    seasons,
+    season,
+    allianceName,
+    battlegroup,
+    defenders,
+    globals,
+    members,
+    counts,
+    nodeEffects,
+  } = data;
   // Only the open season can be planned; past seasons are there to look at.
   const canEdit = canPlanDefense() && !season.closed;
   const here = defenders.filter((defender) => defender.battlegroup === battlegroup);
@@ -155,7 +165,8 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
         key={`${season.id}-${battlegroup}`}
         seasonId={season.id}
         battlegroup={battlegroup}
-        title={`${seasonLabel(season)} · BG${battlegroup} defense`}
+        allianceName={allianceName}
+        season={season}
         members={members}
         defenders={here}
         canEdit={canEdit}
