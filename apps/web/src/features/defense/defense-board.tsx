@@ -81,6 +81,9 @@ export function DefenseBoard({
   const [confirmExport, setConfirmExport] = useState<ExportKind | undefined>();
   const [exportError, setExportError] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
+  /** The defenders as they were when a placement was saved: until new ones arrive the map is stale. */
+  const [savedFrom, setSavedFrom] = useState<readonly DefenderView[] | undefined>();
+  const awaitingMap = savedFrom === defenders;
 
   const byNode = new Map(defenders.map((defender) => [defender.node, defender]));
   const duplicates = duplicateChampionIds(defenders);
@@ -219,9 +222,9 @@ export function DefenseBoard({
         </p>
       )}
 
-      <div className="relative" aria-busy={pending || undefined}>
+      <div className="relative" aria-busy={pending || awaitingMap || undefined}>
         <WarMap renderNode={renderNode} />
-        {pending && (
+        {(pending || awaitingMap) && (
           <div className="bg-bg/70 rounded-card absolute inset-0 z-10 flex items-start justify-center pt-24">
             <Loader variant={appLoaderVariant} size={72} label="Updating the map" />
           </div>
@@ -242,6 +245,7 @@ export function DefenseBoard({
           defenders={defenders}
           canEdit={canEdit}
           onClose={() => setNode(undefined)}
+          onSaving={(saving) => setSavedFrom(saving ? defenders : undefined)}
         />
       )}
 

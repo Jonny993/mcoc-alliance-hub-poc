@@ -133,6 +133,7 @@ export function NodeSheet({
   defenseGlobal,
   globalIcon,
   onClose,
+  onSaving,
 }: {
   seasonId: number;
   battlegroup: number;
@@ -145,6 +146,8 @@ export function NodeSheet({
   defenseGlobal: GlobalView | undefined;
   globalIcon: string;
   onClose: () => void;
+  /** The map is being updated: true when a save starts, false if it failed. */
+  onSaving?: (saving: boolean) => void;
 }) {
   const current = defenders.find((defender) => defender.node === node);
   const counts = useMemo(() => placedPerMember(defenders), [defenders]);
@@ -219,8 +222,10 @@ export function NodeSheet({
   ) => {
     const formData = new FormData();
     for (const [key, value] of Object.entries(data)) formData.set(key, String(value));
+    onSaving?.(true);
     startTransition(async () => {
       const result = await action({ ok: false }, formData);
+      if (!result.ok) onSaving?.(false);
       if (result.ok) {
         setMessage(undefined);
         (after ?? onClose)();
