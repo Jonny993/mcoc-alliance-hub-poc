@@ -11,7 +11,7 @@ type Story = StoryObj<typeof meta>;
 export const LogoProposals: Story = {
   name: "Logo proposals (static and animated)",
   render: () => (
-    <div className="text-fg grid grid-cols-4 gap-8">
+    <div className="text-fg grid grid-cols-5 gap-8">
       {logoVariants.map((variant) => (
         <div key={variant} className="flex flex-col items-center gap-4">
           <p className="text-caption text-fg-muted">{logoVariantLabels[variant]}</p>
@@ -26,7 +26,7 @@ export const LogoProposals: Story = {
 
 export const PageLoaders: Story = {
   render: () => (
-    <div className="grid grid-cols-4 gap-8">
+    <div className="grid grid-cols-5 gap-8">
       {logoVariants.map((variant) => (
         <Loader key={variant} variant={variant} className="min-h-64" />
       ))}

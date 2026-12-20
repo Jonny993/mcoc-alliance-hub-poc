@@ -101,6 +101,136 @@
   }
 }
 
+@keyframes logo-spin-cw {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes logo-spin-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes mah-a {
+  0%,
+  82%,
+  100% {
+    transform: translate(-3px, -1px);
+    opacity: 0.85;
+  }
+  84% {
+    transform: translate(-11px, 3px);
+    opacity: 1;
+  }
+  86% {
+    transform: translate(6px, -4px);
+    opacity: 0.9;
+  }
+  88% {
+    transform: translate(-8px, -2px);
+    opacity: 1;
+  }
+  90% {
+    transform: translate(-2px, 1px);
+    opacity: 0.85;
+  }
+  94% {
+    transform: translate(-12px, 0);
+    opacity: 1;
+  }
+  96% {
+    transform: translate(-3px, -1px);
+    opacity: 0.85;
+  }
+}
+
+@keyframes mah-b {
+  0%,
+  82%,
+  100% {
+    transform: translate(3px, 1px);
+    opacity: 0.85;
+  }
+  84% {
+    transform: translate(11px, -3px);
+    opacity: 1;
+  }
+  86% {
+    transform: translate(-6px, 4px);
+    opacity: 0.9;
+  }
+  88% {
+    transform: translate(9px, 2px);
+    opacity: 1;
+  }
+  90% {
+    transform: translate(2px, -1px);
+    opacity: 0.85;
+  }
+  94% {
+    transform: translate(12px, 1px);
+    opacity: 1;
+  }
+  96% {
+    transform: translate(3px, 1px);
+    opacity: 0.85;
+  }
+}
+
+@keyframes mah-main {
+  0%,
+  83%,
+  89%,
+  93%,
+  97%,
+  100% {
+    transform: translate(0, 0);
+  }
+  84% {
+    transform: translate(2px, -1px);
+  }
+  87% {
+    transform: translate(-3px, 1px);
+  }
+  95% {
+    transform: translate(2px, 1px);
+  }
+}
+
+@keyframes mah-slice {
+  0%,
+  83%,
+  91%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  84% {
+    opacity: 1;
+    transform: translate(16px, 0);
+  }
+  86% {
+    opacity: 1;
+    transform: translate(-14px, 0);
+  }
+  88% {
+    opacity: 1;
+    transform: translate(10px, 0);
+  }
+  94% {
+    opacity: 1;
+    transform: translate(-18px, 0);
+  }
+  96% {
+    opacity: 0;
+  }
+}
+
 @keyframes logo-core {
   0%,
   100% {
@@ -157,6 +287,30 @@
   }
   [data-slot="logo"][data-animated="true"] [data-part="glitch-slice"] {
     animation: logo-glitch-slice 1.4s steps(1, end) infinite;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part^="ring-"] {
+    transform-origin: 250px 250px;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part="ring-outer"] {
+    animation: logo-spin-cw 10s linear infinite;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part="ring-middle"] {
+    animation: logo-spin-ccw 6s linear infinite;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part="ring-inner"] {
+    animation: logo-spin-cw 4s ease-in-out infinite;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part="mah-a"] {
+    animation: mah-a 2.8s steps(1) infinite;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part="mah-b"] {
+    animation: mah-b 2.8s steps(1) infinite;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part="mah-main"] {
+    animation: mah-main 2.8s steps(1) infinite;
+  }
+  [data-slot="logo"][data-animated="true"] [data-part="mah-slice"] {
+    animation: mah-slice 2.8s steps(1) infinite;
   }
   .loader-dots::after {
     content: "";
