@@ -41,7 +41,16 @@ export const CLASS_CATEGORIES = {
 export const UNPLAYABLE_CATEGORY = "Category:Unplayable";
 /** Trophy champions: some are real champions (Thanos), others are generic recruits (Doombot). */
 export const TROPHY_CATEGORY = "Category:Trophy Champion";
-export const RARITY_CATEGORIES = { "Category:Tier 7": 7, "Category:Tier 6": 6 } as const;
+/** A champion has a "Tier N" category for every rarity it can reach, up to its highest. */
+export const RARITY_CATEGORIES = {
+  "Category:Tier 7": 7,
+  "Category:Tier 6": 6,
+  "Category:Tier 5": 5,
+  "Category:Tier 4": 4,
+  "Category:Tier 3": 3,
+  "Category:Tier 2": 2,
+  "Category:Tier 1": 1,
+} as const;
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 

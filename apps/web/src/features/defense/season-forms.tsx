@@ -9,8 +9,8 @@ import {
   DialogTitle,
 } from "@mcoc/ui/dialog";
 
-import { FormDialog } from "./form-dialog";
-import { Globe, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { FormDialog } from "@mcoc/ui/form-dialog";
+import { Globe, Pencil, Plus, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
 
 import {
@@ -22,13 +22,13 @@ import {
   type DefenseActionState,
 } from "./actions";
 import { matchesName } from "@mcoc/ui/champion-picker";
+import { Input, NativeSelect, SearchField } from "@mcoc/ui/input";
 
+import { resolveNameList, splitNameList } from "./name-list";
 import { nextSeasonSuggestions } from "./rules";
 import { seasonLabel, type GlobalView, type SeasonView } from "./types";
 
 const initial: DefenseActionState = { ok: false };
-const inputClass =
-  "border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -116,45 +116,28 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
         <input type="hidden" name="seasonId" value={season.id} />
         <fieldset disabled={!canEdit} className="grid gap-3 md:grid-cols-3">
           <Field label="Type">
-            <select name="kind" defaultValue={season.kind} className={inputClass}>
+            <NativeSelect name="kind" defaultValue={season.kind}>
               <option value="season">Season</option>
               <option value="off_season">Off season</option>
-            </select>
+            </NativeSelect>
           </Field>
           <Field label="Number">
-            <input
-              type="number"
-              name="number"
-              min={1}
-              defaultValue={season.number}
-              className={inputClass}
-            />
+            <Input type="number" name="number" min={1} defaultValue={season.number} />
           </Field>
           <Field label="Planned wars">
-            <input
+            <Input
               type="number"
               name="plannedWars"
               min={1}
               max={60}
               defaultValue={season.plannedWars}
-              className={inputClass}
             />
           </Field>
           <Field label="Starts on">
-            <input
-              type="date"
-              name="startsOn"
-              defaultValue={season.startsOn ?? ""}
-              className={inputClass}
-            />
+            <Input type="date" name="startsOn" defaultValue={season.startsOn ?? ""} />
           </Field>
           <Field label="Ends on">
-            <input
-              type="date"
-              name="endsOn"
-              defaultValue={season.endsOn ?? ""}
-              className={inputClass}
-            />
+            <Input type="date" name="endsOn" defaultValue={season.endsOn ?? ""} />
           </Field>
         </fieldset>
         <Feedback state={state} />
@@ -276,46 +259,37 @@ export function StartSeason({
       >
         {suggestions.length > 1 && (
           <Field label="Next">
-            <select
+            <NativeSelect
               value={choice}
               onChange={(event) => setChoice(Number(event.target.value))}
-              className={inputClass}
             >
               {suggestions.map((s, index) => (
                 <option key={`${s.kind}-${s.number}`} value={index}>
                   {seasonLabel(s)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </Field>
         )}
         <input type="hidden" name="kind" value={suggestion.kind} />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Number">
-            <input
+            <Input
               key={suggestion.number}
               type="number"
               name="number"
               min={1}
               defaultValue={suggestion.number}
-              className={inputClass}
             />
           </Field>
           <Field label="Planned wars">
-            <input
-              type="number"
-              name="plannedWars"
-              min={1}
-              max={60}
-              defaultValue={12}
-              className={inputClass}
-            />
+            <Input type="number" name="plannedWars" min={1} max={60} defaultValue={12} />
           </Field>
           <Field label="Starts on">
-            <input type="date" name="startsOn" className={inputClass} />
+            <Input type="date" name="startsOn" />
           </Field>
           <Field label="Ends on">
-            <input type="date" name="endsOn" className={inputClass} />
+            <Input type="date" name="endsOn" />
           </Field>
         </div>
       </FormDialog>
@@ -337,6 +311,28 @@ function ChampionSetField({
 }) {
   const [ids, setIds] = useState<number[]>([...defaultIds]);
   const [query, setQuery] = useState("");
+  const [note, setNote] = useState<string | undefined>();
+  /** Text with commas is a list of names: the champions found are added, the rest stays to fix. */
+  const onSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value;
+    if (!/[,;]/.test(value)) {
+      setNote(undefined);
+      setQuery(value);
+      return;
+    }
+    const pasted = (event.nativeEvent as InputEvent).inputType === "insertFromPaste";
+    const parts = splitNameList(value);
+    // While typing, the last name is still being written: it stays in the field.
+    const inProgress = !pasted && !/[,;]\s*$/.test(value) ? parts.pop() : undefined;
+    const { ids: found, unresolved } = resolveNameList(parts, catalog);
+    setIds((current) => [...current, ...found.filter((id) => !current.includes(id))]);
+    setQuery([...unresolved, ...(inProgress ? [inProgress] : [])].join(", "));
+    setNote(
+      found.length === 0 && unresolved.length === 0
+        ? undefined
+        : `${found.length} added${unresolved.length > 0 ? `. Not found or unclear: ${unresolved.join(", ")}` : ""}`,
+    );
+  };
   const toggle = (id: number) =>
     setIds((current) =>
       current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
@@ -350,21 +346,19 @@ function ChampionSetField({
     <div className="text-small text-fg-muted flex min-w-0 flex-col gap-2">
       <span>Champions it applies to ({ids.length})</span>
       <input type="hidden" name="championIds" value={ids.join(",")} />
-      <div className="relative">
-        <Search
-          aria-hidden
-          className="text-fg-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-        />
-        <input
-          type="search"
-          aria-label="Search champion"
-          placeholder="Search champion to add"
-          autoComplete="off"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className={`${inputClass} pl-9`}
-        />
-      </div>
+      <SearchField
+        aria-label="Search champion"
+        placeholder="Search champion to add"
+        autoComplete="off"
+        value={query}
+        onChange={onSearchChange}
+      />
+      <p className="text-caption">Tip: paste a list separated by commas to add them all at once.</p>
+      {note && (
+        <p role="status" className={note.includes("Not found") ? "text-danger" : "text-fg"}>
+          {note}
+        </p>
+      )}
       {matches.length > 0 && (
         <ul
           aria-label="Results"
@@ -501,23 +495,21 @@ export function GlobalEditor({
         <input type="hidden" name="seasonId" value={seasonId} />
         <input type="hidden" name="side" value={side} />
         <Field label="Name">
-          <input
+          <Input
             name="name"
             defaultValue={global?.name ?? ""}
             placeholder="Genesis (2026) - 3"
             maxLength={120}
-            className={inputClass}
           />
         </Field>
         <ChampionSetField catalog={catalog} defaultIds={global?.championIds ?? []} />
         <Field label={`${tagLabel} (optional)`}>
-          <input
+          <Input
             name="tag"
             list={`tags-${side}`}
             defaultValue={global?.tag ?? ""}
             placeholder="Genesis2026"
             maxLength={80}
-            className={inputClass}
           />
           <datalist id={`tags-${side}`}>
             {tags.map((tag) => (

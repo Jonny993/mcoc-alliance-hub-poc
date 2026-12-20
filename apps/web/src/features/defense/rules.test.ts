@@ -12,6 +12,7 @@ import {
   placedPerMember,
   uniqueCount,
 } from "./rules";
+import { exportName } from "./types";
 import type { DefenderView, OwnedChampion } from "./types";
 
 const owned = (championId: number, name: string, stars: number, rank: number): OwnedChampion => ({
@@ -32,6 +33,7 @@ const defender = (node: number, memberId: number, championId: number): DefenderV
   node,
   memberId,
   memberName: `m${memberId}`,
+  telegramName: null,
   championId,
   name: `c${championId}`,
   championClass: "mystic",
@@ -205,5 +207,13 @@ describe("planAutoFill", () => {
     const placed = [defender(1, 99, 1)];
     expect(planAutoFill(members, placed, nodes(50))).toHaveLength(1);
     expect(planAutoFill([{ id: 1, roster: roster(1, 2, 3, 4, 5) }], [], [7, 8])).toHaveLength(2);
+  });
+});
+
+describe("exportName", () => {
+  it("shows the Telegram name and falls back to the in-game name", () => {
+    expect(exportName({ telegramName: "aegis_tg", memberName: "Aegis" })).toBe("aegis_tg");
+    expect(exportName({ telegramName: null, memberName: "Aegis" })).toBe("Aegis");
+    expect(exportName({ telegramName: "  ", memberName: "Aegis" })).toBe("Aegis");
   });
 });

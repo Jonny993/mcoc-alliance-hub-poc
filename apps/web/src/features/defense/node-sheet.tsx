@@ -10,12 +10,14 @@ import {
 } from "@mcoc/ui/dialog";
 import { matchesName } from "@mcoc/ui/champion-picker";
 import { Sheet, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
-import { Search, Trash2, TriangleAlert } from "lucide-react";
+import { Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import { placeDefender, removeDefender, type DefenseActionState } from "./actions";
-import { Avatar } from "./avatar";
-import { GlobalMark } from "./global-mark";
+import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
+import { NativeSelect, SearchField } from "@mcoc/ui/input";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@mcoc/ui/accordion";
+import { GlobalMark } from "@mcoc/ui/global-mark";
 import {
   hasGlobal,
   memberIsFull,
@@ -50,37 +52,43 @@ function Effects({
   global: GlobalView | undefined;
   applies: boolean;
 }) {
+  /** The node's own effects plus the global's card when it applies. */
+  const count = effects.length + (global && applies ? 1 : 0);
   return (
     <section aria-label={`Effects of node ${node}`} className="flex flex-col gap-2">
       <h3 className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
         Node effects
+        {count > 0 && <span className="text-fg ml-1 tabular-nums">({count})</span>}
       </h3>
-      {effects.length === 0 ? (
+      {effects.length === 0 && !(global && applies) ? (
         <p className="text-small text-fg-muted">No effects entered for this node.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <Accordion type="multiple" className="flex flex-col gap-2">
           {effects.map((effect) => (
-            <li key={effect.title} className="text-small">
-              <p className="font-semibold">{effect.title}</p>
-              <p className="text-fg-muted">{effect.effect}</p>
-            </li>
+            <AccordionItem key={effect.title} value={effect.title}>
+              <AccordionTrigger>{effect.title}</AccordionTrigger>
+              <AccordionContent>{effect.effect}</AccordionContent>
+            </AccordionItem>
           ))}
-        </ul>
-      )}
-      {global && applies && (
-        <div
-          data-global-effects
-          className="border-accent-ink/50 bg-accent-soft flex flex-col gap-1 rounded-md border p-3"
-        >
-          <p className="text-small flex items-center gap-2 font-semibold">
-            <GlobalMark src={icon} className="size-5" /> Global: {global.name}
-          </p>
-          {global.lines.map((line) => (
-            <p key={line} className="text-small text-fg-muted">
-              {line}
-            </p>
-          ))}
-        </div>
+          {global && applies && (
+            <AccordionItem
+              value="global"
+              data-global-effects
+              className="border-accent-ink/50 bg-accent-soft"
+            >
+              <AccordionTrigger>
+                <span className="flex items-center gap-2">
+                  <GlobalMark src={icon} className="size-5" /> Global: {global.name}
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="flex flex-col gap-1">
+                {global.lines.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </AccordionContent>
+            </AccordionItem>
+          )}
+        </Accordion>
       )}
     </section>
   );
@@ -94,7 +102,7 @@ function GlobalAvatar({
   size,
   danger,
 }: {
-  champion: Parameters<typeof Avatar>[0];
+  champion: Parameters<typeof ChampionAvatar>[0];
   isGlobal: boolean;
   icon: string;
   size: string;
@@ -102,16 +110,13 @@ function GlobalAvatar({
 }) {
   return (
     <span className="relative shrink-0">
-      <Avatar {...champion} danger={danger ?? false} className={size} />
+      <ChampionAvatar {...champion} danger={danger ?? false} className={size} />
       {isGlobal && (
         <GlobalMark src={icon} data-global className="absolute -bottom-1 -left-1 size-4" />
       )}
     </span>
   );
 }
-
-const select =
-  "border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none disabled:opacity-45";
 
 /**
  * Side panel of one node: search a champion among those the battlegroup's members can still defend
@@ -298,21 +303,13 @@ export function NodeSheet({
             </p>
           ) : (
             <fieldset disabled={!canEdit} className="flex min-h-0 flex-col gap-3">
-              <div className="relative">
-                <Search
-                  aria-hidden
-                  className="text-fg-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-                />
-                <input
-                  type="search"
-                  aria-label="Search champion"
-                  placeholder="Search champion"
-                  autoComplete="off"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full rounded-md border pr-3 pl-9 outline-none"
-                />
-              </div>
+              <SearchField
+                aria-label="Search champion"
+                placeholder="Search champion"
+                autoComplete="off"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
 
               {selected && !searching && (
                 <p className="text-small text-fg-muted">
@@ -387,8 +384,7 @@ export function NodeSheet({
               {selected && (
                 <label className="text-small text-fg-muted flex flex-col gap-1">
                   Player for {selected.entry.name}
-                  <select
-                    className={select}
+                  <NativeSelect
                     value={memberId ?? ""}
                     onChange={(event) => setMemberId(Number(event.target.value))}
                   >
@@ -402,7 +398,7 @@ export function NodeSheet({
                         {m.name} · {entry.stars}★ {championStats(entry)} · {counts.get(m.id) ?? 0}/5
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
               )}
             </fieldset>

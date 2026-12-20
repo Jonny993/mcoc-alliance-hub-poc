@@ -2,14 +2,12 @@ import { championClassLabels } from "@mcoc/ui/champion-card";
 import { Chip, ChipCount } from "@mcoc/ui/chip";
 import { ClassIcon } from "@mcoc/ui/class-icon";
 import { PageTitle } from "@mcoc/ui/page-title";
-import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
 
 import { getAlliance } from "@/features/alliance/queries";
 import {
   applyRosterFilters,
-  cycleSort,
   defaultRosterFilters,
   hasActiveFilters,
   hasChangedFilters,
@@ -26,6 +24,7 @@ import {
   type RosterQueryInput,
 } from "@/features/roster/filters";
 import { compareClasses } from "@/lib/class-order";
+import { SortChips } from "@/features/shared/sort-chips";
 import { MemberSelect } from "@/features/roster/member-select";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
 import { getChampionOptions, getRoster } from "@/features/roster/queries";
@@ -268,41 +267,13 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
             </FilterRow>
           )}
           <FilterRow label="Sort">
-            {rosterSortKeys.map((key) => {
-              const position = sort.findIndex((c) => c.key === key);
-              const criterion = sort[position];
-              const Arrow =
-                (criterion?.direction ?? naturalDirection(key)) === "asc" ? ArrowUp : ArrowDown;
-              return (
-                <Chip asChild key={key}>
-                  <Link
-                    href={link({ sort: cycleSort(sort, key) })}
-                    scroll={false}
-                    aria-current={criterion ? "true" : undefined}
-                    aria-label={
-                      criterion
-                        ? `${rosterSortLabels[key]}, priority ${position + 1}, ${criterion.direction === "asc" ? "ascending" : "descending"}`
-                        : `Sort by ${rosterSortLabels[key]}`
-                    }
-                  >
-                    {rosterSortLabels[key]}
-                    {criterion && (
-                      <>
-                        <Arrow aria-hidden size={14} />
-                        <ChipCount>{position + 1}</ChipCount>
-                      </>
-                    )}
-                  </Link>
-                </Chip>
-              );
-            })}
-            <Link
-              href={link({ sort: undefined })}
-              scroll={false}
-              className="text-small text-accent-ink self-center whitespace-nowrap underline"
-            >
-              Reset order
-            </Link>
+            <SortChips
+              keys={rosterSortKeys}
+              labels={rosterSortLabels}
+              sort={sort}
+              natural={naturalDirection}
+              hrefFor={(next) => link({ sort: next })}
+            />
           </FilterRow>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {hasChangedFilters(filters) && (

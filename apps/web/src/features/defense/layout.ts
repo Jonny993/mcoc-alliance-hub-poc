@@ -1,33 +1,11 @@
-/**
- * The classic Alliance War map, laid out as in the reference app: boss on top, then diamonds,
- * islands, step 2 and step 1. Step rows have nine columns, one per path, grouped by three.
- */
-export type MapSection = "boss" | "diamonds" | "islands" | "step2" | "step1";
+import {
+  classicWarMap as classicMap,
+  warMapSectionLabels as sectionLabels,
+} from "@mcoc/ui/war-map";
+import type { WarMapSection as MapSection } from "@mcoc/ui/war-map";
 
-export const sectionLabels: Record<MapSection, string> = {
-  boss: "Boss",
-  diamonds: "Diamonds",
-  islands: "Islands",
-  step2: "Step 2",
-  step1: "Step 1",
-};
-
-const range = (from: number, to: number) =>
-  Array.from({ length: to - from + 1 }, (_, i) => from + i);
-
-export const classicMap = {
-  boss: [50],
-  /** Two rows of two. */
-  diamonds: [
-    [48, 49],
-    [46, 47],
-  ],
-  /** Centre group above, left and right groups below. */
-  islands: { centre: [43, 44, 45], left: [40, 41, 42], right: [37, 38, 39] },
-  /** Nine paths: top row and bottom row. */
-  step2: { top: range(28, 36), bottom: range(19, 27) },
-  step1: { top: range(10, 18), bottom: range(1, 9) },
-} as const;
+export { classicMap, sectionLabels };
+export type { MapSection };
 
 /** Position and size of everything on the exported image, in pixels. */
 export interface ExportLayout {

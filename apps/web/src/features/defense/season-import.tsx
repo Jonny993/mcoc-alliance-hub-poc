@@ -8,6 +8,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@mcoc/ui/dialog";
+import { NativeSelect } from "@mcoc/ui/input";
 import { Download } from "lucide-react";
 import { useState, useTransition } from "react";
 
@@ -72,10 +73,9 @@ export function SeasonImport({
     >
       <label className="text-small text-fg-muted flex flex-col gap-1">
         Import the defense of
-        <select
+        <NativeSelect
           value={source.id}
           onChange={(event) => setSourceId(Number(event.target.value))}
-          className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full rounded-md border px-3 outline-none"
         >
           {sources.map((s) => {
             const c = counts[s.id] ?? [0, 0, 0];
@@ -85,7 +85,7 @@ export function SeasonImport({
               </option>
             );
           })}
-        </select>
+        </NativeSelect>
       </label>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" disabled={pending || inSource(here) === 0} onClick={() => start(here)}>

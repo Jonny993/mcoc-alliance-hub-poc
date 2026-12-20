@@ -6,6 +6,8 @@ export interface DefenderView {
   node: number;
   memberId: number;
   memberName: string;
+  /** Name in Telegram, if the member gave one: the exported images show it before the in-game name. */
+  telegramName: string | null;
   championId: number;
   name: string;
   championClass: ChampionClass;
@@ -37,6 +39,7 @@ export interface OwnedChampion {
 export interface DefenseMember {
   id: number;
   name: string;
+  telegramName: string | null;
   battlegroup: number;
   /** Everything the member owns, one entry per champion and star level. */
   roster: OwnedChampion[];
@@ -82,4 +85,9 @@ export function seasonLabel(season: Pick<SeasonView, "number" | "kind">): string
   return season.kind === "off_season"
     ? `Off season after ${season.number}`
     : `Season ${season.number}`;
+}
+
+/** How a player is named on the exported images: Telegram name first, in-game name as fallback. */
+export function exportName(player: { telegramName: string | null; memberName: string }): string {
+  return player.telegramName?.trim() || player.memberName;
 }

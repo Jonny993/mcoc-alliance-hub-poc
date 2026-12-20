@@ -1,9 +1,9 @@
-import { championInitials, type ChampionClass } from "@mcoc/ui/champion-card";
-import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
-import { cn } from "@mcoc/ui/lib/cn";
+import { championInitials, type ChampionClass } from "./champion-card";
+import { ChampionPortrait } from "./champion-portrait";
+import { cn } from "../lib/cn";
 
 /** Round portrait with a ring in the champion's class colour; the initials show while it loads. */
-export function Avatar({
+export function ChampionAvatar({
   name,
   championClass,
   portraitUrl,

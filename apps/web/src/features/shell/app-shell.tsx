@@ -79,7 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="text-caption text-fg-muted">MCOC Alliance Hub</span>
             <span className="text-small text-fg font-semibold">Proof of concept</span>
           </div>
-          <SettingsLink className="lg:hidden" />
+          <SettingsLink className="hidden md:inline-flex lg:hidden" />
         </header>
 
         <main className="flex flex-1 flex-col px-4 pt-2 pb-[calc(var(--spacing-nav-bottom)+1.5rem)] md:px-6 md:pt-6 md:pb-8 lg:px-8">

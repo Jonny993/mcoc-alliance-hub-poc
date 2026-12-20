@@ -11,6 +11,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@mcoc/ui/dialog";
+import { Input, NativeSelect } from "@mcoc/ui/input";
 import { Plus, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 
@@ -32,9 +33,6 @@ import type { ChampionOption, RosterCardData } from "./types";
 const MAX_DEFAULT = 200;
 
 const initial: RosterActionState = { ok: false };
-
-const inputClass =
-  "border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none disabled:opacity-45";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -192,35 +190,33 @@ export function EntryDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Rarity">
-              <select
+              <NativeSelect
                 name="stars"
                 value={shownStars}
                 onChange={(event) => setStars(Number(event.target.value))}
-                className={inputClass}
               >
                 {starChoices.map((value) => (
                   <option key={value} value={value}>
                     {value}★
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </Field>
             <Field label="Rank">
-              <select
+              <NativeSelect
                 name="rank"
                 value={shownRank}
                 onChange={(event) => setRank(Number(event.target.value))}
-                className={inputClass}
               >
                 {rankOptionsFor(shownStars).map((value) => (
                   <option key={value} value={value}>
                     R{value}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </Field>
             <Field label={`Signature (0–${signatureMax})`}>
-              <input
+              <Input
                 key={signatureKey}
                 name="signature"
                 type="text"
@@ -232,24 +228,22 @@ export function EntryDialog({
                 onChange={(event) =>
                   setSignature(normalizeSignature(event.target.value, signatureMax))
                 }
-                className={inputClass}
               />
             </Field>
             <Field label="Ascension">
               {ascensionChoices.length === 1 && <input type="hidden" name="ascension" value={0} />}
-              <select
+              <NativeSelect
                 name={ascensionChoices.length > 1 ? "ascension" : undefined}
                 value={shownAscension}
                 disabled={ascensionChoices.length === 1}
                 onChange={(event) => setAscension(Number(event.target.value))}
-                className={inputClass}
               >
                 {ascensionChoices.map((value) => (
                   <option key={value} value={value}>
                     {ascensionLabel(value)}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </Field>
           </div>
 

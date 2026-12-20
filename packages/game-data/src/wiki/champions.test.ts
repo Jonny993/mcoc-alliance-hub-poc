@@ -175,3 +175,24 @@ describe("slugify", () => {
     expect(slugify(name)).toBe(slug);
   });
 });
+
+describe("rarity of champions that stop below 6 stars", () => {
+  const page = (categories: string[]) => ({
+    pageid: 1,
+    title: "Quake",
+    categories,
+  });
+
+  it("reads the highest tier category, not only 6 and 7", () => {
+    const record = toChampionRecord(
+      page(["Category:Science", "Category:Tier 2", "Category:Tier 5", "Category:Tier 4"]),
+    );
+    expect("maxRarity" in record && record.maxRarity).toBe(5);
+  });
+
+  it("still leaves out trophy recruits that stop below 6 stars", () => {
+    expect(
+      toChampionRecord(page(["Category:Science", "Category:Trophy Champion", "Category:Tier 5"])),
+    ).toEqual({ skipped: "trophy-recruit" });
+  });
+});

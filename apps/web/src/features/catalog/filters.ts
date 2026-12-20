@@ -2,14 +2,36 @@ import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { z } from "zod";
 
 import { compareClasses } from "@/lib/class-order";
+import {
+  cycleSort,
+  parseSortParam,
+  sortByCriteria,
+  sortToString,
+  type SortCriterion,
+  type SortDirection,
+} from "@/lib/multi-sort";
 
 export const catalogSorts = ["rarity", "name", "class"] as const;
 export type CatalogSort = (typeof catalogSorts)[number];
+export type CatalogSortCriterion = SortCriterion<CatalogSort>;
 export const catalogSortLabels: Record<CatalogSort, string> = {
   rarity: "Highest rarity",
   name: "Name",
   class: "Class",
 };
+
+/** Best first for the rarity, A to Z for names and classes: the same rule as the roster. */
+export function catalogNaturalDirection(key: CatalogSort): SortDirection {
+  return key === "rarity" ? "desc" : "asc";
+}
+
+/** The default order: highest rarity first, then by name. */
+export const defaultCatalogSort: readonly CatalogSortCriterion[] = [
+  { key: "rarity", direction: "desc" },
+];
+
+export const cycleCatalogSort = (sort: readonly CatalogSortCriterion[], key: CatalogSort) =>
+  cycleSort(sort, key, catalogNaturalDirection);
 
 const filtersSchema = z.object({
   class: z.enum(championClasses).optional().catch(undefined),
@@ -18,7 +40,7 @@ const filtersSchema = z.object({
     .regex(/^[a-z0-9-]{1,80}$/)
     .optional()
     .catch(undefined),
-  sort: z.enum(catalogSorts).optional().catch(undefined),
+  sort: z.string().max(80).optional().catch(undefined),
   q: z
     .string()
     .trim()
@@ -31,8 +53,8 @@ const filtersSchema = z.object({
 export interface CatalogFilters {
   championClass?: ChampionClass | undefined;
   query?: string | undefined;
-  /** Order of the cards; "rarity" when not set. */
-  sort?: CatalogSort | undefined;
+  /** Order of the cards, criterion by criterion; highest rarity first when not set. */
+  sort?: readonly CatalogSortCriterion[] | undefined;
 }
 
 export interface CatalogParams extends CatalogFilters {
@@ -55,7 +77,10 @@ export function parseCatalogFilters(
     championClass: parsed.class,
     query: parsed.q,
     champion: parsed.champion,
-    sort: parsed.sort && parsed.sort !== "rarity" ? parsed.sort : undefined,
+    sort:
+      parsed.sort === undefined
+        ? [...defaultCatalogSort]
+        : parseSortParam(parsed.sort, catalogSorts, catalogNaturalDirection),
   };
 }
 
@@ -65,19 +90,21 @@ export function catalogQuery(filters: CatalogParams): Record<string, string> {
   if (filters.championClass) query.class = filters.championClass;
   if (filters.query) query.q = filters.query;
   if (filters.champion) query.champion = filters.champion;
-  if (filters.sort && filters.sort !== "rarity") query.sort = filters.sort;
+  if (filters.sort && sortToString(filters.sort) !== sortToString(defaultCatalogSort))
+    query.sort = sortToString(filters.sort);
   return query;
 }
 
-/** Highest rarity first (unknown last), then by name; the other orders put their key first. */
+/** Sorts by the criteria in order; ties fall back to highest rarity first, then the name. */
 export function sortCatalog<
   T extends { name: string; championClass: ChampionClass; maxRarity: number | null },
->(champions: readonly T[], sort: CatalogSort = "rarity"): T[] {
-  const rarity = (c: T) => c.maxRarity ?? 0;
-  const first: Record<CatalogSort, (a: T, b: T) => number> = {
-    rarity: (a, b) => rarity(b) - rarity(a),
-    name: () => 0,
+>(champions: readonly T[], sort: readonly CatalogSortCriterion[] = defaultCatalogSort): T[] {
+  const compareBy: Record<CatalogSort, (a: T, b: T) => number> = {
+    rarity: (a, b) => (a.maxRarity ?? 0) - (b.maxRarity ?? 0),
+    name: (a, b) => a.name.localeCompare(b.name),
     class: (a, b) => compareClasses(a.championClass, b.championClass),
   };
-  return [...champions].sort((a, b) => first[sort](a, b) || a.name.localeCompare(b.name));
+  return sortByCriteria(champions, [...sort, ...defaultCatalogSort], compareBy, (a, b) =>
+    a.name.localeCompare(b.name),
+  );
 }

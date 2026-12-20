@@ -9,6 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@mcoc/ui/dialog";
+import { Input } from "@mcoc/ui/input";
 import { Pencil, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
 
@@ -54,16 +55,10 @@ export function AllianceHeader({
               <form action={rename} className="flex flex-col gap-4 p-5">
                 <DialogTitle>Rename the alliance</DialogTitle>
                 <DialogDescription>The new name replaces {name}.</DialogDescription>
-                <input type="hidden" name="allianceId" value={allianceId} />
+                <Input type="hidden" name="allianceId" value={allianceId} />
                 <label className="text-small text-fg-muted flex flex-col gap-1">
                   Alliance name
-                  <input
-                    name="name"
-                    defaultValue={name}
-                    required
-                    maxLength={40}
-                    className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none"
-                  />
+                  <input name="name" defaultValue={name} required maxLength={40} />
                 </label>
                 {!renameState.ok && renameState.message && (
                   <p role="alert" className="text-small text-danger">

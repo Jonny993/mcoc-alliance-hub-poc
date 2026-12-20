@@ -11,6 +11,12 @@ import { ClassIcon, ClassIconProvider, classIcons } from "./class-icon";
 import { ClassBar, championClassOrder } from "./class-bar";
 import { ChipDot } from "./chip";
 import { MapNode } from "./map-node";
+import { ChampionHint } from "./champion-hint";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
+import { FormDialog } from "./form-dialog";
+import { Input, NativeSelect, Textarea } from "./input";
+import { NavTabs } from "./nav-tabs";
+import { WarMap, WarMapSlot, classicWarMap } from "./war-map";
 
 const champions: PickerChampion[] = [
   { id: "1", name: "Mojo", championClass: "mystic" },
@@ -185,5 +191,147 @@ describe("ChampionPortrait", () => {
     expect(img()).toHaveAttribute("src", "https://example.test/b.png");
     fireEvent.error(img() as HTMLImageElement);
     expect(img()).toBeNull();
+  });
+});
+
+describe("WarMap", () => {
+  it("lays out the nodes 1 to 50 exactly once", () => {
+    render(<WarMap renderNode={(n) => <WarMapSlot number={n} />} />);
+    const numbers = screen
+      .getAllByRole("button")
+      .map((b) => Number(b.getAttribute("data-node")))
+      .sort((a, b) => a - b);
+    expect(numbers).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+    expect(classicWarMap.boss).toEqual([50]);
+    expect(screen.getByRole("region", { name: "Step 1" })).toBeInTheDocument();
+  });
+
+  it("describes a slot, marks it selected and reports clicks", async () => {
+    const onClick = vi.fn();
+    render(<WarMapSlot number={5} description="Hulk by Ann" selected danger onClick={onClick} />);
+    const slot = screen.getByRole("button", { name: "Node 5, Hulk by Ann" });
+    expect(slot).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(slot);
+    expect(onClick).toHaveBeenCalled();
+    expect(screen.getByText("5")).toHaveClass("text-danger");
+  });
+
+  it("keeps the empty circle when the content is false", () => {
+    const { container } = render(<WarMapSlot number={9}>{false}</WarMapSlot>);
+    expect(container.querySelector("span[aria-hidden]")).not.toBeNull();
+  });
+
+  it("shows an empty slot as empty", () => {
+    render(<WarMapSlot number={9} />);
+    expect(screen.getByRole("button", { name: "Node 9, empty" })).toBeInTheDocument();
+  });
+});
+
+describe("form fields", () => {
+  it("share one look and keep their own props", () => {
+    render(
+      <>
+        <Input aria-label="Name" size="sm" />
+        <NativeSelect aria-label="Kind" defaultValue="b">
+          <option value="a">A</option>
+          <option value="b">B</option>
+        </NativeSelect>
+        <Textarea aria-label="Notes" />
+      </>,
+    );
+    expect(screen.getByLabelText("Name")).toHaveClass("h-9");
+    expect(screen.getByLabelText("Kind")).toHaveValue("b");
+    expect(screen.getByLabelText("Notes").tagName).toBe("TEXTAREA");
+  });
+});
+
+describe("NavTabs", () => {
+  it("marks the current section", () => {
+    render(
+      <NavTabs
+        label="Sections"
+        current="b"
+        items={[
+          { id: "a", href: "/a", label: "A" },
+          { id: "b", href: "/b", label: "B" },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "B" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "A" })).not.toHaveAttribute("aria-current");
+  });
+});
+
+describe("FormDialog", () => {
+  it("asks before discarding what was typed", async () => {
+    const onClose = vi.fn();
+    render(
+      <FormDialog
+        open
+        onClose={onClose}
+        title="Edit"
+        description="Edit it"
+        pending={false}
+        onSubmit={(event) => event.preventDefault()}
+      >
+        <Input aria-label="Name" />
+      </FormDialog>,
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("Accordion", () => {
+  it("opens and closes a card from its header", async () => {
+    render(
+      <Accordion type="multiple" defaultValue={["a"]}>
+        <AccordionItem value="a">
+          <AccordionTrigger>First</AccordionTrigger>
+          <AccordionContent>First body</AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="b">
+          <AccordionTrigger>Second</AccordionTrigger>
+          <AccordionContent>Second body</AccordionContent>
+        </AccordionItem>
+      </Accordion>,
+    );
+    expect(screen.getByText("First body")).toBeVisible();
+    expect(screen.queryByText("Second body")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Second" }));
+    expect(screen.getByText("Second body")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "First" }));
+    expect(screen.queryByText("First body")).toBeNull();
+  });
+});
+
+describe("ChampionHint", () => {
+  const hint = (
+    <ChampionHint
+      name="Hercules"
+      championClass="cosmic"
+      portraitUrl=""
+      imageUrl={null}
+      stars={7}
+      rank={5}
+      signature={200}
+      ascension={2}
+      note="On defense"
+    >
+      <span>H</span>
+    </ChampionHint>
+  );
+
+  it("keeps the details open after a click, and closes them with a second click", async () => {
+    render(hint);
+    expect(screen.queryByText("Sig 200")).toBeNull();
+    const trigger = screen.getByRole("button", { name: /Hercules, 7★ rank 5/ });
+    await userEvent.click(trigger);
+    expect(screen.getByText("Sig 200")).toBeVisible();
+    expect(screen.getByText("On defense")).toBeVisible();
+    expect(screen.getByLabelText("Ascension 2")).toBeInTheDocument();
+    await userEvent.click(trigger);
+    expect(screen.queryByText("Sig 200")).toBeNull();
   });
 });

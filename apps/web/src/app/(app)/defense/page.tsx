@@ -6,7 +6,7 @@ import Link from "next/link";
 import { DefenseBoard } from "@/features/defense/defense-board";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { PlayersPanel } from "@/features/defense/players-panel";
-import { GlobalMark } from "@/features/defense/global-mark";
+import { GlobalMark } from "@mcoc/ui/global-mark";
 import { loadDefensePage } from "@/features/defense/queries";
 import { SeasonImport } from "@/features/defense/season-import";
 import { seasonLabel } from "@/features/defense/types";
@@ -69,7 +69,17 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
     );
   }
 
-  const { seasons, season, battlegroup, defenders, globals, members, counts, nodeEffects } = data;
+  const {
+    seasons,
+    season,
+    allianceName,
+    battlegroup,
+    defenders,
+    globals,
+    members,
+    counts,
+    nodeEffects,
+  } = data;
   // Only the open season can be planned; past seasons are there to look at.
   const canEdit = canPlanDefense() && !season.closed;
   const here = defenders.filter((defender) => defender.battlegroup === battlegroup);
@@ -155,7 +165,8 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
         key={`${season.id}-${battlegroup}`}
         seasonId={season.id}
         battlegroup={battlegroup}
-        title={`${seasonLabel(season)} · BG${battlegroup} defense`}
+        allianceName={allianceName}
+        season={season}
         members={members}
         defenders={here}
         canEdit={canEdit}
@@ -174,7 +185,12 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
         />
       )}
 
-      <PlayersPanel members={members} defenders={here} />
+      <PlayersPanel
+        members={members}
+        defenders={here}
+        defenseGlobal={globals.defense}
+        globalIcon={globalIconUrl()}
+      />
 
       <footer className="text-caption text-fg-muted mt-auto pt-6">
         Champion portraits © Kabam and Marvel, as published by the Marvel Contest of Champions Wiki

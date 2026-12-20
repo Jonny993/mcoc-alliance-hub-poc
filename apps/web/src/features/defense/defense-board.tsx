@@ -8,40 +8,36 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@mcoc/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@mcoc/ui/dropdown-menu";
 import { cn } from "@mcoc/ui/lib/cn";
-import { Check, Download, Shuffle, Trash2, TriangleAlert } from "lucide-react";
+import { WarMap, WarMapSlot } from "@mcoc/ui/war-map";
+import {
+  Check,
+  ChevronDown,
+  Download,
+  Map as MapIcon,
+  Shuffle,
+  Table2,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { autoFillBattlegroup, clearBattlegroup, type DefenseActionState } from "./actions";
-import { Avatar } from "./avatar";
-import { renderDefenseImage } from "./export-image";
-import { classicMap, sectionLabels, type MapSection } from "./layout";
-import { GlobalMark } from "./global-mark";
+import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
+import { renderAssignmentsImage, renderDefenseImage } from "./export-image";
+import { GlobalMark } from "@mcoc/ui/global-mark";
 import { NodeSheet } from "./node-sheet";
 import { duplicateChampionIds, hasGlobal, uniqueCount } from "./rules";
-import type { DefenderView, DefenseMember, GlobalView } from "./types";
+import { exportFileName, exportTitle } from "./export-names";
+import type { DefenderView, DefenseMember, GlobalView, SeasonView } from "./types";
 
-function Section({
-  section,
-  children,
-  className,
-}: {
-  section: MapSection;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section
-      aria-label={sectionLabels[section]}
-      className={cn("rounded-card border-line bg-surface/60 border p-3 md:p-4", className)}
-    >
-      <h3 className="heading text-fg-muted mb-2 text-[11px] font-bold tracking-[0.12em] uppercase">
-        {sectionLabels[section]}
-      </h3>
-      {children}
-    </section>
-  );
-}
+type ExportKind = "map" | "players";
 
 /**
  * The defense map of one battlegroup, laid out like the reference app, with the diversity count,
@@ -50,7 +46,8 @@ function Section({
 export function DefenseBoard({
   seasonId,
   battlegroup,
-  title,
+  allianceName,
+  season,
   members,
   defenders,
   canEdit,
@@ -60,8 +57,9 @@ export function DefenseBoard({
 }: {
   seasonId: number;
   battlegroup: number;
-  /** Heading of the exported image. */
-  title: string;
+  /** Shown on the exported images and in their file names. */
+  allianceName: string;
+  season: SeasonView;
   members: readonly DefenseMember[];
   defenders: readonly DefenderView[];
   canEdit: boolean;
@@ -75,7 +73,8 @@ export function DefenseBoard({
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmFill, setConfirmFill] = useState(false);
   const [fillResult, setFillResult] = useState<DefenseActionState | undefined>();
-  const [confirmExport, setConfirmExport] = useState(false);
+  /** The export waiting for the "duplicates" confirmation. */
+  const [confirmExport, setConfirmExport] = useState<ExportKind | undefined>();
   const [exportError, setExportError] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
 
@@ -84,9 +83,17 @@ export function DefenseBoard({
   const unique = uniqueCount(defenders);
   const hasDuplicates = duplicates.size > 0;
 
-  const exportImage = async () => {
+  const exportImage = async (kind: ExportKind) => {
     setExportError(undefined);
-    const blob = await renderDefenseImage(title, defenders, duplicates);
+    const title = exportTitle(allianceName, season, battlegroup);
+    const options = {
+      globalIcon,
+      hasGlobal: (defender: DefenderView) => hasGlobal(defender, defenseGlobal),
+    };
+    const blob =
+      kind === "map"
+        ? await renderDefenseImage(title, defenders, duplicates, options)
+        : await renderAssignmentsImage(title, defenders, duplicates, options);
     if (!blob) {
       setExportError("The image could not be created. Try again, or reload the page.");
       return;
@@ -94,31 +101,35 @@ export function DefenseBoard({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `defense-bg${battlegroup}.png`;
+    link.download = exportFileName(allianceName, battlegroup, kind, new Date());
     link.click();
     URL.revokeObjectURL(url);
   };
+  const requestExport = (kind: ExportKind) =>
+    hasDuplicates ? setConfirmExport(kind) : void exportImage(kind);
 
-  const cell = (number: number) => {
+  const renderNode = (number: number) => {
     const defender = byNode.get(number);
     const duplicate = defender ? duplicates.has(defender.championId) : false;
     const global = defender ? hasGlobal(defender, defenseGlobal) : false;
     return (
-      <button
-        key={number}
-        type="button"
-        data-node={number}
-        onClick={() => setNode(number)}
-        aria-label={
+      <WarMapSlot
+        number={number}
+        description={
           defender
-            ? `Node ${number}, ${defender.name} by ${defender.memberName}${duplicate ? ", duplicate" : ""}${global ? ", has the global" : ""}`
-            : `Node ${number}, empty`
+            ? `${defender.name} by ${defender.memberName}${duplicate ? ", duplicate" : ""}${global ? ", has the global" : ""}`
+            : undefined
         }
-        className="hover:bg-surface-2/70 focus-visible:outline-accent-ink flex w-[clamp(34px,9vw,60px)] cursor-pointer flex-col items-center gap-1 rounded-md py-1 focus-visible:outline-2"
+        danger={duplicate}
+        onClick={() => setNode(number)}
       >
-        {defender ? (
+        {defender && (
           <span className="relative">
-            <Avatar {...defender} danger={duplicate} className="size-[clamp(30px,8vw,52px)]" />
+            <ChampionAvatar
+              {...defender}
+              danger={duplicate}
+              className="size-[clamp(30px,8vw,52px)]"
+            />
             {global && (
               <GlobalMark
                 src={globalIcon}
@@ -127,40 +138,10 @@ export function DefenseBoard({
               />
             )}
           </span>
-        ) : (
-          <span
-            aria-hidden
-            className="border-line size-[clamp(30px,8vw,52px)] rounded-full border-2 border-dashed"
-          />
         )}
-        <span
-          className={cn(
-            "text-[11px] leading-none font-semibold tabular-nums",
-            duplicate ? "text-danger" : "text-fg-muted",
-          )}
-        >
-          {number}
-        </span>
-      </button>
+      </WarMapSlot>
     );
   };
-
-  const stepRows = (top: readonly number[], bottom: readonly number[]) => (
-    <div className="grid grid-cols-9">
-      {top.map((topNode, index) => (
-        <div
-          key={topNode}
-          className={cn(
-            "flex flex-col items-center gap-1",
-            index % 3 === 0 && index > 0 && "border-line/70 border-l",
-          )}
-        >
-          {cell(topNode)}
-          {cell(bottom[index]!)}
-        </div>
-      ))}
-    </div>
-  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -184,13 +165,21 @@ export function DefenseBoard({
           )}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            disabled={defenders.length === 0}
-            onClick={() => (hasDuplicates ? setConfirmExport(true) : void exportImage())}
-          >
-            <Download aria-hidden /> Export image
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" disabled={defenders.length === 0}>
+                <Download aria-hidden /> Export image <ChevronDown aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => requestExport("map")}>
+                <MapIcon aria-hidden size={16} /> Map
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => requestExport("players")}>
+                <Table2 aria-hidden size={16} /> Players and assignments
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {canEdit && (
             <Button
               size="sm"
@@ -226,39 +215,7 @@ export function DefenseBoard({
         </p>
       )}
 
-      <div data-defense-map className="flex flex-col gap-3">
-        <Section section="boss" className="border-danger/40">
-          <div className="flex justify-center">{classicMap.boss.map(cell)}</div>
-        </Section>
-        <Section section="diamonds">
-          <div className="flex flex-col items-center gap-1">
-            {classicMap.diamonds.map((row) => (
-              <div key={row.join("-")} className="flex gap-[clamp(24px,8vw,72px)]">
-                {row.map(cell)}
-              </div>
-            ))}
-          </div>
-        </Section>
-        <Section section="islands">
-          <div className="flex flex-col gap-2">
-            <div className="flex justify-center">
-              <div className="bg-surface-2/50 flex gap-1 rounded-md px-1">
-                {classicMap.islands.centre.map(cell)}
-              </div>
-            </div>
-            <div className="flex justify-between">
-              <div className="bg-surface-2/50 flex gap-1 rounded-md px-1">
-                {classicMap.islands.left.map(cell)}
-              </div>
-              <div className="bg-surface-2/50 flex gap-1 rounded-md px-1">
-                {classicMap.islands.right.map(cell)}
-              </div>
-            </div>
-          </div>
-        </Section>
-        <Section section="step2">{stepRows(classicMap.step2.top, classicMap.step2.bottom)}</Section>
-        <Section section="step1">{stepRows(classicMap.step1.top, classicMap.step1.bottom)}</Section>
-      </div>
+      <WarMap renderNode={renderNode} />
 
       {node !== undefined && (
         <NodeSheet
@@ -342,7 +299,10 @@ export function DefenseBoard({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={confirmExport} onOpenChange={setConfirmExport}>
+      <Dialog
+        open={confirmExport !== undefined}
+        onOpenChange={(open) => !open && setConfirmExport(undefined)}
+      >
         <DialogContent className="md:w-[min(92vw,440px)]">
           <div className="flex flex-col gap-4 p-5">
             <DialogTitle className="text-danger">Export with duplicates?</DialogTitle>
@@ -355,8 +315,9 @@ export function DefenseBoard({
               <Button
                 variant="danger"
                 onClick={() => {
-                  setConfirmExport(false);
-                  void exportImage();
+                  const kind = confirmExport;
+                  setConfirmExport(undefined);
+                  if (kind) void exportImage(kind);
                 }}
               >
                 <Check aria-hidden /> Export anyway

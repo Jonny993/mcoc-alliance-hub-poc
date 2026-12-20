@@ -2,12 +2,14 @@
 
 import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
 import { cn } from "@mcoc/ui/lib/cn";
-import { Check, ChevronDown } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
 
-import { Avatar } from "./avatar";
-import { pickableChampions } from "./rules";
-import type { DefenderView, DefenseMember } from "./types";
+import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
+import { ChampionHint } from "@mcoc/ui/champion-hint";
+import { GlobalMark } from "@mcoc/ui/global-mark";
+import { hasGlobal, pickableChampions } from "./rules";
+import type { DefenderView, DefenseMember, GlobalView } from "./types";
 
 /**
  * One card per member of the battlegroup: how many defenders they have placed (out of five) and
@@ -16,9 +18,13 @@ import type { DefenderView, DefenseMember } from "./types";
 export function PlayersPanel({
   members,
   defenders,
+  defenseGlobal,
+  globalIcon,
 }: {
   members: readonly DefenseMember[];
   defenders: readonly DefenderView[];
+  defenseGlobal: GlobalView | undefined;
+  globalIcon: string;
 }) {
   return (
     <section aria-labelledby="players-title" className="flex flex-col gap-3">
@@ -26,11 +32,17 @@ export function PlayersPanel({
         id="players-title"
         className="heading text-caption text-fg-muted font-bold tracking-[0.1em] uppercase"
       >
-        Rank 5 and 4 champions of the players
+        7★ rank 5 and 4 champions of the players
       </h2>
       <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {members.map((member) => (
-          <MemberCard key={member.id} member={member} defenders={defenders} />
+          <MemberCard
+            key={member.id}
+            member={member}
+            defenders={defenders}
+            defenseGlobal={defenseGlobal}
+            globalIcon={globalIcon}
+          />
         ))}
       </div>
     </section>
@@ -38,30 +50,65 @@ export function PlayersPanel({
 }
 
 /**
- * One member: every card has the same collapsed height (two rows of champions); a click opens the
- * whole list downwards, like an accordion, without moving the other cards.
+ * One member: every card has the same height (three rows of champions) and scrolls when the list is
+ * longer. The player's 7★ champions of rank 5 and 4 can be filtered by rank.
  */
 function MemberCard({
   member,
   defenders,
+  defenseGlobal,
+  globalIcon,
 }: {
   member: DefenseMember;
   defenders: readonly DefenderView[];
+  defenseGlobal: GlobalView | undefined;
+  globalIcon: string;
 }) {
-  const [open, setOpen] = useState(false);
+  /** The highest rank is selected by default; clicking the active rank shows every rank. */
+  const [choice, setChoice] = useState<number | "all" | undefined>();
   const placed = defenders.filter((d) => d.memberId === member.id);
   const placedIds = new Set(placed.map((d) => d.championId));
-  const strong = pickableChampions(member.roster, new Set()).filter((e) => e.rank >= 4);
-  const r5 = strong.filter((e) => e.rank >= 5).length;
+  // Only 7★ champions defend in practice, so the ranks below count them alone.
+  const strong = pickableChampions(member.roster, new Set()).filter(
+    (e) => e.stars === 7 && e.rank >= 4,
+  );
+  const highest = strong.reduce((max, e) => Math.max(max, e.rank), 0);
+  const rank = choice === undefined ? (highest > 0 ? highest : "all") : choice;
+  // R5 and R4 are always offered; a higher rank (R6...) appears as soon as a champion has it.
+  const ranks = [...new Set([5, 4, ...strong.map((e) => e.rank)])].sort((a, b) => b - a);
+  const shown = rank === "all" ? strong : strong.filter((e) => e.rank === rank);
+
+  const rankButton = (value: number) => {
+    const count = strong.filter((e) => e.rank === value).length;
+    return (
+      <button
+        key={value}
+        type="button"
+        aria-pressed={rank === value}
+        disabled={count === 0 && rank !== value}
+        onClick={() => {
+          setChoice(rank === value ? "all" : value);
+        }}
+        className={cn(
+          "rounded-pill border px-2 py-0.5 tabular-nums",
+          rank === value
+            ? "border-accent bg-accent text-on-accent font-semibold"
+            : "border-line text-fg-muted hover:text-fg hover:border-accent-ink cursor-pointer disabled:cursor-default disabled:opacity-45",
+        )}
+      >
+        R{value} {count}
+      </button>
+    );
+  };
   return (
     <article className="rounded-card border-line bg-surface border p-3">
       <header className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-body-strong truncate">{member.name}</h3>
-        <span className="text-caption text-fg-muted shrink-0 tabular-nums">
-          R5 {r5} · R4 {strong.length - r5}
+        <span className="text-caption flex shrink-0 items-center gap-1.5 tabular-nums">
+          {ranks.map(rankButton)}
           <span
             className={cn(
-              "ml-2 font-semibold",
+              "ml-1 font-semibold",
               placed.length === DEFENDERS_PER_MEMBER ? "text-class-science" : "text-fg",
             )}
           >
@@ -69,52 +116,63 @@ function MemberCard({
           </span>
         </span>
       </header>
-      {strong.length === 0 ? (
-        <p className="text-small text-fg-muted h-[5.25rem]">
-          No rank 4 or 5 champion in the roster.
+      {shown.length === 0 ? (
+        <p className="text-small text-fg-muted h-[8.5rem]">
+          {rank !== "all"
+            ? `No 7★ rank ${rank} champion in the roster.`
+            : "No 7★ rank 4 or 5 champion in the roster."}
         </p>
       ) : (
         <ul
           id={`roster-${member.id}`}
           className={cn(
-            "flex flex-wrap content-start gap-1.5",
-            !open && "h-[5.25rem] overflow-hidden",
+            // Five fixed columns and a fixed height of three rows, so every card looks alike; the
+            // scrollbar only appears when the list is longer, and its space is always kept.
+            "grid h-[8.5rem] [scrollbar-gutter:stable] grid-cols-5 content-start justify-items-center gap-2 overflow-y-auto",
           )}
         >
-          {strong.map((entry) => {
+          {shown.map((entry) => {
             const on = placedIds.has(entry.championId);
+            const global = hasGlobal(entry, defenseGlobal);
             return (
-              <li
-                key={entry.championId}
-                title={`${entry.name} ${entry.stars}★ R${entry.rank}${on ? " (on defense)" : ""}`}
-                className="relative"
-              >
-                <Avatar {...entry} className={cn("size-9", on && "opacity-45")} />
-                {on && (
-                  <Check
-                    aria-label="On defense"
-                    className="text-class-science absolute inset-0 m-auto size-5"
-                    strokeWidth={3.5}
-                  />
-                )}
+              <li key={entry.championId} className="relative">
+                <ChampionHint
+                  {...entry}
+                  className="relative"
+                  note={hintNote(on, global ? defenseGlobal?.name : undefined)}
+                >
+                  <ChampionAvatar {...entry} className={cn("size-10", on && "opacity-45")} />
+                  {global && (
+                    <GlobalMark
+                      src={globalIcon}
+                      data-global
+                      className="absolute -bottom-1 -left-1 size-5 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
+                    />
+                  )}
+                  {on && (
+                    <Check
+                      aria-hidden
+                      className="text-class-science absolute inset-0 m-auto size-5"
+                      strokeWidth={3.5}
+                    />
+                  )}
+                </ChampionHint>
               </li>
             );
           })}
         </ul>
       )}
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={`roster-${member.id}`}
-        onClick={() => setOpen((value) => !value)}
-        className="text-caption text-fg-muted hover:text-fg mt-2 flex h-6 w-full cursor-pointer items-center justify-center gap-1"
-      >
-        {open ? "Show less" : `Show all ${strong.length}`}
-        <ChevronDown
-          aria-hidden
-          className={cn("size-4 transition-transform", open && "rotate-180")}
-        />
-      </button>
     </article>
+  );
+}
+
+/** The extra lines of a champion's tooltip: on defense already, and the season's global it carries. */
+function hintNote(onDefense: boolean, globalName: string | undefined) {
+  if (!onDefense && globalName === undefined) return undefined;
+  return (
+    <>
+      {globalName !== undefined && <span className="block">Has the global: {globalName}</span>}
+      {onDefense && <span className="block">On defense</span>}
+    </>
   );
 }

@@ -8,6 +8,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@mcoc/ui/dialog";
+import { Input, NativeSelect } from "@mcoc/ui/input";
 import { Check } from "lucide-react";
 import { useActionState } from "react";
 
@@ -16,9 +17,6 @@ import { MAX_SIGNATURE_LABEL, rankChoices } from "./verify-options";
 import type { RosterCardData } from "./types";
 
 const initial: RosterActionState = { ok: false };
-
-const inputClass =
-  "border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none";
 
 /**
  * Fixes the numbers an import had to guess (rank and signature are not on the My Champions
@@ -62,25 +60,24 @@ export function VerifyDialog({
           <div className="grid grid-cols-2 gap-3">
             <label className="text-small text-fg-muted flex min-w-0 flex-col gap-1">
               Rank
-              <select name="rank" defaultValue="" className={inputClass}>
+              <NativeSelect name="rank" defaultValue="">
                 <option value="">Leave as is</option>
                 {rankChoices.map((rank) => (
                   <option key={rank} value={rank}>
                     R{rank}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label className="text-small text-fg-muted flex min-w-0 flex-col gap-1">
               Signature
-              <input
+              <Input
                 name="signature"
                 type="number"
                 inputMode="numeric"
                 min={0}
                 max={MAX_SIGNATURE_LABEL}
                 placeholder="Leave as is"
-                className={inputClass}
               />
             </label>
           </div>

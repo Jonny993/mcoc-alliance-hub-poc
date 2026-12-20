@@ -63,6 +63,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Slim, quiet scrollbars: the page and the panels scroll, the bar must not shout. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-muted) 40%, transparent) transparent;
+  }
+
   :focus-visible {
     outline: 2px solid var(--accent-ink);
     outline-offset: 2px;
