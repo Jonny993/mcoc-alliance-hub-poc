@@ -159,7 +159,7 @@ export function WarMapSlot({
       {children ?? (
         <span
           aria-hidden
-          className="border-line size-[clamp(30px,8vw,52px)] rounded-full border-2 border-dashed"
+          className="border-fg-muted/60 bg-surface-2/40 size-[clamp(30px,8vw,52px)] rounded-full border-2 border-dashed"
         />
       )}
       <span
