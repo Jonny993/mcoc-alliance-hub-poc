@@ -246,7 +246,7 @@ export function DefenseBoard({
             <div className="flex gap-2">
               <Button
                 variant="primary"
-                disabled={pending}
+                loading={pending}
                 onClick={() => {
                   const data = new FormData();
                   data.set("seasonId", String(seasonId));
@@ -278,7 +278,7 @@ export function DefenseBoard({
             <div className="flex gap-2">
               <Button
                 variant="danger"
-                disabled={pending}
+                loading={pending}
                 onClick={() => {
                   const data = new FormData();
                   data.set("seasonId", String(seasonId));

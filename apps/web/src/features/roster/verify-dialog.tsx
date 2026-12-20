@@ -87,10 +87,10 @@ export function VerifyDialog({
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" name="intent" value="apply" variant="primary" disabled={pending}>
+            <Button type="submit" name="intent" value="apply" variant="primary" loading={pending}>
               Set values
             </Button>
-            <Button type="submit" name="intent" value="confirm" disabled={pending}>
+            <Button type="submit" name="intent" value="confirm" loading={pending}>
               <Check aria-hidden /> They are all correct
             </Button>
             <DialogClose asChild>

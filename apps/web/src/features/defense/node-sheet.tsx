@@ -413,7 +413,8 @@ export function NodeSheet({
           {canEdit ? (
             <Button
               variant="primary"
-              disabled={!choice || !member || pending}
+              loading={pending}
+              disabled={!choice || !member}
               onClick={() => save(false)}
             >
               Save placement
@@ -455,7 +456,7 @@ export function NodeSheet({
                 <div className="flex gap-2">
                   <Button
                     variant="danger"
-                    disabled={pending}
+                    loading={pending}
                     onClick={() => {
                       setConfirm(undefined);
                       save(true);
@@ -483,7 +484,7 @@ export function NodeSheet({
             <div className="flex gap-2">
               <Button
                 variant="danger"
-                disabled={pending}
+                loading={pending}
                 onClick={() => {
                   setRemoving(false);
                   run(removeDefender, { seasonId, battlegroup, node });

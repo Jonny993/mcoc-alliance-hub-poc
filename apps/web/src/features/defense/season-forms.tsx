@@ -144,7 +144,7 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
         <Feedback state={deleteState} />
         {canEdit && (
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" size="sm" disabled={pending}>
+            <Button type="submit" variant="primary" size="sm" loading={pending}>
               Save season
             </Button>
             <Button
@@ -176,7 +176,8 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
             <div className="flex gap-2">
               <Button
                 variant="primary"
-                disabled={pending || diff.length === 0}
+                loading={pending}
+                disabled={diff.length === 0}
                 onClick={() => staged && startTransition(() => action(staged))}
               >
                 Save
@@ -201,7 +202,7 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
             <input type="hidden" name="seasonId" value={season.id} />
             {!deleteState.ok && <Feedback state={deleteState} />}
             <div className="flex gap-2">
-              <Button type="submit" variant="danger" disabled={deletePending}>
+              <Button type="submit" variant="danger" loading={deletePending}>
                 <Trash2 aria-hidden /> Delete
               </Button>
               <DialogClose asChild>
@@ -538,7 +539,7 @@ export function GlobalEditor({
             <input type="hidden" name="side" value={side} />
             {!removeState.ok && <Feedback state={removeState} />}
             <div className="flex gap-2">
-              <Button type="submit" variant="danger" disabled={removePending}>
+              <Button type="submit" variant="danger" loading={removePending}>
                 <Trash2 aria-hidden /> Remove
               </Button>
               <DialogClose asChild>

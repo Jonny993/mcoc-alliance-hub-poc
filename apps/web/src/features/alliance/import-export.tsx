@@ -77,7 +77,8 @@ export function ImportExport({
         <Button
           type="submit"
           variant="primary"
-          disabled={!canEdit || full || pending}
+          loading={pending}
+          disabled={!canEdit || full}
           className="self-start"
         >
           <Upload aria-hidden /> Import members

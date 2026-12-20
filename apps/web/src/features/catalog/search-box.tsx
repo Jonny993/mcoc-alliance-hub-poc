@@ -5,6 +5,8 @@ import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
+import { Spinner } from "@mcoc/ui/loader";
+
 const DELAY_MS = 200;
 
 /**
@@ -55,7 +57,11 @@ export function SearchBox({
         data-pending={pending || undefined}
         className="rounded-card border-line bg-surface text-fg-muted focus-within:border-accent-ink data-pending:border-accent-ink flex h-11 flex-1 items-center gap-2.5 border px-3.5"
       >
-        <Search aria-hidden className="size-[18px]" />
+        {pending ? (
+          <Spinner size={18} label="Searching" />
+        ) : (
+          <Search aria-hidden className="size-[18px]" />
+        )}
         <span className="sr-only">Search by name</span>
         <input
           type="search"
