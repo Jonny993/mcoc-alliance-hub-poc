@@ -1,3 +1,4 @@
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@mcoc/ui/accordion";
 import { BanChip } from "@mcoc/ui/ban-chip";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { GlobalMark } from "@mcoc/ui/global-mark";
@@ -40,45 +41,61 @@ function BanRow({
   tone,
   ids,
   champions,
+  collapsible = false,
 }: {
   label: string;
   tone: "danger" | "muted";
+  collapsible?: boolean;
   ids: readonly number[];
   champions: readonly ChampionLite[];
 }) {
   const list = ids
     .map((id) => champions.find((c) => c.id === id))
     .filter((c): c is ChampionLite => c !== undefined);
+  const chips =
+    list.length === 0 ? (
+      <span className="text-small text-fg-muted">none</span>
+    ) : (
+      list.map((champion) =>
+        tone === "danger" ? (
+          <BanChip key={champion.id} championClass={champion.championClass}>
+            <ChampionAvatar {...champion} className="size-5 border" />
+            {champion.name}
+          </BanChip>
+        ) : (
+          <span
+            key={champion.id}
+            className="border-line bg-surface-2 text-small flex items-center gap-1.5 rounded-full border px-2.5 py-1"
+          >
+            <ChampionAvatar {...champion} className="size-5 border" />
+            {champion.name}
+          </span>
+        ),
+      )
+    );
+  const labelClass = cn(
+    "text-caption font-bold tracking-[0.1em] uppercase",
+    tone === "danger" ? "text-danger" : "text-fg-muted",
+  );
+
+  // A long list (the champions immune to bans) is folded away until it is opened.
+  if (collapsible) {
+    return (
+      <Accordion type="single" collapsible>
+        <AccordionItem value="list" className="bg-transparent">
+          <AccordionTrigger className={cn(labelClass, "text-caption min-h-10 px-3 font-bold")}>
+            {label} · {list.length}
+          </AccordionTrigger>
+          <AccordionContent className="flex flex-wrap gap-2 px-3 pb-3">{chips}</AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span
-        className={cn(
-          "text-caption font-bold tracking-[0.1em] uppercase",
-          tone === "danger" ? "text-danger" : "text-fg-muted",
-        )}
-      >
-        {label}
-      </span>
-      {list.length === 0 ? (
-        <span className="text-small text-fg-muted">none</span>
-      ) : (
-        list.map((champion) =>
-          tone === "danger" ? (
-            <BanChip key={champion.id} championClass={champion.championClass}>
-              <ChampionAvatar {...champion} className="size-5 border" />
-              {champion.name}
-            </BanChip>
-          ) : (
-            <span
-              key={champion.id}
-              className="border-line bg-surface-2 text-small flex items-center gap-1.5 rounded-full border px-2.5 py-1"
-            >
-              <ChampionAvatar {...champion} className="size-5 border" />
-              {champion.name}
-            </span>
-          ),
-        )
-      )}
+      {/* On a phone the label has its own row and the chips start on the next one. */}
+      <span className={cn(labelClass, "max-md:basis-full")}>{label}</span>
+      {chips}
     </div>
   );
 }
@@ -223,6 +240,7 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
               <BanRow
                 label="Immune to bans"
                 tone="muted"
+                collapsible
                 ids={tier?.immuneIds ?? []}
                 champions={champions}
               />
