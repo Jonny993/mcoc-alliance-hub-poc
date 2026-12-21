@@ -60,7 +60,7 @@ jobs:
         run: pnpm --filter @mcoc/game-data assets:optimize
 
       - name: Upload new portraits
-        run: pnpm --filter @mcoc/game-data assets:upload
+        run: pnpm --filter @mcoc/game-data assets:upload --allow-empty
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
 
