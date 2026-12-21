@@ -1,7 +1,9 @@
 "use client";
 
 import { Button } from "@mcoc/ui/button";
+import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
+import { ClassIcon } from "@mcoc/ui/class-icon";
 import {
   Dialog,
   DialogClose,
@@ -95,6 +97,8 @@ export function WarBoard({
   const [node, setNode] = useState<number | undefined>();
   const [focus, setFocus] = useState<number | undefined>();
   const [quickFill, setQuickFill] = useState(false);
+  /** One class shown in the usable-champion cards of every player. */
+  const [onlyClass, setOnlyClass] = useState<ChampionClass | undefined>();
   const [confirmClear, setConfirmClear] = useState(false);
   const [copied, setCopied] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
@@ -417,12 +421,34 @@ export function WarBoard({
 
       {members.length > 0 && (
         <section aria-labelledby="usable-title" className="flex flex-col gap-3">
-          <h2
-            id="usable-title"
-            className="heading text-caption text-fg-muted font-bold tracking-[0.1em] uppercase"
-          >
-            7★ rank 5 and 4 champions the players can use
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="usable-title"
+              className="heading text-caption text-fg-muted font-bold tracking-[0.1em] uppercase"
+            >
+              7★ rank 5 and 4 champions the players can use
+            </h2>
+            <div role="group" aria-label="Class" className="flex gap-1.5">
+              {championClasses.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={value}
+                  aria-pressed={onlyClass === value}
+                  onClick={() => setOnlyClass(onlyClass === value ? undefined : value)}
+                  className={cn(
+                    "flex size-10 cursor-pointer items-center justify-center rounded-md border",
+                    onlyClass === value
+                      ? "border-accent-ink bg-accent-soft"
+                      : "border-line hover:border-accent-ink",
+                    onlyClass !== undefined && onlyClass !== value && "opacity-50",
+                  )}
+                >
+                  <ClassIcon championClass={value} size={22} />
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
             {members.map((member) => {
               const brought = broughtChampionIds(nodes, member.id);
@@ -433,7 +459,7 @@ export function WarBoard({
                   // Banned champions and the ones on this member's defense are not offered at all.
                   hidden={new Set([...banned, ...(onDefense[member.id] ?? [])])}
                   ticked={brought}
-                  classFilter
+                  onlyClass={onlyClass}
                   preselectRank={false}
                   tickNote="Already fighting in this war"
                   counter={
