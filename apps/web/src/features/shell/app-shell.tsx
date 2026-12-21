@@ -85,7 +85,7 @@ export function AppShell({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="border-line flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+1.125rem)] pb-2.5 md:border-b md:px-6 md:pt-3.5 lg:px-8">
+        <header className="border-line flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+2rem)] pb-2.5 md:border-b md:px-6 md:pt-3.5 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             {/* The sidebar has the logo from desktop up. */}
             <Logo variant={appLogoVariant} size={36} className="lg:hidden" />
