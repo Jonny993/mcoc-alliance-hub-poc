@@ -52,23 +52,29 @@ function BanRow({
   const list = ids
     .map((id) => champions.find((c) => c.id === id))
     .filter((c): c is ChampionLite => c !== undefined);
+  // Two columns on a phone so a long list does not fill the screen; wrapping chips from tablet up.
+  const chipsClass = "grid grid-cols-2 gap-2 md:flex md:flex-wrap";
   const chips =
     list.length === 0 ? (
       <span className="text-small text-fg-muted">none</span>
     ) : (
       list.map((champion) =>
         tone === "danger" ? (
-          <BanChip key={champion.id} championClass={champion.championClass}>
-            <ChampionAvatar {...champion} className="size-5 border" />
-            {champion.name}
+          <BanChip
+            key={champion.id}
+            championClass={champion.championClass}
+            className="max-md:min-w-0 max-md:gap-1.5 max-md:px-2.5 max-md:[&>[aria-label=Banned]]:hidden"
+          >
+            <ChampionAvatar {...champion} className="size-5 shrink-0 border" />
+            <span className="truncate">{champion.name}</span>
           </BanChip>
         ) : (
           <span
             key={champion.id}
-            className="border-line bg-surface-2 text-small flex items-center gap-1.5 rounded-full border px-2.5 py-1"
+            className="border-line bg-surface-2 text-small flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1"
           >
-            <ChampionAvatar {...champion} className="size-5 border" />
-            {champion.name}
+            <ChampionAvatar {...champion} className="size-5 shrink-0 border" />
+            <span className="truncate">{champion.name}</span>
           </span>
         ),
       )
@@ -86,16 +92,16 @@ function BanRow({
           <AccordionTrigger className={cn(labelClass, "text-caption min-h-10 px-3 font-bold")}>
             {label} · {list.length}
           </AccordionTrigger>
-          <AccordionContent className="flex flex-wrap gap-2 px-3 pb-3">{chips}</AccordionContent>
+          <AccordionContent className={cn(chipsClass, "px-3 pb-3")}>{chips}</AccordionContent>
         </AccordionItem>
       </Accordion>
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {/* On a phone the label has its own row and the chips start on the next one. */}
-      <span className={cn(labelClass, "max-md:basis-full")}>{label}</span>
-      {chips}
+    <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+      {/* On a phone the label has its own row and the chips follow in two columns. */}
+      <span className={labelClass}>{label}</span>
+      {list.length === 0 ? chips : <div className={cn(chipsClass, "md:contents")}>{chips}</div>}
     </div>
   );
 }
