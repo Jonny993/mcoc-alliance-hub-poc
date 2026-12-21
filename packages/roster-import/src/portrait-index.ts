@@ -99,6 +99,39 @@ export function similarity(a: ArrayLike<number>, b: ArrayLike<number>): number {
   return dot;
 }
 
+function buildEntry(ref: ReferencePortrait, layout: IndexLayout): Entry {
+  const working = resample(
+    ref.image,
+    { x: 0, y: 0, width: ref.image.width, height: ref.image.height },
+    WORKING_SIZE,
+    WORKING_SIZE,
+  );
+  const variants: Float32Array[] = [];
+  for (const zoom of layout.zooms) {
+    const width = WORKING_SIZE * zoom;
+    const height = Math.min(WORKING_SIZE, width * layout.aspect);
+    for (const top of layout.tops) {
+      for (const shift of layout.shifts) {
+        const y = Math.min(WORKING_SIZE - height, WORKING_SIZE * top);
+        const x = Math.min(
+          WORKING_SIZE - width,
+          Math.max(0, (WORKING_SIZE - width) / 2 + WORKING_SIZE * shift),
+        );
+        variants.push(
+          describe(
+            working,
+            { x, y, width, height },
+            layout.descWidth,
+            layout.descHeight,
+            layout.grayscale,
+          ),
+        );
+      }
+    }
+  }
+  return { id: ref.id, championClass: ref.championClass ?? null, variants };
+}
+
 export class PortraitIndex {
   private constructor(
     private readonly entries: Entry[],
@@ -109,38 +142,24 @@ export class PortraitIndex {
     references: ReferencePortrait[],
     layout: IndexLayout = BATTLE_DECK_INDEX,
   ): PortraitIndex {
-    const entries = references.map((ref): Entry => {
-      const working = resample(
-        ref.image,
-        { x: 0, y: 0, width: ref.image.width, height: ref.image.height },
-        WORKING_SIZE,
-        WORKING_SIZE,
-      );
-      const variants: Float32Array[] = [];
-      for (const zoom of layout.zooms) {
-        const width = WORKING_SIZE * zoom;
-        const height = Math.min(WORKING_SIZE, width * layout.aspect);
-        for (const top of layout.tops) {
-          for (const shift of layout.shifts) {
-            const y = Math.min(WORKING_SIZE - height, WORKING_SIZE * top);
-            const x = Math.min(
-              WORKING_SIZE - width,
-              Math.max(0, (WORKING_SIZE - width) / 2 + WORKING_SIZE * shift),
-            );
-            variants.push(
-              describe(
-                working,
-                { x, y, width, height },
-                layout.descWidth,
-                layout.descHeight,
-                layout.grayscale,
-              ),
-            );
-          }
-        }
-      }
-      return { id: ref.id, championClass: ref.championClass ?? null, variants };
-    });
+    const entries = references.map((ref) => buildEntry(ref, layout));
+    return new PortraitIndex(entries, layout);
+  }
+
+  /**
+   * The same index, built in small slices with a pause between them, so a page stays responsive while
+   * hundreds of portraits are cut into windows (on a phone the plain build can freeze it for many seconds).
+   */
+  static async buildAsync(
+    references: ReferencePortrait[],
+    layout: IndexLayout = BATTLE_DECK_INDEX,
+    sliceSize = 6,
+  ): Promise<PortraitIndex> {
+    const entries: Entry[] = [];
+    for (const [i, ref] of references.entries()) {
+      entries.push(buildEntry(ref, layout));
+      if ((i + 1) % sliceSize === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+    }
     return new PortraitIndex(entries, layout);
   }
 

@@ -32,32 +32,53 @@ const MAX_FRAMES = 240;
 /** Frames wider than this are shrunk: the reading does not depend on the size, only the time it takes. */
 const MAX_WIDTH = 1600;
 
+/** Rejects when a step of the video never answers (some browsers stay silent for formats they cannot decode). */
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new VideoImportError(message)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error instanceof Error ? error : new VideoImportError(message));
+      },
+    );
+  });
+}
+
+const CANNOT_PLAY =
+  "This browser cannot play that video. Try an .mp4 (H.264) recorded on your phone.";
+
 function openVideo(file: File): Promise<{ video: HTMLVideoElement; url: string }> {
   const url = URL.createObjectURL(file);
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
+  video.setAttribute("playsinline", "");
   video.preload = "auto";
-  return new Promise((resolve, reject) => {
-    video.onloadeddata = () => resolve({ video, url });
-    video.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(
-        new VideoImportError(
-          "This browser cannot play that video. Try an .mp4 recorded on your phone.",
-        ),
-      );
-    };
-    video.src = url;
+  // iOS Safari loads only the metadata of a video that is not playing, and never fires "loadeddata" for it.
+  const opened = new Promise<{ video: HTMLVideoElement; url: string }>((resolve, reject) => {
+    video.onloadedmetadata = () => resolve({ video, url });
+    video.onerror = () => reject(new VideoImportError(CANNOT_PLAY));
+  });
+  video.src = url;
+  video.load();
+  return withTimeout(opened, 30_000, CANNOT_PLAY).catch((error: unknown) => {
+    URL.revokeObjectURL(url);
+    throw error;
   });
 }
 
 function seek(video: HTMLVideoElement, time: number): Promise<void> {
-  return new Promise((resolve, reject) => {
+  const done = new Promise<void>((resolve, reject) => {
     video.onseeked = () => resolve();
     video.onerror = () => reject(new VideoImportError("The video could not be read."));
     video.currentTime = time;
   });
+  return withTimeout(done, 20_000, CANNOT_PLAY);
 }
 
 function grab(video: HTMLVideoElement, canvas: HTMLCanvasElement): RgbaImage {
@@ -113,26 +134,42 @@ interface Prepared {
 // and start it as soon as the import window opens so it is usually done when the video is picked.
 let preparedPromise: Promise<Prepared> | undefined;
 let preparedFor: readonly PortraitSource[] | undefined;
+let loadProgress = { done: 0, total: 0 };
+const progressListeners = new Set<(done: number, total: number) => void>();
 
+/** Starts (or joins) the preparation. `onProgress` follows the portraits being loaded, even if it started earlier. */
 export function prepareVideoImport(
   champions: readonly PortraitSource[],
-  onProgress: (done: number, total: number) => void = () => undefined,
+  onProgress?: (done: number, total: number) => void,
 ): Promise<Prepared> {
-  if (preparedPromise && preparedFor === champions) return preparedPromise;
-  preparedFor = champions;
-  preparedPromise = (async () => {
-    const { references, loaded, missing } = await loadReferences(champions, onProgress);
-    // Let the page breathe between the two heavy steps.
-    const portraits = PortraitIndex.build(references, WAR_MAP_INDEX);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    const tilePortraits = PortraitIndex.build(references, WAR_TILE_INDEX);
-    return { portraits, tilePortraits, missing, loaded };
-  })();
-  // A failed attempt must not stick.
-  preparedPromise.catch(() => {
-    preparedPromise = undefined;
-  });
-  return preparedPromise;
+  if (onProgress) {
+    progressListeners.add(onProgress);
+    if (loadProgress.total > 0) onProgress(loadProgress.done, loadProgress.total);
+  }
+  if (!preparedPromise || preparedFor !== champions) {
+    preparedFor = champions;
+    loadProgress = { done: 0, total: 0 };
+    preparedPromise = (async () => {
+      const { references, loaded, missing } = await loadReferences(champions, (done, total) => {
+        loadProgress = { done, total };
+        for (const listener of progressListeners) listener(done, total);
+      });
+      // Built in small slices: on a phone the plain build freezes the page for many seconds.
+      const portraits = await PortraitIndex.buildAsync(references, WAR_MAP_INDEX);
+      const tilePortraits = await PortraitIndex.buildAsync(references, WAR_TILE_INDEX);
+      return { portraits, tilePortraits, missing, loaded };
+    })();
+    // A failed attempt must not stick.
+    preparedPromise.catch(() => {
+      preparedPromise = undefined;
+    });
+  }
+  const result = preparedPromise;
+  if (onProgress) {
+    const done = () => progressListeners.delete(onProgress);
+    result.then(done, done);
+  }
+  return result;
 }
 
 /** Reads a screen recording of the war map and returns what it shows on each node. */
@@ -153,7 +190,9 @@ export async function importFromVideo(
   onStatus({ phase: "engine" });
   const origin = window.location.origin;
   // The numbers are small and many: a few engines read them side by side, off the main thread.
-  const engines = Math.max(2, Math.min(4, (navigator.hardwareConcurrency ?? 4) - 1));
+  // A phone has less memory to spare: two engines there.
+  const phone = window.matchMedia("(pointer: coarse)").matches;
+  const engines = phone ? 2 : Math.max(2, Math.min(4, (navigator.hardwareConcurrency ?? 4) - 1));
   const reader = await createTesseractPool(
     {
       langPath: `${origin}/tesseract`,
@@ -211,6 +250,8 @@ export async function importFromVideo(
       const next = i + 1 < times.length ? seek(video, times[i + 1]!) : undefined;
       await analyzer.addFrame(frame, i);
       onStatus({ phase: "frames", done: i + 1, total: times.length });
+      // Let the page repaint the progress bar.
+      await new Promise((resolve) => setTimeout(resolve, 0));
       if (next) {
         await next;
         frame = grab(video, canvas);
