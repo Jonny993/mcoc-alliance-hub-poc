@@ -28,15 +28,15 @@ import {
   Table2,
   Trash2,
   TriangleAlert,
-  X,
 } from "lucide-react";
-import { useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 
 import { Loader } from "@mcoc/ui/loader";
 
 import { appLoaderVariant } from "@/lib/brand";
 
 import type { DefenseActionState } from "@/features/defense/actions";
+import { MemberCard } from "@/features/defense/players-panel";
 import { hasGlobal } from "@/features/defense/rules";
 import type { DefenseMember, GlobalView } from "@/features/defense/types";
 import { exportFileName } from "@/features/defense/export-names";
@@ -46,7 +46,7 @@ import { clearWarBattlegroup } from "./actions";
 import { renderAttackMapImage, renderAttackPlayersImage } from "./export-image";
 import { WarNodeSheet } from "./node-sheet";
 import { QuickFill } from "./quick-fill";
-import { bannedSet, chatMessage, playerPlans, type PlayerPlan } from "./rules";
+import { bannedSet, broughtChampionIds, chatMessage, playerPlans, type PlayerPlan } from "./rules";
 import type { ChampionLite, WarNodeView } from "./types";
 
 /**
@@ -116,39 +116,6 @@ export function WarBoard({
     .map((id) => champions.find((c) => c.id === id)?.name)
     .filter((name): name is string => name !== undefined);
 
-  const mapRef = useRef<HTMLDivElement>(null);
-  const [route, setRoute] = useState<{ points: string; width: number; height: number }>();
-  const routeKey = focused ? focused.nodes.map((n) => n.node).join(",") : "";
-  useLayoutEffect(() => {
-    const box = mapRef.current;
-    const numbers = routeKey === "" ? [] : routeKey.split(",").map(Number);
-    if (!box || numbers.length < 2) {
-      setRoute(undefined);
-      return;
-    }
-    const measure = () => {
-      const base = box.getBoundingClientRect();
-      const points = numbers.flatMap((n) => {
-        const circle = box.querySelector(`[data-node="${n}"]`)?.firstElementChild;
-        if (!circle) return [];
-        const rect = circle.getBoundingClientRect();
-        return [
-          `${rect.left - base.left + rect.width / 2},${rect.top - base.top + rect.height / 2}`,
-        ];
-      });
-      setRoute({ points: points.join(" "), width: base.width, height: base.height });
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, [routeKey]);
-
-  const jumpTo = (number: number) =>
-    mapRef.current
-      ?.querySelector(`[data-node="${number}"]`)
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
-
   const copy = async (key: string, selection: readonly PlayerPlan[]) => {
     await navigator.clipboard.writeText(
       chatMessage({ title, banned: bannedNames, plans: selection }),
@@ -189,19 +156,12 @@ export function WarBoard({
     const entry = byNode.get(number);
     const attacker = entry?.attacker;
     const conflict = conflictNodes.has(number);
-    const mine = focused !== undefined && attacker?.memberId === focused.memberId;
-    const dimmed = focused !== undefined && !mine;
+    const dimmed = focused !== undefined && attacker?.memberId !== focused.memberId;
     const global = entry?.defender
       ? hasGlobal({ championId: entry.defender.id, tags: entry.defender.tags }, defenseGlobal)
       : false;
     return (
-      <span
-        className={cn(
-          "block rounded-md transition-opacity",
-          dimmed && "opacity-25",
-          mine && "ring-accent-ink bg-accent-soft/50 ring-2",
-        )}
-      >
+      <span className={cn("transition-opacity", dimmed && "opacity-25")}>
         <WarMapSlot
           number={number}
           danger={conflict}
@@ -320,65 +280,9 @@ export function WarBoard({
         </p>
       )}
 
-      {focused && (
-        <div
-          aria-label={`Fights of ${exportName({ telegramName: focused.telegramName, memberName: focused.name })}`}
-          className="border-line bg-surface flex items-center gap-3 overflow-x-auto rounded-md border p-2 whitespace-nowrap"
-        >
-          <Button size="sm" aria-label="Show the whole map" onClick={() => setFocus(undefined)}>
-            <X aria-hidden />{" "}
-            <span className="max-w-32 truncate">
-              {exportName({ telegramName: focused.telegramName, memberName: focused.name })}
-            </span>
-          </Button>
-          <span className="text-small text-fg-muted tabular-nums">
-            {focused.nodes.length} {focused.nodes.length === 1 ? "fight" : "fights"}
-          </span>
-          {focused.nodes.length > 0 && (
-            <span className="flex items-center gap-1.5">
-              <span className="text-small text-fg-muted">Nodes</span>
-              {focused.nodes.map((n) => (
-                <button
-                  key={n.node}
-                  type="button"
-                  onClick={() => jumpTo(n.node)}
-                  className="border-line bg-surface-2 hover:border-accent-ink text-small min-h-9 min-w-10 cursor-pointer rounded-md border px-2 font-semibold tabular-nums"
-                >
-                  N{n.node}
-                </button>
-              ))}
-            </span>
-          )}
-          <span className="ml-auto flex items-center gap-1.5">
-            <span className="text-small text-fg-muted">To bring</span>
-            {focused.champions.map((champion) => (
-              <ChampionAvatar key={champion.id} {...champion} className="size-9" />
-            ))}
-          </span>
-        </div>
-      )}
-
       <div className="grid items-start gap-4 xl:grid-cols-[1fr_320px]">
-        <div ref={mapRef} className="relative" aria-busy={updating || undefined}>
+        <div className="relative" aria-busy={updating || undefined}>
           <WarMap renderNode={renderNode} />
-          {route && (
-            <svg
-              aria-hidden
-              width={route.width}
-              height={route.height}
-              className="pointer-events-none absolute inset-0 z-[5]"
-            >
-              <polyline
-                points={route.points}
-                fill="none"
-                stroke="var(--accent-ink)"
-                strokeWidth={3}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeOpacity={0.75}
-              />
-            </svg>
-          )}
           {updating && (
             <div className="bg-bg/70 rounded-card absolute inset-0 z-10">
               <div className="sticky top-[calc(46vh-1rem)] -translate-y-1/2">
@@ -481,6 +385,14 @@ export function WarBoard({
                       </p>
                     )}
                     {focus === plan.memberId && plan.nodes.length > 0 && (
+                      <p className="text-caption text-fg-muted">
+                        Nodes:{" "}
+                        <span className="text-fg tabular-nums">
+                          {plan.nodes.map((n) => n.node).join(", ")}
+                        </span>
+                      </p>
+                    )}
+                    {focus === plan.memberId && plan.nodes.length > 0 && (
                       <Button size="sm" onClick={() => void copy(`p${plan.memberId}`, [plan])}>
                         {copied === `p${plan.memberId}` ? (
                           <Check aria-hidden />
@@ -502,6 +414,42 @@ export function WarBoard({
           )}
         </section>
       </div>
+
+      {members.length > 0 && (
+        <section aria-labelledby="usable-title" className="flex flex-col gap-3">
+          <h2
+            id="usable-title"
+            className="heading text-caption text-fg-muted font-bold tracking-[0.1em] uppercase"
+          >
+            7★ rank 5 and 4 champions the players can use
+          </h2>
+          <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {members.map((member) => {
+              const brought = broughtChampionIds(nodes, member.id);
+              return (
+                <MemberCard
+                  key={member.id}
+                  member={member}
+                  // Banned champions and the ones on this member's defense are not offered at all.
+                  hidden={new Set([...banned, ...(onDefense[member.id] ?? [])])}
+                  ticked={brought}
+                  tickNote="Already fighting in this war"
+                  counter={
+                    <span
+                      className="ml-1 font-semibold tabular-nums"
+                      aria-label="Champions brought"
+                    >
+                      {brought.size}/{limit}
+                    </span>
+                  }
+                  defenseGlobal={attackGlobal}
+                  globalIcon={globalIcon}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {node !== undefined && (
         <WarNodeSheet
