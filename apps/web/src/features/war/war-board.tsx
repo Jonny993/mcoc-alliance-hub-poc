@@ -28,8 +28,9 @@ import {
   Table2,
   Trash2,
   TriangleAlert,
+  X,
 } from "lucide-react";
-import { useMemo, useState, useTransition } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { Loader } from "@mcoc/ui/loader";
 
@@ -115,6 +116,39 @@ export function WarBoard({
     .map((id) => champions.find((c) => c.id === id)?.name)
     .filter((name): name is string => name !== undefined);
 
+  const mapRef = useRef<HTMLDivElement>(null);
+  const [route, setRoute] = useState<{ points: string; width: number; height: number }>();
+  const routeKey = focused ? focused.nodes.map((n) => n.node).join(",") : "";
+  useLayoutEffect(() => {
+    const box = mapRef.current;
+    const numbers = routeKey === "" ? [] : routeKey.split(",").map(Number);
+    if (!box || numbers.length < 2) {
+      setRoute(undefined);
+      return;
+    }
+    const measure = () => {
+      const base = box.getBoundingClientRect();
+      const points = numbers.flatMap((n) => {
+        const circle = box.querySelector(`[data-node="${n}"]`)?.firstElementChild;
+        if (!circle) return [];
+        const rect = circle.getBoundingClientRect();
+        return [
+          `${rect.left - base.left + rect.width / 2},${rect.top - base.top + rect.height / 2}`,
+        ];
+      });
+      setRoute({ points: points.join(" "), width: base.width, height: base.height });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [routeKey]);
+
+  const jumpTo = (number: number) =>
+    mapRef.current
+      ?.querySelector(`[data-node="${number}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+
   const copy = async (key: string, selection: readonly PlayerPlan[]) => {
     await navigator.clipboard.writeText(
       chatMessage({ title, banned: bannedNames, plans: selection }),
@@ -155,12 +189,19 @@ export function WarBoard({
     const entry = byNode.get(number);
     const attacker = entry?.attacker;
     const conflict = conflictNodes.has(number);
-    const dimmed = focused !== undefined && attacker?.memberId !== focused.memberId;
+    const mine = focused !== undefined && attacker?.memberId === focused.memberId;
+    const dimmed = focused !== undefined && !mine;
     const global = entry?.defender
       ? hasGlobal({ championId: entry.defender.id, tags: entry.defender.tags }, defenseGlobal)
       : false;
     return (
-      <span className={cn("transition-opacity", dimmed && "opacity-25")}>
+      <span
+        className={cn(
+          "block rounded-md transition-opacity",
+          dimmed && "opacity-25",
+          mine && "ring-accent-ink bg-accent-soft/50 ring-2",
+        )}
+      >
         <WarMapSlot
           number={number}
           danger={conflict}
@@ -212,6 +253,8 @@ export function WarBoard({
 
   const assigned = nodes.filter((n) => n.attacker).length;
   const withDefender = nodes.filter((n) => n.defender).length;
+  const unassigned = 50 - assigned;
+  const incomplete = plans.filter((plan) => plan.missingSteps.length > 0).length;
 
   return (
     <div className="flex flex-col gap-3">
@@ -277,9 +320,65 @@ export function WarBoard({
         </p>
       )}
 
+      {focused && (
+        <div
+          aria-label={`Fights of ${exportName({ telegramName: focused.telegramName, memberName: focused.name })}`}
+          className="border-line bg-surface flex items-center gap-3 overflow-x-auto rounded-md border p-2 whitespace-nowrap"
+        >
+          <Button size="sm" aria-label="Show the whole map" onClick={() => setFocus(undefined)}>
+            <X aria-hidden />{" "}
+            <span className="max-w-32 truncate">
+              {exportName({ telegramName: focused.telegramName, memberName: focused.name })}
+            </span>
+          </Button>
+          <span className="text-small text-fg-muted tabular-nums">
+            {focused.nodes.length} {focused.nodes.length === 1 ? "fight" : "fights"}
+          </span>
+          {focused.nodes.length > 0 && (
+            <span className="flex items-center gap-1.5">
+              <span className="text-small text-fg-muted">Nodes</span>
+              {focused.nodes.map((n) => (
+                <button
+                  key={n.node}
+                  type="button"
+                  onClick={() => jumpTo(n.node)}
+                  className="border-line bg-surface-2 hover:border-accent-ink text-small min-h-9 min-w-10 cursor-pointer rounded-md border px-2 font-semibold tabular-nums"
+                >
+                  N{n.node}
+                </button>
+              ))}
+            </span>
+          )}
+          <span className="ml-auto flex items-center gap-1.5">
+            <span className="text-small text-fg-muted">To bring</span>
+            {focused.champions.map((champion) => (
+              <ChampionAvatar key={champion.id} {...champion} className="size-9" />
+            ))}
+          </span>
+        </div>
+      )}
+
       <div className="grid items-start gap-4 xl:grid-cols-[1fr_320px]">
-        <div className="relative" aria-busy={updating || undefined}>
+        <div ref={mapRef} className="relative" aria-busy={updating || undefined}>
           <WarMap renderNode={renderNode} />
+          {route && (
+            <svg
+              aria-hidden
+              width={route.width}
+              height={route.height}
+              className="pointer-events-none absolute inset-0 z-[5]"
+            >
+              <polyline
+                points={route.points}
+                fill="none"
+                stroke="var(--accent-ink)"
+                strokeWidth={3}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeOpacity={0.75}
+              />
+            </svg>
+          )}
           {updating && (
             <div className="bg-bg/70 rounded-card absolute inset-0 z-10">
               <div className="sticky top-[calc(46vh-1rem)] -translate-y-1/2">
@@ -294,66 +393,94 @@ export function WarBoard({
           )}
         </div>
 
-        <section aria-labelledby="players-title" className="flex flex-col gap-2">
+        <section
+          aria-labelledby="players-title"
+          className="border-line bg-surface flex flex-col gap-3 rounded-md border p-3 xl:sticky xl:top-4"
+        >
           <h2
             id="players-title"
-            className="heading text-caption text-fg-muted font-bold tracking-[0.1em] uppercase"
+            className={cn(
+              "heading flex items-center gap-2 text-lg font-bold",
+              unassigned === 0 ? "text-success" : "text-danger",
+            )}
           >
-            Players
+            {unassigned === 0 ? (
+              <Check aria-hidden className="size-5" />
+            ) : (
+              <TriangleAlert aria-hidden className="size-5" />
+            )}
+            {unassigned === 0 ? "Plan complete" : `${unassigned} nodes to assign`}
           </h2>
-          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-            {plans.map((plan) => (
-              <li key={plan.memberId}>
-                <div
-                  className={cn(
-                    "border-line bg-surface flex flex-col gap-2 rounded-md border p-2",
-                    focus === plan.memberId && "border-accent-ink bg-accent-soft",
-                    (plan.overLimit || plan.conflicts.size > 0) && "border-danger",
-                  )}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={focus === plan.memberId}
-                    onClick={() => setFocus(focus === plan.memberId ? undefined : plan.memberId)}
-                    className="flex w-full cursor-pointer flex-col items-start gap-1 text-left"
+          <p className="text-small text-fg-muted flex items-center justify-between gap-2">
+            <span>Players</span>
+            {incomplete > 0 && (
+              <span className="text-danger tabular-nums">{incomplete} to complete</span>
+            )}
+          </p>
+          <ul className="grid grid-cols-2 gap-2">
+            {plans.map((plan) => {
+              const problem = plan.overLimit || plan.conflicts.size > 0;
+              const missing = plan.missingSteps.length > 0;
+              const slots = Math.max(limit, plan.champions.length);
+              return (
+                <li key={plan.memberId}>
+                  <div
+                    className={cn(
+                      "border-line bg-surface-2/40 flex h-full flex-col gap-1.5 rounded-md border border-l-4 p-2",
+                      missing || problem ? "border-l-danger" : "border-l-success",
+                      focus === plan.memberId && "border-accent-ink bg-accent-soft",
+                    )}
                   >
-                    <span className="text-body-strong truncate">
-                      {exportName({ telegramName: plan.telegramName, memberName: plan.name })}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-caption",
-                        plan.nodes.length === 0 ? "text-fg-muted" : "text-fg",
-                      )}
+                    <button
+                      type="button"
+                      aria-pressed={focus === plan.memberId}
+                      onClick={() => setFocus(focus === plan.memberId ? undefined : plan.memberId)}
+                      className="flex w-full min-w-0 cursor-pointer flex-col items-start gap-1 text-left"
                     >
-                      {plan.nodes.length === 0
-                        ? "No fights yet"
-                        : `${plan.path ? `Path ${plan.path} · ` : "No path · "}${plan.nodes.length} ${plan.nodes.length === 1 ? "fight" : "fights"}`}
-                    </span>
-                    <span className="flex gap-1" aria-label="Champions to bring">
-                      {plan.champions.map((champion) => (
-                        <ChampionAvatar key={champion.id} {...champion} className="size-8" />
-                      ))}
-                    </span>
-                  </button>
-                  {plan.overLimit && (
-                    <p className="text-caption text-danger">
-                      More than {limit} different champions.
-                    </p>
-                  )}
-                  {plan.conflicts.size > 0 && (
-                    <p className="text-caption text-danger">
-                      Route breaks at node {[...plan.conflicts].sort((a, b) => a - b).join(", ")}.
-                    </p>
-                  )}
-                  {focus === plan.memberId && plan.nodes.length > 0 && (
-                    <>
-                      <p className="text-caption text-fg-muted">
-                        Nodes:{" "}
-                        <span className="text-fg tabular-nums">
-                          {plan.nodes.map((n) => n.node).join(", ")}
+                      <span className="text-body-strong w-full truncate">
+                        {exportName({ telegramName: plan.telegramName, memberName: plan.name })}
+                      </span>
+                      <span className="text-caption text-fg-muted w-full truncate tabular-nums">
+                        {plan.nodes.length === 0 ? (
+                          "No fights yet"
+                        ) : (
+                          <>
+                            {plan.path ? `Path ${plan.path} · ` : "No path · "}
+                            {plan.nodes.length} {plan.nodes.length === 1 ? "fight" : "fights"}
+                          </>
+                        )}
+                      </span>
+                      {plan.nodes.length > 0 && missing && (
+                        <span className="text-caption text-danger w-full truncate">
+                          Missing step {plan.missingSteps.join(", ")}
                         </span>
+                      )}
+                      <span className="flex gap-1" aria-label="Champions to bring">
+                        {Array.from({ length: slots }, (_, index) => {
+                          const champion = plan.champions[index];
+                          return champion ? (
+                            <ChampionAvatar key={champion.id} {...champion} className="size-7" />
+                          ) : (
+                            <span
+                              key={`empty-${index}`}
+                              aria-label="Champion missing"
+                              className="border-fg-muted/60 size-7 rounded-full border-2 border-dashed"
+                            />
+                          );
+                        })}
+                      </span>
+                    </button>
+                    {plan.overLimit && (
+                      <p className="text-caption text-danger">
+                        More than {limit} different champions.
                       </p>
+                    )}
+                    {plan.conflicts.size > 0 && (
+                      <p className="text-caption text-danger">
+                        Route breaks at node {[...plan.conflicts].sort((a, b) => a - b).join(", ")}.
+                      </p>
+                    )}
+                    {focus === plan.memberId && plan.nodes.length > 0 && (
                       <Button size="sm" onClick={() => void copy(`p${plan.memberId}`, [plan])}>
                         {copied === `p${plan.memberId}` ? (
                           <Check aria-hidden />
@@ -362,17 +489,17 @@ export function WarBoard({
                         )}{" "}
                         Copy fights
                       </Button>
-                    </>
-                  )}
-                </div>
-              </li>
-            ))}
-            {members.length === 0 && (
-              <li className="text-small text-fg-muted">
-                This battlegroup has no members yet. Add them in Admin.
-              </li>
-            )}
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
+          {members.length === 0 && (
+            <p className="text-small text-fg-muted">
+              This battlegroup has no members yet. Add them in Admin.
+            </p>
+          )}
         </section>
       </div>
 

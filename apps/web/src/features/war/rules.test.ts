@@ -149,6 +149,13 @@ describe("plans and chat message", () => {
     expect(plans[2]!.nodes).toHaveLength(0);
   });
 
+  it("lists the steps of the paths where a player has no node", () => {
+    const plans = playerPlans(members, nodes, 3);
+    expect(plans[0]!.missingSteps).toEqual([]);
+    expect(plans[1]!.missingSteps).toEqual([2]);
+    expect(plans[2]!.missingSteps).toEqual([1, 2]);
+  });
+
   it("writes one block per player with fights, Telegram name first", () => {
     const text = chatMessage({
       title: "ZA · War 1 · BG1",
