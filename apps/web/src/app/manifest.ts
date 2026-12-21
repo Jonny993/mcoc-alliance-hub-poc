@@ -4,7 +4,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "MCOC Alliance HUB",
-    short_name: "MCOC HUB",
+    short_name: "MCOC Hub",
     description:
       "Plan Alliance War with your alliance: rosters, war maps, defense and attack paths.",
     start_url: "/",
