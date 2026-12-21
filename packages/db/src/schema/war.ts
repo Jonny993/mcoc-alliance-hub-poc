@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   date,
   index,
@@ -21,6 +22,10 @@ export const WAR_NODE_COUNT = 50;
 export const DEFENDERS_PER_MEMBER = 5;
 /** Wars a season has unless Kabam changes it. */
 export const DEFAULT_PLANNED_WARS = 12;
+/** Different champions one member brings to an attack, unless the season says otherwise. */
+export const DEFAULT_ATTACKERS_PER_MEMBER = 3;
+/** Champions the opposing alliance can ban in one war. */
+export const MAX_WAR_BANS = 5;
 
 /**
  * An off season is the stretch of wars played between the end of a season and the war before the
@@ -48,6 +53,8 @@ export const seasons = pgTable(
     startsOn: date(),
     endsOn: date(),
     plannedWars: smallint().notNull().default(DEFAULT_PLANNED_WARS),
+    /** Champions an attacker brings to a war: 3, or 2 in the seasons with alternative maps. */
+    attackersPerMember: smallint().notNull().default(DEFAULT_ATTACKERS_PER_MEMBER),
     /** Tier the alliance plays in now: decides which node list the defense shows (1 to 3). */
     currentTier: smallint().notNull().default(1),
     /** Set when the next season starts; empty while the season is open. */
@@ -62,6 +69,7 @@ export const seasons = pgTable(
     index("seasons_alliance_idx").on(table.allianceId),
     check("seasons_tier_range", sql`${table.currentTier} between 1 and 3`),
     check("seasons_planned_wars_range", sql`${table.plannedWars} between 1 and 60`),
+    check("seasons_attackers_range", sql`${table.attackersPerMember} between 1 and 5`),
   ],
 );
 
@@ -130,7 +138,102 @@ export const seasonGlobals = pgTable(
   (table) => [uniqueIndex("season_globals_unique").on(table.seasonId, table.side)],
 );
 
+/**
+ * What a tier fixes for a season: the champions banned for every war of that tier ("fixed bans",
+ * the game calls them global banned attackers) and those immune to bans. Copied to the next season.
+ */
+export const seasonTierSettings = pgTable(
+  "season_tier_settings",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    seasonId: integer()
+      .notNull()
+      .references(() => seasons.id, { onDelete: "cascade" }),
+    tier: smallint().notNull(),
+    fixedBanIds: integer()
+      .array()
+      .notNull()
+      .default(sql`'{}'::integer[]`),
+    immuneIds: integer()
+      .array()
+      .notNull()
+      .default(sql`'{}'::integer[]`),
+  },
+  (table) => [
+    uniqueIndex("season_tier_settings_unique").on(table.seasonId, table.tier),
+    check("season_tier_settings_tier_range", sql`${table.tier} between 1 and 3`),
+  ],
+);
+
+/** A war of a season: its tier, the opposing alliance and the champions that alliance banned. */
+export const wars = pgTable(
+  "wars",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    seasonId: integer()
+      .notNull()
+      .references(() => seasons.id, { onDelete: "cascade" }),
+    /** Order in the season: "War 3" in a season, "Prep 3" in an off season. */
+    number: smallint().notNull(),
+    tier: smallint().notNull(),
+    opponent: text().notNull().default(""),
+    /** Champions the opposing alliance banned for this war (up to {@link MAX_WAR_BANS}). */
+    bannedIds: integer()
+      .array()
+      .notNull()
+      .default(sql`'{}'::integer[]`),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("wars_season_number_unique").on(table.seasonId, table.number),
+    check("wars_tier_range", sql`${table.tier} between 1 and 3`),
+    check(
+      "wars_bans_limit",
+      sql`cardinality(${table.bannedIds}) <= ${sql.raw(String(MAX_WAR_BANS))}`,
+    ),
+  ],
+);
+
+/**
+ * One node of one battlegroup's map in a war: the opposing defender, the attacker we plan (member,
+ * champion and stars), notes for whoever attacks, and the outcome (deaths are stored for the
+ * statistics; nothing manages them yet).
+ */
+export const warNodes = pgTable(
+  "war_nodes",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    warId: integer()
+      .notNull()
+      .references(() => wars.id, { onDelete: "cascade" }),
+    battlegroup: smallint().notNull(),
+    node: smallint().notNull(),
+    defenderChampionId: integer().references(() => champions.id, { onDelete: "set null" }),
+    attackerMemberId: integer().references(() => allianceMembers.id, { onDelete: "set null" }),
+    attackerChampionId: integer().references(() => champions.id, { onDelete: "set null" }),
+    attackerStars: smallint(),
+    strategy: text().notNull().default(""),
+    videoUrl: text().notNull().default(""),
+    /** Times our attackers died on this node; null until recorded. */
+    deaths: smallint(),
+    /** All the bonuses of the node are lost (three deaths or more in the game). */
+    bonusesLost: boolean().notNull().default(false),
+  },
+  (table) => [
+    uniqueIndex("war_nodes_unique").on(table.warId, table.battlegroup, table.node),
+    index("war_nodes_attacker_idx").on(table.warId, table.attackerMemberId),
+    check("war_nodes_battlegroup_range", sql`${table.battlegroup} between 1 and 3`),
+    check(
+      "war_nodes_node_range",
+      sql`${table.node} between 1 and ${sql.raw(String(WAR_NODE_COUNT))}`,
+    ),
+  ],
+);
+
 export type Season = typeof seasons.$inferSelect;
 export type NewSeason = typeof seasons.$inferInsert;
 export type SeasonDefender = typeof seasonDefenders.$inferSelect;
+export type SeasonTierSettings = typeof seasonTierSettings.$inferSelect;
+export type War = typeof wars.$inferSelect;
+export type WarNode = typeof warNodes.$inferSelect;
 export type SeasonGlobal = typeof seasonGlobals.$inferSelect;

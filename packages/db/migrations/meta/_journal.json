@@ -78,6 +78,13 @@
       "when": 1797803121722,
       "tag": "0010_champion_ascendable",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797804290235,
+      "tag": "0011_war_attack",
+      "breakpoints": true
     }
   ]
 }

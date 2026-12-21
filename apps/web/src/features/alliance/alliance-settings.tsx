@@ -66,7 +66,7 @@ export function AllianceHeader({
                   </p>
                 )}
                 <div className="flex gap-2">
-                  <Button type="submit" variant="primary" disabled={savingName}>
+                  <Button type="submit" variant="primary" loading={savingName}>
                     Save
                   </Button>
                   <DialogClose asChild>
@@ -97,7 +97,7 @@ export function AllianceHeader({
                 )}
                 <form action={remove} className="flex gap-2">
                   <input type="hidden" name="allianceId" value={allianceId} />
-                  <Button type="submit" variant="danger" disabled={deleting}>
+                  <Button type="submit" variant="danger" loading={deleting}>
                     Delete the alliance
                   </Button>
                   <DialogClose asChild>

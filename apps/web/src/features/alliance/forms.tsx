@@ -61,7 +61,13 @@ export function CreateAllianceForm({ canEdit }: { canEdit: boolean }) {
         <Input name="name" required maxLength={40} disabled={!canEdit} />
       </Field>
       <Feedback state={state} />
-      <Button type="submit" variant="primary" disabled={!canEdit || pending} className="self-start">
+      <Button
+        type="submit"
+        variant="primary"
+        loading={pending}
+        disabled={!canEdit}
+        className="self-start"
+      >
         Create alliance
       </Button>
     </form>
@@ -192,7 +198,7 @@ export function AddMemberDialog({
             <MemberFields defaultBattlegroup={battlegroup} lockBattlegroup disabled={false} />
             {!state.ok && <Feedback state={state} />}
             <div className="flex gap-2">
-              <Button type="submit" variant="primary" disabled={pending}>
+              <Button type="submit" variant="primary" loading={pending}>
                 <Plus aria-hidden /> Add member
               </Button>
               <DialogClose asChild>
@@ -277,7 +283,7 @@ export function MemberRow({
                 type="submit"
                 variant="ghost"
                 size="sm"
-                disabled={changingRole}
+                loading={changingRole}
                 className="w-full"
               >
                 {member.role === "officer" ? "Make member" : "Make officer"}
@@ -308,7 +314,7 @@ export function MemberRow({
                 <Feedback state={removeState} />
                 <form action={remove} className="flex gap-2">
                   <input type="hidden" name="memberId" value={member.id} />
-                  <Button type="submit" variant="danger" disabled={removing}>
+                  <Button type="submit" variant="danger" loading={removing}>
                     Remove member
                   </Button>
                   <DialogClose asChild>
@@ -352,7 +358,7 @@ export function MemberRow({
             )}
             {!saveState.ok && <Feedback state={saveState} />}
             <div className="flex gap-2">
-              <Button type="submit" variant="primary" disabled={saving}>
+              <Button type="submit" variant="primary" loading={saving}>
                 Save
               </Button>
               <DialogClose asChild>

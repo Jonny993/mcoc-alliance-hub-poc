@@ -88,13 +88,19 @@ export function SeasonImport({
         </NativeSelect>
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={pending || inSource(here) === 0} onClick={() => start(here)}>
+        <Button
+          size="sm"
+          loading={pending}
+          disabled={inSource(here) === 0}
+          onClick={() => start(here)}
+        >
           <Download aria-hidden /> Import BG{battlegroup}
         </Button>
         <Button
           size="sm"
           variant="primary"
-          disabled={pending || inSource("all") === 0}
+          loading={pending}
+          disabled={inSource("all") === 0}
           onClick={() => start("all")}
         >
           <Download aria-hidden /> Import all
@@ -118,7 +124,7 @@ export function SeasonImport({
                 `${replaced(confirm)} defenders already placed in ${confirm === "all" ? "this season" : `BG${confirm}`} will be replaced by the defense of ${seasonLabel(source)}.`}
             </DialogDescription>
             <div className="flex gap-2">
-              <Button variant="danger" disabled={pending} onClick={() => confirm && run(confirm)}>
+              <Button variant="danger" loading={pending} onClick={() => confirm && run(confirm)}>
                 Replace
               </Button>
               <DialogClose asChild>

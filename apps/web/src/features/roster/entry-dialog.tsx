@@ -250,11 +250,17 @@ export function EntryDialog({
           <Feedback state={state} />
 
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" disabled={pending || !champion}>
+            <Button type="submit" variant="primary" loading={pending} disabled={!champion}>
               Save
             </Button>
             {!entry && (
-              <Button type="submit" name="intent" value="another" disabled={pending || !champion}>
+              <Button
+                type="submit"
+                name="intent"
+                value="another"
+                loading={pending}
+                disabled={!champion}
+              >
                 <Plus aria-hidden /> Save and add another
               </Button>
             )}
@@ -312,7 +318,7 @@ export function ConfirmRemoveDialog({
             <input type="hidden" name="entryId" value={entry.id} />
             {!state.ok && <Feedback state={state} />}
             <div className="flex gap-2">
-              <Button type="submit" variant="danger" disabled={pending}>
+              <Button type="submit" variant="danger" loading={pending}>
                 <Trash2 aria-hidden /> Remove
               </Button>
               <DialogClose asChild>

@@ -31,4 +31,19 @@ describe("classic map", () => {
       }
     }
   });
+
+  it("splits each step into groups of three paths with two bars", () => {
+    const { dividers, sections, width } = exportLayout();
+    expect(dividers).toHaveLength(4);
+    expect(dividers.map((d) => d.x)).toEqual([
+      width / 3,
+      (width / 3) * 2,
+      width / 3,
+      (width / 3) * 2,
+    ]);
+    const steps = sections.filter((s) => s.section === "step2" || s.section === "step1");
+    for (const d of dividers) {
+      expect(steps.some((s) => d.top >= s.y && d.bottom <= s.y + s.height)).toBe(true);
+    }
+  });
 });

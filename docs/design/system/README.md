@@ -1,8 +1,8 @@
-# MCOC Alliance Hub
+# MCOC Alliance HUB
 
-The design system of MCOC Alliance Hub, a free, non-commercial companion app for Marvel Contest of Champions alliances: rosters, war planning, counters and the champion database. It is built mobile-first and used mostly on a phone during alliance war, often one-handed and in a hurry.
+The design system of MCOC Alliance HUB, a free, non-commercial companion app for Marvel Contest of Champions alliances: rosters, war planning, counters and the champion database. It is built mobile-first and used mostly on a phone during alliance war, often one-handed and in a hurry.
 
-Source designs: the Claude Design canvas *MCOC Alliance Hub – visual directions* (pages *Directions* and *Cosmic Arena · Screens*), copied in the repository under `docs/design/canvas/`.
+Source designs: the Claude Design canvas *MCOC Alliance HUB – visual directions* (pages *Directions* and *Cosmic Arena · Screens*), copied in the repository under `docs/design/canvas/`.
 
 ## Themes
 

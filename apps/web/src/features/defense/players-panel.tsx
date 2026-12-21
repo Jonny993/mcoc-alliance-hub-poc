@@ -11,6 +11,8 @@ import { GlobalMark } from "@mcoc/ui/global-mark";
 import { hasGlobal, pickableChampions } from "./rules";
 import type { DefenderView, DefenseMember, GlobalView } from "./types";
 
+const CARD_PAGE = 40;
+
 /**
  * One card per member of the battlegroup: how many defenders they have placed (out of five) and
  * their rank 4 and 5 champions, ticked when already on the map.
@@ -66,6 +68,8 @@ function MemberCard({
 }) {
   /** The highest rank is selected by default; clicking the active rank shows every rank. */
   const [choice, setChoice] = useState<number | "all" | undefined>();
+  /** Large rosters render a first page only: thousands of portraits at once freeze a phone. */
+  const [limit, setLimit] = useState(CARD_PAGE);
   const placed = defenders.filter((d) => d.memberId === member.id);
   const placedIds = new Set(placed.map((d) => d.championId));
   // Only 7★ champions defend in practice, so the ranks below count them alone.
@@ -76,7 +80,8 @@ function MemberCard({
   const rank = choice === undefined ? (highest > 0 ? highest : "all") : choice;
   // R5 and R4 are always offered; a higher rank (R6...) appears as soon as a champion has it.
   const ranks = [...new Set([5, 4, ...strong.map((e) => e.rank)])].sort((a, b) => b - a);
-  const shown = rank === "all" ? strong : strong.filter((e) => e.rank === rank);
+  const matching = rank === "all" ? strong : strong.filter((e) => e.rank === rank);
+  const shown = matching.slice(0, limit);
 
   const rankButton = (value: number) => {
     const count = strong.filter((e) => e.rank === value).length;
@@ -160,6 +165,19 @@ function MemberCard({
               </li>
             );
           })}
+          {matching.length > shown.length && (
+            <li className="col-span-5 self-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setLimit((n) => n + CARD_PAGE);
+                }}
+                className="rounded-pill border-line text-caption text-fg-muted hover:text-fg cursor-pointer border px-3 py-1"
+              >
+                Show more ({matching.length - shown.length})
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </article>

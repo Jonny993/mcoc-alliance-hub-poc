@@ -53,7 +53,7 @@ function OpenFormDialog({
             {children}
             {feedback}
             <div className="flex gap-2">
-              <Button type="submit" variant="primary" disabled={pending}>
+              <Button type="submit" variant="primary" loading={pending}>
                 {submitLabel}
               </Button>
               <Button type="button" onClick={requestClose}>

@@ -2,6 +2,7 @@ import { championClassLabels } from "@mcoc/ui/champion-card";
 import { Chip, ChipCount } from "@mcoc/ui/chip";
 import { ClassIcon } from "@mcoc/ui/class-icon";
 import { PageTitle } from "@mcoc/ui/page-title";
+import { Eye } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -24,6 +25,7 @@ import {
   type RosterQueryInput,
 } from "@/features/roster/filters";
 import { compareClasses } from "@/lib/class-order";
+import { ButtonLink } from "@/features/shared/button-link";
 import { SortChips } from "@/features/shared/sort-chips";
 import { MemberSelect } from "@/features/roster/member-select";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
@@ -43,7 +45,7 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
       <span className="text-small text-fg-muted shrink-0 md:w-24">{label}</span>
       <nav
         aria-label={`Filter by ${label.toLowerCase()}`}
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0"
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0"
       >
         {children}
       </nav>
@@ -167,14 +169,14 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle>Roster</PageTitle>
         {playerView ? (
-          <Link
+          <ButtonLink
+            size="sm"
             href={{ pathname: "/roster", query: rosterQuery({ member: member.id, filters, sort }) }}
-            className="text-small text-accent-ink underline"
           >
-            Exit player view
-          </Link>
+            <Eye aria-hidden /> Exit<span className="max-md:hidden"> player view</span>
+          </ButtonLink>
         ) : (
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex items-end gap-3 max-md:w-full md:flex-wrap">
             <MemberSelect
               members={members.members.map((m) => ({
                 id: m.id,
@@ -183,15 +185,15 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
               }))}
               selectedId={member.id}
             />
-            <Link
+            <ButtonLink
+              size="md"
               href={{
                 pathname: "/roster",
                 query: rosterQuery({ member: member.id, playerView: true, filters, sort }),
               }}
-              className="text-small text-accent-ink pb-2.5 underline"
             >
-              Preview as player
-            </Link>
+              <Eye aria-hidden /> Preview<span className="max-md:hidden"> as player</span>
+            </ButtonLink>
           </div>
         )}
       </div>
@@ -229,7 +231,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                       aria-current={chip.on ? "true" : undefined}
                     >
                       {chip.text}
-                      <ChipCount>{chip.count}</ChipCount>
+                      <ChipCount hideOnPhone>{chip.count}</ChipCount>
                     </Link>
                   </Chip>
                 ))}
@@ -245,8 +247,8 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                     aria-current={filters.championClasses.includes(value) ? "true" : undefined}
                   >
                     <ClassIcon championClass={value} size={14} />
-                    {championClassLabels[value]}
-                    <ChipCount>{count}</ChipCount>
+                    <span className="max-md:sr-only">{championClassLabels[value]}</span>
+                    <ChipCount hideOnPhone>{count}</ChipCount>
                   </Link>
                 </Chip>
               ))}

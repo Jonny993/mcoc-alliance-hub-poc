@@ -1,0 +1,536 @@
+"use client";
+
+import { Button } from "@mcoc/ui/button";
+import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
+import { matchesName } from "@mcoc/ui/champion-picker";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@mcoc/ui/dialog";
+import { GlobalMark } from "@mcoc/ui/global-mark";
+import { Input, NativeSelect, SearchField, Textarea } from "@mcoc/ui/input";
+import { Sheet, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
+import { ExternalLink, Trash2, TriangleAlert } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+
+import type { DefenseActionState } from "@/features/defense/actions";
+import { Effects, GlobalAvatar } from "@/features/defense/node-sheet";
+import { hasGlobal } from "@/features/defense/rules";
+import {
+  championStats,
+  type DefenseMember,
+  type GlobalView,
+  type OwnedChampion,
+} from "@/features/defense/types";
+
+import { clearWarNode, saveWarNode } from "./actions";
+import { attackerOptions, broughtChampionIds, routeConflicts } from "./rules";
+import type { ChampionLite, WarNodeView } from "./types";
+
+interface Owner {
+  member: DefenseMember;
+  entry: OwnedChampion;
+}
+
+const MAX_RESULTS = 30;
+
+/**
+ * Side panel of one node: the opposing defender (search the catalog), the attacker we plan (search
+ * a champion, then pick which member who owns it brings it) and the notes for whoever attacks.
+ * Closing it with unsaved input asks before discarding it.
+ */
+export function WarNodeSheet({
+  warId,
+  battlegroup,
+  node,
+  nodes,
+  members,
+  champions,
+  onDefense,
+  banned,
+  immune,
+  limit,
+  canEdit,
+  nodeEffects,
+  defenseGlobal,
+  attackGlobal,
+  globalIcon,
+  onClose,
+  onSaving,
+}: {
+  warId: number;
+  battlegroup: number;
+  node: number;
+  /** Every node of this battlegroup that holds something. */
+  nodes: readonly WarNodeView[];
+  members: readonly DefenseMember[];
+  champions: readonly ChampionLite[];
+  /** Champions each member has on the season's defense. */
+  onDefense: Readonly<Record<number, readonly number[]>>;
+  banned: ReadonlySet<number>;
+  immune: ReadonlySet<number>;
+  limit: number;
+  canEdit: boolean;
+  nodeEffects: readonly { title: string; effect: string }[];
+  defenseGlobal: GlobalView | undefined;
+  attackGlobal: GlobalView | undefined;
+  globalIcon: string;
+  onClose: () => void;
+  /** The map is being updated: true when a save starts, false if it failed. */
+  onSaving?: (saving: boolean) => void;
+}) {
+  const current = nodes.find((n) => n.node === node);
+  const [defenderId, setDefenderId] = useState<number | undefined>(current?.defender?.id);
+  const [defenderQuery, setDefenderQuery] = useState("");
+  const [championId, setChampionId] = useState<number | undefined>(current?.attacker?.champion.id);
+  const [memberId, setMemberId] = useState<number | undefined>(current?.attacker?.memberId);
+  const [attackerQuery, setAttackerQuery] = useState("");
+  const [strategy, setStrategy] = useState(current?.strategy ?? "");
+  const [videoUrl, setVideoUrl] = useState(current?.videoUrl ?? "");
+  const [message, setMessage] = useState<string | undefined>();
+  const [asking, setAsking] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  const defender = champions.find((c) => c.id === defenderId);
+  const defenderMatches = useMemo(
+    () =>
+      defenderQuery.trim() === ""
+        ? []
+        : champions.filter((c) => matchesName(c.name, defenderQuery)).slice(0, MAX_RESULTS),
+    [champions, defenderQuery],
+  );
+
+  /**
+   * Every champion any member of the battlegroup could attack this node with, once each (at the best
+   * rarity anyone owns it), with the members who could bring it.
+   */
+  const candidates = useMemo(() => {
+    const byChampion = new Map<number, { entry: OwnedChampion; owners: Owner[] }>();
+    for (const m of members) {
+      const own = attackerOptions({
+        roster: m.roster,
+        onDefense: new Set(onDefense[m.id] ?? []),
+        banned,
+        immune,
+        brought: broughtChampionIds(nodes, m.id, node),
+        limit,
+        ...(current?.attacker?.memberId === m.id
+          ? { keepChampionId: current.attacker.champion.id }
+          : {}),
+      });
+      for (const entry of own) {
+        const found = byChampion.get(entry.championId);
+        if (!found) byChampion.set(entry.championId, { entry, owners: [{ member: m, entry }] });
+        else {
+          found.owners.push({ member: m, entry });
+          if (
+            entry.stars > found.entry.stars ||
+            (entry.stars === found.entry.stars && entry.rank > found.entry.rank)
+          ) {
+            found.entry = entry;
+          }
+        }
+      }
+    }
+    return [...byChampion.values()].sort(
+      (x, y) =>
+        y.entry.stars - x.entry.stars ||
+        y.entry.rank - x.entry.rank ||
+        x.entry.name.localeCompare(y.entry.name, "en"),
+    );
+  }, [members, onDefense, banned, immune, nodes, node, limit, current]);
+  const searching = attackerQuery.trim() !== "";
+  const attackerMatches = useMemo(
+    () =>
+      searching ? candidates.filter(({ entry }) => matchesName(entry.name, attackerQuery)) : [],
+    [candidates, attackerQuery, searching],
+  );
+  const selected = candidates.find(({ entry }) => entry.championId === championId);
+  const owner = selected?.owners.find((o) => o.member.id === memberId);
+
+  /** The route of the chosen member with this node in it: does it still only go up? */
+  const conflict = owner
+    ? routeConflicts([
+        ...nodes
+          .filter((n) => n.attacker?.memberId === owner.member.id && n.node !== node)
+          .map((n) => n.node),
+        node,
+      ]).has(node)
+    : false;
+
+  const attackerChanged =
+    (owner?.member.id ?? undefined) !== current?.attacker?.memberId ||
+    (owner?.entry.championId ?? undefined) !== current?.attacker?.champion.id;
+  const changed =
+    defenderId !== current?.defender?.id ||
+    attackerChanged ||
+    strategy !== (current?.strategy ?? "") ||
+    videoUrl !== (current?.videoUrl ?? "");
+
+  const run = (
+    action: (previous: DefenseActionState, formData: FormData) => Promise<DefenseActionState>,
+    data: Record<string, string | number | undefined>,
+  ) => {
+    const formData = new FormData();
+    for (const [key, value] of Object.entries(data)) {
+      if (value !== undefined) formData.set(key, String(value));
+    }
+    onSaving?.(true);
+    startTransition(async () => {
+      const result = await action({ ok: false }, formData);
+      if (result.ok) onClose();
+      else {
+        onSaving?.(false);
+        setMessage(result.message);
+      }
+    });
+  };
+
+  const save = () =>
+    run(saveWarNode, {
+      warId,
+      battlegroup,
+      node,
+      defenderChampionId: defenderId,
+      attackerMemberId: owner?.member.id,
+      attackerChampionId: owner?.entry.championId,
+      attackerStars: owner?.entry.stars,
+      strategy,
+      videoUrl,
+    });
+
+  const requestClose = () => (changed && canEdit ? setAsking(true) : onClose());
+  const attackerHasGlobal = selected ? hasGlobal(selected.entry, attackGlobal) : false;
+  const defenderHasGlobal = defender
+    ? hasGlobal({ championId: defender.id, tags: defender.tags }, defenseGlobal)
+    : false;
+
+  return (
+    <>
+      <Sheet open onOpenChange={(open) => !open && requestClose()}>
+        <SheetContent side="right" className="w-[min(100vw,460px)] overflow-y-auto">
+          <SheetTitle>
+            BG{battlegroup} · Node {node}
+          </SheetTitle>
+
+          <section
+            aria-label="Defender and attacker"
+            className="border-line bg-bg grid grid-cols-2 gap-2 rounded-md border p-3 text-center"
+          >
+            <div className="flex flex-col items-center gap-1">
+              <span className="text-caption text-danger font-semibold tracking-[0.08em] uppercase">
+                Defender
+              </span>
+              {defender ? (
+                <>
+                  <GlobalAvatar
+                    champion={defender}
+                    isGlobal={defenderHasGlobal}
+                    icon={globalIcon}
+                    size="size-14"
+                  />
+                  <span className="text-small font-semibold">{defender.name}</span>
+                  {canEdit && (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setDefenderId(undefined);
+                        setDefenderQuery("");
+                      }}
+                    >
+                      Change
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <span className="text-small text-fg-muted">Not set</span>
+              )}
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <span className="text-caption text-class-science font-semibold tracking-[0.08em] uppercase">
+                Attacker
+              </span>
+              {selected && owner ? (
+                <>
+                  <GlobalAvatar
+                    champion={selected.entry}
+                    isGlobal={attackerHasGlobal}
+                    icon={globalIcon}
+                    size="size-14"
+                    danger={conflict}
+                  />
+                  <span className="text-small font-semibold">{selected.entry.name}</span>
+                  <span className="text-caption text-fg-muted">
+                    {owner.member.name} · {owner.entry.stars}★ {championStats(owner.entry)}
+                  </span>
+                  {canEdit && (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setChampionId(undefined);
+                        setMemberId(undefined);
+                        setAttackerQuery("");
+                      }}
+                    >
+                      Change
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <span className="text-small text-fg-muted">Not set</span>
+              )}
+            </div>
+          </section>
+
+          {conflict && (
+            <p role="alert" className="text-small text-danger flex items-start gap-2">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {owner?.member.name} cannot reach this node from their other fights: a player only
+              moves up, with one node per island and per row of the paths.
+            </p>
+          )}
+
+          {canEdit && !defender && (
+            <fieldset className="flex shrink-0 flex-col gap-2">
+              <SearchField
+                aria-label="Search opposing defender"
+                placeholder="Search the opposing defender"
+                autoComplete="off"
+                value={defenderQuery}
+                onChange={(event) => setDefenderQuery(event.target.value)}
+              />
+              {defenderMatches.length > 0 && (
+                <ul
+                  aria-label="Opposing defenders"
+                  className="flex max-h-[28dvh] flex-col overflow-y-auto"
+                >
+                  {defenderMatches.map((champion) => (
+                    <li key={champion.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDefenderId(champion.id);
+                          setDefenderQuery("");
+                        }}
+                        className="hover:bg-surface-2 text-small flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
+                      >
+                        <ChampionAvatar {...champion} className="size-8" />
+                        {champion.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </fieldset>
+          )}
+
+          {canEdit && !selected && (
+            <fieldset className="flex shrink-0 flex-col gap-2">
+              <SearchField
+                aria-label="Search attacker"
+                placeholder="Search the champion to attack with"
+                autoComplete="off"
+                value={attackerQuery}
+                onChange={(event) => setAttackerQuery(event.target.value)}
+              />
+              {searching && (
+                <ul aria-label="Attackers" className="flex max-h-[30dvh] flex-col overflow-y-auto">
+                  {attackerMatches.map(({ entry, owners }) => (
+                    <li key={entry.championId}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setChampionId(entry.championId);
+                          setMemberId(owners.length === 1 ? owners[0]!.member.id : undefined);
+                          setAttackerQuery("");
+                        }}
+                        className="hover:bg-surface-2 text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
+                      >
+                        <GlobalAvatar
+                          champion={entry}
+                          isGlobal={hasGlobal(entry, attackGlobal)}
+                          icon={globalIcon}
+                          size="size-9"
+                        />
+                        <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+                        <span className="text-caption text-fg-muted shrink-0 text-right">
+                          {entry.stars}★ {championStats(entry)}
+                          <span className="block">
+                            {owners.length} {owners.length === 1 ? "player" : "players"}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                  {attackerMatches.length === 0 && (
+                    <li className="text-small text-fg-muted px-2 py-2">
+                      {candidates.length === 0
+                        ? "No member of this battlegroup has a champion left to attack with."
+                        : `Nobody can bring “${attackerQuery}”: not owned, on defense, banned or over the limit.`}
+                    </li>
+                  )}
+                </ul>
+              )}
+            </fieldset>
+          )}
+
+          {canEdit && selected && !owner && (
+            <label className="text-small text-fg-muted flex flex-col gap-1">
+              Player for {selected.entry.name}
+              <NativeSelect
+                value={memberId ?? ""}
+                onChange={(event) => setMemberId(Number(event.target.value))}
+              >
+                <option value="" disabled>
+                  Choose a player
+                </option>
+                {selected.owners.map(({ member: m, entry }) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name} · {entry.stars}★ {championStats(entry)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          )}
+
+          <section aria-label="Fight strategy" className="flex flex-col gap-2">
+            <h3 className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
+              Fight strategy
+            </h3>
+            <Textarea
+              aria-label="Fight plan"
+              rows={4}
+              maxLength={2000}
+              disabled={!canEdit}
+              placeholder="e.g. Do not block at once, force SP1, charge 5 bars and throw SP2…"
+              value={strategy}
+              onChange={(event) => setStrategy(event.target.value)}
+            />
+            <label className="text-small text-fg-muted flex flex-col gap-1">
+              YouTube link
+              <Input
+                type="url"
+                inputMode="url"
+                maxLength={500}
+                disabled={!canEdit}
+                placeholder="https://youtu.be/…"
+                value={videoUrl}
+                onChange={(event) => setVideoUrl(event.target.value)}
+              />
+            </label>
+            {/^https?:\/\/\S+$/i.test(videoUrl.trim()) && (
+              <a
+                href={videoUrl.trim()}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="text-accent-ink text-small inline-flex items-center gap-1 underline"
+              >
+                Watch the fight <ExternalLink aria-hidden className="size-3.5" />
+              </a>
+            )}
+          </section>
+
+          <Effects
+            node={node}
+            effects={nodeEffects}
+            global={defenseGlobal}
+            icon={globalIcon}
+            applies={defenderHasGlobal}
+          />
+          {attackGlobal && attackerHasGlobal && (
+            <section
+              aria-label="Attack global"
+              className="border-accent-ink/50 bg-accent-soft rounded-md border p-3"
+            >
+              <p className="text-small flex items-center gap-2 font-semibold">
+                <GlobalMark src={globalIcon} className="size-5" /> Attack global:{" "}
+                {attackGlobal.name}
+              </p>
+              {attackGlobal.lines.map((line) => (
+                <p key={line} className="text-small text-fg-muted">
+                  {line}
+                </p>
+              ))}
+            </section>
+          )}
+
+          {message && (
+            <p role="alert" className="text-small text-danger flex items-start gap-2">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" /> {message}
+            </p>
+          )}
+
+          {canEdit ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" loading={pending} disabled={!changed} onClick={save}>
+                Save plan
+              </Button>
+              {current && (
+                <Button variant="danger" className="ml-auto" onClick={() => setClearing(true)}>
+                  <Trash2 aria-hidden /> Clear node
+                </Button>
+              )}
+            </div>
+          ) : (
+            <p className="text-small text-fg-muted">
+              The war plan is read-only here until accounts arrive.
+            </p>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      <Dialog open={asking} onOpenChange={setAsking}>
+        <DialogContent className="md:w-[min(92vw,440px)]">
+          <div className="flex flex-col gap-4 p-5">
+            <DialogTitle>Discard your changes?</DialogTitle>
+            <DialogDescription>What you changed on this node has not been saved.</DialogDescription>
+            <div className="flex gap-2">
+              <Button
+                variant="danger"
+                onClick={() => {
+                  setAsking(false);
+                  onClose();
+                }}
+              >
+                Discard
+              </Button>
+              <DialogClose asChild>
+                <Button>Keep editing</Button>
+              </DialogClose>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={clearing} onOpenChange={setClearing}>
+        <DialogContent className="md:w-[min(92vw,440px)]">
+          <div className="flex flex-col gap-4 p-5">
+            <DialogTitle>Clear node {node}?</DialogTitle>
+            <DialogDescription>
+              The defender, the attacker and the notes of this node are removed.
+            </DialogDescription>
+            <div className="flex gap-2">
+              <Button
+                variant="danger"
+                loading={pending}
+                onClick={() => {
+                  setClearing(false);
+                  run(clearWarNode, { warId, battlegroup, node });
+                }}
+              >
+                <Trash2 aria-hidden /> Clear
+              </Button>
+              <DialogClose asChild>
+                <Button>Cancel</Button>
+              </DialogClose>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

@@ -39,7 +39,7 @@ interface Owner {
 }
 
 /** The effects a node has, and those the season's global adds to a defender that carries its tag. */
-function Effects({
+export function Effects({
   node,
   effects,
   global,
@@ -95,7 +95,7 @@ function Effects({
 }
 
 /** The champion's portrait, with the global's icon on its corner when the global applies to it. */
-function GlobalAvatar({
+export function GlobalAvatar({
   champion,
   isGlobal,
   icon,
@@ -133,6 +133,7 @@ export function NodeSheet({
   defenseGlobal,
   globalIcon,
   onClose,
+  onSaving,
 }: {
   seasonId: number;
   battlegroup: number;
@@ -145,6 +146,8 @@ export function NodeSheet({
   defenseGlobal: GlobalView | undefined;
   globalIcon: string;
   onClose: () => void;
+  /** The map is being updated: true when a save starts, false if it failed. */
+  onSaving?: (saving: boolean) => void;
 }) {
   const current = defenders.find((defender) => defender.node === node);
   const counts = useMemo(() => placedPerMember(defenders), [defenders]);
@@ -219,8 +222,10 @@ export function NodeSheet({
   ) => {
     const formData = new FormData();
     for (const [key, value] of Object.entries(data)) formData.set(key, String(value));
+    onSaving?.(true);
     startTransition(async () => {
       const result = await action({ ok: false }, formData);
+      if (!result.ok) onSaving?.(false);
       if (result.ok) {
         setMessage(undefined);
         (after ?? onClose)();
@@ -302,7 +307,7 @@ export function NodeSheet({
               This battlegroup has no members yet. Add them in Admin.
             </p>
           ) : (
-            <fieldset disabled={!canEdit} className="flex min-h-0 flex-col gap-3">
+            <fieldset disabled={!canEdit} className="flex shrink-0 flex-col gap-3">
               <SearchField
                 aria-label="Search champion"
                 placeholder="Search champion"
@@ -413,7 +418,8 @@ export function NodeSheet({
           {canEdit ? (
             <Button
               variant="primary"
-              disabled={!choice || !member || pending}
+              loading={pending}
+              disabled={!choice || !member}
               onClick={() => save(false)}
             >
               Save placement
@@ -455,7 +461,7 @@ export function NodeSheet({
                 <div className="flex gap-2">
                   <Button
                     variant="danger"
-                    disabled={pending}
+                    loading={pending}
                     onClick={() => {
                       setConfirm(undefined);
                       save(true);
@@ -483,7 +489,7 @@ export function NodeSheet({
             <div className="flex gap-2">
               <Button
                 variant="danger"
-                disabled={pending}
+                loading={pending}
                 onClick={() => {
                   setRemoving(false);
                   run(removeDefender, { seasonId, battlegroup, node });

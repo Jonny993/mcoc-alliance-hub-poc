@@ -532,7 +532,8 @@ export function ImportDialog({
                 <Button
                   type="submit"
                   variant="primary"
-                  disabled={saving || summary.invalid > 0 || rows.length === 0}
+                  loading={saving}
+                  disabled={summary.invalid > 0 || rows.length === 0}
                 >
                   Import {saveable.length} {saveable.length === 1 ? "champion" : "champions"}
                 </Button>

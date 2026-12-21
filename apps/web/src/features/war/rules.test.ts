@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vitest";
+
+import type { OwnedChampion } from "@/features/defense/types";
+
+import {
+  attackerOptions,
+  bannedSet,
+  chatMessage,
+  pathColumn,
+  pathLabel,
+  pathRow,
+  playerPlans,
+  routeConflicts,
+} from "./rules";
+import type { ChampionLite, WarNodeView } from "./types";
+
+const lite = (id: number, name = `Champion ${id}`): ChampionLite => ({
+  id,
+  name,
+  championClass: "cosmic",
+  portraitUrl: "",
+  imageUrl: null,
+  tags: [],
+});
+const owned = (championId: number, stars = 7, rank = 5): OwnedChampion => ({
+  championId,
+  name: `Champion ${championId}`,
+  championClass: "cosmic",
+  portraitUrl: "",
+  imageUrl: null,
+  stars,
+  rank,
+  signature: 200,
+  ascension: 0,
+  tags: [],
+});
+const fight = (node: number, memberId: number, championId: number): WarNodeView => ({
+  battlegroup: 1,
+  node,
+  defender: undefined,
+  attacker: {
+    memberId,
+    memberName: `M${memberId}`,
+    telegramName: null,
+    champion: lite(championId),
+    stars: 7,
+    rank: 5,
+    signature: 200,
+    ascension: 0,
+  },
+  strategy: "",
+  videoUrl: "",
+  deaths: null,
+  bonusesLost: false,
+});
+
+describe("paths", () => {
+  it("reads the column and row of a path node", () => {
+    expect([1, 10, 19, 28].map(pathColumn)).toEqual([1, 1, 1, 1]);
+    expect([1, 10, 19, 28].map(pathRow)).toEqual([1, 2, 3, 4]);
+    expect(pathColumn(20)).toBe(2);
+    expect(pathRow(36)).toBe(4);
+  });
+
+  it("labels a route by the paths of its first two path nodes", () => {
+    expect(pathLabel([1, 10, 37, 41, 46])).toBe("1/1");
+    expect(pathLabel([1, 10, 20, 29])).toBe("1/1");
+    expect(pathLabel([20, 10])).toBe("1/2");
+    expect(pathLabel([5])).toBe("5");
+    expect(pathLabel([37, 50])).toBeUndefined();
+  });
+});
+
+describe("routeConflicts", () => {
+  it("accepts a route that only moves up and switches path", () => {
+    expect(routeConflicts([1, 10, 20, 29, 37, 41, 45, 46, 48, 50]).size).toBe(0);
+  });
+
+  it("flags two nodes on the same row of the paths", () => {
+    expect([...routeConflicts([1, 2, 19])].sort()).toEqual([1, 2]);
+  });
+
+  it("flags two nodes on one island", () => {
+    expect([...routeConflicts([37, 38, 41])].sort()).toEqual([37, 38]);
+  });
+
+  it("flags diamond nodes of both columns, not of one", () => {
+    expect(routeConflicts([46, 48, 50]).size).toBe(0);
+    expect([...routeConflicts([46, 49]).values()].sort()).toEqual([46, 49]);
+  });
+});
+
+describe("attackerOptions", () => {
+  const base = {
+    roster: [owned(1), owned(2), owned(3), owned(4, 6), owned(4, 7)],
+    onDefense: new Set<number>(),
+    banned: new Set<number>(),
+    immune: new Set<number>(),
+    brought: new Set<number>(),
+    limit: 3,
+  };
+
+  it("hides champions on defense and banned champions, and keeps the best rarity", () => {
+    const ids = attackerOptions({
+      ...base,
+      onDefense: new Set([1]),
+      banned: new Set([2]),
+    });
+    expect(ids.map((c) => c.championId).sort()).toEqual([3, 4]);
+    expect(ids.find((c) => c.championId === 4)?.stars).toBe(7);
+  });
+
+  it("keeps a banned champion that is immune", () => {
+    const ids = attackerOptions({ ...base, banned: new Set([2]), immune: new Set([2]) });
+    expect(ids.map((c) => c.championId)).toContain(2);
+  });
+
+  it("offers only the champions already brought once the limit is reached", () => {
+    const ids = attackerOptions({ ...base, brought: new Set([1, 2, 3]) });
+    expect(ids.map((c) => c.championId).sort()).toEqual([1, 2, 3]);
+  });
+});
+
+describe("bannedSet", () => {
+  it("joins fixed and war bans and removes the immune", () => {
+    expect([...bannedSet([1, 2], [3], [2])].sort()).toEqual([1, 3]);
+  });
+});
+
+describe("plans and chat message", () => {
+  const nodes = [fight(10, 1, 5), fight(1, 1, 5), fight(19, 1, 6), fight(2, 2, 7)];
+  const members = [
+    { id: 1, name: "Alice", telegramName: "alice_tg" },
+    { id: 2, name: "Bob", telegramName: null },
+    { id: 3, name: "Cleo", telegramName: null },
+  ];
+
+  it("groups the nodes per player and counts distinct champions", () => {
+    const plans = playerPlans(members, nodes, 1);
+    expect(plans[0]!.nodes.map((n) => n.node)).toEqual([1, 10, 19]);
+    expect(plans[0]!.champions).toHaveLength(2);
+    expect(plans[0]!.overLimit).toBe(true);
+    expect(plans[2]!.nodes).toHaveLength(0);
+  });
+
+  it("writes one block per player with fights, Telegram name first", () => {
+    const text = chatMessage({
+      title: "ZA · War 1 · BG1",
+      banned: ["Hood"],
+      plans: playerPlans(members, nodes, 3),
+    });
+    expect(text.split("\n")).toEqual([
+      "ZA · War 1 · BG1",
+      "Banned: Hood",
+      "",
+      "alice_tg (path 1/1)",
+      "Node 1: Champion 5 7★",
+      "Node 10: Champion 5 7★",
+      "Node 19: Champion 6 7★",
+      "",
+      "Bob (path 2)",
+      "Node 2: Champion 7 7★",
+    ]);
+  });
+});

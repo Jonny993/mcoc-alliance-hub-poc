@@ -1,0 +1,67 @@
+import { MAX_STARS, MAX_WAR_BANS, MIN_STARS, WAR_NODE_COUNT } from "@mcoc/db/schema";
+import { z } from "zod";
+
+const id = z.coerce.number().int().positive();
+const tier = z.coerce.number().int().min(1).max(3);
+const battlegroup = z.coerce.number().int().min(1).max(3);
+const node = z.coerce.number().int().min(1).max(WAR_NODE_COUNT);
+
+/** Champion ids separated by commas. */
+const idList = z
+  .string()
+  .default("")
+  .transform((text) => [
+    ...new Set(
+      text
+        .split(",")
+        .map(Number)
+        .filter((n) => Number.isInteger(n) && n > 0),
+    ),
+  ]);
+
+const opponent = z.string().trim().max(60);
+
+export const openWarSchema = z.object({ seasonId: id, tier, opponent });
+
+export const updateWarSchema = z.object({
+  warId: id,
+  tier,
+  opponent,
+  bannedIds: idList.refine((ids) => ids.length <= MAX_WAR_BANS, {
+    error: `The opposing alliance bans at most ${MAX_WAR_BANS} champions`,
+  }),
+});
+
+export const deleteWarSchema = z.object({ warId: id });
+
+export const tierSettingsSchema = z.object({
+  seasonId: id,
+  tier,
+  fixedBanIds: idList,
+  immuneIds: idList,
+});
+
+/** An empty field means "none"; otherwise an http(s) address. */
+const videoUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((value) => value === "" || /^https?:\/\/\S+$/i.test(value), {
+    error: "The video link must start with http:// or https://",
+  });
+
+export const saveWarNodeSchema = z.object({
+  warId: id,
+  battlegroup,
+  node,
+  /** Empty: no defender. */
+  defenderChampionId: z.coerce.number().int().positive().optional().catch(undefined),
+  attackerMemberId: z.coerce.number().int().positive().optional().catch(undefined),
+  attackerChampionId: z.coerce.number().int().positive().optional().catch(undefined),
+  attackerStars: z.coerce.number().int().min(MIN_STARS).max(MAX_STARS).optional().catch(undefined),
+  strategy: z.string().trim().max(2000),
+  videoUrl,
+});
+
+export const clearWarNodeSchema = z.object({ warId: id, battlegroup, node });
+export const clearWarBattlegroupSchema = z.object({ warId: id, battlegroup });

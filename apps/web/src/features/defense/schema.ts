@@ -20,6 +20,12 @@ const seasonFields = {
     .int("Wars must be a whole number")
     .min(1, "A season has at least 1 war")
     .max(60, "A season has at most 60 wars"),
+  attackersPerMember: z.coerce
+    .number({ error: "Attackers must be a number" })
+    .int("Attackers must be a whole number")
+    .min(1, "An attacker brings at least 1 champion")
+    .max(5, "An attacker brings at most 5 champions")
+    .default(3),
 };
 
 const datesInOrder = (value: { startsOn?: string | undefined; endsOn?: string | undefined }) =>

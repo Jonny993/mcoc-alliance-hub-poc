@@ -1,12 +1,15 @@
 "use client";
 
-import { Settings } from "lucide-react";
+import { ChevronDown, Settings } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps, ReactNode } from "react";
 
 import { BottomNav, NavRail, Sidebar } from "@mcoc/ui/app-nav";
+import { Logo } from "@mcoc/ui/logo";
+
+import { appLogoVariant } from "@/lib/brand";
 
 import { bottomItems, moreIds, navGroups, sectionIdForPath } from "./navigation";
 
@@ -30,10 +33,8 @@ function SettingsLink({ className }: { className?: string }) {
 function Brand() {
   return (
     <Link href="/" className="flex items-center gap-2.5 px-2.5 pb-2">
-      <span className="bg-accent text-on-accent flex size-8 items-center justify-center rounded-md text-[12px] font-bold">
-        AH
-      </span>
-      <span className="heading text-fg text-[13px] font-bold">Alliance Hub</span>
+      <Logo variant={appLogoVariant} size={32} />
+      <span className="heading text-fg text-[13px] font-bold">MCOC Alliance HUB</span>
     </Link>
   );
 }
@@ -42,7 +43,17 @@ function Brand() {
  * The app shell: bottom bar on phone, icon rail on tablet, sidebar on desktop,
  * and a contextual header. Pages render inside `children`.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  allianceName,
+  showHub = false,
+}: {
+  children: ReactNode;
+  /** The alliance being looked at: MCOC Alliance HUB is the container, the alliance is inside it. */
+  allianceName?: string | undefined;
+  /** Admins only: the name links to the hub with all the alliances. */
+  showHub?: boolean;
+}) {
   const pathname = usePathname();
   const current = sectionIdForPath(pathname);
   const bottomCurrent = current && moreIds.includes(current) ? "more" : current;
@@ -74,10 +85,27 @@ export function AppShell({ children }: { children: ReactNode }) {
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="border-line flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5 md:border-b md:px-6 lg:px-8">
-          <div className="flex min-w-0 flex-col">
-            <span className="text-caption text-fg-muted">MCOC Alliance Hub</span>
-            <span className="text-small text-fg font-semibold">Proof of concept</span>
+        <header className="border-line flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+0.875rem)] pb-2.5 md:border-b md:px-6 md:pt-3.5 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            {/* The sidebar has the logo from desktop up. */}
+            <Logo variant={appLogoVariant} size={36} className="lg:hidden" />
+            <div className="flex min-w-0 flex-col">
+              <span className="text-caption text-fg-muted">MCOC Alliance HUB</span>
+              {showHub ? (
+                <Link
+                  href="/hub"
+                  aria-label="All alliances"
+                  className="text-small text-fg hover:text-accent-ink flex min-w-0 items-center gap-1 font-semibold"
+                >
+                  <span className="truncate">{allianceName ?? "No alliance yet"}</span>
+                  <ChevronDown aria-hidden className="text-fg-muted size-4 shrink-0" />
+                </Link>
+              ) : (
+                <span className="text-small text-fg truncate font-semibold">
+                  {allianceName ?? "No alliance yet"}
+                </span>
+              )}
+            </div>
           </div>
           <SettingsLink className="hidden md:inline-flex lg:hidden" />
         </header>

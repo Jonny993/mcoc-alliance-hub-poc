@@ -3,6 +3,8 @@ import { cn } from "@mcoc/ui/lib/cn";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { LinkPending } from "@/features/shared/link-pending";
+
 import { DefenseBoard } from "@/features/defense/defense-board";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { PlayersPanel } from "@/features/defense/players-panel";
@@ -106,7 +108,7 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
 
       <nav
         aria-label="Seasons"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
       >
         {seasons.map((s) => (
           <Link
@@ -117,6 +119,7 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
           >
             {seasonLabel(s)}
             {s.closed ? "" : " · open"}
+            <LinkPending />
           </Link>
         ))}
       </nav>
@@ -126,10 +129,13 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
           aria-label="Defense global"
           className="border-accent-ink/40 bg-accent-soft rounded-card flex flex-col gap-1 border p-3"
         >
-          <p className="text-small flex items-center gap-2 font-semibold">
-            <GlobalMark src={globalIconUrl()} className="size-5" /> {globals.defense.name}
-            <span className="text-fg-muted font-normal">
-              · {seasonLabel(season)} ·{" "}
+          <p className="text-small flex flex-wrap items-center gap-x-2 font-semibold">
+            <GlobalMark src={globalIconUrl()} className="size-5" />
+            <span>{globals.defense.name}</span>
+            {/* On a phone the name keeps the whole first row and the details take the next one. */}
+            <span className="text-fg-muted font-normal max-md:basis-full">
+              <span className="max-md:hidden">· </span>
+              {seasonLabel(season)} ·{" "}
               {globals.defense.championIds.length > 0
                 ? `${globals.defense.championIds.length} champions`
                 : `defenders with the tag ${globals.defense.tag}`}
@@ -155,7 +161,10 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
             )}
           >
             <span className="heading font-bold">BG{bg}</span>
-            <span className="text-small text-fg-muted tabular-nums">{targetCounts[bg - 1]}/50</span>
+            <span className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums">
+              <LinkPending />
+              {targetCounts[bg - 1]}/50
+            </span>
           </Link>
         ))}
       </nav>

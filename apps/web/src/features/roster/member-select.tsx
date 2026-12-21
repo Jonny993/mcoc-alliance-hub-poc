@@ -1,7 +1,11 @@
 "use client";
 
 import { NativeSelect } from "@mcoc/ui/input";
+import { Loader } from "@mcoc/ui/loader";
 import { useRouter } from "next/navigation";
+import { useTransition } from "react";
+
+import { appLoaderVariant } from "@/lib/brand";
 
 export interface MemberOption {
   id: number;
@@ -21,27 +25,34 @@ export function MemberSelect({
   selectedId: number;
 }) {
   const router = useRouter();
+  const [pending, startTransition] = useTransition();
   const groups = [...new Set(members.map((member) => member.battlegroup))].sort();
   return (
-    <label className="text-small text-fg-muted flex min-w-0 flex-col gap-1">
-      Member
-      <NativeSelect
-        value={selectedId}
-        onChange={(event) => router.push(`/roster?member=${event.target.value}`)}
-        className="md:max-w-xs"
-      >
-        {groups.map((group) => (
-          <optgroup key={group} label={`Battlegroup ${group}`}>
-            {members
-              .filter((member) => member.battlegroup === group)
-              .map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                </option>
-              ))}
-          </optgroup>
-        ))}
-      </NativeSelect>
-    </label>
+    <>
+      <label className="text-small text-fg-muted flex min-w-0 flex-1 flex-col gap-1 md:flex-none">
+        Member
+        <NativeSelect
+          value={selectedId}
+          disabled={pending}
+          onChange={(event) =>
+            startTransition(() => router.push(`/roster?member=${event.target.value}`))
+          }
+          className="md:max-w-xs"
+        >
+          {groups.map((group) => (
+            <optgroup key={group} label={`Battlegroup ${group}`}>
+              {members
+                .filter((member) => member.battlegroup === group)
+                .map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </NativeSelect>
+      </label>
+      {pending && <Loader variant={appLoaderVariant} size={120} fullscreen className="bg-bg/80" />}
+    </>
   );
 }

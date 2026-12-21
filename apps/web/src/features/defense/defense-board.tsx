@@ -28,6 +28,10 @@ import {
 } from "lucide-react";
 import { useState, useTransition } from "react";
 
+import { Loader } from "@mcoc/ui/loader";
+
+import { appLoaderVariant } from "@/lib/brand";
+
 import { autoFillBattlegroup, clearBattlegroup, type DefenseActionState } from "./actions";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { renderAssignmentsImage, renderDefenseImage } from "./export-image";
@@ -77,6 +81,11 @@ export function DefenseBoard({
   const [confirmExport, setConfirmExport] = useState<ExportKind | undefined>();
   const [exportError, setExportError] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
+  /** The defenders as they were when a placement was saved: until new ones arrive the map is stale. */
+  const [savedFrom, setSavedFrom] = useState<readonly DefenderView[] | undefined>();
+  const awaitingMap = savedFrom === defenders;
+  /** The overlay waits until the side panel and the confirm dialogs are closed. */
+  const updating = (pending || awaitingMap) && node === undefined && !confirmFill && !confirmClear;
 
   const byNode = new Map(defenders.map((defender) => [defender.node, defender]));
   const duplicates = duplicateChampionIds(defenders);
@@ -168,7 +177,8 @@ export function DefenseBoard({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" disabled={defenders.length === 0}>
-                <Download aria-hidden /> Export image <ChevronDown aria-hidden />
+                <Download aria-hidden /> Export<span className="max-md:hidden"> image</span>{" "}
+                <ChevronDown aria-hidden />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -186,7 +196,7 @@ export function DefenseBoard({
               disabled={defenders.length >= 50}
               onClick={() => setConfirmFill(true)}
             >
-              <Shuffle aria-hidden /> Auto-fill
+              <Shuffle aria-hidden /> <span className="max-md:hidden">Auto-</span>fill
             </Button>
           )}
           {canEdit && (
@@ -196,7 +206,7 @@ export function DefenseBoard({
               disabled={defenders.length === 0}
               onClick={() => setConfirmClear(true)}
             >
-              <Trash2 aria-hidden /> Clear BG{battlegroup}
+              <Trash2 aria-hidden /> Clear<span className="max-md:hidden"> BG{battlegroup}</span>
             </Button>
           )}
         </div>
@@ -215,7 +225,22 @@ export function DefenseBoard({
         </p>
       )}
 
-      <WarMap renderNode={renderNode} />
+      <div className="relative" aria-busy={updating || undefined}>
+        <WarMap renderNode={renderNode} />
+        {updating && (
+          <div className="bg-bg/70 rounded-card absolute inset-0 z-10">
+            {/* Stays where the page loader sits: a bit above the middle of the screen. */}
+            <div className="sticky top-[calc(46vh-1rem)] -translate-y-1/2">
+              <Loader
+                variant={appLoaderVariant}
+                size={120}
+                label="Updating the map"
+                className="min-h-0 pb-0"
+              />
+            </div>
+          </div>
+        )}
+      </div>
 
       {node !== undefined && (
         <NodeSheet
@@ -231,6 +256,7 @@ export function DefenseBoard({
           defenders={defenders}
           canEdit={canEdit}
           onClose={() => setNode(undefined)}
+          onSaving={(saving) => setSavedFrom(saving ? defenders : undefined)}
         />
       )}
 
@@ -246,7 +272,7 @@ export function DefenseBoard({
             <div className="flex gap-2">
               <Button
                 variant="primary"
-                disabled={pending}
+                loading={pending}
                 onClick={() => {
                   const data = new FormData();
                   data.set("seasonId", String(seasonId));
@@ -278,7 +304,7 @@ export function DefenseBoard({
             <div className="flex gap-2">
               <Button
                 variant="danger"
-                disabled={pending}
+                loading={pending}
                 onClick={() => {
                   const data = new FormData();
                   data.set("seasonId", String(seasonId));

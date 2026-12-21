@@ -194,6 +194,18 @@ describe("ChampionPortrait", () => {
   });
 });
 
+describe("ChampionPortrait loading", () => {
+  it("covers the initials with a pulse until the image has loaded", () => {
+    const { container } = render(<ChampionPortrait src="/slow.webp" />);
+    const img = container.querySelector("img") as HTMLImageElement;
+    expect(container.querySelector("[data-slot=portrait-loading]")).not.toBeNull();
+    expect(img).toHaveClass("opacity-0");
+    fireEvent.load(img);
+    expect(container.querySelector("[data-slot=portrait-loading]")).toBeNull();
+    expect(img).not.toHaveClass("opacity-0");
+  });
+});
+
 describe("WarMap", () => {
   it("lays out the nodes 1 to 50 exactly once", () => {
     render(<WarMap renderNode={(n) => <WarMapSlot number={n} />} />);
