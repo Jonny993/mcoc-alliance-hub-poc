@@ -71,6 +71,37 @@ function useVisibleArea(): { top: number; height: number } | undefined {
 }
 
 /**
+ * Freezes the page behind the sheet. Radix blocks wheel scrolling, but on iOS a drag on a part of
+ * the sheet that does not scroll still moves the page under it, especially with the keyboard open.
+ */
+function useFrozenPage() {
+  useEffect(() => {
+    const { body } = document;
+    const scrollY = window.scrollY;
+    const frozen = {
+      position: "fixed",
+      top: `-${scrollY}px`,
+      width: "100%",
+      overflow: "hidden",
+    } as const;
+    const before = Object.fromEntries(
+      Object.keys(frozen).map((name) => [name, body.style.getPropertyValue(name)]),
+    );
+    // "important" because the scroll lock of the dialog sets `position: relative !important`.
+    for (const [name, value] of Object.entries(frozen)) {
+      body.style.setProperty(name, value, "important");
+    }
+    return () => {
+      for (const [name, value] of Object.entries(before)) {
+        if (value) body.style.setProperty(name, value);
+        else body.style.removeProperty(name);
+      }
+      window.scrollTo({ left: 0, top: scrollY, behavior: "instant" });
+    };
+  }, []);
+}
+
+/**
  * Quick fill of the opposing defenders of one battlegroup, made for a phone: one search field with
  * the keyboard open, large rows to tap, and the next node comes up after every pick. Nothing is
  * written until "Save"; the draft is kept in this browser meanwhile.
@@ -108,6 +139,7 @@ export function QuickFill({
   const [message, setMessage] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
   const area = useVisibleArea();
+  useFrozenPage();
   const input = useRef<HTMLInputElement>(null);
   const strip = useRef<HTMLUListElement>(null);
 
@@ -191,7 +223,7 @@ export function QuickFill({
         <SheetContent
           side="right"
           showClose={false}
-          className="w-full gap-2 p-0 md:w-[480px]"
+          className="w-full gap-2 overscroll-none p-0 md:w-[480px]"
           style={area ? { top: area.top, bottom: "auto", height: area.height } : undefined}
         >
           <div className="flex shrink-0 items-center gap-3 pt-[calc(env(safe-area-inset-top)+1.25rem)] pr-2 pl-4">
@@ -212,7 +244,7 @@ export function QuickFill({
           <ul
             ref={strip}
             aria-label="Nodes"
-            className="flex shrink-0 gap-2 overflow-x-auto px-4 py-1.5"
+            className="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5"
           >
             {NODES.map((n) => {
               const id = championAt(n);
@@ -308,7 +340,7 @@ export function QuickFill({
             />
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-4">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
             {matches.length > 0 ? (
               <ul
                 id="quick-fill-results"
