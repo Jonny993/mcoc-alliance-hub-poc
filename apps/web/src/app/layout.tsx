@@ -23,11 +23,12 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
-  // iOS home screen: opens full screen, titled with the app name, status bar over the page.
+  // iOS home screen: opens full screen, titled with the app name. A solid black status bar keeps the
+  // page below the notch (a translucent one lets sheets and dialogs slide under it).
   appleWebApp: {
     capable: true,
     title: "MCOC Alliance HUB",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "black",
   },
   formatDetection: { telephone: false },
 };
