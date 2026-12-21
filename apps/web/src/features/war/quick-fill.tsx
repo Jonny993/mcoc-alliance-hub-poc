@@ -212,7 +212,7 @@ export function QuickFill({
           <ul
             ref={strip}
             aria-label="Nodes"
-            className="flex shrink-0 gap-1.5 overflow-x-auto px-4 pb-1"
+            className="flex shrink-0 gap-2 overflow-x-auto px-4 py-1.5"
           >
             {NODES.map((n) => {
               const id = championAt(n);
