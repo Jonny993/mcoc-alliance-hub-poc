@@ -22,11 +22,13 @@ import {
   nextNode,
   recentIds,
   searchByName,
+  NODE_ORDER,
+  stepNode,
   type Picks,
 } from "./quick-fill-rules";
 import type { ChampionLite, WarNodeView } from "./types";
 
-const NODES = Array.from({ length: 50 }, (_, index) => index + 1);
+const NODES = NODE_ORDER;
 const MAX_RESULTS = 30;
 
 interface Draft {
@@ -304,12 +306,16 @@ export function QuickFill({
           <div className="border-line flex shrink-0 gap-2 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <Button
               aria-label="Previous node"
-              disabled={node === 1}
-              onClick={() => setNode(node - 1)}
+              disabled={node === NODES[0]}
+              onClick={() => setNode(stepNode(node, -1))}
             >
               <ChevronLeft aria-hidden />
             </Button>
-            <Button aria-label="Next node" disabled={node === 50} onClick={() => setNode(node + 1)}>
+            <Button
+              aria-label="Next node"
+              disabled={node === NODES[NODES.length - 1]}
+              onClick={() => setNode(stepNode(node, 1))}
+            >
               <ChevronRight aria-hidden />
             </Button>
             <Button className="flex-1" variant="primary" loading={pending} onClick={save}>

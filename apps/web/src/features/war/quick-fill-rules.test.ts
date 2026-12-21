@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { changedPicks, duplicateIds, nextNode, recentIds, searchByName } from "./quick-fill-rules";
+import {
+  changedPicks,
+  duplicateIds,
+  NODE_ORDER,
+  nextNode,
+  recentIds,
+  searchByName,
+  stepNode,
+} from "./quick-fill-rules";
 import { saveWarDefendersSchema } from "./schema";
 
 describe("duplicateIds", () => {
@@ -9,16 +17,29 @@ describe("duplicateIds", () => {
   });
 });
 
-describe("nextNode", () => {
-  it("moves to the next empty node and wraps around", () => {
-    const filled = (n: number) => n !== 2 && n < 49;
-    expect(nextNode(1, filled)).toBe(2);
-    expect(nextNode(2, filled)).toBe(49);
-    expect(nextNode(50, filled)).toBe(2);
+describe("NODE_ORDER", () => {
+  it("walks the paths column by column, then the rest of the map", () => {
+    expect(NODE_ORDER.slice(0, 9)).toEqual([1, 10, 19, 28, 2, 11, 20, 29, 3]);
+    expect(NODE_ORDER.slice(32, 40)).toEqual([9, 18, 27, 36, 37, 38, 39, 40]);
+    expect(NODE_ORDER).toHaveLength(50);
+    expect(new Set(NODE_ORDER).size).toBe(50);
   });
-  it("stays within the map when everything is filled", () => {
-    expect(nextNode(10, () => true)).toBe(11);
-    expect(nextNode(50, () => true)).toBe(50);
+});
+
+describe("nextNode and stepNode", () => {
+  it("moves to the next empty node in path order and wraps around", () => {
+    const filled = (n: number) => n !== 19 && n !== 3;
+    expect(nextNode(1, filled)).toBe(19);
+    expect(nextNode(19, filled)).toBe(3);
+    expect(nextNode(3, filled)).toBe(19);
+  });
+  it("steps along the order and stays within the map", () => {
+    expect(stepNode(1, 1)).toBe(10);
+    expect(stepNode(28, 1)).toBe(2);
+    expect(stepNode(2, -1)).toBe(28);
+    expect(stepNode(1, -1)).toBe(1);
+    expect(stepNode(50, 1)).toBe(50);
+    expect(nextNode(10, () => true)).toBe(19);
   });
 });
 

@@ -31,8 +31,8 @@ Opposing defender (search the catalog), attacker (search a champion, then choose
 
 The "Quick fill" button on the attack map (icon only on phones) opens a full-screen sheet to fill the opposing defenders of the battlegroup, made for a phone:
 
-- A strip of the 50 nodes (filled, empty or duplicated) to jump to any node, the current node with its champion, and one search field that keeps the keyboard open. The search ignores case, accents and punctuation ("spider man" finds "Spider-Man"). Enter picks the first result.
-- Choosing a champion moves to the next empty node. The last picks are offered as shortcuts. A champion picked on two nodes of the battlegroup is red, but saving is not blocked.
+- A strip of the 50 nodes in path order (1, 10, 19, 28, then 2, 11, 20, 29 and so on, then the islands, diamonds and boss), filled, empty or duplicated, to jump to any node, the current node with its champion, and one search field that keeps the keyboard open. The search ignores case, accents and punctuation ("spider man" finds "Spider-Man"). Enter picks the first result.
+- Choosing a champion moves to the next empty node in that order. The last picks are offered as shortcuts. A champion picked on two nodes of the battlegroup is red, but saving is not blocked.
 - Nothing is written until **Save**: the server action `saveWarDefenders` receives only the nodes that changed and writes `defender_champion_id`, never the attacker, strategy, video or deaths. Nodes left alone keep their saved defender; "Clear node" is explicit. The draft is kept in the browser (`localStorage`) until saved or discarded, and closing with unsaved changes asks first.
 
 ## Data

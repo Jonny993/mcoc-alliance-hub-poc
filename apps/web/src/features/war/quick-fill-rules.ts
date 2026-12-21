@@ -15,11 +15,31 @@ export function duplicateIds(picks: Picks): Set<number> {
   return duplicates;
 }
 
-/** The node after `node`, wrapping to the first empty node when the end is reached. */
+/**
+ * The nodes in the order they are walked: path by path (path 1 is 1, 10, 19, 28; path 2 is 2, 11,
+ * 20, 29; and so on up to path 9), then the islands, the diamonds and the boss (37 to 50).
+ */
+export const NODE_ORDER: readonly number[] = [
+  ...Array.from({ length: 9 }, (_, column) =>
+    [1, 2, 3, 4].map((row) => column + 1 + row * 9 - 9),
+  ).flat(),
+  ...Array.from({ length: WAR_NODE_COUNT - 36 }, (_, index) => 37 + index),
+];
+
+/** The node `delta` places away in the walking order, staying inside the map. */
+export function stepNode(node: number, delta: number): number {
+  const index = NODE_ORDER.indexOf(node) + delta;
+  return NODE_ORDER[Math.min(Math.max(index, 0), NODE_ORDER.length - 1)]!;
+}
+
+/** The next empty node after `node` in the walking order, wrapping to the first empty one. */
 export function nextNode(node: number, filled: (n: number) => boolean): number {
-  for (let n = node + 1; n <= WAR_NODE_COUNT; n++) if (!filled(n)) return n;
-  for (let n = 1; n <= node; n++) if (!filled(n)) return n;
-  return Math.min(node + 1, WAR_NODE_COUNT);
+  const from = NODE_ORDER.indexOf(node);
+  for (let i = 1; i <= NODE_ORDER.length; i++) {
+    const candidate = NODE_ORDER[(from + i) % NODE_ORDER.length]!;
+    if (candidate !== node && !filled(candidate)) return candidate;
+  }
+  return stepNode(node, 1);
 }
 
 /** Only what changed against the saved defenders: the picks that differ. */
