@@ -21,6 +21,16 @@ The import stops without writing when fewer than 300 champions come back, so a b
 
 CI runs it after the migrations on every push to `develop` and `main` (job _Database migrations and game data_), so each environment refreshes its catalog on deploy.
 
+## Weekly refresh
+
+The workflow `.github/workflows/weekly-refresh.yml` runs every Thursday at 06:00 UTC (07:00 in Rome in winter, 08:00 in summer) and can be started by hand from the Actions tab. For each environment it imports the champions, downloads only the portraits missing from the Blob store (`assets:backup --skip-in-blob`), optimizes and uploads them. Nothing is committed and files already in the store are never downloaded again.
+
+- Scheduled runs start from the default branch, `develop`, so the workflow lives there; each job checks out its own branch (`develop`, `main`).
+- `develop` always runs. `production` runs only when the repository variable `WEEKLY_REFRESH_PRODUCTION` is `true`; set it once `main` is in use.
+- Each GitHub environment (`develop`, `production`) needs the secrets `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` (from the Vercel Blob store; the same token in both).
+- When a run fails, the job "Report failure" opens or updates the issue "Weekly champion refresh failed" with the run link.
+- Ascension limits (`maxAscensionFor`) are not refreshed: the wiki only has the ascendable flag, so a new level is a code change.
+
 ## Tags and abilities
 
 The wiki groups its champion categories: subcategories of `Category:Champion Tags` and `Category:Origin` become `champions.tags` (alignment, size, playstyle, affiliations, origin), subcategories of `Category:Ability` become `champions.abilities` (abilities, immunities, resistances). Everything else (class, tiers, maintenance categories) is ignored. The champion dialog in the app splits them into Playstyle, Abilities, Immunities, Resistances and Tags.

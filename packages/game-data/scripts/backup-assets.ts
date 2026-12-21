@@ -4,7 +4,9 @@
  * from mcoc.gg. The files are Kabam's art: they go to a
  * git-ignored folder on this machine and must never be committed or redistributed.
  *
- * Usage: pnpm --filter @mcoc/game-data assets:backup [--force]
+ * Usage: pnpm --filter @mcoc/game-data assets:backup [--force] [--skip-in-blob]
+ * `--skip-in-blob` (needs BLOB_READ_WRITE_TOKEN) does not download what the Blob store already
+ * has, so a clean machine such as the weekly refresh job only fetches new art.
  * Output: <repo>/.data/assets/champions/<slug>.<ext>, <repo>/.data/assets/classes/<class>.<ext>,
  *         <repo>/.data/assets/icons/<name>.<ext>
  *         and manifest.json in each folder (name, file, source URL).
@@ -14,6 +16,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+import { remotePaths } from "../src/assets/blob-store";
 import { fetchChampionPages } from "../src/wiki/api";
 import { selectChampions } from "../src/wiki/champions";
 import { USER_AGENT, WIKI_ORIGIN } from "../src/wiki/source";
@@ -21,6 +24,9 @@ import { USER_AGENT, WIKI_ORIGIN } from "../src/wiki/source";
 const MCOC_GG = "https://mcoc.gg";
 const root = fileURLToPath(new URL("../../../.data/assets/", import.meta.url));
 const force = process.argv.includes("--force");
+const skipInBlob = process.argv.includes("--skip-in-blob");
+// A failed listing stops the run: guessing would download the whole catalog again.
+const inBlob: ReadonlySet<string> = skipInBlob ? await remotePaths() : new Set();
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface WikiFileInfo {
@@ -118,6 +124,11 @@ const championManifest: Entry[] = [];
 let downloaded = 0;
 let kept = 0;
 for (const champion of champions) {
+  if (inBlob.has(`champions/${champion.slug}.webp`)) {
+    championManifest.push({ name: champion.name, file: null, source: champion.imageUrl ?? null });
+    kept++;
+    continue;
+  }
   let result = champion.imageUrl
     ? await save(championsDir, champion.slug, champion.imageUrl)
     : null;
@@ -165,6 +176,7 @@ await mkdir(classesDir, { recursive: true });
 const classManifest: Entry[] = [];
 for (const name of ["Cosmic", "Tech", "Mutant", "Skill", "Science", "Mystic"]) {
   const url = `${MCOC_GG}/images/icons/${name.toLowerCase()}-color.svg`;
+  if (inBlob.has(`classes/${name.toLowerCase()}.svg`)) continue;
   const result = await save(classesDir, name.toLowerCase(), url);
   classManifest.push({ name, file: result?.file ?? null, source: result ? url : null });
   console.warn(`  ${name}: ${result ? result.file : "not downloaded"}`);
@@ -178,6 +190,7 @@ await mkdir(iconsDir, { recursive: true });
 const iconManifest: Entry[] = [];
 for (const [name, wikiFile] of [["global", "File:Global_node.png"]] as const) {
   // An icon you put there yourself (the in-game one) is never replaced by the wiki's.
+  if (inBlob.has(`icons/${name}.webp`)) continue;
   const own = ["png", "webp", "jpg", "jpeg", "svg"].find((ext) =>
     existsSync(`${iconsDir}${name}.${ext}`),
   );
