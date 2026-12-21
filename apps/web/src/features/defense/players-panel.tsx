@@ -1,11 +1,12 @@
 "use client";
 
-import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
+import { championClasses, DEFENDERS_PER_MEMBER, type ChampionClass } from "@mcoc/db/schema";
 import { cn } from "@mcoc/ui/lib/cn";
 import { Check } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
+import { ClassIcon } from "@mcoc/ui/class-icon";
 import { ChampionHint } from "@mcoc/ui/champion-hint";
 import { GlobalMark } from "@mcoc/ui/global-mark";
 import { hasGlobal, pickableChampions } from "./rules";
@@ -75,6 +76,8 @@ export function MemberCard({
   tickNote,
   counter,
   hidden = new Set(),
+  classFilter = false,
+  preselectRank = true,
   defenseGlobal,
   globalIcon,
 }: {
@@ -87,6 +90,10 @@ export function MemberCard({
   counter: ReactNode;
   /** Champions left out of the card altogether (banned, or on this member's defense). */
   hidden?: ReadonlySet<number>;
+  /** Offer the six class symbols to show one class only. */
+  classFilter?: boolean;
+  /** Start on the highest rank (R5); false starts on every rank. */
+  preselectRank?: boolean;
   defenseGlobal: GlobalView | undefined;
   globalIcon: string;
 }) {
@@ -94,19 +101,22 @@ export function MemberCard({
   const [choice, setChoice] = useState<number | "all" | undefined>();
   /** Large rosters render a first page only: thousands of portraits at once freeze a phone. */
   const [limit, setLimit] = useState(CARD_PAGE);
+  const [championClass, setChampionClass] = useState<ChampionClass | undefined>();
   // Only 7★ champions defend in practice, so the ranks below count them alone.
   const strong = pickableChampions(member.roster, hidden).filter(
     (e) => e.stars === 7 && e.rank >= 4,
   );
+  const ofClass =
+    championClass === undefined ? strong : strong.filter((e) => e.championClass === championClass);
   const highest = strong.reduce((max, e) => Math.max(max, e.rank), 0);
-  const rank = choice === undefined ? (highest > 0 ? highest : "all") : choice;
+  const rank = choice === undefined ? (preselectRank && highest > 0 ? highest : "all") : choice;
   // R5 and R4 are always offered; a higher rank (R6...) appears as soon as a champion has it.
   const ranks = [...new Set([5, 4, ...strong.map((e) => e.rank)])].sort((a, b) => b - a);
-  const matching = rank === "all" ? strong : strong.filter((e) => e.rank === rank);
+  const matching = rank === "all" ? ofClass : ofClass.filter((e) => e.rank === rank);
   const shown = matching.slice(0, limit);
 
   const rankButton = (value: number) => {
-    const count = strong.filter((e) => e.rank === value).length;
+    const count = ofClass.filter((e) => e.rank === value).length;
     return (
       <button
         key={value}
@@ -136,6 +146,28 @@ export function MemberCard({
           {counter}
         </span>
       </header>
+      {classFilter && (
+        <div role="group" aria-label="Class" className="mb-2 flex gap-1.5">
+          {championClasses.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-label={value}
+              aria-pressed={championClass === value}
+              onClick={() => setChampionClass(championClass === value ? undefined : value)}
+              className={cn(
+                "flex size-9 cursor-pointer items-center justify-center rounded-md border",
+                championClass === value
+                  ? "border-accent-ink bg-accent-soft"
+                  : "border-line hover:border-accent-ink",
+                championClass !== undefined && championClass !== value && "opacity-50",
+              )}
+            >
+              <ClassIcon championClass={value} size={20} />
+            </button>
+          ))}
+        </div>
+      )}
       {shown.length === 0 ? (
         <p className="text-small text-fg-muted h-[8.5rem]">
           {rank !== "all"

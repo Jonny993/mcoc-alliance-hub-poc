@@ -433,6 +433,8 @@ export function WarBoard({
                   // Banned champions and the ones on this member's defense are not offered at all.
                   hidden={new Set([...banned, ...(onDefense[member.id] ?? [])])}
                   ticked={brought}
+                  classFilter
+                  preselectRank={false}
                   tickNote="Already fighting in this war"
                   counter={
                     <span
