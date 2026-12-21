@@ -167,7 +167,7 @@ export function WarBoard({
           selected={node === number}
           description={
             entry?.defender || attacker
-              ? `${entry?.defender ? `defender ${entry.defender.name}` : "no defender"}${attacker ? `, attacked by ${attacker.memberName} with ${attacker.champion.name}` : ""}${conflict ? ", breaks the route" : ""}`
+              ? `${entry?.defender ? `defender ${entry.defender.name}` : "no defender"}${attacker ? `, attacked ${attacker.memberName ? `by ${attacker.memberName} ` : ""}with ${attacker.champion.name}` : ""}${conflict ? ", breaks the route" : ""}`
               : undefined
           }
           onClick={() => setNode(number)}
@@ -234,9 +234,6 @@ export function WarBoard({
           )}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" disabled={assigned === 0} onClick={() => void copy("all", plans)}>
-            {copied === "all" ? <Check aria-hidden /> : <ClipboardCopy aria-hidden />} Chat message
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" disabled={assigned === 0 && withDefender === 0}>

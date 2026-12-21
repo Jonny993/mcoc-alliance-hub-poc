@@ -183,15 +183,34 @@ export async function saveWarNode(
   if (found.season.closedAt) return CLOSED;
 
   const { attackerMemberId, attackerChampionId, attackerStars } = input;
-  const hasAttacker =
-    attackerMemberId !== undefined &&
-    attackerChampionId !== undefined &&
-    attackerStars !== undefined;
+  /** The player is optional: a counter can be planned before anyone is chosen to bring it. */
+  const hasAttacker = attackerChampionId !== undefined && attackerStars !== undefined;
   if (!hasAttacker && (attackerMemberId || attackerChampionId || attackerStars)) {
-    return { ok: false, message: "Choose the champion and the player together." };
+    return { ok: false, message: "Choose the champion before the player." };
   }
 
-  if (hasAttacker) {
+  if (hasAttacker && attackerMemberId === undefined) {
+    const [settings] = await db()
+      .select()
+      .from(seasonTierSettings)
+      .where(
+        and(
+          eq(seasonTierSettings.seasonId, found.season.id),
+          eq(seasonTierSettings.tier, found.war.tier),
+        ),
+      )
+      .limit(1);
+    const banned = bannedSet(
+      settings?.fixedBanIds ?? [],
+      found.war.bannedIds,
+      settings?.immuneIds ?? [],
+    );
+    if (banned.has(attackerChampionId)) {
+      return { ok: false, message: "That champion is banned in this war." };
+    }
+  }
+
+  if (hasAttacker && attackerMemberId !== undefined) {
     const [member] = await db()
       .select({ battlegroup: allianceMembers.battlegroup, allianceId: allianceMembers.allianceId })
       .from(allianceMembers)
@@ -270,7 +289,7 @@ export async function saveWarNode(
 
   const values = {
     defenderChampionId: input.defenderChampionId ?? null,
-    attackerMemberId: hasAttacker ? attackerMemberId : null,
+    attackerMemberId: hasAttacker ? (attackerMemberId ?? null) : null,
     attackerChampionId: hasAttacker ? attackerChampionId : null,
     attackerStars: hasAttacker ? attackerStars : null,
     strategy: input.strategy,

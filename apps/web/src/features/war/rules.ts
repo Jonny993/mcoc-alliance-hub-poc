@@ -162,7 +162,7 @@ export function chatMessage(input: {
     for (const n of plan.nodes) {
       const attacker = n.attacker!;
       lines.push(
-        `Node ${n.node}: ${attacker.champion.name} ${attacker.stars}★${n.defender ? ` vs ${n.defender.name}` : ""}`,
+        `Node ${n.node}: ${attacker.champion.name}${attacker.stars === null ? "" : ` ${attacker.stars}★`}${n.defender ? ` vs ${n.defender.name}` : ""}`,
       );
     }
   }

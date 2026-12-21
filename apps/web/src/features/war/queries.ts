@@ -152,19 +152,18 @@ export async function getWarNodeViews(warId: number, battlegroup: number): Promi
     battlegroup,
     node: row.node,
     defender: row.defender ? toLite(row.defender) : undefined,
-    attacker:
-      row.memberId !== null && row.memberName !== null && row.attacker && row.stars !== null
-        ? {
-            memberId: row.memberId,
-            memberName: row.memberName,
-            telegramName: row.telegramName,
-            champion: toLite(row.attacker),
-            stars: row.stars,
-            rank: row.rank,
-            signature: row.signature,
-            ascension: row.ascension,
-          }
-        : undefined,
+    attacker: row.attacker
+      ? {
+          memberId: row.memberId,
+          memberName: row.memberName,
+          telegramName: row.telegramName,
+          champion: toLite(row.attacker),
+          stars: row.stars,
+          rank: row.rank,
+          signature: row.signature,
+          ascension: row.ascension,
+        }
+      : undefined,
     strategy: row.strategy,
     videoUrl: row.videoUrl,
     deaths: row.deaths,

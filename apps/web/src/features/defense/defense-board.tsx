@@ -193,10 +193,12 @@ export function DefenseBoard({
           {canEdit && (
             <Button
               size="sm"
+              aria-label="Auto-fill"
+              className="whitespace-nowrap"
               disabled={defenders.length >= 50}
               onClick={() => setConfirmFill(true)}
             >
-              <Shuffle aria-hidden /> <span className="max-md:hidden">Auto-</span>fill
+              <Shuffle aria-hidden /> <span className="max-md:hidden">Auto-fill</span>
             </Button>
           )}
           {canEdit && (
