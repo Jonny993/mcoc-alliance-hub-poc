@@ -48,4 +48,29 @@ describe("battleDeckLayout", () => {
     fillRect(image, 1025, 300, 23, 23, SILVER);
     expect(battleDeckLayout.detect(image)).toHaveLength(4);
   });
+
+  it("also finds dimmed cards (champions already in the battle deck) and ignores the list on the left", () => {
+    const image = deck([
+      { col: 0, row: 0, stars: 7 },
+      { col: 1, row: 0, stars: 7 },
+      { col: 2, row: 0, stars: 7 },
+      { col: 3, row: 0, stars: 7 },
+    ]);
+    // Cards 2 and 3 dimmed: grey stars, as drawn for a champion that is already drafted.
+    for (const col of [2, 3]) {
+      fillRect(image, 736 + col * 204, 362, 7 * 25, 23, [40, 40, 40]);
+      for (let star = 0; star < 7; star++) {
+        fillRect(image, 736 + col * 204 + star * 25, 362, 23, 23, [112, 118, 126]);
+      }
+    }
+    // The drafted list on the left: a few rows of much bigger stars.
+    for (let i = 0; i < 4; i++) {
+      for (let star = 0; star < 7; star++) {
+        fillRect(image, 308 + star * 22, 300 + i * 130, 22, 22, [200, 205, 215]);
+      }
+    }
+    const cards = battleDeckLayout.detect(image);
+    expect(cards).toHaveLength(4);
+    expect(cards.every((c) => c.portrait.x > 700)).toBe(true);
+  });
 });
