@@ -2,6 +2,7 @@
 
 import {
   allianceMembers,
+  champions,
   rosterEntries,
   seasonDefenders,
   seasonTierSettings,
@@ -9,7 +10,7 @@ import {
   warNodes,
   wars,
 } from "@mcoc/db/schema";
-import { and, eq, max, sql } from "drizzle-orm";
+import { and, eq, inArray, max, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { getAlliance } from "@/features/alliance/queries";
@@ -23,6 +24,7 @@ import {
   clearWarNodeSchema,
   deleteWarSchema,
   openWarSchema,
+  saveWarDefendersSchema,
   saveWarNodeSchema,
   tierSettingsSchema,
   updateWarSchema,
@@ -284,6 +286,57 @@ export async function saveWarNode(
   await dropEmptyNodes(input.warId);
   refresh();
   return { ok: true, message: "Node saved." };
+}
+
+/**
+ * Sets the opposing defenders of several nodes of one battlegroup at once (the video import). Only the
+ * defender changes: attackers, strategy and links of those nodes stay as they are.
+ */
+export async function saveWarDefenders(
+  _previous: DefenseActionState,
+  formData: FormData,
+): Promise<DefenseActionState> {
+  const parsed = saveWarDefendersSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return firstIssue(parsed.error);
+  if (!canPlanDefense()) return READ_ONLY;
+  const { warId, battlegroup, defenders } = parsed.data;
+  const found = await findWar(warId);
+  if (!found) return { ok: false, message: "That war no longer exists." };
+  if (found.season.closedAt) return CLOSED;
+
+  const known = await db()
+    .select({ id: champions.id })
+    .from(champions)
+    .where(
+      inArray(
+        champions.id,
+        defenders.map((d) => d.championId),
+      ),
+    );
+  const knownIds = new Set(known.map((row) => row.id));
+  if (defenders.some((d) => !knownIds.has(d.championId))) {
+    return { ok: false, message: "One of the champions no longer exists." };
+  }
+
+  await db()
+    .insert(warNodes)
+    .values(
+      defenders.map((d) => ({
+        warId,
+        battlegroup,
+        node: d.node,
+        defenderChampionId: d.championId,
+      })),
+    )
+    .onConflictDoUpdate({
+      target: [warNodes.warId, warNodes.battlegroup, warNodes.node],
+      set: { defenderChampionId: sql`excluded.defender_champion_id` },
+    });
+  refresh();
+  return {
+    ok: true,
+    message: `${defenders.length} defender${defenders.length === 1 ? "" : "s"} saved.`,
+  };
 }
 
 /** Empties a node: defender, attacker and notes. The page asks for confirmation first. */

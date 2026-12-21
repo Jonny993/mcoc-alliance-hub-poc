@@ -27,6 +27,7 @@ import {
   Table2,
   Trash2,
   TriangleAlert,
+  Video,
 } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
@@ -43,6 +44,7 @@ import { exportName } from "@/features/defense/types";
 import { clearWarBattlegroup } from "./actions";
 import { renderAttackMapImage, renderAttackPlayersImage } from "./export-image";
 import { WarNodeSheet } from "./node-sheet";
+import { VideoImportDialog } from "./video/video-dialog";
 import { bannedSet, chatMessage, playerPlans, type PlayerPlan } from "./rules";
 import type { ChampionLite, WarNodeView } from "./types";
 
@@ -92,6 +94,7 @@ export function WarBoard({
   const [node, setNode] = useState<number | undefined>();
   const [focus, setFocus] = useState<number | undefined>();
   const [confirmClear, setConfirmClear] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [copied, setCopied] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
   /** The nodes as they were when a save started: until new ones arrive the map is stale. */
@@ -104,6 +107,10 @@ export function WarBoard({
   );
   const immune = useMemo(() => new Set(immuneIds), [immuneIds]);
   const byNode = new Map(nodes.map((n) => [n.node, n]));
+  const defenderIds = useMemo(
+    () => new Map(nodes.flatMap((n) => (n.defender ? [[n.node, n.defender.id] as const] : []))),
+    [nodes],
+  );
   const plans = useMemo(() => playerPlans(members, nodes, limit), [members, nodes, limit]);
   const conflictNodes = new Set(plans.flatMap((plan) => [...plan.conflicts]));
   const focused = plans.find((plan) => plan.memberId === focus);
@@ -253,6 +260,11 @@ export function WarBoard({
             </DropdownMenuContent>
           </DropdownMenu>
           {canEdit && (
+            <Button size="sm" onClick={() => setImporting(true)}>
+              <Video aria-hidden /> <span className="max-md:hidden">From </span>video
+            </Button>
+          )}
+          {canEdit && (
             <Button
               size="sm"
               variant="danger"
@@ -391,6 +403,17 @@ export function WarBoard({
           globalIcon={globalIcon}
           onClose={() => setNode(undefined)}
           onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
+        />
+      )}
+
+      {canEdit && (
+        <VideoImportDialog
+          warId={warId}
+          battlegroup={battlegroup}
+          champions={champions}
+          defenders={defenderIds}
+          open={importing}
+          onOpenChange={setImporting}
         />
       )}
 

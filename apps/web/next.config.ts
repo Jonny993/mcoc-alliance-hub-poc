@@ -36,7 +36,13 @@ const nextConfig: NextConfig = {
   // Private network ranges only, and only used by `next dev`.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],
   // Workspace packages are consumed as TypeScript source.
-  transpilePackages: ["@mcoc/db", "@mcoc/game-data", "@mcoc/ui", "@mcoc/roster-import"],
+  transpilePackages: [
+    "@mcoc/db",
+    "@mcoc/game-data",
+    "@mcoc/ui",
+    "@mcoc/roster-import",
+    "@mcoc/war-video",
+  ],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

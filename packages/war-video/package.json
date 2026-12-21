@@ -1,0 +1,31 @@
+{
+  "name": "@mcoc/war-video",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reads the opposing defenders of a war map from frames of a screen recording (pixels in, one reading per node out)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@mcoc/roster-import": "workspace:*"
+  },
+  "devDependencies": {
+    "@mcoc/config": "workspace:*",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "9.39.5",
+    "sharp": "0.35.6",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

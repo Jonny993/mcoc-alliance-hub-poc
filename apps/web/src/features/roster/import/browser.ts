@@ -19,7 +19,7 @@ export type ImportStatus =
   | { phase: "engine" }
   | { phase: "reading"; file: number; files: number; done: number; total: number };
 
-function toRgba(bitmap: ImageBitmap): RgbaImage {
+export function toRgba(bitmap: ImageBitmap): RgbaImage {
   const canvas = document.createElement("canvas");
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;
@@ -58,17 +58,32 @@ async function portraitToRgba(url: string): Promise<RgbaImage | null> {
   }
 }
 
-// Building the index loads a few hundred portraits: do it once per page visit.
-let indexPromise: Promise<{ index: PortraitIndex; loaded: number; missing: string[] }> | undefined;
-let indexedFor: readonly ChampionOption[] | undefined;
+/** What the portrait loader needs to know about a champion. */
+export interface PortraitSource {
+  id: number;
+  name: string;
+  championClass: ChampionOption["championClass"];
+  portraitUrl: string;
+}
 
-async function loadIndex(
-  champions: readonly ChampionOption[],
+export interface LoadedReferences {
+  references: ReferencePortrait[];
+  loaded: number;
+  missing: string[];
+}
+
+// Loading a few hundred portraits is the slow part of building an index: do it once per page visit,
+// and let every importer (screenshots, war video) build its own index from the same pictures.
+let referencesPromise: Promise<LoadedReferences> | undefined;
+let referencesFor: readonly PortraitSource[] | undefined;
+
+export async function loadReferences(
+  champions: readonly PortraitSource[],
   onProgress: (done: number, total: number) => void,
-) {
-  if (indexPromise && indexedFor === champions) return indexPromise;
-  indexedFor = champions;
-  indexPromise = (async () => {
+): Promise<LoadedReferences> {
+  if (referencesPromise && referencesFor === champions) return referencesPromise;
+  referencesFor = champions;
+  referencesPromise = (async () => {
     const references: ReferencePortrait[] = [];
     const missing: string[] = [];
     let done = 0;
@@ -90,13 +105,21 @@ async function loadIndex(
       }
     };
     await Promise.all(Array.from({ length: 6 }, worker));
-    return { index: PortraitIndex.build(references), loaded: references.length, missing };
+    return { references, loaded: references.length, missing };
   })();
   // A failed attempt must not stick.
-  indexPromise.catch(() => {
-    indexPromise = undefined;
+  referencesPromise.catch(() => {
+    referencesPromise = undefined;
   });
-  return indexPromise;
+  return referencesPromise;
+}
+
+async function loadIndex(
+  champions: readonly ChampionOption[],
+  onProgress: (done: number, total: number) => void,
+) {
+  const { references, loaded, missing } = await loadReferences(champions, onProgress);
+  return { index: PortraitIndex.build(references), loaded, missing };
 }
 
 /** A small picture of the card's portrait as it looked in the screenshot, so a guess can be checked by eye. */

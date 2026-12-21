@@ -22,6 +22,7 @@
     "@mcoc/game-data": "workspace:*",
     "@mcoc/roster-import": "workspace:*",
     "@mcoc/ui": "workspace:*",
+    "@mcoc/war-video": "workspace:*",
     "@vercel/blob": "2.9.0",
     "drizzle-orm": "0.45.4",
     "lucide-react": "1.93.0",

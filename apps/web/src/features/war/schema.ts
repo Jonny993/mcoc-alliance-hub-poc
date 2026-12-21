@@ -63,5 +63,28 @@ export const saveWarNodeSchema = z.object({
   videoUrl,
 });
 
+/** Defenders read from a video: `defenders` is JSON, `[{ "node": 15, "championId": 123 }, ...]`. */
+const defenderList = z
+  .string()
+  .transform((text, context) => {
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      context.addIssue({ code: "custom", message: "Check the champions and try again." });
+      return z.NEVER;
+    }
+  })
+  .pipe(
+    z
+      .array(z.object({ node, championId: id }))
+      .min(1, { error: "Nothing to save." })
+      .max(WAR_NODE_COUNT)
+      .refine((list) => new Set(list.map((d) => d.node)).size === list.length, {
+        error: "A node appears twice.",
+      }),
+  );
+
+export const saveWarDefendersSchema = z.object({ warId: id, battlegroup, defenders: defenderList });
+
 export const clearWarNodeSchema = z.object({ warId: id, battlegroup, node });
 export const clearWarBattlegroupSchema = z.object({ warId: id, battlegroup });

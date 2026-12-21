@@ -25,14 +25,24 @@ export function fingerprint(image: RgbaImage, rect: Rect): Float32Array {
   return describe(image, rect);
 }
 
-function describe(image: RgbaImage, rect: Rect): Float32Array {
-  const small = resample(image, rect, DESC_W, DESC_H);
-  const v = new Float32Array(DESC_W * DESC_H * 3);
+function describe(
+  image: RgbaImage,
+  rect: Rect,
+  descWidth = DESC_W,
+  descHeight = DESC_H,
+  grayscale = false,
+): Float32Array {
+  const small = resample(image, rect, descWidth, descHeight);
+  const v = new Float32Array(descWidth * descHeight * (grayscale ? 1 : 3));
   let mean = 0;
   for (let i = 0, j = 0; i < small.data.length; i += 4) {
-    v[j++] = small.data[i]!;
-    v[j++] = small.data[i + 1]!;
-    v[j++] = small.data[i + 2]!;
+    if (grayscale) {
+      v[j++] = 0.299 * small.data[i]! + 0.587 * small.data[i + 1]! + 0.114 * small.data[i + 2]!;
+    } else {
+      v[j++] = small.data[i]!;
+      v[j++] = small.data[i + 1]!;
+      v[j++] = small.data[i + 2]!;
+    }
   }
   for (const x of v) mean += x;
   mean /= v.length;
@@ -52,6 +62,31 @@ interface Entry {
   variants: Float32Array[];
 }
 
+/**
+ * How the reference portrait is cut into windows and described. The defaults suit the Battle Deck card;
+ * another screen frames the art differently (the war map shows an almost square, tighter crop).
+ */
+export interface IndexLayout {
+  /** Height of the card's portrait window relative to its width. */
+  aspect: number;
+  zooms: readonly number[];
+  tops: readonly number[];
+  shifts: readonly number[];
+  descWidth: number;
+  descHeight: number;
+  /** Compare brightness only, for art the game draws in grey (a champion already fought on the war map). */
+  grayscale?: boolean;
+}
+
+export const BATTLE_DECK_INDEX: IndexLayout = {
+  aspect: WINDOW_ASPECT,
+  zooms: ZOOMS,
+  tops: TOPS,
+  shifts: SHIFTS,
+  descWidth: DESC_W,
+  descHeight: DESC_H,
+};
+
 export interface MatchOptions {
   /** Narrow the search to one class (the class icon was read). */
   championClass?: ChampionClass | null;
@@ -65,9 +100,15 @@ export function similarity(a: ArrayLike<number>, b: ArrayLike<number>): number {
 }
 
 export class PortraitIndex {
-  private constructor(private readonly entries: Entry[]) {}
+  private constructor(
+    private readonly entries: Entry[],
+    private readonly layout: IndexLayout,
+  ) {}
 
-  static build(references: ReferencePortrait[]): PortraitIndex {
+  static build(
+    references: ReferencePortrait[],
+    layout: IndexLayout = BATTLE_DECK_INDEX,
+  ): PortraitIndex {
     const entries = references.map((ref): Entry => {
       const working = resample(
         ref.image,
@@ -76,23 +117,31 @@ export class PortraitIndex {
         WORKING_SIZE,
       );
       const variants: Float32Array[] = [];
-      for (const zoom of ZOOMS) {
+      for (const zoom of layout.zooms) {
         const width = WORKING_SIZE * zoom;
-        const height = width * WINDOW_ASPECT;
-        for (const top of TOPS) {
-          for (const shift of SHIFTS) {
+        const height = Math.min(WORKING_SIZE, width * layout.aspect);
+        for (const top of layout.tops) {
+          for (const shift of layout.shifts) {
             const y = Math.min(WORKING_SIZE - height, WORKING_SIZE * top);
             const x = Math.min(
               WORKING_SIZE - width,
               Math.max(0, (WORKING_SIZE - width) / 2 + WORKING_SIZE * shift),
             );
-            variants.push(describe(working, { x, y, width, height }));
+            variants.push(
+              describe(
+                working,
+                { x, y, width, height },
+                layout.descWidth,
+                layout.descHeight,
+                layout.grayscale,
+              ),
+            );
           }
         }
       }
       return { id: ref.id, championClass: ref.championClass ?? null, variants };
     });
-    return new PortraitIndex(entries);
+    return new PortraitIndex(entries, layout);
   }
 
   get size(): number {
@@ -101,7 +150,13 @@ export class PortraitIndex {
 
   /** Best candidates for the card portrait found at `window` of `screenshot`, best first. */
   match(screenshot: RgbaImage, window: Rect, options: MatchOptions = {}): Candidate[] {
-    const query = describe(screenshot, window);
+    const query = describe(
+      screenshot,
+      window,
+      this.layout.descWidth,
+      this.layout.descHeight,
+      this.layout.grayscale,
+    );
     const pool = options.championClass
       ? this.entries.filter(
           (e) => e.championClass === null || e.championClass === options.championClass,
