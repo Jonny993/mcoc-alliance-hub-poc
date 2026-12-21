@@ -18,10 +18,8 @@ describe("duplicateIds", () => {
 });
 
 describe("NODE_ORDER", () => {
-  it("walks the paths column by column, then the rest of the map", () => {
-    expect(NODE_ORDER.slice(0, 9)).toEqual([1, 10, 19, 28, 2, 11, 20, 29, 3]);
-    expect(NODE_ORDER.slice(32, 40)).toEqual([9, 18, 27, 36, 37, 38, 39, 40]);
-    expect(NODE_ORDER.slice(36, 41)).toEqual([37, 38, 39, 40, 41]);
+  it("counts from 1 to 45, then the diamond left and right columns and the boss", () => {
+    expect(NODE_ORDER.slice(0, 4)).toEqual([1, 2, 3, 4]);
     expect(NODE_ORDER.slice(-6)).toEqual([45, 46, 48, 47, 49, 50]);
     expect(NODE_ORDER).toHaveLength(50);
     expect(new Set(NODE_ORDER).size).toBe(50);
@@ -29,19 +27,20 @@ describe("NODE_ORDER", () => {
 });
 
 describe("nextNode and stepNode", () => {
-  it("moves to the next empty node in path order and wraps around", () => {
-    const filled = (n: number) => n !== 19 && n !== 3;
-    expect(nextNode(1, filled)).toBe(19);
-    expect(nextNode(19, filled)).toBe(3);
-    expect(nextNode(3, filled)).toBe(19);
+  it("moves to the next empty node and wraps around", () => {
+    const filled = (n: number) => n !== 3 && n !== 48;
+    expect(nextNode(1, filled)).toBe(3);
+    expect(nextNode(3, filled)).toBe(48);
+    expect(nextNode(48, filled)).toBe(3);
   });
   it("steps along the order and stays within the map", () => {
-    expect(stepNode(1, 1)).toBe(10);
-    expect(stepNode(28, 1)).toBe(2);
-    expect(stepNode(2, -1)).toBe(28);
+    expect(stepNode(1, 1)).toBe(2);
+    expect(stepNode(46, 1)).toBe(48);
+    expect(stepNode(48, 1)).toBe(47);
+    expect(stepNode(49, 1)).toBe(50);
     expect(stepNode(1, -1)).toBe(1);
     expect(stepNode(50, 1)).toBe(50);
-    expect(nextNode(10, () => true)).toBe(19);
+    expect(nextNode(10, () => true)).toBe(11);
   });
 });
 
