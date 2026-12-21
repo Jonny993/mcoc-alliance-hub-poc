@@ -13,7 +13,7 @@ import {
 import { ProgressBar } from "@mcoc/ui/progress-bar";
 import { Input, NativeSelect } from "@mcoc/ui/input";
 import { Eye, ImagePlus, TriangleAlert, X } from "lucide-react";
-import { useActionState, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 
 import { importRosterEntries, type ImportActionState } from "../actions";
 import { ChampionPicker } from "../champion-picker";
@@ -28,7 +28,7 @@ import {
   starOptionsFor,
 } from "../schema";
 import type { ChampionOption } from "../types";
-import { ImportError, importFromScreenshots, type ImportStatus } from "./browser";
+import { ImportError, importFromScreenshots, prepareImport, type ImportStatus } from "./browser";
 import {
   duplicateKeys,
   orderByAttention,
@@ -300,6 +300,11 @@ export function ImportDialog({
   const [notice, setNotice] = useState<string | undefined>();
   const [confirmingClose, setConfirmingClose] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  // The portraits are the slow part: start loading them as soon as the window opens.
+  useEffect(() => {
+    if (open) prepareImport(champions).catch(() => undefined);
+  }, [open, champions]);
 
   const [saveState, saveAction, saving] = useActionState(
     async (previous: ImportActionState, formData: FormData) => {
