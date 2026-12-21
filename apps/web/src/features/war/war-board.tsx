@@ -472,6 +472,8 @@ export function WarBoard({
           globalIcon={globalIcon}
           onClose={() => setNode(undefined)}
           onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
+          // With a player in focus, the focus follows the player given the node, not the old one.
+          onSaved={(memberId) => setFocus((now) => (now === undefined ? now : (memberId ?? now)))}
         />
       )}
 
