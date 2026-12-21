@@ -50,13 +50,22 @@ export function routeConflicts(nodes: readonly number[]): Set<number> {
   return conflicts;
 }
 
-/** Where a player starts: the paths of their first two path nodes ("1/1", "4/7") or "1" if one. */
+/** Backup: written when a player has no node in a sector of the paths. */
+export const BACKUP_PATH = "BU";
+
+/**
+ * Where a player goes: the path of their first node in the first sector (rows 1-2, nodes 1-18) and
+ * in the second sector (rows 3-4, nodes 19-36), "1/7". A sector without a node is "BU" (backup):
+ * "4/BU", "BU/5". Undefined when the player has no path node at all.
+ */
 export function pathLabel(nodes: readonly number[]): string | undefined {
-  const first = nodes
-    .filter(isPathNode)
-    .sort((a, b) => pathRow(a) - pathRow(b) || a - b)
-    .slice(0, 2);
-  return first.length === 0 ? undefined : first.map(pathColumn).join("/");
+  const onPaths = nodes.filter(isPathNode).sort((a, b) => pathRow(a) - pathRow(b) || a - b);
+  if (onPaths.length === 0) return undefined;
+  const sector = (rows: readonly number[]) => {
+    const first = onPaths.find((n) => rows.includes(pathRow(n)));
+    return first === undefined ? BACKUP_PATH : String(pathColumn(first));
+  };
+  return `${sector([1, 2])}/${sector([3, 4])}`;
 }
 
 /** Champions a member brings to the war, one entry per champion. */
