@@ -27,6 +27,14 @@ The players panel lists each member with their **path** (the paths of their firs
 
 Opposing defender (search the catalog), attacker (search a champion, then choose which member that owns it brings it; the list holds only champions someone can bring: not on their defense, not banned, not over the champions-per-member limit), the **fight strategy** text and a **YouTube link**, and the node effects of the war's tier plus the global of the defender or attacker. One attacker per node. Closing the panel with unsaved input asks before discarding it.
 
+## Quick fill
+
+The "Quick fill" button on the attack map (icon only on phones) opens a full-screen sheet to fill the opposing defenders of the battlegroup, made for a phone:
+
+- A strip of the 50 nodes (filled, empty or duplicated) to jump to any node, the current node with its champion, and one search field that keeps the keyboard open. The search ignores case, accents and punctuation ("spider man" finds "Spider-Man"). Enter picks the first result.
+- Choosing a champion moves to the next empty node. The last picks are offered as shortcuts. A champion picked on two nodes of the battlegroup is red, but saving is not blocked.
+- Nothing is written until **Save**: the server action `saveWarDefenders` receives only the nodes that changed and writes `defender_champion_id`, never the attacker, strategy, video or deaths. Nodes left alone keep their saved defender; "Clear node" is explicit. The draft is kept in the browser (`localStorage`) until saved or discarded, and closing with unsaved changes asks first.
+
 ## Data
 
 - `wars`: season, number, tier, opponent, `banned_ids`.
@@ -40,4 +48,4 @@ Same rule as the defense: editable locally and on preview deployments, read-only
 
 ## Not yet
 
-Recording deaths and the war statistics, suggested counters, the video room, the template upload that fills the three maps in one go.
+Recording deaths and the war statistics, suggested counters, the video room, a spreadsheet upload or a pasted list of names that fills the maps in one go (the video import is tracked separately).

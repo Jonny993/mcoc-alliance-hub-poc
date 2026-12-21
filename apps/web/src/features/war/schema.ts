@@ -65,3 +65,31 @@ export const saveWarNodeSchema = z.object({
 
 export const clearWarNodeSchema = z.object({ warId: id, battlegroup, node });
 export const clearWarBattlegroupSchema = z.object({ warId: id, battlegroup });
+
+/**
+ * Quick fill: the defenders picked for a battlegroup as JSON, `[{ "node": 1, "championId": 12 }]`.
+ * A null champion clears that node's defender. Nodes that are not listed are left as they are.
+ */
+export const saveWarDefendersSchema = z.object({
+  warId: id,
+  battlegroup,
+  picks: z
+    .string()
+    .transform((text, ctx) => {
+      try {
+        return JSON.parse(text) as unknown;
+      } catch {
+        ctx.addIssue({ code: "custom", message: "Check the fields and try again." });
+        return z.NEVER;
+      }
+    })
+    .pipe(
+      z
+        .array(z.object({ node, championId: z.number().int().positive().nullable() }))
+        .min(1, { error: "Nothing to save." })
+        .max(WAR_NODE_COUNT)
+        .refine((list) => new Set(list.map((pick) => pick.node)).size === list.length, {
+          error: "A node is listed twice.",
+        }),
+    ),
+});

@@ -23,6 +23,7 @@ import {
   ChevronDown,
   ClipboardCopy,
   Download,
+  ListChecks,
   Map as MapIcon,
   Table2,
   Trash2,
@@ -43,6 +44,7 @@ import { exportName } from "@/features/defense/types";
 import { clearWarBattlegroup } from "./actions";
 import { renderAttackMapImage, renderAttackPlayersImage } from "./export-image";
 import { WarNodeSheet } from "./node-sheet";
+import { QuickFill } from "./quick-fill";
 import { bannedSet, chatMessage, playerPlans, type PlayerPlan } from "./rules";
 import type { ChampionLite, WarNodeView } from "./types";
 
@@ -91,12 +93,14 @@ export function WarBoard({
 }) {
   const [node, setNode] = useState<number | undefined>();
   const [focus, setFocus] = useState<number | undefined>();
+  const [quickFill, setQuickFill] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [copied, setCopied] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
   /** The nodes as they were when a save started: until new ones arrive the map is stale. */
   const [savedFrom, setSavedFrom] = useState<readonly WarNodeView[] | undefined>();
-  const updating = (pending || savedFrom === nodes) && node === undefined && !confirmClear;
+  const updating =
+    (pending || savedFrom === nodes) && node === undefined && !quickFill && !confirmClear;
 
   const banned = useMemo(
     () => bannedSet(fixedBanIds, warBanIds, immuneIds),
@@ -253,6 +257,11 @@ export function WarBoard({
             </DropdownMenuContent>
           </DropdownMenu>
           {canEdit && (
+            <Button size="sm" aria-label="Quick fill defenders" onClick={() => setQuickFill(true)}>
+              <ListChecks aria-hidden /> <span className="max-md:hidden">Quick fill</span>
+            </Button>
+          )}
+          {canEdit && (
             <Button
               size="sm"
               variant="danger"
@@ -390,6 +399,17 @@ export function WarBoard({
           attackGlobal={attackGlobal}
           globalIcon={globalIcon}
           onClose={() => setNode(undefined)}
+          onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
+        />
+      )}
+
+      {quickFill && (
+        <QuickFill
+          warId={warId}
+          battlegroup={battlegroup}
+          nodes={nodes}
+          champions={champions}
+          onClose={() => setQuickFill(false)}
           onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
         />
       )}
