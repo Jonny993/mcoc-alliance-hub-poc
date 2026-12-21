@@ -12,8 +12,9 @@
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { list, put, type PutBlobResult } from "@vercel/blob";
+import { put, type PutBlobResult } from "@vercel/blob";
 
+import { remotePaths } from "../src/assets/blob-store";
 import { assetContentType, assetFolders, pendingUploads } from "../src/assets/upload-plan";
 
 try {
@@ -44,18 +45,6 @@ async function localFiles(): Promise<string[]> {
     }
   }
   return files;
-}
-
-/** Every pathname already in the store. */
-async function remotePaths(): Promise<Set<string>> {
-  const paths = new Set<string>();
-  let cursor: string | undefined;
-  do {
-    const page = await list(cursor ? { cursor, limit: 1000 } : { limit: 1000 });
-    for (const blob of page.blobs) paths.add(blob.pathname);
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
-  return paths;
 }
 
 const local = await localFiles();
