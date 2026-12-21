@@ -2,6 +2,7 @@
 
 import {
   allianceMembers,
+  champions,
   rosterEntries,
   seasonDefenders,
   seasonTierSettings,
@@ -9,7 +10,7 @@ import {
   warNodes,
   wars,
 } from "@mcoc/db/schema";
-import { and, eq, max, sql } from "drizzle-orm";
+import { and, eq, inArray, max, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { getAlliance } from "@/features/alliance/queries";
@@ -23,6 +24,7 @@ import {
   clearWarNodeSchema,
   deleteWarSchema,
   openWarSchema,
+  saveWarDefendersSchema,
   saveWarNodeSchema,
   tierSettingsSchema,
   updateWarSchema,
@@ -328,4 +330,51 @@ export async function clearWarBattlegroup(
     );
   refresh();
   return { ok: true, message: "Battlegroup cleared." };
+}
+
+/**
+ * Quick fill: saves the opposing defenders of several nodes of a battlegroup at once. Only the
+ * defender is written: attackers, notes, videos and deaths of the nodes are never touched. A null
+ * champion clears the defender of that node; nodes that are not sent stay as they are.
+ */
+export async function saveWarDefenders(
+  _previous: DefenseActionState,
+  formData: FormData,
+): Promise<DefenseActionState> {
+  const parsed = saveWarDefendersSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return firstIssue(parsed.error);
+  if (!canPlanDefense()) return READ_ONLY;
+  const { warId, battlegroup, picks } = parsed.data;
+  const found = await findWar(warId);
+  if (!found) return { ok: false, message: "That war no longer exists." };
+  if (found.season.closedAt) return CLOSED;
+
+  const ids = [...new Set(picks.flatMap((pick) => (pick.championId ? [pick.championId] : [])))];
+  if (ids.length > 0) {
+    const known = await db()
+      .select({ id: champions.id })
+      .from(champions)
+      .where(inArray(champions.id, ids));
+    if (known.length !== ids.length) {
+      return { ok: false, message: "A champion no longer exists. Reload the page." };
+    }
+  }
+
+  await db()
+    .insert(warNodes)
+    .values(
+      picks.map((pick) => ({
+        warId,
+        battlegroup,
+        node: pick.node,
+        defenderChampionId: pick.championId,
+      })),
+    )
+    .onConflictDoUpdate({
+      target: [warNodes.warId, warNodes.battlegroup, warNodes.node],
+      set: { defenderChampionId: sql`excluded.defender_champion_id` },
+    });
+  await dropEmptyNodes(warId);
+  refresh();
+  return { ok: true, message: "Defenders saved." };
 }
