@@ -101,9 +101,10 @@ function BanAvatars({
     );
   }
   return (
-    <div className="flex flex-col gap-2">
-      <span className={labelClass}>{label}</span>
-      <div className="flex flex-wrap gap-2">{avatars}</div>
+    // No visible title: the line above the card already says the tier, and the red marker on each
+    // portrait says "banned". The label stays for screen readers.
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {avatars}
     </div>
   );
 }
