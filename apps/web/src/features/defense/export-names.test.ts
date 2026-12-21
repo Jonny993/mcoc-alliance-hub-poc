@@ -16,6 +16,8 @@ describe("export names", () => {
     expect(exportFileName("Zeta Álpha!", 3, "map", date)).toBe(
       "ZETA-ALPHA-BG3-MAP-202612201256.png",
     );
+    expect(exportFileName("Za", 1, "map", date, "ATK")).toBe("ZA-BG1-ATK-MAP-202612201256.png");
+    expect(exportFileName("Za", 2, "players", date, "ATK")).toBe("ZA-BG2-ATK-202612201256.png");
     expect(exportFileName("???", 2, "players", date)).toBe("ALLIANCE-BG2-202612201256.png");
   });
 

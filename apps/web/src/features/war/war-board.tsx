@@ -12,7 +12,7 @@ import {
 import { GlobalMark } from "@mcoc/ui/global-mark";
 import { cn } from "@mcoc/ui/lib/cn";
 import { WarMap, WarMapSlot } from "@mcoc/ui/war-map";
-import { Check, ClipboardCopy, Trash2, TriangleAlert } from "lucide-react";
+import { Check, ClipboardCopy, ImageDown, Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import { Loader } from "@mcoc/ui/loader";
@@ -22,9 +22,11 @@ import { appLoaderVariant } from "@/lib/brand";
 import type { DefenseActionState } from "@/features/defense/actions";
 import { hasGlobal } from "@/features/defense/rules";
 import type { DefenseMember, GlobalView } from "@/features/defense/types";
+import { exportFileName } from "@/features/defense/export-names";
 import { exportName } from "@/features/defense/types";
 
 import { clearWarBattlegroup } from "./actions";
+import { renderAttackMapImage, renderAttackPlayersImage } from "./export-image";
 import { WarNodeSheet } from "./node-sheet";
 import { bannedSet, chatMessage, playerPlans, type PlayerPlan } from "./rules";
 import type { ChampionLite, WarNodeView } from "./types";
@@ -37,6 +39,7 @@ export function WarBoard({
   warId,
   battlegroup,
   title,
+  allianceName,
   nodes,
   members,
   champions,
@@ -55,6 +58,8 @@ export function WarBoard({
   battlegroup: number;
   /** "ZA · War 3 · BG1", the first line of the chat message. */
   title: string;
+  /** Used in the names of the exported images. */
+  allianceName: string;
   nodes: readonly WarNodeView[];
   members: readonly DefenseMember[];
   champions: readonly ChampionLite[];
@@ -97,6 +102,34 @@ export function WarBoard({
     );
     setCopied(key);
     setTimeout(() => setCopied(undefined), 2000);
+  };
+
+  const [exportError, setExportError] = useState<string | undefined>();
+  const exportImage = async (kind: "map" | "players") => {
+    setExportError(undefined);
+    const options = {
+      globalIcon,
+      hasGlobal: (defender: ChampionLite) =>
+        hasGlobal({ championId: defender.id, tags: defender.tags }, defenseGlobal),
+      banned: [...new Set([...fixedBanIds, ...warBanIds])]
+        .map((id) => champions.find((c) => c.id === id))
+        .filter((c): c is ChampionLite => c !== undefined),
+    };
+    const imageTitle = `${title} Attack`;
+    const blob =
+      kind === "map"
+        ? await renderAttackMapImage(imageTitle, nodes, conflictNodes, options)
+        : await renderAttackPlayersImage(imageTitle, plans, limit, options);
+    if (!blob) {
+      setExportError("The image could not be created. Try again, or reload the page.");
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = exportFileName(allianceName, battlegroup, kind, new Date(), "ATK");
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const renderNode = (number: number) => {
@@ -185,6 +218,12 @@ export function WarBoard({
           <Button size="sm" disabled={assigned === 0} onClick={() => void copy("all", plans)}>
             {copied === "all" ? <Check aria-hidden /> : <ClipboardCopy aria-hidden />} Chat message
           </Button>
+          <Button size="sm" disabled={nodes.length === 0} onClick={() => void exportImage("map")}>
+            <ImageDown aria-hidden /> Map
+          </Button>
+          <Button size="sm" disabled={assigned === 0} onClick={() => void exportImage("players")}>
+            <ImageDown aria-hidden /> Players
+          </Button>
           {canEdit && (
             <Button
               size="sm"
@@ -197,6 +236,12 @@ export function WarBoard({
           )}
         </div>
       </div>
+
+      {exportError && (
+        <p role="alert" className="text-small text-danger">
+          {exportError}
+        </p>
+      )}
 
       <div className="grid items-start gap-4 xl:grid-cols-[1fr_320px]">
         <div className="relative" aria-busy={updating || undefined}>

@@ -2,7 +2,7 @@ import { exportLayout, sectionLabels } from "./layout";
 import { exportName, type DefenderView } from "./types";
 
 /** The colours of the theme in use, read from the page, so the images look like the app. */
-interface Theme {
+export interface Theme {
   bg: string;
   surface: string;
   surface2: string;
@@ -15,7 +15,7 @@ interface Theme {
   classes: Record<string, string>;
 }
 
-function readTheme(): Theme {
+export function readTheme(): Theme {
   const style = getComputedStyle(document.documentElement);
   const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
   return {
@@ -36,10 +36,10 @@ function readTheme(): Theme {
     ),
   };
 }
-const TITLE_H = 64;
-const MARGIN = 24;
+export const TITLE_H = 64;
+export const MARGIN = 24;
 
-function loadImage(url: string): Promise<HTMLImageElement | undefined> {
+export function loadImage(url: string): Promise<HTMLImageElement | undefined> {
   return new Promise((resolve) => {
     const image = new Image();
     image.crossOrigin = "anonymous";
@@ -57,7 +57,7 @@ async function loadPortrait(defender: DefenderView) {
   );
 }
 
-function initials(name: string): string {
+export function initials(name: string): string {
   const words = name
     .replace(/\(.*?\)/g, "")
     .trim()
@@ -68,7 +68,7 @@ function initials(name: string): string {
   ).toUpperCase();
 }
 
-function fit(context: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+export function fit(context: CanvasRenderingContext2D, text: string, maxWidth: number): string {
   if (context.measureText(text).width <= maxWidth) return text;
   let shortened = text;
   while (shortened.length > 1 && context.measureText(`${shortened}…`).width > maxWidth) {
@@ -171,7 +171,7 @@ function drawDefender(
   }
 }
 
-function toBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
+export function toBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
   return new Promise((resolve) => {
     try {
       canvas.toBlob((blob) => resolve(blob), "image/png");
@@ -185,7 +185,7 @@ function toBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
  * Writes a name under a node: on one line when it fits, otherwise on two lines (split where the
  * second line is most useful), and only the very longest are cut with an ellipsis.
  */
-function drawNodeLabel(
+export function drawNodeLabel(
   context: CanvasRenderingContext2D,
   text: string,
   x: number,

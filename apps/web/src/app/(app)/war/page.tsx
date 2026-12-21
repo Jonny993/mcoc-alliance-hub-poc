@@ -295,6 +295,7 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
             warId={war.id}
             battlegroup={battlegroup}
             title={`${allianceName} · ${label} · BG${battlegroup}`}
+            allianceName={allianceName}
             nodes={nodes}
             members={members}
             champions={champions}

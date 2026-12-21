@@ -23,10 +23,13 @@ export function exportFileName(
   battlegroup: number,
   kind: "map" | "players",
   date: Date,
+  /** Tells the phases apart: "ATK" for the attack images; the defense ones carry none. */
+  phase?: string,
 ): string {
   return `${[
     slug(allianceName) || "ALLIANCE",
     `BG${battlegroup}`,
+    phase,
     kind === "map" ? "MAP" : undefined,
     exportStamp(date),
   ]
