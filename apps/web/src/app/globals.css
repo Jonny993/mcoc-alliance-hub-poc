@@ -2,11 +2,9 @@
 
 /* The app's own sources are scanned automatically; @mcoc/ui adds its components. */
 
-/* Installed on a phone's home screen the app behaves like a native one: no pinch zoom, no rubber
-   band bounce that drags the fixed bottom bar, no text resizing, no grey tap flash. */
+/* Installed on a phone's home screen the app behaves like a native one: no pinch zoom, no text resizing, no grey tap flash. */
 html {
   touch-action: pan-x pan-y;
-  overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { defaultTheme } from "@mcoc/ui/themes";
 
+import { KeyboardViewportFix } from "@/features/shared/keyboard-viewport-fix";
 import { themeScript } from "@/features/settings/theme-script";
 
 import "./globals.css";
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <Script id="theme" strategy="beforeInteractive">
           {themeScript}
         </Script>
+        <KeyboardViewportFix />
         {children}
       </body>
     </html>
