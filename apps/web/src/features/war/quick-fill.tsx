@@ -81,6 +81,8 @@ export function QuickFill({
   const [order, setOrder] = useState<number[]>(draft.order);
   const [node, setNode] = useState(1);
   const [query, setQuery] = useState("");
+  /** The result highlighted for the keyboard: arrow keys move it, Enter picks it. */
+  const [active, setActive] = useState(0);
   const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
@@ -116,11 +118,16 @@ export function QuickFill({
     .map((id) => byId.get(id))
     .filter((c): c is ChampionLite => c !== undefined);
 
+  useEffect(() => {
+    document.getElementById(`quick-fill-option-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [active, matches]);
+
   const pick = (champion: ChampionLite) => {
     const next = { ...picks, [node]: champion.id };
     setPicks(next);
     setOrder([...order, champion.id]);
     setQuery("");
+    setActive(0);
     setNode(nextNode(node, (n) => (n === node ? true : (n in next ? next[n] : saved[n]) != null)));
     input.current?.focus();
   };
@@ -242,11 +249,24 @@ export function QuickFill({
               autoCorrect="off"
               enterKeyHint="done"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              role="combobox"
+              aria-expanded={matches.length > 0}
+              aria-controls="quick-fill-results"
+              aria-activedescendant={matches.length > 0 ? `quick-fill-option-${active}` : undefined}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setActive(0);
+              }}
               onKeyDown={(event) => {
-                if (event.key === "Enter" && matches[0]) {
+                if (matches.length === 0) return;
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();
-                  pick(matches[0]);
+                  const step = event.key === "ArrowDown" ? 1 : -1;
+                  setActive(Math.min(Math.max(active + step, 0), matches.length - 1));
+                } else if (event.key === "Enter") {
+                  event.preventDefault();
+                  const champion = matches[active] ?? matches[0];
+                  if (champion) pick(champion);
                 }
               }}
               className="[&_input]:text-[16px]"
@@ -255,13 +275,25 @@ export function QuickFill({
 
           <div className="min-h-0 flex-1 overflow-y-auto px-4">
             {matches.length > 0 ? (
-              <ul aria-label="Results" className="flex flex-col">
-                {matches.map((champion) => (
-                  <li key={champion.id}>
+              <ul
+                id="quick-fill-results"
+                role="listbox"
+                aria-label="Results"
+                className="flex flex-col"
+              >
+                {matches.map((champion, index) => (
+                  <li key={champion.id} role="presentation">
                     <button
                       type="button"
+                      role="option"
+                      id={`quick-fill-option-${index}`}
+                      aria-selected={index === active}
+                      tabIndex={-1}
                       onClick={() => pick(champion)}
-                      className="hover:bg-surface-2 text-body flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
+                      className={cn(
+                        "hover:bg-surface-2 text-body flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left",
+                        index === active && "bg-surface-2",
+                      )}
                     >
                       <ChampionAvatar {...champion} className="size-9" />
                       <span className="min-w-0 flex-1 truncate">{champion.name}</span>
