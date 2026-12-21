@@ -21,6 +21,8 @@ describe("NODE_ORDER", () => {
   it("walks the paths column by column, then the rest of the map", () => {
     expect(NODE_ORDER.slice(0, 9)).toEqual([1, 10, 19, 28, 2, 11, 20, 29, 3]);
     expect(NODE_ORDER.slice(32, 40)).toEqual([9, 18, 27, 36, 37, 38, 39, 40]);
+    expect(NODE_ORDER.slice(36, 41)).toEqual([37, 38, 39, 40, 41]);
+    expect(NODE_ORDER.slice(-6)).toEqual([45, 46, 48, 47, 49, 50]);
     expect(NODE_ORDER).toHaveLength(50);
     expect(new Set(NODE_ORDER).size).toBe(50);
   });

@@ -17,13 +17,19 @@ export function duplicateIds(picks: Picks): Set<number> {
 
 /**
  * The nodes in the order they are walked: path by path (path 1 is 1, 10, 19, 28; path 2 is 2, 11,
- * 20, 29; and so on up to path 9), then the islands, the diamonds and the boss (37 to 50).
+ * 20, 29; and so on up to path 9), then the islands (37 to 45), the left and right columns of the diamond (46, 48, 47, 49) and the boss.
  */
 export const NODE_ORDER: readonly number[] = [
   ...Array.from({ length: 9 }, (_, column) =>
     [1, 2, 3, 4].map((row) => column + 1 + row * 9 - 9),
   ).flat(),
-  ...Array.from({ length: WAR_NODE_COUNT - 36 }, (_, index) => 37 + index),
+  // Islands three by three, then the diamond left column and right column (bottom to top), then the boss.
+  ...Array.from({ length: 9 }, (_, index) => 37 + index),
+  46,
+  48,
+  47,
+  49,
+  WAR_NODE_COUNT,
 ];
 
 /** The node `delta` places away in the walking order, staying inside the map. */
