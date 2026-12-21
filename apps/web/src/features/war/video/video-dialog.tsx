@@ -11,7 +11,7 @@ import {
 } from "@mcoc/ui/dialog";
 import { ProgressBar } from "@mcoc/ui/progress-bar";
 import { Eye, TriangleAlert, Video, X } from "lucide-react";
-import { useActionState, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
 import { ChampionPicker } from "@/features/roster/champion-picker";
@@ -19,7 +19,7 @@ import type { ChampionOption } from "@/features/roster/types";
 
 import { saveWarDefenders } from "../actions";
 import type { ChampionLite } from "../types";
-import { VideoImportError, importFromVideo, type VideoStatus } from "./browser";
+import { VideoImportError, importFromVideo, prepareVideoImport, type VideoStatus } from "./browser";
 import {
   defendersPayload,
   duplicateNodes,
@@ -217,6 +217,11 @@ export function VideoImportDialog({
     () => champions.map((c) => ({ ...c, maxRarity: null })),
     [champions],
   );
+
+  // Start the slow preparation (portraits, search indexes) while the person is still choosing the video.
+  useEffect(() => {
+    if (open) void prepareVideoImport(champions).catch(() => undefined);
+  }, [open, champions]);
 
   const [saveState, saveAction, saving] = useActionState(
     async (previous: DefenseActionState, formData: FormData) => {

@@ -14,7 +14,8 @@ Issue [#114](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/114). The 
 1. **Zoom**: the oval width is found on six frames spread over the video (the ovals are found as dark blobs of the right shape with a bright outline, so nothing of the game's art is stored).
 2. **Per frame** (one every half second): find the ovals, read the number inside with Tesseract (digits only), cut the portrait above it, check that a card is really there (metal frame, not a panel drawn over it), and compare the picture with every champion portrait. A fought node is read from its grey tile, compared in greyscale.
 3. **Vote**: the same node appears in many frames. Each frame votes with its best ten candidates, weighted by how sure it was; frames with a covered card barely count.
-4. **State** of each node: sure (green, seen in at least three frames with a clear winner), doubt (violet, a guess to check) or missing (red).
+4. **Speed**: the numbers are read by four Tesseract engines side by side; matching stops for a node once ten frames have been matched; the next frame is decoded while the current one is analysed. Reading fewer frames (one a second) or tracking ovals from frame to frame to skip the OCR were tried and rejected: they lose nodes or give wrong numbers.
+5. **State** of each node: sure (green, seen in at least three frames with a clear winner), doubt (violet, a guess to check) or missing (red).
 
 The review screen follows the roster import: red first, then violet, then the sure ones. Each node shows the picture from the video next to the guess, quick alternatives, and a search for any other champion. Nothing is saved until the officer confirms; saving only changes the defender of the nodes picked, never the attackers or notes.
 

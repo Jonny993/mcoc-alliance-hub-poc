@@ -1,7 +1,7 @@
 "use client";
 
 import { PortraitIndex, type RgbaImage } from "@mcoc/roster-import";
-import { createTesseractReader } from "@mcoc/roster-import/tesseract";
+import { createTesseractPool } from "@mcoc/roster-import/tesseract";
 import {
   VideoAnalyzer,
   WAR_MAP_INDEX,
@@ -102,14 +102,48 @@ export interface VideoResult {
   missingPortraits: string[];
 }
 
+interface Prepared {
+  portraits: PortraitIndex;
+  tilePortraits: PortraitIndex;
+  missing: string[];
+  loaded: number;
+}
+
+// Loading the portraits and cutting them into windows is the slowest start-up step: do it once per page visit,
+// and start it as soon as the import window opens so it is usually done when the video is picked.
+let preparedPromise: Promise<Prepared> | undefined;
+let preparedFor: readonly PortraitSource[] | undefined;
+
+export function prepareVideoImport(
+  champions: readonly PortraitSource[],
+  onProgress: (done: number, total: number) => void = () => undefined,
+): Promise<Prepared> {
+  if (preparedPromise && preparedFor === champions) return preparedPromise;
+  preparedFor = champions;
+  preparedPromise = (async () => {
+    const { references, loaded, missing } = await loadReferences(champions, onProgress);
+    // Let the page breathe between the two heavy steps.
+    const portraits = PortraitIndex.build(references, WAR_MAP_INDEX);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const tilePortraits = PortraitIndex.build(references, WAR_TILE_INDEX);
+    return { portraits, tilePortraits, missing, loaded };
+  })();
+  // A failed attempt must not stick.
+  preparedPromise.catch(() => {
+    preparedPromise = undefined;
+  });
+  return preparedPromise;
+}
+
 /** Reads a screen recording of the war map and returns what it shows on each node. */
 export async function importFromVideo(
   file: File,
   champions: readonly PortraitSource[],
   onStatus: (status: VideoStatus) => void,
 ): Promise<VideoResult> {
-  const { references, loaded, missing } = await loadReferences(champions, (done, total) =>
-    onStatus({ phase: "portraits", done, total }),
+  const { portraits, tilePortraits, loaded, missing } = await prepareVideoImport(
+    champions,
+    (done, total) => onStatus({ phase: "portraits", done, total }),
   );
   if (loaded < Math.min(20, champions.length)) {
     throw new VideoImportError(
@@ -117,15 +151,18 @@ export async function importFromVideo(
     );
   }
   onStatus({ phase: "engine" });
-  const portraits = PortraitIndex.build(references, WAR_MAP_INDEX);
-  const tilePortraits = PortraitIndex.build(references, WAR_TILE_INDEX);
   const origin = window.location.origin;
-  const reader = await createTesseractReader({
-    langPath: `${origin}/tesseract`,
-    gzip: true,
-    workerPath: `${origin}/tesseract/worker.min.js`,
-    corePath: `${origin}/tesseract`,
-  });
+  // The numbers are small and many: a few engines read them side by side, off the main thread.
+  const engines = Math.max(2, Math.min(4, (navigator.hardwareConcurrency ?? 4) - 1));
+  const reader = await createTesseractPool(
+    {
+      langPath: `${origin}/tesseract`,
+      gzip: true,
+      workerPath: `${origin}/tesseract/worker.min.js`,
+      corePath: `${origin}/tesseract`,
+    },
+    engines,
+  );
   const { video, url } = await openVideo(file);
   try {
     const duration = video.duration;
@@ -166,10 +203,18 @@ export async function importFromVideo(
         }
       },
     });
+    // The browser decodes the next frame while this one is analysed.
+    await seek(video, times[0]!);
+    let frame = grab(video, canvas);
     for (const [i, time] of times.entries()) {
-      await seek(video, time);
-      await analyzer.addFrame(grab(video, canvas), i);
+      void time;
+      const next = i + 1 < times.length ? seek(video, times[i + 1]!) : undefined;
+      await analyzer.addFrame(frame, i);
       onStatus({ phase: "frames", done: i + 1, total: times.length });
+      if (next) {
+        await next;
+        frame = grab(video, canvas);
+      }
     }
     return {
       readings: analyzer.result(),

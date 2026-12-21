@@ -76,3 +76,23 @@ export async function createTesseractReader(
     },
   };
 }
+
+/**
+ * Several engines side by side, for callers that read many small pieces and can ask for them all at once.
+ * Each engine reads one piece at a time; pieces go to the engines in turn.
+ */
+export async function createTesseractPool(
+  options: TesseractReaderOptions,
+  size: number,
+): Promise<TesseractReader> {
+  const readers = await Promise.all(
+    Array.from({ length: Math.max(1, size) }, () => createTesseractReader(options)),
+  );
+  let next = 0;
+  return {
+    read: (image, readOptions) => readers[next++ % readers.length]!.read(image, readOptions),
+    async terminate() {
+      await Promise.all(readers.map((reader) => reader.terminate()));
+    },
+  };
+}

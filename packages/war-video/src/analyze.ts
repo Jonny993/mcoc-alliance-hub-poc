@@ -21,8 +21,8 @@ export const WAR_MAP_INDEX: IndexLayout = {
   zooms: [0.6, 0.7, 0.8, 0.9, 1],
   tops: [0, 0.1, 0.2, 0.3],
   shifts: [-0.06, 0, 0.06],
-  descWidth: 24,
-  descHeight: 24,
+  descWidth: 16,
+  descHeight: 16,
 };
 
 /** The same windows, for the small grey tile the game shows once a node has been fought. */
@@ -137,6 +137,9 @@ export function modalOvalWidth(frames: readonly RgbaImage[]): number | null {
   return best;
 }
 
+/** Matching stops for a node once this many frames have already been matched (the vote uses the best ten). */
+const ENOUGH_SIGHTINGS = 10;
+
 export interface AnalyzerOptions {
   reader: TextReader;
   /** Built with `WAR_MAP_INDEX`. */
@@ -164,16 +167,28 @@ export class VideoAnalyzer {
     const ovals = findOvals(image, lum).filter(
       (o) => Math.abs(o.width - ovalWidth) <= ovalWidth * 0.12,
     );
-    for (const oval of ovals) {
+    // The numbers are read all at once (the reader may run several engines), the matching one by one.
+    const numbers = await Promise.all(
+      ovals.map((oval) =>
+        inside(portraitWindow(oval), image) ? readNodeNumber(image, oval, reader) : null,
+      ),
+    );
+    for (const [i, oval] of ovals.entries()) {
+      const node = numbers[i] ?? null;
       const portrait = portraitWindow(oval);
-      // A card cut off by the screen edge cannot be matched.
-      if (!inside(portrait, image)) continue;
-      const node = await readNodeNumber(image, oval, reader);
+      // A card cut off by the screen edge cannot be matched (its number was not read).
       if (node === null || node > MAX_NODE) continue;
       // Always counted as a sighting, so the node shows up even if no frame has a clear card.
       let candidates: Candidate[] = [];
       let box = portrait;
-      if (cardPresent(image, lum, portrait)) {
+      const known = this.sightings.get(node);
+      // The vote only uses the best sightings of a node: once there are enough, matching more frames is wasted time.
+      const enough =
+        known !== undefined &&
+        known.filter((k) => k.candidates.length > 0).length >= ENOUGH_SIGHTINGS;
+      if (enough) {
+        // Still a sighting, so the count of frames stays true, but nothing to match.
+      } else if (cardPresent(image, lum, portrait)) {
         candidates = portraits.match(image, portraitArt(portrait), { limit: 10 });
       } else if (tilePortraits) {
         const tile = tileWindow(oval);

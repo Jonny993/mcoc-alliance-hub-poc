@@ -15,7 +15,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import sharp, { type OverlayOptions } from "sharp";
 import { PortraitIndex } from "@mcoc/roster-import";
-import { createTesseractReader } from "@mcoc/roster-import/tesseract";
+import { createTesseractPool } from "@mcoc/roster-import/tesseract";
 import { loadImage } from "./load-image";
 import { VideoAnalyzer, WAR_MAP_INDEX, WAR_TILE_INDEX, modalOvalWidth } from "../src/index";
 
@@ -42,10 +42,10 @@ for (const file of fs.readdirSync(portraitsDir).sort()) {
 console.log(`${references.length} reference portraits`);
 const portraits = PortraitIndex.build(references, WAR_MAP_INDEX);
 const tilePortraits = PortraitIndex.build(references, WAR_TILE_INDEX);
-const reader = await createTesseractReader({
-  langPath,
-  cachePath: path.join(process.env.TMPDIR ?? "/tmp", "tesseract-cache"),
-});
+const reader = await createTesseractPool(
+  { langPath, cachePath: path.join(process.env.TMPDIR ?? "/tmp", "tesseract-cache") },
+  4,
+);
 
 const files = fs
   .readdirSync(framesDir)
