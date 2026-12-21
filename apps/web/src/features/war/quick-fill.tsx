@@ -194,7 +194,7 @@ export function QuickFill({
           className="w-full gap-2 p-0 md:w-[480px]"
           style={area ? { top: area.top, bottom: "auto", height: area.height } : undefined}
         >
-          <div className="flex shrink-0 items-center gap-3 pt-[calc(env(safe-area-inset-top)+1.5rem)] pr-2 pl-4">
+          <div className="flex shrink-0 items-center gap-3 pt-[calc(env(safe-area-inset-top)+1.25rem)] pr-2 pl-4">
             <SheetTitle className="min-w-0 flex-1 truncate pr-0">
               Quick fill · BG{battlegroup}
             </SheetTitle>
