@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   // page below the notch (a translucent one lets sheets and dialogs slide under it).
   appleWebApp: {
     capable: true,
-    title: "MCOC Alliance HUB",
+    title: "MCOC HUB",
     statusBarStyle: "black",
   },
   formatDetection: { telephone: false },
