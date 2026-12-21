@@ -1,9 +1,9 @@
 "use client";
 
-import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
+import { DEFENDERS_PER_MEMBER, type ChampionClass } from "@mcoc/db/schema";
 import { cn } from "@mcoc/ui/lib/cn";
 import { Check } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { ChampionHint } from "@mcoc/ui/champion-hint";
@@ -37,15 +37,29 @@ export function PlayersPanel({
         7★ rank 5 and 4 champions of the players
       </h2>
       <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {members.map((member) => (
-          <MemberCard
-            key={member.id}
-            member={member}
-            defenders={defenders}
-            defenseGlobal={defenseGlobal}
-            globalIcon={globalIcon}
-          />
-        ))}
+        {members.map((member) => {
+          const placed = defenders.filter((d) => d.memberId === member.id);
+          return (
+            <MemberCard
+              key={member.id}
+              member={member}
+              ticked={new Set(placed.map((d) => d.championId))}
+              tickNote="On defense"
+              counter={
+                <span
+                  className={cn(
+                    "ml-1 font-semibold",
+                    placed.length === DEFENDERS_PER_MEMBER ? "text-class-science" : "text-fg",
+                  )}
+                >
+                  {placed.length}/{DEFENDERS_PER_MEMBER}
+                </span>
+              }
+              defenseGlobal={defenseGlobal}
+              globalIcon={globalIcon}
+            />
+          );
+        })}
       </div>
     </section>
   );
@@ -55,14 +69,30 @@ export function PlayersPanel({
  * One member: every card has the same height (three rows of champions) and scrolls when the list is
  * longer. The player's 7★ champions of rank 5 and 4 can be filtered by rank.
  */
-function MemberCard({
+export function MemberCard({
   member,
-  defenders,
+  ticked,
+  tickNote,
+  counter,
+  hidden = new Set(),
+  onlyClass,
+  preselectRank = true,
   defenseGlobal,
   globalIcon,
 }: {
   member: DefenseMember;
-  defenders: readonly DefenderView[];
+  /** Champions shown ticked and greyed (on the defense map, or already given a fight). */
+  ticked: ReadonlySet<number>;
+  /** The tooltip line of a ticked champion. */
+  tickNote: string;
+  /** What sits at the end of the header, next to the rank filters. */
+  counter: ReactNode;
+  /** Champions left out of the card altogether (banned, or on this member's defense). */
+  hidden?: ReadonlySet<number>;
+  /** Show the champions of this class only. */
+  onlyClass?: ChampionClass | undefined;
+  /** Start on the highest rank (R5); false starts on every rank. */
+  preselectRank?: boolean;
   defenseGlobal: GlobalView | undefined;
   globalIcon: string;
 }) {
@@ -70,21 +100,21 @@ function MemberCard({
   const [choice, setChoice] = useState<number | "all" | undefined>();
   /** Large rosters render a first page only: thousands of portraits at once freeze a phone. */
   const [limit, setLimit] = useState(CARD_PAGE);
-  const placed = defenders.filter((d) => d.memberId === member.id);
-  const placedIds = new Set(placed.map((d) => d.championId));
   // Only 7★ champions defend in practice, so the ranks below count them alone.
-  const strong = pickableChampions(member.roster, new Set()).filter(
+  const strong = pickableChampions(member.roster, hidden).filter(
     (e) => e.stars === 7 && e.rank >= 4,
   );
+  const ofClass =
+    onlyClass === undefined ? strong : strong.filter((e) => e.championClass === onlyClass);
   const highest = strong.reduce((max, e) => Math.max(max, e.rank), 0);
-  const rank = choice === undefined ? (highest > 0 ? highest : "all") : choice;
+  const rank = choice === undefined ? (preselectRank && highest > 0 ? highest : "all") : choice;
   // R5 and R4 are always offered; a higher rank (R6...) appears as soon as a champion has it.
   const ranks = [...new Set([5, 4, ...strong.map((e) => e.rank)])].sort((a, b) => b - a);
-  const matching = rank === "all" ? strong : strong.filter((e) => e.rank === rank);
+  const matching = rank === "all" ? ofClass : ofClass.filter((e) => e.rank === rank);
   const shown = matching.slice(0, limit);
 
   const rankButton = (value: number) => {
-    const count = strong.filter((e) => e.rank === value).length;
+    const count = ofClass.filter((e) => e.rank === value).length;
     return (
       <button
         key={value}
@@ -111,14 +141,7 @@ function MemberCard({
         <h3 className="text-body-strong truncate">{member.name}</h3>
         <span className="text-caption flex shrink-0 items-center gap-1.5 tabular-nums">
           {ranks.map(rankButton)}
-          <span
-            className={cn(
-              "ml-1 font-semibold",
-              placed.length === DEFENDERS_PER_MEMBER ? "text-class-science" : "text-fg",
-            )}
-          >
-            {placed.length}/{DEFENDERS_PER_MEMBER}
-          </span>
+          {counter}
         </span>
       </header>
       {shown.length === 0 ? (
@@ -137,14 +160,17 @@ function MemberCard({
           )}
         >
           {shown.map((entry) => {
-            const on = placedIds.has(entry.championId);
+            const on = ticked.has(entry.championId);
             const global = hasGlobal(entry, defenseGlobal);
             return (
               <li key={entry.championId} className="relative">
                 <ChampionHint
                   {...entry}
                   className="relative"
-                  note={hintNote(on, global ? defenseGlobal?.name : undefined)}
+                  note={hintNote(
+                    on ? tickNote : undefined,
+                    global ? defenseGlobal?.name : undefined,
+                  )}
                 >
                   <ChampionAvatar {...entry} className={cn("size-10", on && "opacity-45")} />
                   {global && (
@@ -185,12 +211,12 @@ function MemberCard({
 }
 
 /** The extra lines of a champion's tooltip: on defense already, and the season's global it carries. */
-function hintNote(onDefense: boolean, globalName: string | undefined) {
-  if (!onDefense && globalName === undefined) return undefined;
+function hintNote(tickNote: string | undefined, globalName: string | undefined) {
+  if (tickNote === undefined && globalName === undefined) return undefined;
   return (
     <>
       {globalName !== undefined && <span className="block">Has the global: {globalName}</span>}
-      {onDefense && <span className="block">On defense</span>}
+      {tickNote !== undefined && <span className="block">{tickNote}</span>}
     </>
   );
 }

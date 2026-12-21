@@ -60,6 +60,7 @@ export function WarNodeSheet({
   globalIcon,
   onClose,
   onSaving,
+  onSaved,
 }: {
   warId: number;
   battlegroup: number;
@@ -81,6 +82,8 @@ export function WarNodeSheet({
   onClose: () => void;
   /** The map is being updated: true when a save starts, false if it failed. */
   onSaving?: (saving: boolean) => void;
+  /** Called after a save, with the player now attacking the node (undefined: nobody chosen). */
+  onSaved?: (memberId: number | undefined) => void;
 }) {
   const current = nodes.find((n) => n.node === node);
   const [defenderId, setDefenderId] = useState<number | undefined>(current?.defender?.id);
@@ -180,6 +183,7 @@ export function WarNodeSheet({
   const run = (
     action: (previous: DefenseActionState, formData: FormData) => Promise<DefenseActionState>,
     data: Record<string, string | number | undefined>,
+    onDone?: () => void,
   ) => {
     const formData = new FormData();
     for (const [key, value] of Object.entries(data)) {
@@ -188,8 +192,10 @@ export function WarNodeSheet({
     onSaving?.(true);
     startTransition(async () => {
       const result = await action({ ok: false }, formData);
-      if (result.ok) onClose();
-      else {
+      if (result.ok) {
+        onDone?.();
+        onClose();
+      } else {
         onSaving?.(false);
         setMessage(result.message);
       }
@@ -197,17 +203,21 @@ export function WarNodeSheet({
   };
 
   const save = () =>
-    run(saveWarNode, {
-      warId,
-      battlegroup,
-      node,
-      defenderChampionId: defenderId,
-      attackerMemberId: owner?.member.id,
-      attackerChampionId: championId,
-      attackerStars,
-      strategy,
-      videoUrl,
-    });
+    run(
+      saveWarNode,
+      {
+        warId,
+        battlegroup,
+        node,
+        defenderChampionId: defenderId,
+        attackerMemberId: owner?.member.id,
+        attackerChampionId: championId,
+        attackerStars,
+        strategy,
+        videoUrl,
+      },
+      () => onSaved?.(owner?.member.id),
+    );
 
   const requestClose = () => (changed && canEdit ? setAsking(true) : onClose());
   const attackerHasGlobal = shownChampion

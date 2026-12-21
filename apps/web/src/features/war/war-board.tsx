@@ -1,7 +1,9 @@
 "use client";
 
 import { Button } from "@mcoc/ui/button";
+import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
+import { ClassIcon } from "@mcoc/ui/class-icon";
 import {
   Dialog,
   DialogClose,
@@ -36,6 +38,7 @@ import { Loader } from "@mcoc/ui/loader";
 import { appLoaderVariant } from "@/lib/brand";
 
 import type { DefenseActionState } from "@/features/defense/actions";
+import { MemberCard } from "@/features/defense/players-panel";
 import { hasGlobal } from "@/features/defense/rules";
 import type { DefenseMember, GlobalView } from "@/features/defense/types";
 import { exportFileName } from "@/features/defense/export-names";
@@ -45,7 +48,7 @@ import { clearWarBattlegroup } from "./actions";
 import { renderAttackMapImage, renderAttackPlayersImage } from "./export-image";
 import { WarNodeSheet } from "./node-sheet";
 import { QuickFill } from "./quick-fill";
-import { bannedSet, chatMessage, playerPlans, type PlayerPlan } from "./rules";
+import { bannedSet, broughtChampionIds, chatMessage, playerPlans, type PlayerPlan } from "./rules";
 import type { ChampionLite, WarNodeView } from "./types";
 
 /**
@@ -94,6 +97,8 @@ export function WarBoard({
   const [node, setNode] = useState<number | undefined>();
   const [focus, setFocus] = useState<number | undefined>();
   const [quickFill, setQuickFill] = useState(false);
+  /** One class shown in the usable-champion cards of every player. */
+  const [onlyClass, setOnlyClass] = useState<ChampionClass | undefined>();
   const [confirmClear, setConfirmClear] = useState(false);
   const [copied, setCopied] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
@@ -212,6 +217,8 @@ export function WarBoard({
 
   const assigned = nodes.filter((n) => n.attacker).length;
   const withDefender = nodes.filter((n) => n.defender).length;
+  const unassigned = 50 - assigned;
+  const incomplete = plans.filter((plan) => plan.missingSteps.length > 0).length;
 
   return (
     <div className="flex flex-col gap-3">
@@ -294,66 +301,102 @@ export function WarBoard({
           )}
         </div>
 
-        <section aria-labelledby="players-title" className="flex flex-col gap-2">
+        <section
+          aria-labelledby="players-title"
+          className="border-line bg-surface flex flex-col gap-3 rounded-md border p-3 xl:sticky xl:top-4"
+        >
           <h2
             id="players-title"
-            className="heading text-caption text-fg-muted font-bold tracking-[0.1em] uppercase"
+            className={cn(
+              "heading flex items-center gap-2 text-lg font-bold",
+              unassigned === 0 ? "text-success" : "text-danger",
+            )}
           >
-            Players
+            {unassigned === 0 ? (
+              <Check aria-hidden className="size-5" />
+            ) : (
+              <TriangleAlert aria-hidden className="size-5" />
+            )}
+            {unassigned === 0 ? "Plan complete" : `${unassigned} nodes to assign`}
           </h2>
-          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-            {plans.map((plan) => (
-              <li key={plan.memberId}>
-                <div
-                  className={cn(
-                    "border-line bg-surface flex flex-col gap-2 rounded-md border p-2",
-                    focus === plan.memberId && "border-accent-ink bg-accent-soft",
-                    (plan.overLimit || plan.conflicts.size > 0) && "border-danger",
-                  )}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={focus === plan.memberId}
-                    onClick={() => setFocus(focus === plan.memberId ? undefined : plan.memberId)}
-                    className="flex w-full cursor-pointer flex-col items-start gap-1 text-left"
+          <p className="text-small text-fg-muted flex items-center justify-between gap-2">
+            <span>Players</span>
+            {incomplete > 0 && (
+              <span className="text-danger tabular-nums">{incomplete} to complete</span>
+            )}
+          </p>
+          <ul className="grid grid-cols-2 gap-2">
+            {plans.map((plan) => {
+              const problem = plan.overLimit || plan.conflicts.size > 0;
+              const missing = plan.missingSteps.length > 0;
+              const slots = Math.max(limit, plan.champions.length);
+              return (
+                <li key={plan.memberId}>
+                  <div
+                    className={cn(
+                      "border-line bg-surface-2/40 flex h-full flex-col gap-1.5 rounded-md border border-l-4 p-2",
+                      missing || problem ? "border-l-danger" : "border-l-success",
+                      focus === plan.memberId && "border-accent-ink bg-accent-soft",
+                    )}
                   >
-                    <span className="text-body-strong truncate">
-                      {exportName({ telegramName: plan.telegramName, memberName: plan.name })}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-caption",
-                        plan.nodes.length === 0 ? "text-fg-muted" : "text-fg",
-                      )}
+                    <button
+                      type="button"
+                      aria-pressed={focus === plan.memberId}
+                      onClick={() => setFocus(focus === plan.memberId ? undefined : plan.memberId)}
+                      className="flex w-full min-w-0 cursor-pointer flex-col items-start gap-1 text-left"
                     >
-                      {plan.nodes.length === 0
-                        ? "No fights yet"
-                        : `${plan.path ? `Path ${plan.path} · ` : "No path · "}${plan.nodes.length} ${plan.nodes.length === 1 ? "fight" : "fights"}`}
-                    </span>
-                    <span className="flex gap-1" aria-label="Champions to bring">
-                      {plan.champions.map((champion) => (
-                        <ChampionAvatar key={champion.id} {...champion} className="size-8" />
-                      ))}
-                    </span>
-                  </button>
-                  {plan.overLimit && (
-                    <p className="text-caption text-danger">
-                      More than {limit} different champions.
-                    </p>
-                  )}
-                  {plan.conflicts.size > 0 && (
-                    <p className="text-caption text-danger">
-                      Route breaks at node {[...plan.conflicts].sort((a, b) => a - b).join(", ")}.
-                    </p>
-                  )}
-                  {focus === plan.memberId && plan.nodes.length > 0 && (
-                    <>
+                      <span className="text-body-strong w-full truncate">
+                        {exportName({ telegramName: plan.telegramName, memberName: plan.name })}
+                      </span>
+                      <span className="text-caption text-fg-muted w-full truncate tabular-nums">
+                        {plan.nodes.length === 0 ? (
+                          "No fights yet"
+                        ) : (
+                          <>
+                            {plan.path ? `Path ${plan.path} · ` : "No path · "}
+                            {plan.nodes.length} {plan.nodes.length === 1 ? "fight" : "fights"}
+                          </>
+                        )}
+                      </span>
+                      {plan.nodes.length > 0 && missing && (
+                        <span className="text-caption text-danger w-full truncate">
+                          Missing step {plan.missingSteps.join(", ")}
+                        </span>
+                      )}
+                      <span className="flex gap-1" aria-label="Champions to bring">
+                        {Array.from({ length: slots }, (_, index) => {
+                          const champion = plan.champions[index];
+                          return champion ? (
+                            <ChampionAvatar key={champion.id} {...champion} className="size-7" />
+                          ) : (
+                            <span
+                              key={`empty-${index}`}
+                              aria-label="Champion missing"
+                              className="border-fg-muted/60 size-7 rounded-full border-2 border-dashed"
+                            />
+                          );
+                        })}
+                      </span>
+                    </button>
+                    {plan.overLimit && (
+                      <p className="text-caption text-danger">
+                        More than {limit} different champions.
+                      </p>
+                    )}
+                    {plan.conflicts.size > 0 && (
+                      <p className="text-caption text-danger">
+                        Route breaks at node {[...plan.conflicts].sort((a, b) => a - b).join(", ")}.
+                      </p>
+                    )}
+                    {focus === plan.memberId && plan.nodes.length > 0 && (
                       <p className="text-caption text-fg-muted">
                         Nodes:{" "}
                         <span className="text-fg tabular-nums">
                           {plan.nodes.map((n) => n.node).join(", ")}
                         </span>
                       </p>
+                    )}
+                    {focus === plan.memberId && plan.nodes.length > 0 && (
                       <Button size="sm" onClick={() => void copy(`p${plan.memberId}`, [plan])}>
                         {copied === `p${plan.memberId}` ? (
                           <Check aria-hidden />
@@ -362,19 +405,79 @@ export function WarBoard({
                         )}{" "}
                         Copy fights
                       </Button>
-                    </>
-                  )}
-                </div>
-              </li>
-            ))}
-            {members.length === 0 && (
-              <li className="text-small text-fg-muted">
-                This battlegroup has no members yet. Add them in Admin.
-              </li>
-            )}
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
+          {members.length === 0 && (
+            <p className="text-small text-fg-muted">
+              This battlegroup has no members yet. Add them in Admin.
+            </p>
+          )}
         </section>
       </div>
+
+      {members.length > 0 && (
+        <section aria-labelledby="usable-title" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="usable-title"
+              className="heading text-caption text-fg-muted font-bold tracking-[0.1em] uppercase"
+            >
+              7★ rank 5 and 4 champions the players can use
+            </h2>
+            <div role="group" aria-label="Class" className="flex gap-1.5">
+              {championClasses.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={value}
+                  aria-pressed={onlyClass === value}
+                  onClick={() => setOnlyClass(onlyClass === value ? undefined : value)}
+                  className={cn(
+                    "flex size-10 cursor-pointer items-center justify-center rounded-md border",
+                    onlyClass === value
+                      ? "border-accent-ink bg-accent-soft"
+                      : "border-line hover:border-accent-ink",
+                    onlyClass !== undefined && onlyClass !== value && "opacity-50",
+                  )}
+                >
+                  <ClassIcon championClass={value} size={22} />
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {members.map((member) => {
+              const brought = broughtChampionIds(nodes, member.id);
+              return (
+                <MemberCard
+                  key={member.id}
+                  member={member}
+                  // Banned champions and the ones on this member's defense are not offered at all.
+                  hidden={new Set([...banned, ...(onDefense[member.id] ?? [])])}
+                  ticked={brought}
+                  onlyClass={onlyClass}
+                  preselectRank={false}
+                  tickNote="Already fighting in this war"
+                  counter={
+                    <span
+                      className="ml-1 font-semibold tabular-nums"
+                      aria-label="Champions brought"
+                    >
+                      {brought.size}/{limit}
+                    </span>
+                  }
+                  defenseGlobal={attackGlobal}
+                  globalIcon={globalIcon}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {node !== undefined && (
         <WarNodeSheet
@@ -397,6 +500,8 @@ export function WarBoard({
           globalIcon={globalIcon}
           onClose={() => setNode(undefined)}
           onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
+          // With a player in focus, the focus follows the player given the node, not the old one.
+          onSaved={(memberId) => setFocus((now) => (now === undefined ? now : (memberId ?? now)))}
         />
       )}
 

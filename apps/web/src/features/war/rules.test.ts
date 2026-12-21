@@ -62,11 +62,17 @@ describe("paths", () => {
     expect(pathRow(36)).toBe(4);
   });
 
-  it("labels a route by the paths of its first two path nodes", () => {
-    expect(pathLabel([1, 10, 37, 41, 46])).toBe("1/1");
-    expect(pathLabel([1, 10, 20, 29])).toBe("1/1");
+  it("labels a route by the path of its first node in each sector of the paths", () => {
+    expect(pathLabel([1, 10, 20, 29])).toBe("1/2");
     expect(pathLabel([20, 10])).toBe("1/2");
-    expect(pathLabel([5])).toBe("5");
+    expect(pathLabel([1, 28, 37, 41, 46])).toBe("1/1");
+  });
+
+  it("writes BU for a sector without a node", () => {
+    expect(pathLabel([4, 13])).toBe("4/BU");
+    expect(pathLabel([4, 13, 37, 41])).toBe("4/BU");
+    expect(pathLabel([22, 31])).toBe("BU/4");
+    expect(pathLabel([5])).toBe("5/BU");
     expect(pathLabel([37, 50])).toBeUndefined();
   });
 });
@@ -143,6 +149,13 @@ describe("plans and chat message", () => {
     expect(plans[2]!.nodes).toHaveLength(0);
   });
 
+  it("lists the steps of the paths where a player has no node", () => {
+    const plans = playerPlans(members, nodes, 3);
+    expect(plans[0]!.missingSteps).toEqual([]);
+    expect(plans[1]!.missingSteps).toEqual([2]);
+    expect(plans[2]!.missingSteps).toEqual([1, 2]);
+  });
+
   it("writes one block per player with fights, Telegram name first", () => {
     const text = chatMessage({
       title: "ZA · War 1 · BG1",
@@ -158,7 +171,7 @@ describe("plans and chat message", () => {
       "Node 10: Champion 5 7★",
       "Node 19: Champion 6 7★",
       "",
-      "Bob (path 2)",
+      "Bob (path 2/BU)",
       "Node 2: Champion 7 7★",
     ]);
   });

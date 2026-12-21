@@ -50,13 +50,30 @@ export function routeConflicts(nodes: readonly number[]): Set<number> {
   return conflicts;
 }
 
-/** Where a player starts: the paths of their first two path nodes ("1/1", "4/7") or "1" if one. */
+/** Backup: written when a player has no node in a sector of the paths. */
+export const BACKUP_PATH = "BU";
+
+/**
+ * The path of a player's first node in each of the two sectors of the paths (rows 1-2, nodes 1-18,
+ * and rows 3-4, nodes 19-36); undefined for a sector without a node.
+ */
+export function pathSectors(nodes: readonly number[]): [number | undefined, number | undefined] {
+  const onPaths = nodes.filter(isPathNode).sort((a, b) => pathRow(a) - pathRow(b) || a - b);
+  const sector = (rows: readonly number[]) => {
+    const first = onPaths.find((n) => rows.includes(pathRow(n)));
+    return first === undefined ? undefined : pathColumn(first);
+  };
+  return [sector([1, 2]), sector([3, 4])];
+}
+
+/**
+ * Where a player goes: the path of their first node in the first and in the second sector, "1/7".
+ * A sector without a node is "BU" (backup): "4/BU", "BU/5". Undefined with no path node at all.
+ */
 export function pathLabel(nodes: readonly number[]): string | undefined {
-  const first = nodes
-    .filter(isPathNode)
-    .sort((a, b) => pathRow(a) - pathRow(b) || a - b)
-    .slice(0, 2);
-  return first.length === 0 ? undefined : first.map(pathColumn).join("/");
+  const sectors = pathSectors(nodes);
+  if (sectors.every((path) => path === undefined)) return undefined;
+  return sectors.map((path) => path ?? BACKUP_PATH).join("/");
 }
 
 /** Champions a member brings to the war, one entry per champion. */
@@ -114,6 +131,8 @@ export interface PlayerPlan {
   telegramName: string | null;
   nodes: WarNodeView[];
   path: string | undefined;
+  /** Steps (1 or 2) of the paths where the player has no node yet. */
+  missingSteps: number[];
   champions: ChampionLite[];
   conflicts: Set<number>;
   /** More different champions than the season allows. */
@@ -138,6 +157,9 @@ export function playerPlans(
       telegramName: member.telegramName,
       nodes: mine,
       path: pathLabel(mine.map((n) => n.node)),
+      missingSteps: pathSectors(mine.map((n) => n.node)).flatMap((path, index) =>
+        path === undefined ? [index + 1] : [],
+      ),
       champions: [...champions.values()],
       conflicts: routeConflicts(mine.map((n) => n.node)),
       overLimit: champions.size > limit,
