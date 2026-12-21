@@ -101,10 +101,9 @@ function BanAvatars({
     );
   }
   return (
-    // No visible title: the line above the card already says the tier, and the red marker on each
-    // portrait says "banned". The label stays for screen readers.
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
-      {avatars}
+    <div className="flex flex-col gap-2">
+      <span className={labelClass}>{label}</span>
+      <div className="flex flex-wrap gap-2">{avatars}</div>
     </div>
   );
 }
@@ -224,15 +223,6 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
             aria-label="Bans"
             className="rounded-card border-line bg-surface flex flex-col gap-2 border p-3"
           >
-            <p className="text-small text-fg-muted">
-              {label} · Tier {war.tier}
-              {war.opponent && (
-                <>
-                  {" "}
-                  · against <span className="text-fg font-semibold">{war.opponent}</span>
-                </>
-              )}
-            </p>
             <BanAvatars
               label={`Bans · tier ${war.tier}`}
               tone="danger"
