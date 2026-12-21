@@ -31,6 +31,8 @@ const sheetVariants = cva(
 export interface SheetContentProps
   extends ComponentProps<typeof DialogPrimitive.Content>, VariantProps<typeof sheetVariants> {
   closeLabel?: string;
+  /** Set to false when the content draws its own close button (a `SheetClose`). */
+  showClose?: boolean;
 }
 
 /**
@@ -42,6 +44,7 @@ export function SheetContent({
   className,
   children,
   closeLabel = "Close",
+  showClose = true,
   ...props
 }: SheetContentProps) {
   return (
@@ -57,12 +60,14 @@ export function SheetContent({
         {...props}
       >
         {children}
-        <DialogPrimitive.Close
-          aria-label={closeLabel}
-          className="rounded-pill text-fg-muted hover:bg-surface-2 hover:text-fg absolute top-3 right-3 inline-flex size-10 items-center justify-center"
-        >
-          <X aria-hidden className="size-5" />
-        </DialogPrimitive.Close>
+        {showClose && (
+          <DialogPrimitive.Close
+            aria-label={closeLabel}
+            className="rounded-pill text-fg-muted hover:bg-surface-2 hover:text-fg absolute top-3 right-3 inline-flex size-10 items-center justify-center"
+          >
+            <X aria-hidden className="size-5" />
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );

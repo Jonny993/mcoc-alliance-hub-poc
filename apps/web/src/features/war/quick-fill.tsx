@@ -11,8 +11,8 @@ import {
 } from "@mcoc/ui/dialog";
 import { SearchField } from "@mcoc/ui/input";
 import { cn } from "@mcoc/ui/lib/cn";
-import { Sheet, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
-import { ChevronLeft, ChevronRight, Eraser, Save, TriangleAlert } from "lucide-react";
+import { Sheet, SheetClose, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
+import { ChevronLeft, ChevronRight, Eraser, Save, TriangleAlert, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { saveWarDefenders } from "./actions";
@@ -47,6 +47,27 @@ function readDraft(key: string): Draft {
     // A broken draft is the same as none.
   }
   return { picks: {}, order: [] };
+}
+
+/**
+ * The part of the page that is really visible. On iPhone the keyboard shrinks the visual viewport
+ * and iOS scrolls it, so a fixed sheet sized to the layout viewport ends up partly off screen.
+ */
+function useVisibleArea(): { top: number; height: number } | undefined {
+  const [area, setArea] = useState<{ top: number; height: number }>();
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const update = () => setArea({ top: viewport.offsetTop, height: viewport.height });
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+    };
+  }, []);
+  return area;
 }
 
 /**
@@ -86,6 +107,7 @@ export function QuickFill({
   const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
+  const area = useVisibleArea();
   const input = useRef<HTMLInputElement>(null);
   const strip = useRef<HTMLUListElement>(null);
 
@@ -166,12 +188,25 @@ export function QuickFill({
   return (
     <>
       <Sheet open onOpenChange={(open) => !open && requestClose()}>
-        <SheetContent side="right" className="w-full gap-2 p-0 md:w-[480px]">
-          <div className="flex items-baseline justify-between gap-3 px-4 pt-4 pr-14">
-            <SheetTitle>Quick fill · BG{battlegroup}</SheetTitle>
+        <SheetContent
+          side="right"
+          showClose={false}
+          className="w-full gap-2 p-0 md:w-[480px]"
+          style={area ? { top: area.top, bottom: "auto", height: area.height } : undefined}
+        >
+          <div className="flex shrink-0 items-center gap-3 pt-[max(0.5rem,env(safe-area-inset-top))] pr-2 pl-4">
+            <SheetTitle className="min-w-0 flex-1 truncate pr-0">
+              Quick fill · BG{battlegroup}
+            </SheetTitle>
             <span className="text-small text-fg-muted tabular-nums" aria-live="polite">
               {filledCount}/50
             </span>
+            <SheetClose
+              aria-label="Close"
+              className="rounded-pill text-fg-muted hover:bg-surface-2 hover:text-fg inline-flex size-11 shrink-0 cursor-pointer items-center justify-center"
+            >
+              <X aria-hidden className="size-5" />
+            </SheetClose>
           </div>
 
           <ul
