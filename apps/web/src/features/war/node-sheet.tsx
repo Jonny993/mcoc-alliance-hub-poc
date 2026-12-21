@@ -13,7 +13,7 @@ import {
 import { GlobalMark } from "@mcoc/ui/global-mark";
 import { Input, NativeSelect, SearchField, Textarea } from "@mcoc/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
-import { ExternalLink, Trash2, TriangleAlert } from "lucide-react";
+import { ExternalLink, Trash2, TriangleAlert, X } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
@@ -86,7 +86,9 @@ export function WarNodeSheet({
   const [defenderId, setDefenderId] = useState<number | undefined>(current?.defender?.id);
   const [defenderQuery, setDefenderQuery] = useState("");
   const [championId, setChampionId] = useState<number | undefined>(current?.attacker?.champion.id);
-  const [memberId, setMemberId] = useState<number | undefined>(current?.attacker?.memberId);
+  const [memberId, setMemberId] = useState<number | undefined>(
+    current?.attacker?.memberId ?? undefined,
+  );
   const [attackerQuery, setAttackerQuery] = useState("");
   const [strategy, setStrategy] = useState(current?.strategy ?? "");
   const [videoUrl, setVideoUrl] = useState(current?.videoUrl ?? "");
@@ -151,6 +153,10 @@ export function WarNodeSheet({
   );
   const selected = candidates.find(({ entry }) => entry.championId === championId);
   const owner = selected?.owners.find((o) => o.member.id === memberId);
+  /** The counter as saved, for when nobody can bring it any more (it still has to be visible). */
+  const saved = current?.attacker?.champion.id === championId ? current?.attacker : undefined;
+  const shownChampion = selected?.entry ?? saved?.champion;
+  const attackerStars = owner?.entry.stars ?? selected?.entry.stars ?? saved?.stars ?? undefined;
 
   /** The route of the chosen member with this node in it: does it still only go up? */
   const conflict = owner
@@ -163,8 +169,8 @@ export function WarNodeSheet({
     : false;
 
   const attackerChanged =
-    (owner?.member.id ?? undefined) !== current?.attacker?.memberId ||
-    (owner?.entry.championId ?? undefined) !== current?.attacker?.champion.id;
+    (owner?.member.id ?? undefined) !== (current?.attacker?.memberId ?? undefined) ||
+    championId !== current?.attacker?.champion.id;
   const changed =
     defenderId !== current?.defender?.id ||
     attackerChanged ||
@@ -197,14 +203,21 @@ export function WarNodeSheet({
       node,
       defenderChampionId: defenderId,
       attackerMemberId: owner?.member.id,
-      attackerChampionId: owner?.entry.championId,
-      attackerStars: owner?.entry.stars,
+      attackerChampionId: championId,
+      attackerStars,
       strategy,
       videoUrl,
     });
 
   const requestClose = () => (changed && canEdit ? setAsking(true) : onClose());
-  const attackerHasGlobal = selected ? hasGlobal(selected.entry, attackGlobal) : false;
+  const attackerHasGlobal = shownChampion
+    ? hasGlobal(
+        "championId" in shownChampion
+          ? shownChampion
+          : { championId: shownChampion.id, tags: shownChampion.tags },
+        attackGlobal,
+      )
+    : false;
   const defenderHasGlobal = defender
     ? hasGlobal({ championId: defender.id, tags: defender.tags }, defenseGlobal)
     : false;
@@ -234,6 +247,7 @@ export function WarNodeSheet({
                     size="size-14"
                   />
                   <span className="text-small font-semibold">{defender.name}</span>
+                  <span className="text-caption text-fg-muted min-h-8">Opposing defender</span>
                   {canEdit && (
                     <Button
                       size="sm"
@@ -242,7 +256,7 @@ export function WarNodeSheet({
                         setDefenderQuery("");
                       }}
                     >
-                      Change
+                      <X aria-hidden /> Remove
                     </Button>
                   )}
                 </>
@@ -254,18 +268,20 @@ export function WarNodeSheet({
               <span className="text-caption text-class-science font-semibold tracking-[0.08em] uppercase">
                 Attacker
               </span>
-              {selected && owner ? (
+              {shownChampion ? (
                 <>
                   <GlobalAvatar
-                    champion={selected.entry}
+                    champion={shownChampion}
                     isGlobal={attackerHasGlobal}
                     icon={globalIcon}
                     size="size-14"
                     danger={conflict}
                   />
-                  <span className="text-small font-semibold">{selected.entry.name}</span>
-                  <span className="text-caption text-fg-muted">
-                    {owner.member.name} · {owner.entry.stars}★ {championStats(owner.entry)}
+                  <span className="text-small font-semibold">{shownChampion.name}</span>
+                  <span className="text-caption text-fg-muted min-h-8">
+                    {owner
+                      ? `${owner.member.name} · ${owner.entry.stars}★ ${championStats(owner.entry)}`
+                      : "No player yet"}
                   </span>
                   {canEdit && (
                     <Button
@@ -276,7 +292,7 @@ export function WarNodeSheet({
                         setAttackerQuery("");
                       }}
                     >
-                      Change
+                      <X aria-hidden /> Remove
                     </Button>
                   )}
                 </>
@@ -328,7 +344,7 @@ export function WarNodeSheet({
             </fieldset>
           )}
 
-          {canEdit && !selected && (
+          {canEdit && championId === undefined && (
             <fieldset className="flex shrink-0 flex-col gap-2">
               <SearchField
                 aria-label="Search attacker"
@@ -345,7 +361,7 @@ export function WarNodeSheet({
                         type="button"
                         onClick={() => {
                           setChampionId(entry.championId);
-                          setMemberId(owners.length === 1 ? owners[0]!.member.id : undefined);
+                          setMemberId(undefined);
                           setAttackerQuery("");
                         }}
                         className="hover:bg-surface-2 text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
@@ -378,16 +394,16 @@ export function WarNodeSheet({
             </fieldset>
           )}
 
-          {canEdit && selected && !owner && (
+          {canEdit && selected && (
             <label className="text-small text-fg-muted flex flex-col gap-1">
-              Player for {selected.entry.name}
+              Player for {selected.entry.name} (optional)
               <NativeSelect
                 value={memberId ?? ""}
-                onChange={(event) => setMemberId(Number(event.target.value))}
+                onChange={(event) =>
+                  setMemberId(event.target.value === "" ? undefined : Number(event.target.value))
+                }
               >
-                <option value="" disabled>
-                  Choose a player
-                </option>
+                <option value="">No player yet</option>
                 {selected.owners.map(({ member: m, entry }) => (
                   <option key={m.id} value={m.id}>
                     {m.name} · {entry.stars}★ {championStats(entry)}

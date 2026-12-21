@@ -246,7 +246,7 @@ export async function renderAttackMapImage(
     context.font = "700 13px system-ui, sans-serif";
     context.fillStyle = t.text;
     context.fillText(String(node), x, y + r + 4);
-    if (entry?.attacker) {
+    if (entry?.attacker?.memberName) {
       context.fillStyle = conflict ? t.danger : t.muted;
       drawNodeLabel(
         context,

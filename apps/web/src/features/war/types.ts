@@ -35,11 +35,12 @@ export interface WarNodeView {
   defender: ChampionLite | undefined;
   attacker:
     | {
-        memberId: number;
-        memberName: string;
+        /** Null while the counter is planned but nobody is chosen to bring it yet. */
+        memberId: number | null;
+        memberName: string | null;
         telegramName: string | null;
         champion: ChampionLite;
-        stars: number;
+        stars: number | null;
         /** From the member's roster entry; null if they no longer own it. */
         rank: number | null;
         signature: number | null;
