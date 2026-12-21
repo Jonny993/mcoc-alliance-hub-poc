@@ -1,9 +1,9 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@mcoc/ui/accordion";
-import { BanChip } from "@mcoc/ui/ban-chip";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { GlobalMark } from "@mcoc/ui/global-mark";
 import { cn } from "@mcoc/ui/lib/cn";
 import { PageTitle } from "@mcoc/ui/page-title";
+import { Ban } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -36,7 +36,29 @@ const toNumber = (value: string | string[] | undefined) => {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
 };
 
-function BanRow({
+/** A champion as a round portrait only; the name is the accessible label and the hover title. */
+function BanAvatar({ champion, banned }: { champion: ChampionLite; banned: boolean }) {
+  return (
+    <span
+      role="img"
+      aria-label={champion.name}
+      title={champion.name}
+      className="relative inline-flex shrink-0"
+    >
+      <ChampionAvatar {...champion} className="size-11" />
+      {banned && (
+        <Ban
+          aria-hidden
+          strokeWidth={3}
+          className="text-danger bg-bg absolute -right-1 -bottom-1 size-4 rounded-full"
+        />
+      )}
+    </span>
+  );
+}
+
+/** Portraits of champions (bans, or the champions immune to bans), looked up by id. */
+function BanAvatars({
   label,
   tone,
   ids,
@@ -52,32 +74,13 @@ function BanRow({
   const list = ids
     .map((id) => champions.find((c) => c.id === id))
     .filter((c): c is ChampionLite => c !== undefined);
-  // Two columns on a phone so a long list does not fill the screen; wrapping chips from tablet up.
-  const chipsClass = "grid grid-cols-2 gap-2 md:flex md:flex-wrap";
-  const chips =
+  const avatars =
     list.length === 0 ? (
       <span className="text-small text-fg-muted">none</span>
     ) : (
-      list.map((champion) =>
-        tone === "danger" ? (
-          <BanChip
-            key={champion.id}
-            championClass={champion.championClass}
-            className="max-md:min-w-0 max-md:gap-1.5 max-md:px-2.5 max-md:[&>[aria-label=Banned]]:hidden"
-          >
-            <ChampionAvatar {...champion} className="size-5 shrink-0 border" />
-            <span className="truncate">{champion.name}</span>
-          </BanChip>
-        ) : (
-          <span
-            key={champion.id}
-            className="border-line bg-surface-2 text-small flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1"
-          >
-            <ChampionAvatar {...champion} className="size-5 shrink-0 border" />
-            <span className="truncate">{champion.name}</span>
-          </span>
-        ),
-      )
+      list.map((champion) => (
+        <BanAvatar key={champion.id} champion={champion} banned={tone === "danger"} />
+      ))
     );
   const labelClass = cn(
     "text-caption font-bold tracking-[0.1em] uppercase",
@@ -92,16 +95,15 @@ function BanRow({
           <AccordionTrigger className={cn(labelClass, "text-caption min-h-10 px-3 font-bold")}>
             {label} · {list.length}
           </AccordionTrigger>
-          <AccordionContent className={cn(chipsClass, "px-3 pb-3")}>{chips}</AccordionContent>
+          <AccordionContent className="flex flex-wrap gap-2 px-3 pb-3">{avatars}</AccordionContent>
         </AccordionItem>
       </Accordion>
     );
   }
   return (
-    <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
-      {/* On a phone the label has its own row and the chips follow in two columns. */}
+    <div className="flex flex-col gap-2">
       <span className={labelClass}>{label}</span>
-      {list.length === 0 ? chips : <div className={cn(chipsClass, "md:contents")}>{chips}</div>}
+      <div className="flex flex-wrap gap-2">{avatars}</div>
     </div>
   );
 }
@@ -230,20 +232,15 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
                 </>
               )}
             </p>
-            <BanRow
-              label={`Fixed bans · tier ${war.tier}`}
+            <BanAvatars
+              label={`Bans · tier ${war.tier}`}
               tone="danger"
-              ids={tier?.fixedBanIds ?? []}
-              champions={champions}
-            />
-            <BanRow
-              label="Banned this war"
-              tone="danger"
-              ids={war.bannedIds}
+              // The fixed bans of the tier and the ones chosen for this war: all of them count.
+              ids={[...new Set([...(tier?.fixedBanIds ?? []), ...war.bannedIds])]}
               champions={champions}
             />
             {(tier?.immuneIds.length ?? 0) > 0 && (
-              <BanRow
+              <BanAvatars
                 label="Immune to bans"
                 tone="muted"
                 collapsible
