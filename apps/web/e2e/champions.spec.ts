@@ -4,7 +4,8 @@ import { expect, test } from "@playwright/test";
 const expectCatalog = process.env.E2E_EXPECT_HEALTHY === "1";
 
 test("champions page shows the catalog or a clear error", async ({ page }) => {
-  await page.goto("/champions");
+  // The page shows 60 champions per page; ask for the whole catalog when it is imported.
+  await page.goto(expectCatalog ? "/champions?show=400" : "/champions");
   await expect(page.getByRole("heading", { level: 1, name: "Champions" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Filter by class" })).toBeVisible();
 
