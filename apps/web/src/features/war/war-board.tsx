@@ -9,10 +9,25 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@mcoc/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@mcoc/ui/dropdown-menu";
 import { GlobalMark } from "@mcoc/ui/global-mark";
 import { cn } from "@mcoc/ui/lib/cn";
 import { WarMap, WarMapSlot } from "@mcoc/ui/war-map";
-import { Check, ClipboardCopy, ImageDown, Trash2, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ClipboardCopy,
+  Download,
+  Map as MapIcon,
+  Table2,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import { Loader } from "@mcoc/ui/loader";
@@ -218,12 +233,25 @@ export function WarBoard({
           <Button size="sm" disabled={assigned === 0} onClick={() => void copy("all", plans)}>
             {copied === "all" ? <Check aria-hidden /> : <ClipboardCopy aria-hidden />} Chat message
           </Button>
-          <Button size="sm" disabled={nodes.length === 0} onClick={() => void exportImage("map")}>
-            <ImageDown aria-hidden /> Map
-          </Button>
-          <Button size="sm" disabled={assigned === 0} onClick={() => void exportImage("players")}>
-            <ImageDown aria-hidden /> Players
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" disabled={assigned === 0 && withDefender === 0}>
+                <Download aria-hidden /> Export<span className="max-md:hidden"> image</span>{" "}
+                <ChevronDown aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => void exportImage("map")}>
+                <MapIcon aria-hidden size={16} /> Map
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={assigned === 0}
+                onSelect={() => void exportImage("players")}
+              >
+                <Table2 aria-hidden size={16} /> Players and assignments
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {canEdit && (
             <Button
               size="sm"
