@@ -19,7 +19,7 @@ export function enabledProviders(env = serverEnv()): AuthProviderId[] {
   const enabled: AuthProviderId[] = [];
   if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) enabled.push("google");
   if (env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET) enabled.push("discord");
-  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_BOT_USERNAME) enabled.push("telegram");
+  if (env.TELEGRAM_CLIENT_ID && env.TELEGRAM_CLIENT_SECRET) enabled.push("telegram");
   if (env.LINE_CLIENT_ID && env.LINE_CLIENT_SECRET) enabled.push("line");
   return enabled;
 }
@@ -77,12 +77,16 @@ function createAuth() {
         : {}),
     },
     plugins: [
-      ...(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_BOT_USERNAME
+      ...(env.TELEGRAM_CLIENT_ID && env.TELEGRAM_CLIENT_SECRET
         ? [
             // The plugin's types do not fit `exactOptionalPropertyTypes`; the shape is the same.
             telegram({
-              botToken: env.TELEGRAM_BOT_TOKEN,
-              botUsername: env.TELEGRAM_BOT_USERNAME,
+              loginWidget: false,
+              oidc: {
+                enabled: true,
+                clientId: env.TELEGRAM_CLIENT_ID,
+                clientSecret: env.TELEGRAM_CLIENT_SECRET,
+              },
             }) as unknown as BetterAuthPlugin,
           ]
         : []),

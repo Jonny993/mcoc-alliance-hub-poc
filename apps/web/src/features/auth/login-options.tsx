@@ -1,85 +1,57 @@
 "use client";
 
 import { Button } from "@mcoc/ui/button";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 
-export type LoginProvider = "discord" | "google" | "telegram" | "line";
+import { providerIcons } from "./provider-icons";
 
-type SocialProvider = Exclude<LoginProvider, "telegram">;
+export type LoginProvider = "google" | "discord" | "telegram" | "line";
 
-const labels: Record<SocialProvider, string> = {
-  google: "Continue with Google",
-  discord: "Continue with Discord",
-  line: "Continue with LINE",
-};
+const options: { id: LoginProvider; name: string; socialId: string }[] = [
+  { id: "google", name: "Google", socialId: "google" },
+  { id: "discord", name: "Discord", socialId: "discord" },
+  // Telegram signs in with OpenID Connect, under the id its plugin gives that flow.
+  { id: "telegram", name: "Telegram", socialId: "telegram-oidc" },
+  { id: "line", name: "LINE", socialId: "line" },
+];
 
-function TelegramButton({ next }: { next: string }) {
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let widget: { destroy: () => void } | undefined;
-    let cancelled = false;
-    void authClient
-      .initTelegramWidget("telegram-login", { size: "large" }, async (data) => {
-        const result = await authClient.signInWithTelegram(data);
-        if (result.error) {
-          setError(result.error.message ?? "Telegram sign-in failed.");
-          return;
-        }
-        window.location.assign(next);
-      })
-      .then((created) => {
-        if (cancelled) created.destroy();
-        else widget = created;
-      });
-    return () => {
-      cancelled = true;
-      widget?.destroy();
-    };
-  }, [next]);
-  return (
-    <div className="flex flex-col items-start gap-2">
-      <div id="telegram-login" />
-      {error && (
-        <p role="alert" className="text-small text-danger">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** One button per configured sign-in method. */
+/** One button per configured sign-in method, all alike: the mark on the left, the same words. */
 export function LoginOptions({ providers, next }: { providers: LoginProvider[]; next: string }) {
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<LoginProvider | null>(null);
 
-  async function social(provider: SocialProvider) {
-    setPending(true);
+  async function signIn(id: LoginProvider, provider: string) {
+    setPending(id);
     setError(null);
     const result = await authClient.signIn.social({ provider, callbackURL: next });
     if (result.error) {
       setError(result.error.message ?? "Sign-in failed. Try again.");
-      setPending(false);
+      setPending(null);
     }
   }
 
   return (
     <div className="flex flex-col gap-3">
-      {(["google", "discord", "line"] as const)
-        .filter((provider) => providers.includes(provider))
-        .map((provider) => (
+      {options
+        .filter((option) => providers.includes(option.id))
+        .map((option) => (
           <Button
-            key={provider}
+            key={option.id}
             variant="secondary"
-            disabled={pending}
-            onClick={() => void social(provider)}
+            size="lg"
+            className="relative w-full"
+            loading={pending === option.id}
+            disabled={pending !== null}
+            onClick={() => void signIn(option.id, option.socialId)}
           >
-            {labels[provider]}
+            <span className="absolute left-4 flex size-5 [&>svg]:size-5">
+              {providerIcons[option.id]}
+            </span>
+            Continue with {option.name}
           </Button>
         ))}
-      {providers.includes("telegram") && <TelegramButton next={next} />}
       {error && (
         <p role="alert" className="text-small text-danger">
           {error}
