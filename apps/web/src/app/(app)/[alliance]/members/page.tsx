@@ -1,0 +1,186 @@
+import { BATTLEGROUPS, MAX_ALLIANCE_MEMBERS, MEMBERS_PER_BATTLEGROUP } from "@mcoc/db/schema";
+import { NavTabs } from "@mcoc/ui/nav-tabs";
+import { PageTitle } from "@mcoc/ui/page-title";
+import type { Metadata, Route } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
+import { getViewer } from "@/features/auth/access";
+import { mayDemote } from "@/features/auth/access-rules";
+import { requirePlanner } from "@/features/auth/guard";
+import { AccountsPanel, InvitesPanel } from "@/features/alliance/access-panel";
+import { AddMemberDialog, MemberRow } from "@/features/alliance/forms";
+import { ImportExportDialog } from "@/features/alliance/import-export-dialog";
+import { canManageAlliance } from "@/features/alliance/permissions";
+import {
+  getAccessOverview,
+  getAlliance,
+  type AccessOverview,
+  type AllianceOverview,
+} from "@/features/alliance/queries";
+import { countByBattlegroup } from "@/features/alliance/schema";
+import { LinkPending } from "@/features/shared/link-pending";
+import { RefreshButton } from "@/features/shared/refresh-button";
+
+export const metadata: Metadata = { title: "Members & invites" };
+export const dynamic = "force-dynamic";
+
+/** The players of the alliance; officers and the hub admin also manage them and their invites. */
+export default async function MembersPage({
+  params,
+  searchParams,
+}: PageProps<"/[alliance]/members">) {
+  const { alliance: slug } = await params;
+  const query = await searchParams;
+  await requirePlanner(slug);
+  let canEdit = false;
+  const viewer = await getViewer();
+
+  let overview: AllianceOverview | null = null;
+  let access: AccessOverview = { invites: [], accounts: [] };
+  try {
+    overview = await getAlliance();
+    canEdit = overview !== null && (await canManageAlliance(overview.alliance.id));
+    if (overview && canEdit) access = await getAccessOverview(overview.alliance.id);
+  } catch (error) {
+    console.error("Members unavailable", error);
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <PageTitle>Members</PageTitle>
+        <p
+          role="alert"
+          className="rounded-card border-line bg-surface text-body text-fg border p-4"
+        >
+          The members are not available right now. Try again in a moment.
+        </p>
+      </div>
+    );
+  }
+  if (!overview) redirect("/dashboard");
+
+  const { alliance, members } = overview;
+  const counts = countByBattlegroup(members);
+  const linked = new Set(members.map((member) => member.userId));
+  const waiting = access.accounts.filter((account) => !linked.has(account.userId));
+  const tab = canEdit && query.tab === "invites" ? "invites" : "players";
+  const battlegroup = BATTLEGROUPS.find((bg) => String(bg) === query.bg) ?? 1;
+  const inGroup = members.filter((member) => member.battlegroup === battlegroup);
+  const full = counts[battlegroup] >= MEMBERS_PER_BATTLEGROUP;
+  const path = `/${slug}/members`;
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <div className="flex items-end justify-between gap-3">
+        <PageTitle>Members</PageTitle>
+        <p className="text-small text-fg-muted">
+          <span className="text-body-strong text-fg">{members.length}</span> /{" "}
+          {MAX_ALLIANCE_MEMBERS} members
+        </p>
+      </div>
+      {canEdit && (
+        <NavTabs
+          label="Members sections"
+          current={tab}
+          items={[
+            { id: "players", href: path, label: "Players" },
+            {
+              id: "invites",
+              href: `${path}?tab=invites`,
+              label: waiting.length > 0 ? `Invites (${waiting.length})` : "Invites",
+            },
+          ]}
+          renderLink={({ item, ...props }) => (
+            <Link {...props} href={item.href as Route}>
+              {item.label}
+              <LinkPending />
+            </Link>
+          )}
+        />
+      )}
+
+      {tab === "players" ? (
+        <>
+          <nav aria-label="Battlegroups" className="flex gap-2">
+            {BATTLEGROUPS.map((bg) => (
+              <Link
+                key={bg}
+                href={`${path}?bg=${bg}` as Route}
+                aria-current={bg === battlegroup ? "true" : undefined}
+                className="border-line rounded-card hover:border-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft flex min-w-24 flex-1 items-center justify-between gap-3 border px-4 py-2 md:flex-none"
+              >
+                <span className="heading font-bold">BG{bg}</span>
+                <span className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums">
+                  <LinkPending />
+                  {counts[bg]}/{MEMBERS_PER_BATTLEGROUP}
+                </span>
+              </Link>
+            ))}
+          </nav>
+          {canEdit && (
+            <div className="flex items-center justify-between gap-2">
+              <ImportExportDialog
+                allianceId={alliance.id}
+                canEdit={canEdit}
+                hasMembers={members.length > 0}
+                full={members.length >= MAX_ALLIANCE_MEMBERS}
+              />
+              <AddMemberDialog
+                key={battlegroup}
+                allianceId={alliance.id}
+                battlegroup={battlegroup}
+                canAdd={!full}
+                reason={`Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members)`}
+              />
+            </div>
+          )}
+          <section
+            aria-label={`Battlegroup ${battlegroup}`}
+            className="rounded-card border-line bg-surface overflow-hidden border"
+          >
+            {inGroup.length === 0 ? (
+              <p className="text-small text-fg-muted px-4 py-3">No members yet.</p>
+            ) : (
+              <ul className="[&>li:first-child]:border-t-0">
+                {inGroup.map((member) => (
+                  <MemberRow
+                    key={member.id}
+                    member={member}
+                    members={members}
+                    canEdit={canEdit}
+                    locked={!mayDemote(viewer, member)}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      ) : (
+        <>
+          <section
+            aria-label="Waiting to be linked"
+            className="rounded-card border-line bg-surface overflow-hidden border"
+          >
+            <div className="flex items-center justify-between gap-2 px-4 py-3">
+              <h2 className="heading text-fg text-[17px] font-bold">Waiting to be linked</h2>
+              <RefreshButton label="Refresh the waiting list" />
+            </div>
+            <AccountsPanel
+              accounts={waiting}
+              members={members}
+              allianceId={alliance.id}
+              canEdit={canEdit}
+              lockedIds={members.filter((m) => !mayDemote(viewer, m)).map((m) => m.id)}
+            />
+          </section>
+          <section
+            aria-label="Invite links"
+            className="rounded-card border-line bg-surface flex flex-col gap-3 overflow-hidden border pt-3"
+          >
+            <h2 className="heading text-fg px-4 text-[17px] font-bold">Invite links</h2>
+            <InvitesPanel invites={access.invites} />
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

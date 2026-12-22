@@ -6,12 +6,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps, ReactNode } from "react";
 
-import { BottomNav, NavRail, Sidebar } from "@mcoc/ui/app-nav";
+import { BottomNav, NavRail, Sidebar, type NavItem } from "@mcoc/ui/app-nav";
 import { Logo } from "@mcoc/ui/logo";
 
 import { appLogoVariant } from "@/lib/brand";
 
-import { bottomItems, moreIds, navGroups, sectionIdForPath } from "./navigation";
+import { bottomItems, isShown, moreIds, navGroups, sectionIdForPath } from "./navigation";
+import { sectionHref } from "@/features/alliance/slug";
 
 /** Next.js Link for the design-system navigation, which passes plain string hrefs. */
 function NavLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
@@ -46,28 +47,52 @@ function Brand() {
 export function AppShell({
   children,
   allianceName,
-  showHub = false,
+  allianceSlug,
+  showAdmin = false,
+  showPlanning = false,
+  canSwitch = false,
+  account,
 }: {
   children: ReactNode;
   /** The alliance being looked at: MCOC Alliance HUB is the container, the alliance is inside it. */
   allianceName?: string | undefined;
-  /** Admins only: the name links to the hub with all the alliances. */
-  showHub?: boolean;
+  /** Address of the alliance, for the links to its sections. */
+  allianceSlug?: string | undefined;
+  /** There is more than one alliance to choose from, or one to add. */
+  canSwitch?: boolean;
+  /** The hub admin sees the Admin section. */
+  showAdmin?: boolean;
+  /** Officers and the hub admin see the Admin group. */
+  showPlanning?: boolean;
+  /** Sign-in state (a slot, so the shell stays free of server code). */
+  account?: ReactNode;
 }) {
   const pathname = usePathname();
   const current = sectionIdForPath(pathname);
+  const inAlliance = (entry: NavItem) => ({
+    ...entry,
+    href: sectionHref(allianceSlug, entry.href),
+  });
+  const groups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .filter((entry) => isShown(entry.id, { admin: showAdmin, planner: showPlanning }))
+        .map(inAlliance),
+    }))
+    .filter((group) => group.items.length > 0);
   const bottomCurrent = current && moreIds.includes(current) ? "more" : current;
 
   return (
     <div className="flex min-h-dvh">
       <NavRail
-        groups={navGroups}
+        groups={groups}
         current={current}
         linkAs={NavLink}
         className="sticky top-0 hidden h-dvh shrink-0 overflow-y-auto md:flex lg:hidden"
       />
       <Sidebar
-        groups={navGroups}
+        groups={groups}
         current={current}
         linkAs={NavLink}
         header={<Brand />}
@@ -91,23 +116,24 @@ export function AppShell({
             <Logo variant={appLogoVariant} size={36} className="lg:hidden" />
             <div className="flex min-w-0 flex-col">
               <span className="text-caption text-fg-muted">MCOC Alliance HUB</span>
-              {showHub ? (
+              {canSwitch ? (
                 <Link
-                  href="/hub"
-                  aria-label="All alliances"
+                  href="/dashboard"
+                  aria-label="My alliances"
                   className="text-small text-fg hover:text-accent-ink flex min-w-0 items-center gap-1 font-semibold"
                 >
-                  <span className="truncate">{allianceName ?? "No alliance yet"}</span>
+                  <span className="truncate">{allianceName ?? "Choose an alliance"}</span>
                   <ChevronDown aria-hidden className="text-fg-muted size-4 shrink-0" />
                 </Link>
               ) : (
-                <span className="text-small text-fg truncate font-semibold">
-                  {allianceName ?? "No alliance yet"}
-                </span>
+                <span className="text-small text-fg truncate font-semibold">{allianceName}</span>
               )}
             </div>
           </div>
-          <SettingsLink className="hidden md:inline-flex lg:hidden" />
+          <div className="flex items-center gap-3">
+            {account}
+            <SettingsLink className="hidden md:inline-flex lg:hidden" />
+          </div>
         </header>
 
         <main className="flex flex-1 flex-col px-4 pt-2 pb-[calc(var(--spacing-nav-bottom)+1.5rem)] md:px-6 md:pt-6 md:pb-8 lg:px-8">
@@ -116,7 +142,7 @@ export function AppShell({
       </div>
 
       <BottomNav
-        items={bottomItems}
+        items={bottomItems.map(inAlliance)}
         current={bottomCurrent}
         linkAs={NavLink}
         className="fixed inset-x-0 bottom-0 z-10 md:hidden"

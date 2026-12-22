@@ -2,20 +2,20 @@
 
 The design system of MCOC Alliance HUB, a free, non-commercial companion app for Marvel Contest of Champions alliances: rosters, war planning, counters and the champion database. It is built mobile-first and used mostly on a phone during alliance war, often one-handed and in a hurry.
 
-Source designs: the Claude Design canvas *MCOC Alliance HUB – visual directions* (pages *Directions* and *Cosmic Arena · Screens*), copied in the repository under `docs/design/canvas/`.
+Source designs: the Claude Design canvas _MCOC Alliance HUB – visual directions_ (pages _Directions_ and _Cosmic Arena · Screens_), copied in the repository under `docs/design/canvas/`.
 
 ## Themes
 
 Three themes, each in a dark and a light variant, chosen by the player in settings. **Cosmic Arena · Dark is the default.** Set the theme with `data-theme` on `<html>`:
 
-| `data-theme` | Theme | Heading face | Card radius |
-| --- | --- | --- | --- |
-| `cosmic-dark` (default) | Cosmic Arena | Oxanium, uppercase | `radius-lg` 14px |
-| `cosmic-light` | Cosmic Arena | Oxanium, uppercase | 14px |
-| `command-dark` | Command Center | Space Grotesk | `radius-md` 10px |
-| `command-light` | Command Center | Space Grotesk | 10px |
-| `clean-light` | Clean Ops | Inter Tight | 12px |
-| `clean-dark` | Clean Ops | Inter Tight | 12px |
+| `data-theme`            | Theme          | Heading face       | Card radius      |
+| ----------------------- | -------------- | ------------------ | ---------------- |
+| `cosmic-dark` (default) | Cosmic Arena   | Oxanium, uppercase | `radius-lg` 14px |
+| `cosmic-light`          | Cosmic Arena   | Oxanium, uppercase | 14px             |
+| `command-dark`          | Command Center | Space Grotesk      | `radius-md` 10px |
+| `command-light`         | Command Center | Space Grotesk      | 10px             |
+| `clean-light`           | Clean Ops      | Inter Tight        | 12px             |
+| `clean-dark`            | Clean Ops      | Inter Tight        | 12px             |
 
 Colour tokens change per theme. The heading face, its case and tracking, and the card radius change through three CSS variables in `components/bundle.css`: `--font-heading`, `--heading-case`, `--radius-card`. Components read those, never a theme name.
 
@@ -23,7 +23,7 @@ Colour tokens change per theme. The heading face, its case and tracking, and the
 
 - **English only** in the product, short and literal. Use the game's own words: battlegroup (BG1–BG3), node, path, defender, attacker, ban, rank (R1–R5), ascension (A1–A4), signature level (Sig 200), rarity (7★).
 - Sentence case for buttons and labels ("Edit roster", "Search member"); page titles are short nouns ("War plan", "Members & invites"). Cosmic Arena renders titles and card headings in uppercase through CSS: write them in sentence case.
-- Numbers carry the meaning: "20 / 30", "Path 7/5 · 4 fights", "BG1 10/10". Use a thin middle dot ` · ` to join facts on one line.
+- Numbers carry the meaning: "20 / 30", "Path 7/5 · 4 fights", "BG1 10/10". Use a thin middle dot `·` to join facts on one line.
 - No exclamation marks, no emoji, no game-art pastiche. Placeholders for data still to come are written in `[brackets]`.
 
 ## Visual foundations
@@ -37,11 +37,11 @@ Colour tokens change per theme. The heading face, its case and tracking, and the
 
 ## Layout and navigation
 
-| Breakpoint | Width | Navigation (`AppNav`) | Layout |
-| --- | --- | --- | --- |
-| Phone | < 768px | `bottom`: War, Defense, Roster, Counters, More | one column; filters as horizontally scrolling chip rows |
-| Tablet | 768–1199px | `rail`: 96px icon rail, all nine sections | one wide column, 4-up champion grid |
-| Desktop | ≥ 1200px | `sidebar`: 252px, grouped War / Alliance / Database; top bar with season, champion search, avatar | two or three columns: list + detail, map + players |
+| Breakpoint | Width      | Navigation (`AppNav`)                                                                             | Layout                                                  |
+| ---------- | ---------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Phone      | < 768px    | `bottom`: War, Defense, Roster, Counters, More                                                    | one column; filters as horizontally scrolling chip rows |
+| Tablet     | 768–1199px | `rail`: 96px icon rail, all nine sections                                                         | one wide column, 4-up champion grid                     |
+| Desktop    | ≥ 1200px   | `sidebar`: 252px, grouped War / Alliance / Database; top bar with season, champion search, avatar | two or three columns: list + detail, map + players      |
 
 Sections: War (War plan, Defense, Counters, Fight videos), Alliance (Roster, Members & invites, Stats), Database (Champions, Relics).
 

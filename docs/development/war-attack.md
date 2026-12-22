@@ -11,7 +11,7 @@
 
 ## Bans
 
-- **Fixed bans** and **ban-immune champions** are set per tier in Admin → War season (_Bans per tier_). The number of fixed bans is the length of the list. A new season starts with a copy of the previous one.
+- **Fixed bans** and **ban-immune champions** are set per tier in the War season page (_Bans per tier_). The number of fixed bans is the length of the list. A new season starts with a copy of the previous one.
 - Each war adds up to five **bans of the opposing alliance** (_Settings_).
 - A banned champion is not offered as an attacker, unless it is on the tier's immune list.
 - The season also holds how many different champions an attacker brings (default 3, editable in the season settings: some seasons with alternative maps allow 2).

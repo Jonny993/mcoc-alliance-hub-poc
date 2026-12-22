@@ -1,14 +1,14 @@
 # War defense
 
-`/defense` plans the defense of an Alliance War season before the attack ([#93](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/93)). The attack phase will exclude the champions placed here. Seasons and globals are managed in `/admin/season` (Admin → War season).
+`/defense` plans the defense of an Alliance War season before the attack ([#93](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/93)). The attack phase will exclude the champions placed here. Seasons and globals are managed in `/<slug>/season` (**War season**, in the Admin group of the menu, for officers and the hub admin).
 
 ## Seasons
 
 - A **season** is the same for the three battlegroups and numbered (72). Only one is open at a time. An **off season** (the wars between the end of a season and the war before the next one) is a season of its own, with the number of the season it follows; it does not count for the rating but shares the globals of that season.
 - Fields: number, kind, optional start and end dates and planned wars (default 12, changed by admin or officer when Kabam shortens it). Starting a season opens no war. The season also keeps the **current tier**, which decides which node list the defense shows: it is carried over from the previous season (tier 1 for the first) until opening a war, which will set the tier, exists.
 - **Start a season** closes the open one and opens the next with the **defense and the globals of the previous season copied in**, ready to change. Defenders that no longer fit (the player moved or left, no longer owns the champion, has more than five) are left out and counted.
-- **Edit the current season** in `/admin/season`: type, number, planned wars and dates. Saving asks for a confirmation that lists what changes (for example "Planned wars: 12 → 10"). **Delete season** removes it with its defense and globals after a confirmation; if it was the open season, the newest remaining one is reopened.
-- Closed seasons stay available in `/defense` and `/admin/season`, read-only.
+- **Edit the current season** in `/<slug>/season`: type, number, planned wars and dates. Saving asks for a confirmation that lists what changes (for example "Planned wars: 12 → 10"). **Delete season** removes it with its defense and globals after a confirmation; if it was the open season, the newest remaining one is reopened.
+- Closed seasons stay available in `/defense` and `/<slug>/season`, read-only.
 
 ## Defense
 
@@ -21,7 +21,7 @@
 
 ## Globals
 
-Each season has an attack and a defense **global**: a name (such as "Genesis (2026) - 3"), the effect lines as printed, and the champions it applies to (a defender set for the defense global, an attacker set for the attack global). The wiki import does not carry Kabam's season tags (such as #Genesis2026), so the champions a global applies to are **picked by hand** in `/admin/season` (searchable list, inherited by the next season); the tag is optional and, when given, also matches a champion whose catalog tags contain it ( tags are compared without case, spaces or `#`. The defense page shows a globe badge on affected defenders on the map, and their node panel lists the global's effects after the node's own. The attack global is stored for the attack phase. Globals are informational: the app does not compute with them.
+Each season has an attack and a defense **global**: a name (such as "Genesis (2026) - 3"), the effect lines as printed, and the champions it applies to (a defender set for the defense global, an attacker set for the attack global). The wiki import does not carry Kabam's season tags (such as #Genesis2026), so the champions a global applies to are **picked by hand** in `/<slug>/season` (searchable list, inherited by the next season); the tag is optional and, when given, also matches a champion whose catalog tags contain it ( tags are compared without case, spaces or `#`. The defense page shows a globe badge on affected defenders on the map, and their node panel lists the global's effects after the node's own. The attack global is stored for the attack phase. Globals are informational: the app does not compute with them.
 
 ## Node effects
 

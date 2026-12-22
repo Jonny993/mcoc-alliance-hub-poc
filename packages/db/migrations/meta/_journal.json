@@ -99,6 +99,34 @@
       "when": 1797962348374,
       "tag": "0013_war_team",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797971958539,
+      "tag": "0014_auth_and_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797972806581,
+      "tag": "0015_alliance_slug",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797975442455,
+      "tag": "0016_player_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797976524788,
+      "tag": "0017_officer_appointed_by",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+import { allianceUrl } from "./alliance-url";
+
 test("roster page shows a roster, an empty state or a clear error", async ({ page }) => {
-  await page.goto("/roster");
+  await page.goto(await allianceUrl(page, "roster"));
   await expect(page.getByRole("heading", { level: 1, name: "Roster" })).toBeVisible();
 
   // Depending on the database: no alliance yet, an empty or filled roster, or no database.
@@ -13,7 +15,7 @@ test("roster page shows a roster, an empty state or a clear error", async ({ pag
 });
 
 test("roster is reachable from the navigation", async ({ page }) => {
-  await page.goto("/war");
+  await page.goto(await allianceUrl(page, "war"));
   await page
     .getByRole("navigation", { name: "Main" })
     .locator("visible=true")
@@ -23,7 +25,7 @@ test("roster is reachable from the navigation", async ({ page }) => {
 });
 
 test("the roster offers to import champions from screenshots", async ({ page }) => {
-  await page.goto("/roster");
+  await page.goto(await allianceUrl(page, "roster"));
   const addMenu = page.getByRole("button", { name: "Add champion(s)" });
   // Only shown when there is an editable roster (a database with an alliance and members).
   if (!(await addMenu.isVisible())) return;

@@ -18,6 +18,7 @@ export interface WarView {
   number: number;
   tier: number;
   opponent: string;
+  opponentTag: string;
   bannedIds: number[];
   result: WarResult | null;
 }
@@ -100,4 +101,10 @@ export function exportTitle(war: {
   const opponent = war.opponent.trim();
   const sides = opponent === "" ? war.allianceName : `${war.allianceName} VS ${opponent}`;
   return `${sides}, Tier ${war.tier}, BG${war.battlegroup} Attack`;
+}
+
+/** The opposing alliance as written in the game, "[TAG] Name"; empty when neither is known. */
+export function opponentName(tag: string, name: string): string {
+  const parts = [tag.trim() && `[${tag.trim()}]`, name.trim()];
+  return parts.filter(Boolean).join(" ");
 }

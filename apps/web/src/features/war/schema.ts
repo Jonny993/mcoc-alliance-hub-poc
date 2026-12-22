@@ -20,6 +20,7 @@ const idList = z
   ]);
 
 const opponent = z.string().trim().max(60);
+const opponentTag = z.string().trim().max(10).default("");
 
 /** An empty choice means the outcome is not recorded. */
 const result = z
@@ -27,12 +28,19 @@ const result = z
   .default("")
   .transform((value) => (value === "" ? null : value));
 
-export const openWarSchema = z.object({ seasonId: id, tier, opponent, previousResult: result });
+export const openWarSchema = z.object({
+  seasonId: id,
+  tier,
+  opponent,
+  opponentTag,
+  previousResult: result,
+});
 
 export const updateWarSchema = z.object({
   warId: id,
   tier,
   opponent,
+  opponentTag,
   result,
   bannedIds: idList.refine((ids) => ids.length <= MAX_WAR_BANS, {
     error: `The opposing alliance bans at most ${MAX_WAR_BANS} champions`,

@@ -182,6 +182,8 @@ export const wars = pgTable(
     number: smallint().notNull(),
     tier: smallint().notNull(),
     opponent: text().notNull().default(""),
+    /** Tag of the opposing alliance; optional like its name. */
+    opponentTag: text().notNull().default(""),
     /** Champions the opposing alliance banned for this war (up to {@link MAX_WAR_BANS}). */
     bannedIds: integer()
       .array()

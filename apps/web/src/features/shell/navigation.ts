@@ -1,4 +1,5 @@
 import {
+  CalendarDays,
   ChartColumn,
   Ellipsis,
   Gem,
@@ -14,6 +15,8 @@ import {
 } from "lucide-react";
 import type { NavGroup, NavItem } from "@mcoc/ui/app-nav";
 
+import { isAllianceSection } from "@/features/alliance/slug";
+
 export interface Section {
   id: string;
   href: string;
@@ -23,7 +26,7 @@ export interface Section {
   summary: string;
 }
 
-/** The nine sections of the app, grouped as in the design system's sidebar. */
+/** The sections of the app, grouped as in the design system's sidebar. */
 export const navGroups: NavGroup[] = [
   {
     label: "War",
@@ -32,12 +35,13 @@ export const navGroups: NavGroup[] = [
       { id: "defense", href: "/defense", label: "Defense", icon: Shield },
       { id: "counters", href: "/counters", label: "Counters", icon: Target },
       { id: "videos", href: "/videos", label: "Fight videos", shortLabel: "Videos", icon: Video },
+      { id: "roster", href: "/roster", label: "Roster", icon: LayoutGrid },
     ],
   },
   {
-    label: "Alliance",
+    // For officers; the settings of the alliance are the hub admin's.
+    label: "Admin",
     items: [
-      { id: "roster", href: "/roster", label: "Roster", icon: LayoutGrid },
       {
         id: "members",
         href: "/members",
@@ -45,15 +49,28 @@ export const navGroups: NavGroup[] = [
         shortLabel: "Members",
         icon: Users,
       },
+      {
+        id: "season",
+        href: "/season",
+        label: "War season",
+        shortLabel: "Season",
+        icon: CalendarDays,
+      },
       { id: "stats", href: "/stats", label: "Stats", icon: ChartColumn },
-      { id: "admin", href: "/admin", label: "Admin", icon: ShieldCheck },
+      {
+        id: "admin",
+        href: "/admin",
+        label: "Alliance settings",
+        shortLabel: "Alliance",
+        icon: ShieldCheck,
+      },
     ],
   },
   {
     label: "Database",
     items: [
-      { id: "champions", href: "/champions", label: "Champions", icon: Star },
-      { id: "relics", href: "/relics", label: "Relics", icon: Gem },
+      { id: "champions", href: "/commons/champions", label: "Champions", icon: Star },
+      { id: "relics", href: "/commons/relics", label: "Relics", icon: Gem },
     ],
   },
 ];
@@ -75,8 +92,24 @@ export const bottomItems: NavItem[] = [
   { id: "more", href: "/more", label: "More", icon: Ellipsis },
 ];
 
+/** The entries somebody without that right does not see. */
+export function isShown(id: string, rights: { admin: boolean; planner: boolean }): boolean {
+  if (id === "admin") return rights.admin;
+  if (["members", "season", "stats"].includes(id)) return rights.planner;
+  return true;
+}
+
 /** Sections reached from More on phone. */
-export const moreIds = ["counters", "videos", "members", "stats", "admin", "champions", "relics"];
+export const moreIds = [
+  "counters",
+  "videos",
+  "season",
+  "members",
+  "stats",
+  "admin",
+  "champions",
+  "relics",
+];
 
 export const sections: Record<string, Section> = {
   war: {
@@ -132,14 +165,14 @@ export const sections: Record<string, Section> = {
   },
   champions: {
     id: "champions",
-    href: "/champions",
+    href: "/commons/champions",
     title: "Champions",
     milestone: "M3",
     summary: "The champion database from community sources, with abilities and synergies.",
   },
   relics: {
     id: "relics",
-    href: "/relics",
+    href: "/commons/relics",
     title: "Relics",
     milestone: "M3",
     summary: "The relic database, filterable by class, type and runes.",
@@ -148,8 +181,9 @@ export const sections: Record<string, Section> = {
 
 /** The section a path belongs to, for the active navigation item. */
 export function sectionIdForPath(pathname: string): string | undefined {
-  const first = pathname.split("/").filter(Boolean)[0];
-  if (!first) return undefined;
-  if (first === "more" || first === "settings") return first;
-  return allItems.some((entry) => entry.id === first) ? first : undefined;
+  const [first, second] = pathname.split("/").filter(Boolean);
+  // Under /<tag>/ and /commons/ the section is the second part.
+  const section = first === "commons" || isAllianceSection(second) ? second : first;
+  if (section === "more" || section === "settings") return section;
+  return allItems.some((entry) => entry.id === section) ? section : undefined;
 }

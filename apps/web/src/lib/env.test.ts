@@ -44,4 +44,16 @@ describe("parseServerEnv", () => {
     expect(env.VERCEL_ENV).toBe("preview");
     expect(env.VERCEL_GIT_COMMIT_SHA).toBe("abc1234def");
   });
+
+  it("treats empty variables as missing and defaults the auth settings", () => {
+    const env = parseServerEnv({ DATABASE_URL: validUrl, DISCORD_CLIENT_ID: "" });
+    expect(env.DISCORD_CLIENT_ID).toBeUndefined();
+    expect(env.HUB_ADMIN_EMAILS).toBeUndefined();
+  });
+
+  it("rejects a short auth secret", () => {
+    expect(() => parseServerEnv({ DATABASE_URL: validUrl, BETTER_AUTH_SECRET: "short" })).toThrow(
+      /BETTER_AUTH_SECRET: must be at least 32 characters/,
+    );
+  });
 });

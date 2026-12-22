@@ -5,7 +5,7 @@ const expectCatalog = process.env.E2E_EXPECT_HEALTHY === "1";
 
 test("champions page shows the catalog or a clear error", async ({ page }) => {
   // The page shows 60 champions per page; ask for the whole catalog when it is imported.
-  await page.goto(expectCatalog ? "/champions?show=400" : "/champions");
+  await page.goto(expectCatalog ? "/commons/champions?show=400" : "/commons/champions");
   await expect(page.getByRole("heading", { level: 1, name: "Champions" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Filter by class" })).toBeVisible();
 
@@ -22,7 +22,7 @@ test("champions page shows the catalog or a clear error", async ({ page }) => {
 test("filters by class and searches by name", async ({ page }) => {
   test.skip(!expectCatalog, "needs the imported catalog");
 
-  await page.goto("/champions");
+  await page.goto("/commons/champions");
   await page
     .getByRole("navigation", { name: "Filter by class" })
     .getByRole("link", { name: /Mystic/ })
@@ -34,7 +34,7 @@ test("filters by class and searches by name", async ({ page }) => {
   expect(classes.length).toBeGreaterThan(20);
   expect(new Set(classes)).toEqual(new Set(["mystic"]));
 
-  await page.goto("/champions");
+  await page.goto("/commons/champions");
   await page.getByRole("searchbox", { name: "Search by name" }).fill("spider");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/q=spider/);
@@ -46,7 +46,7 @@ test("filters by class and searches by name", async ({ page }) => {
 test("a card opens the champion details and Escape closes them", async ({ page }) => {
   test.skip(!expectCatalog, "needs the imported catalog");
 
-  await page.goto("/champions?class=cosmic");
+  await page.goto("/commons/champions?class=cosmic");
   const first = page.locator('[data-slot="champion-card"] h3').first();
   const name = (await first.textContent()) ?? "";
   await first.click();
@@ -74,6 +74,6 @@ test("a card opens the champion details and Escape closes them", async ({ page }
 
 test("a champion link opens the dialog directly", async ({ page }) => {
   test.skip(!expectCatalog, "needs the imported catalog");
-  await page.goto("/champions?champion=angela");
+  await page.goto("/commons/champions?champion=angela");
   await expect(page.getByRole("dialog", { name: "Angela" })).toBeVisible();
 });

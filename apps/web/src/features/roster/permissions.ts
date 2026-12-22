@@ -1,19 +1,26 @@
 import "server-only";
 
-import { serverEnv } from "@/lib/env";
+import { allianceMembers } from "@mcoc/db/schema";
+import { and, eq } from "drizzle-orm";
+
+import { getAccess } from "@/features/auth/access";
+import { mayEditRoster } from "@/features/auth/access-rules";
+import { db } from "@/lib/db";
 
 /**
- * Who may change a member's roster. The roster is personal: once accounts exist (M4, issue #49)
- * only the signed-in account linked to the member (`alliance_members.user_id`) may edit it.
- * Admins and officers will be able to view other members' rosters, never to edit them.
- *
- * Until then it follows the rule of `/admin`: open locally and on preview deployments (behind
- * Vercel login), read-only in production. Every roster action goes through this function, so the
- * rule changes in one place.
+ * Who may change a member's roster: the member (through their linked account), the officers of
+ * the alliance and the hub admin. The member must belong to the alliance being looked at. Every
+ * roster action goes through this function, so the rule lives in one place.
  */
-export function canEditRoster(memberId: number): boolean {
-  void memberId;
-  return serverEnv().VERCEL_ENV !== "production";
+export async function canEditRoster(memberId: number): Promise<boolean> {
+  const access = await getAccess();
+  if (!access || !mayEditRoster(access, memberId)) return false;
+  const [member] = await db()
+    .select({ id: allianceMembers.id })
+    .from(allianceMembers)
+    .where(and(eq(allianceMembers.id, memberId), eq(allianceMembers.allianceId, access.allianceId)))
+    .limit(1);
+  return Boolean(member);
 }
 
 /** The member whose roster is shown: the requested one if it exists, else the first member. */

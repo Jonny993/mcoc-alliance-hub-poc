@@ -719,9 +719,7 @@ export function WarNodeSheet({
               )}
             </div>
           ) : (
-            <p className="text-small text-fg-muted">
-              The war plan is read-only here until accounts arrive.
-            </p>
+            <p className="text-small text-fg-muted">Only officers can change the war plan.</p>
           )}
         </SheetContent>
       </Sheet>

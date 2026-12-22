@@ -1,0 +1,2 @@
+ALTER TABLE "alliance_members" ADD COLUMN "officer_appointed_by" text;--> statement-breakpoint
+ALTER TABLE "alliance_members" ADD CONSTRAINT "alliance_members_officer_appointed_by_users_id_fk" FOREIGN KEY ("officer_appointed_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;

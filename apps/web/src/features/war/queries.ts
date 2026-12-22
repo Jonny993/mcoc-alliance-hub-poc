@@ -80,6 +80,7 @@ export async function getSeasonWars(seasonId: number): Promise<WarView[]> {
       number: wars.number,
       tier: wars.tier,
       opponent: wars.opponent,
+      opponentTag: wars.opponentTag,
       bannedIds: wars.bannedIds,
       result: wars.result,
     })

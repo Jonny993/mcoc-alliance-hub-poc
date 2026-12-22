@@ -15,6 +15,7 @@ An ADR records one significant decision: the context, the decision and its conse
 | [0009](0009-hosting-on-vercel-hobby.md)                        | Hosting on Vercel Hobby                             | Accepted |
 | [0010](0010-english-only.md)                                   | English as the project language                     | Accepted |
 | [0011](0011-game-data-from-the-mcoc-wiki.md)                   | Champion catalog from the MCOC Wiki                 | Accepted |
+| [0012](0012-better-auth-with-social-login.md)                  | Self-hosted Better Auth with social sign-in         | Accepted |
 
 ## Template
 

@@ -1,8 +1,18 @@
 import "server-only";
 
-import { allianceMembers, alliances, type Alliance, type AllianceMember } from "@mcoc/db/schema";
-import { asc, eq, sql } from "drizzle-orm";
+import {
+  accounts,
+  allianceAccounts,
+  allianceInvites,
+  allianceMembers,
+  alliances,
+  users,
+  type Alliance,
+  type AllianceMember,
+} from "@mcoc/db/schema";
+import { asc, desc, eq, sql } from "drizzle-orm";
 
+import { getAccess } from "@/features/auth/access";
 import { db } from "@/lib/db";
 
 export interface AllianceOverview {
@@ -10,9 +20,15 @@ export interface AllianceOverview {
   members: AllianceMember[];
 }
 
-/** The alliance and its members. The app has one alliance for now: the first one created. */
+/** The alliance being looked at and its members; null when there is none the viewer may enter. */
 export async function getAlliance(): Promise<AllianceOverview | null> {
-  const [alliance] = await db().select().from(alliances).orderBy(asc(alliances.id)).limit(1);
+  const access = await getAccess();
+  if (!access) return null;
+  const [alliance] = await db()
+    .select()
+    .from(alliances)
+    .where(eq(alliances.id, access.allianceId))
+    .limit(1);
   if (!alliance) return null;
   const members = await db()
     .select()
@@ -27,30 +43,86 @@ export async function getAlliance(): Promise<AllianceOverview | null> {
   return { alliance, members };
 }
 
-/** Just the name of the alliance, for the page header. `undefined` when there is none or the database is out of reach. */
+/** "[TAG] Name" of the alliance being looked at, for the page header. */
 export async function getAllianceName(): Promise<string | undefined> {
   try {
-    const [alliance] = await db()
-      .select({ name: alliances.name })
-      .from(alliances)
-      .orderBy(asc(alliances.id))
-      .limit(1);
-    return alliance?.name;
+    const overview = await getAlliance();
+    if (!overview) return undefined;
+    const { name, tag } = overview.alliance;
+    return tag ? `[${tag}] ${name}` : name;
   } catch (error) {
     console.error("Alliance name unavailable", error);
     return undefined;
   }
 }
 
-export interface AllianceSummary {
+export interface InviteRow {
   id: number;
-  name: string;
+  createdAt: Date;
+  expiresAt: Date;
+  revokedAt: Date | null;
+  /** Set for the link of one player. */
+  memberName: string | null;
+  /** The player of the link already has an account: the link is spent. */
+  used: boolean;
 }
 
-/** Every alliance of the hub, oldest first. */
-export async function getAllianceSummaries(): Promise<AllianceSummary[]> {
-  return db()
-    .select({ id: alliances.id, name: alliances.name })
-    .from(alliances)
-    .orderBy(asc(alliances.id));
+export interface AccountRow {
+  id: number;
+  userId: string;
+  name: string;
+  /** Sign-in methods of the account, e.g. discord, google, telegram. */
+  providers: string[];
+  joinedAt: Date;
+}
+
+export interface AccessOverview {
+  invites: InviteRow[];
+  accounts: AccountRow[];
+}
+
+/** Invites and joined accounts of an alliance, for the admin page. */
+export async function getAccessOverview(allianceId: number): Promise<AccessOverview> {
+  const invites = await db()
+    .select({
+      id: allianceInvites.id,
+      createdAt: allianceInvites.createdAt,
+      expiresAt: allianceInvites.expiresAt,
+      revokedAt: allianceInvites.revokedAt,
+      memberName: allianceMembers.inGameName,
+      used: sql<boolean>`${allianceMembers.userId} is not null`,
+    })
+    .from(allianceInvites)
+    .leftJoin(allianceMembers, eq(allianceMembers.id, allianceInvites.memberId))
+    .where(eq(allianceInvites.allianceId, allianceId))
+    .orderBy(desc(allianceInvites.createdAt))
+    .limit(10);
+  const rows = await db()
+    .select({
+      id: allianceAccounts.id,
+      userId: allianceAccounts.userId,
+      name: users.name,
+      joinedAt: allianceAccounts.joinedAt,
+      providerId: accounts.providerId,
+    })
+    .from(allianceAccounts)
+    .innerJoin(users, eq(users.id, allianceAccounts.userId))
+    .leftJoin(accounts, eq(accounts.userId, users.id))
+    .where(eq(allianceAccounts.allianceId, allianceId))
+    .orderBy(asc(users.name));
+  const byAccount = new Map<number, AccountRow>();
+  for (const row of rows) {
+    const entry = byAccount.get(row.id) ?? {
+      id: row.id,
+      userId: row.userId,
+      name: row.name,
+      providers: [],
+      joinedAt: row.joinedAt,
+    };
+    if (row.providerId && !entry.providers.includes(row.providerId)) {
+      entry.providers.push(row.providerId);
+    }
+    byAccount.set(row.id, entry);
+  }
+  return { invites, accounts: [...byAccount.values()] };
 }

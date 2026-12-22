@@ -15,6 +15,7 @@ import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { getAlliance } from "@/features/alliance/queries";
+import { getAccess } from "@/features/auth/access";
 import { db } from "@/lib/db";
 
 import { canPlanDefense } from "./permissions";
@@ -41,7 +42,7 @@ export interface DefenseActionState {
 
 const READ_ONLY: DefenseActionState = {
   ok: false,
-  message: "The defense is read-only here until accounts arrive.",
+  message: "Only officers can change the defense.",
 };
 const BAD_INPUT: DefenseActionState = { ok: false, message: "Check the fields and try again." };
 const CLOSED: DefenseActionState = {
@@ -50,8 +51,7 @@ const CLOSED: DefenseActionState = {
 };
 
 function refresh() {
-  revalidatePath("/defense");
-  revalidatePath("/admin/season");
+  revalidatePath("/", "layout");
 }
 
 const firstIssue = (error: { issues: { message: string }[] }): DefenseActionState => ({
@@ -59,9 +59,15 @@ const firstIssue = (error: { issues: { message: string }[] }): DefenseActionStat
   message: error.issues[0]?.message ?? "Check the fields.",
 });
 
-/** The season, only when it belongs to the alliance and is still open. */
+/** The season, only when it belongs to the alliance being looked at (it may be closed). */
 async function openSeason(seasonId: number) {
-  const [season] = await db().select().from(seasons).where(eq(seasons.id, seasonId)).limit(1);
+  const access = await getAccess();
+  if (!access) return undefined;
+  const [season] = await db()
+    .select()
+    .from(seasons)
+    .where(and(eq(seasons.id, seasonId), eq(seasons.allianceId, access.allianceId)))
+    .limit(1);
   return season;
 }
 
@@ -107,10 +113,10 @@ export async function startSeason(
 ): Promise<DefenseActionState> {
   const parsed = startSeasonSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
-  if (!canPlanDefense()) return READ_ONLY;
+  if (!(await canPlanDefense())) return READ_ONLY;
   const input = parsed.data;
   const overview = await getAlliance();
-  if (!overview) return { ok: false, message: "Create the alliance in Admin first." };
+  if (!overview) return { ok: false, message: "Create the alliance from My alliances first." };
   const allianceId = overview.alliance.id;
 
   const [duplicate] = await db()
@@ -240,7 +246,7 @@ export async function updateSeason(
 ): Promise<DefenseActionState> {
   const parsed = updateSeasonSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
-  if (!canPlanDefense()) return READ_ONLY;
+  if (!(await canPlanDefense())) return READ_ONLY;
   const { seasonId, kind, number, startsOn, endsOn, plannedWars, attackersPerMember } = parsed.data;
   const season = await openSeason(seasonId);
   if (!season) return { ok: false, message: "That season no longer exists." };
@@ -288,7 +294,7 @@ export async function deleteSeason(
 ): Promise<DefenseActionState> {
   const parsed = deleteSeasonSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return BAD_INPUT;
-  if (!canPlanDefense()) return READ_ONLY;
+  if (!(await canPlanDefense())) return READ_ONLY;
   const season = await openSeason(parsed.data.seasonId);
   if (!season) return { ok: false, message: "That season no longer exists." };
   await db().delete(seasons).where(eq(seasons.id, season.id));
@@ -319,7 +325,7 @@ export async function saveGlobal(
 ): Promise<DefenseActionState> {
   const parsed = globalSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
-  if (!canPlanDefense()) return READ_ONLY;
+  if (!(await canPlanDefense())) return READ_ONLY;
   const { seasonId, side, name, tag, championIds, lines } = parsed.data;
   const season = await openSeason(seasonId);
   if (!season) return { ok: false, message: "That season no longer exists." };
@@ -342,7 +348,7 @@ export async function removeGlobal(
 ): Promise<DefenseActionState> {
   const parsed = removeGlobalSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return BAD_INPUT;
-  if (!canPlanDefense()) return READ_ONLY;
+  if (!(await canPlanDefense())) return READ_ONLY;
   const season = await openSeason(parsed.data.seasonId);
   if (!season) return { ok: false, message: "That season no longer exists." };
   if (season.closedAt) return CLOSED;
@@ -369,7 +375,7 @@ export async function placeDefender(
 ): Promise<DefenseActionState> {
   const parsed = placeDefenderSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return BAD_INPUT;
-  if (!canPlanDefense()) return READ_ONLY;
+  if (!(await canPlanDefense())) return READ_ONLY;
   const input = parsed.data;
 
   const season = await openSeason(input.seasonId);
@@ -467,10 +473,11 @@ export async function removeDefender(
 ): Promise<DefenseActionState> {
   const parsed = removeDefenderSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return BAD_INPUT;
-  if (!canPlanDefense()) return READ_ONLY;
+  if (!(await canPlanDefense())) return READ_ONLY;
   const { seasonId, battlegroup, node } = parsed.data;
   const season = await openSeason(seasonId);
-  if (season?.closedAt) return CLOSED;
+  if (!season) return { ok: false, message: "That season no longer exists." };
+  if (season.closedAt) return CLOSED;
   await db()
     .delete(seasonDefenders)
     .where(
@@ -491,9 +498,10 @@ export async function clearBattlegroup(
 ): Promise<DefenseActionState> {
   const parsed = clearBattlegroupSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return BAD_INPUT;
-  if (!canPlanDefense()) return READ_ONLY;
+  if (!(await canPlanDefense())) return READ_ONLY;
   const season = await openSeason(parsed.data.seasonId);
-  if (season?.closedAt) return CLOSED;
+  if (!season) return { ok: false, message: "That season no longer exists." };
+  if (season.closedAt) return CLOSED;
   await db()
     .delete(seasonDefenders)
     .where(
@@ -518,7 +526,7 @@ export async function importDefense(
 ): Promise<DefenseActionState> {
   const parsed = importDefenseSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return BAD_INPUT;
-  if (!canPlanDefense()) return READ_ONLY;
+  if (!(await canPlanDefense())) return READ_ONLY;
   const { seasonId, sourceSeasonId, scope } = parsed.data;
 
   const [target, source] = await Promise.all([openSeason(seasonId), openSeason(sourceSeasonId)]);
@@ -567,7 +575,7 @@ export async function autoFillBattlegroup(
 ): Promise<DefenseActionState> {
   const parsed = clearBattlegroupSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return BAD_INPUT;
-  if (!canPlanDefense()) return READ_ONLY;
+  if (!(await canPlanDefense())) return READ_ONLY;
   const { seasonId, battlegroup } = parsed.data;
   const season = await openSeason(seasonId);
   if (!season) return { ok: false, message: "That season no longer exists." };

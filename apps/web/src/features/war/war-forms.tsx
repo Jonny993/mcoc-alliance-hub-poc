@@ -119,7 +119,10 @@ export function OpenWar({
             ))}
           </NativeSelect>
         </Field>
-        <Field label="Opposing alliance">
+        <Field label="Opposing tag (optional)">
+          <Input name="opponentTag" maxLength={10} placeholder="Tag" autoComplete="off" />
+        </Field>
+        <Field label="Opposing alliance (optional)">
           <Input name="opponent" maxLength={60} placeholder="Alliance name" autoComplete="off" />
         </Field>
       </FormDialog>
@@ -167,7 +170,7 @@ export function WarSettings({
         open={editing}
         onClose={() => setEditing(false)}
         title={`${label} settings`}
-        description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are set in Admin · War season."
+        description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are set in War season."
         pending={pending}
         feedback={<Feedback state={state} />}
         onSubmit={(event) => submit(event, action)}
@@ -182,6 +185,14 @@ export function WarSettings({
                 </option>
               ))}
             </NativeSelect>
+          </Field>
+          <Field label="Opposing tag (optional)">
+            <Input
+              name="opponentTag"
+              maxLength={10}
+              defaultValue={war.opponentTag}
+              autoComplete="off"
+            />
           </Field>
           <Field label="Opposing alliance">
             <Input name="opponent" maxLength={60} defaultValue={war.opponent} autoComplete="off" />
@@ -231,7 +242,7 @@ export function WarSettings({
   );
 }
 
-/** Fixed bans and ban-immune champions of one tier, in Admin · War season. */
+/** Fixed bans and ban-immune champions of one tier, in War season. */
 function TierCard({
   seasonId,
   settings,

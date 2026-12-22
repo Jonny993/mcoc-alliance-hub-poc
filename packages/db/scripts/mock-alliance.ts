@@ -335,8 +335,8 @@ async function mockRosters(memberIds: number[]): Promise<number> {
 
 async function seed(): Promise<void> {
   const [created] = await sql`
-    insert into alliances (name)
-    select ${MOCK_NAME} where not exists (select 1 from alliances)
+    insert into alliances (name, tag, slug)
+    select ${MOCK_NAME}, 'MOCK', 'mock' where not exists (select 1 from alliances)
     returning id`;
   if (!created) {
     console.error(

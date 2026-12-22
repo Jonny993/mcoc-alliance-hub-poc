@@ -21,11 +21,13 @@ const initial: ActionState = { ok: false };
 export function AllianceHeader({
   allianceId,
   name,
+  tag,
   memberCount,
   canEdit,
 }: {
   allianceId: number;
   name: string;
+  tag: string;
   memberCount: number;
   canEdit: boolean;
 }) {
@@ -42,7 +44,10 @@ export function AllianceHeader({
 
   return (
     <div className="flex items-center gap-2">
-      <h2 className="heading text-fg min-w-0 flex-1 truncate text-[20px] font-bold">{name}</h2>
+      <h2 className="heading text-fg min-w-0 flex-1 truncate text-[20px] font-bold">
+        {tag ? `[${tag}] ` : ""}
+        {name}
+      </h2>
       {canEdit && (
         <>
           <Dialog open={renaming} onOpenChange={setRenaming}>
@@ -54,8 +59,18 @@ export function AllianceHeader({
             <DialogContent className="md:w-[min(92vw,480px)]">
               <form action={rename} className="flex flex-col gap-4 p-5">
                 <DialogTitle>Rename the alliance</DialogTitle>
-                <DialogDescription>The new name replaces {name}.</DialogDescription>
+                <DialogDescription>Change the name and the tag of {name}.</DialogDescription>
                 <Input type="hidden" name="allianceId" value={allianceId} />
+                <label className="text-small text-fg-muted flex flex-col gap-1">
+                  Tag
+                  <input
+                    name="tag"
+                    required
+                    defaultValue={tag}
+                    maxLength={10}
+                    className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none"
+                  />
+                </label>
                 <label className="text-small text-fg-muted flex flex-col gap-1">
                   Alliance name
                   <input name="name" defaultValue={name} required maxLength={40} />

@@ -11,6 +11,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+import { users } from "./auth";
+
 /** An alliance has three battlegroups of ten players each. */
 export const BATTLEGROUPS = [1, 2, 3] as const;
 export type Battlegroup = (typeof BATTLEGROUPS)[number];
@@ -32,7 +34,11 @@ export const alliances = pgTable(
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     name: text().notNull(),
-    /** Future link to the account that owns (administers) the alliance; empty until accounts exist. */
+    /** Short in-game tag, such as "ZA". Empty when not set. */
+    tag: text().notNull().default(""),
+    /** The tag without symbols, used in the addresses: /<slug>/war. */
+    slug: text().notNull().unique(),
+    /** Unused: the admin belongs to the hub, not to one alliance (ADR 0012). */
     ownerUserId: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -56,8 +62,10 @@ export const allianceMembers = pgTable(
     /** Exactly one battlegroup per member. */
     battlegroup: smallint().notNull(),
     role: memberRole().notNull().default("member"),
-    /** Future link to an account (auth provider user id); null for members entered by hand. */
-    userId: text(),
+    /** The signed-in account of this player; null for members entered by hand. Linked by the admin. */
+    userId: text().references(() => users.id, { onDelete: "set null" }),
+    /** Who made this member an officer: besides the hub admin, only they can take the role back. */
+    officerAppointedBy: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -72,7 +80,52 @@ export const allianceMembers = pgTable(
   ],
 );
 
+/**
+ * Invite links created by the admin. Only a hash of the token is stored: the link is shown once,
+ * when it is created. A link is valid until it expires or is revoked and can be used by many people.
+ */
+export const allianceInvites = pgTable(
+  "alliance_invites",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    allianceId: integer()
+      .notNull()
+      .references(() => alliances.id, { onDelete: "cascade" }),
+    /** A link for one player: whoever accepts it is linked to this member, once. */
+    memberId: integer().references(() => allianceMembers.id, { onDelete: "cascade" }),
+    tokenHash: text().notNull().unique(),
+    createdByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    revokedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("alliance_invites_alliance_idx").on(table.allianceId)],
+);
+
+/**
+ * Accounts that accepted an invite of an alliance. That alone shows nothing: the hub admin links
+ * the account to the player's member row (`alliance_members.user_id`), which gives access.
+ */
+export const allianceAccounts = pgTable(
+  "alliance_accounts",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    allianceId: integer()
+      .notNull()
+      .references(() => alliances.id, { onDelete: "cascade" }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    inviteId: integer().references(() => allianceInvites.id, { onDelete: "set null" }),
+    joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  // A person may play in more than one alliance.
+  (table) => [uniqueIndex("alliance_accounts_user_unique").on(table.allianceId, table.userId)],
+);
+
 export type Alliance = typeof alliances.$inferSelect;
 export type NewAlliance = typeof alliances.$inferInsert;
 export type AllianceMember = typeof allianceMembers.$inferSelect;
 export type NewAllianceMember = typeof allianceMembers.$inferInsert;
+export type AllianceInvite = typeof allianceInvites.$inferSelect;
+export type AllianceAccount = typeof allianceAccounts.$inferSelect;
