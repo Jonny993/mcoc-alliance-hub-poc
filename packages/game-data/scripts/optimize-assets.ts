@@ -8,7 +8,7 @@
  *         <repo>/.data/assets/optimized/classes/<class>.svg
  *         <repo>/.data/assets/optimized/icons/<name>.webp
  */
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { copyFile, mkdir, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -38,7 +38,10 @@ for (const file of await list(`${root}champions/`)) {
   if (file === "manifest.json") continue;
   const slug = file.replace(/\.[^.]+$/, "");
   const target = `${out}champions/${slug}.webp`;
-  if (!force && existsSync(target)) {
+  // Redo a portrait when its backup is newer than the optimized copy (a refreshed portrait).
+  const newer =
+    existsSync(target) && statSync(`${root}champions/${file}`).mtimeMs > statSync(target).mtimeMs;
+  if (!force && !newer && existsSync(target)) {
     kept++;
     continue;
   }
