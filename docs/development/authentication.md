@@ -36,15 +36,15 @@ Telegram gives no email and LINE is not asked for one, so the hub admin must sig
 
 Names only, never values in chat, issues or logs. Set them in Vercel (Project → Settings → Environment Variables) per environment and in `.env` locally.
 
-| Variable                                      | Needed for                                                                             |
-| --------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                          | Signing sessions. At least 32 characters: `openssl rand -base64 32`                    |
-| `BETTER_AUTH_URL`                             | Public address of the deployment, e.g. `https://<domain>` (callbacks and invite links) |
-| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`  | Discord sign-in                                                                        |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`    | Google sign-in                                                                         |
-| `LINE_CLIENT_ID`, `LINE_CLIENT_SECRET`        | LINE sign-in (Channel ID and Channel secret)                                           |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Telegram sign-in (username without `@`)                                                |
-| `HUB_ADMIN_EMAILS`                            | Comma separated emails of the hub admins                                               |
+| Variable                                       | Needed for                                                                             |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                           | Signing sessions. At least 32 characters: `openssl rand -base64 32`                    |
+| `BETTER_AUTH_URL`                              | Public address of the deployment, e.g. `https://<domain>` (callbacks and invite links) |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`   | Discord sign-in                                                                        |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`     | Google sign-in                                                                         |
+| `LINE_CLIENT_ID`, `LINE_CLIENT_SECRET`         | LINE sign-in (Channel ID and Channel secret)                                           |
+| `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET` | Telegram sign-in (Log In With Telegram, OpenID Connect)                                |
+| `HUB_ADMIN_EMAILS`                             | Comma separated emails of the hub admins                                               |
 
 Sign-in is on when `BETTER_AUTH_SECRET` and at least one provider are set.
 
@@ -68,10 +68,13 @@ Replace `<domain>` with the deployment's address, for example the production dom
 
 ### Telegram
 
-1. In Telegram open [@BotFather](https://t.me/botfather) → `/newbot` → choose a name and a username ending in `bot`. BotFather replies with the **token**.
-2. `/setdomain` → pick the bot → send the domain **without** `https://` (e.g. `example.vercel.app`). A bot serves one domain, so use one bot per deployment you want to sign in on.
-3. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` (without `@`).
-4. Telegram needs a public HTTPS address: it cannot be tried on `localhost`.
+Telegram sign-in is **Log In With Telegram** (OpenID Connect), a redirect like the other providers.
+
+1. In Telegram open [@BotFather](https://t.me/botfather) → `/newbot` → name the bot after the app.
+2. Open BotFather's Mini App → the bot → **Login Widget** → **Switch to OpenID Connect Login**. This permanently turns off the old widget for that bot.
+3. **Redirect URIs** → `https://<domain>/api/auth/callback/telegram-oidc`.
+4. Copy the **Client ID** and **Client Secret** into `TELEGRAM_CLIENT_ID` and `TELEGRAM_CLIENT_SECRET`. The secret is not the bot token.
+5. Telegram needs a public HTTPS address: it cannot be tried on `localhost`.
 
 ### LINE
 

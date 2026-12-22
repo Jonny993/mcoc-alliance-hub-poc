@@ -34,9 +34,9 @@ const serverEnvSchema = z.object({
   /** Channel ID and secret of a LINE Login channel. */
   LINE_CLIENT_ID: z.string().min(1).optional(),
   LINE_CLIENT_SECRET: z.string().min(1).optional(),
-  TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
-  /** Username of the Telegram bot, without the @. */
-  TELEGRAM_BOT_USERNAME: z.string().min(1).optional(),
+  /** Client ID and secret of the bot's "Log In With Telegram" (OpenID Connect) page in BotFather. */
+  TELEGRAM_CLIENT_ID: z.string().min(1).optional(),
+  TELEGRAM_CLIENT_SECRET: z.string().min(1).optional(),
   /** Comma-separated verified emails of the hub admins (Google or Discord accounts). */
   HUB_ADMIN_EMAILS: z.string().optional(),
   /** Lets a production build outside Vercel run without sign-in (end-to-end tests). */

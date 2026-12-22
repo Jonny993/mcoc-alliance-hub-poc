@@ -119,9 +119,8 @@ export async function getAccessOverview(allianceId: number): Promise<AccessOverv
       providers: [],
       joinedAt: row.joinedAt,
     };
-    if (row.providerId && !entry.providers.includes(row.providerId)) {
-      entry.providers.push(row.providerId);
-    }
+    const provider = row.providerId?.replace("-oidc", "");
+    if (provider && !entry.providers.includes(provider)) entry.providers.push(provider);
     byAccount.set(row.id, entry);
   }
   return { invites, accounts: [...byAccount.values()] };
