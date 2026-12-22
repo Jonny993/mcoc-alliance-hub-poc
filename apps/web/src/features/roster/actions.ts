@@ -107,7 +107,7 @@ export async function saveRosterEntry(
     }
     throw error;
   }
-  revalidatePath("/roster");
+  revalidatePath("/", "layout");
   return { ok: true, message: `${champion.name} ${input.stars}★ saved.`, savedAt: Date.now() };
 }
 
@@ -127,7 +127,7 @@ export async function removeRosterEntry(
         eq(rosterEntries.memberId, parsed.data.memberId),
       ),
     );
-  revalidatePath("/roster");
+  revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
 
@@ -258,7 +258,7 @@ export async function importRosterEntries(
       return { ok: false, message: "That member no longer exists." };
     throw error;
   }
-  revalidatePath("/roster");
+  revalidatePath("/", "layout");
   return {
     ok: true,
     created: values.length - updated,
@@ -325,7 +325,7 @@ export async function verifyRosterEntries(
         and(eq(rosterEntries.memberId, input.memberId), inArray(rosterEntries.id, change.ids)),
       );
   }
-  revalidatePath("/roster");
+  revalidatePath("/", "layout");
   const count = new Set(changes.flatMap((change) => change.ids)).size;
   return {
     ok: true,

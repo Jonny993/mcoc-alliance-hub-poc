@@ -36,6 +36,8 @@ export const alliances = pgTable(
     name: text().notNull(),
     /** Short in-game tag, such as "ZA". Empty when not set. */
     tag: text().notNull().default(""),
+    /** The tag without symbols, used in the addresses: /<slug>/war. */
+    slug: text().notNull().unique(),
     /** Unused: the admin belongs to the hub, not to one alliance (ADR 0012). */
     ownerUserId: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

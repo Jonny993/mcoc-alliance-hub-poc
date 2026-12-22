@@ -7,7 +7,9 @@ Sign-in uses [Better Auth](https://www.better-auth.com), hosted in `apps/web` (d
 - `apps/web/src/lib/auth.ts` builds the server instance. A provider is on only when its variables are set; `/login` shows one button per enabled provider.
 - The Better Auth routes live at `/api/auth/*`.
 - **Invite only.** Every page of the app needs a signed-in account that belongs to an alliance. Anyone else is sent to `/login`, or, once signed in, to `/welcome`, which only asks them to check their invite. No data is shown.
-- The home is `/hub`: the alliances the account can enter. The alliance entered is kept in a cookie and checked again on every request.
+- The home is `/dashboard`: the alliances the account can enter. The hub admin always sees it; an officer or member with a single alliance goes straight into it.
+- The sections of an alliance have its tag in the address (`/xmnd/war` for the tag `XMN·D`: lower case, symbols dropped). `apps/web/src/proxy.ts` passes that part to the server, and access is checked on every request.
+- Opening `/` (also the installed app, and after signing in) reopens the last alliance page seen on the device.
 
 ## Roles
 
@@ -69,10 +71,10 @@ Replace `<domain>` with the deployment's address, for example the production dom
 
 1. Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://mcoc-alliance-hub-poc.vercel.app`, at least one provider and `HUB_ADMIN_EMAILS` on Vercel, then redeploy.
 2. Open `/login` and sign in with Google or Discord using one of the admin emails.
-3. On `/hub` add the alliance (or enter an existing one), add its members in `/admin`, create an invite link and, when people join, link each account to its member entry.
+3. On `/dashboard` add the alliance (or enter an existing one), add its members in `/admin`, create an invite link and, when people join, link each account to its member entry.
 
 Until step 1 is done nothing is accessible on Vercel: `/login` says sign-in is not set up.
 
 ## Database
 
-Migration `0014_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, the alliance `tag`, the war `opponent_tag`, and makes `alliance_members.user_id` a reference to `users`. `alliances.owner_user_id` is not used. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.
+Migration `0014_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, the alliance `tag`, the war `opponent_tag`, and makes `alliance_members.user_id` a reference to `users`. `alliances.owner_user_id` is not used. Migration `0015_alliance_slug` adds `alliances.slug` (unique) and gives existing alliances without a tag one made from the initials of their name. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.

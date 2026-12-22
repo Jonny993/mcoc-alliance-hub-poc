@@ -50,8 +50,7 @@ const firstIssue = (error: { issues: { message: string }[] }): DefenseActionStat
 });
 
 function refresh() {
-  revalidatePath("/war");
-  revalidatePath("/admin/season");
+  revalidatePath("/", "layout");
 }
 
 /** A war with its season, or nothing when it no longer exists. */

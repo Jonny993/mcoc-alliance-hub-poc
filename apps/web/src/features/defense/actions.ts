@@ -51,8 +51,7 @@ const CLOSED: DefenseActionState = {
 };
 
 function refresh() {
-  revalidatePath("/defense");
-  revalidatePath("/admin/season");
+  revalidatePath("/", "layout");
 }
 
 const firstIssue = (error: { issues: { message: string }[] }): DefenseActionState => ({

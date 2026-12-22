@@ -4,7 +4,8 @@ import Link from "next/link";
 
 import { PageTitle } from "@mcoc/ui/page-title";
 
-import { getViewer } from "@/features/auth/access";
+import { sectionHref } from "@/features/alliance/slug";
+import { getAccess, getViewer } from "@/features/auth/access";
 import { moreIds, navGroups } from "@/features/shell/navigation";
 
 export const metadata: Metadata = { title: "More" };
@@ -12,6 +13,7 @@ export const metadata: Metadata = { title: "More" };
 /** Phone only: the sections that do not fit in the bottom bar, grouped as in the sidebar. */
 export default async function MorePage() {
   const { hubAdmin } = await getViewer();
+  const access = await getAccess().catch(() => null);
   const shown = moreIds.filter((id) => hubAdmin || id !== "admin");
   const groups = navGroups
     .map((group) => ({ ...group, items: group.items.filter((item) => shown.includes(item.id)) }))
@@ -29,7 +31,7 @@ export default async function MorePage() {
               return (
                 <li key={item.id} className="border-line border-b last:border-b-0">
                   <Link
-                    href={item.href as Route}
+                    href={sectionHref(access?.slug, item.href) as Route}
                     className="min-h-touch-target text-body-strong text-fg hover:bg-surface-2 flex items-center gap-3 px-4 py-3"
                   >
                     <Icon aria-hidden className="text-fg-muted size-5" />

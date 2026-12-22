@@ -1,5 +1,5 @@
 import { PageTitle } from "@mcoc/ui/page-title";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 
 import { getAlliance } from "@/features/alliance/queries";
@@ -30,7 +30,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default async function SeasonAdminPage() {
+export default async function SeasonAdminPage({ params }: PageProps<"/[alliance]/admin/season">) {
+  const { alliance: slug } = await params;
   let data;
   try {
     const overview = await getAlliance();
@@ -142,7 +143,7 @@ export default async function SeasonAdminPage() {
             {past.map((season) => (
               <li key={season.id}>
                 <Link
-                  href={{ pathname: "/defense", query: { season: season.id } }}
+                  href={{ pathname: `/${slug}/defense` as Route, query: { season: season.id } }}
                   className="border-line hover:border-accent-ink text-small flex items-center justify-between rounded-md border px-3 py-2"
                 >
                   <span>{seasonLabel(season)}</span>

@@ -6,12 +6,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps, ReactNode } from "react";
 
-import { BottomNav, NavRail, Sidebar } from "@mcoc/ui/app-nav";
+import { BottomNav, NavRail, Sidebar, type NavItem } from "@mcoc/ui/app-nav";
 import { Logo } from "@mcoc/ui/logo";
 
 import { appLogoVariant } from "@/lib/brand";
 
 import { bottomItems, moreIds, navGroups, sectionIdForPath } from "./navigation";
+import { sectionHref } from "@/features/alliance/slug";
 
 /** Next.js Link for the design-system navigation, which passes plain string hrefs. */
 function NavLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
@@ -46,12 +47,18 @@ function Brand() {
 export function AppShell({
   children,
   allianceName,
+  allianceSlug,
   showAdmin = false,
+  canSwitch = false,
   account,
 }: {
   children: ReactNode;
   /** The alliance being looked at: MCOC Alliance HUB is the container, the alliance is inside it. */
   allianceName?: string | undefined;
+  /** Address of the alliance, for the links to its sections. */
+  allianceSlug?: string | undefined;
+  /** There is more than one alliance to choose from, or one to add. */
+  canSwitch?: boolean;
   /** The hub admin sees the Admin section. */
   showAdmin?: boolean;
   /** Sign-in state (a slot, so the shell stays free of server code). */
@@ -59,12 +66,14 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const current = sectionIdForPath(pathname);
-  const groups = showAdmin
-    ? navGroups
-    : navGroups.map((group) => ({
-        ...group,
-        items: group.items.filter((entry) => entry.id !== "admin"),
-      }));
+  const inAlliance = (entry: NavItem) => ({
+    ...entry,
+    href: sectionHref(allianceSlug, entry.href),
+  });
+  const groups = navGroups.map((group) => ({
+    ...group,
+    items: group.items.filter((entry) => showAdmin || entry.id !== "admin").map(inAlliance),
+  }));
   const bottomCurrent = current && moreIds.includes(current) ? "more" : current;
 
   return (
@@ -100,14 +109,18 @@ export function AppShell({
             <Logo variant={appLogoVariant} size={36} className="lg:hidden" />
             <div className="flex min-w-0 flex-col">
               <span className="text-caption text-fg-muted">MCOC Alliance HUB</span>
-              <Link
-                href="/hub"
-                aria-label="My alliances"
-                className="text-small text-fg hover:text-accent-ink flex min-w-0 items-center gap-1 font-semibold"
-              >
-                <span className="truncate">{allianceName ?? "Choose an alliance"}</span>
-                <ChevronDown aria-hidden className="text-fg-muted size-4 shrink-0" />
-              </Link>
+              {canSwitch ? (
+                <Link
+                  href="/dashboard"
+                  aria-label="My alliances"
+                  className="text-small text-fg hover:text-accent-ink flex min-w-0 items-center gap-1 font-semibold"
+                >
+                  <span className="truncate">{allianceName ?? "Choose an alliance"}</span>
+                  <ChevronDown aria-hidden className="text-fg-muted size-4 shrink-0" />
+                </Link>
+              ) : (
+                <span className="text-small text-fg truncate font-semibold">{allianceName}</span>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -122,7 +135,7 @@ export function AppShell({
       </div>
 
       <BottomNav
-        items={bottomItems}
+        items={bottomItems.map(inAlliance)}
         current={bottomCurrent}
         linkAs={NavLink}
         className="fixed inset-x-0 bottom-0 z-10 md:hidden"

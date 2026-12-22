@@ -57,7 +57,7 @@ export async function createInvite(
       createdByUserId: (await getSessionUser())?.id ?? null,
       expiresAt: inviteExpiry(parsed.data.days),
     });
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return { ok: true, url: `${await appOrigin()}/invite/${token}`, savedAt: Date.now() };
 }
 
@@ -73,7 +73,7 @@ export async function revokeInvite(
     .update(allianceInvites)
     .set({ revokedAt: sql`now()` })
     .where(and(eq(allianceInvites.id, id.data), isNull(allianceInvites.revokedAt)));
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
 
@@ -103,7 +103,7 @@ export async function acceptInvite(token: string): Promise<ActionState> {
     .insert(allianceAccounts)
     .values({ allianceId: invite.allianceId, userId: user.id, inviteId: invite.id })
     .onConflictDoNothing();
-  redirect("/hub");
+  redirect("/dashboard");
 }
 
 /** Links a signed-in account of the alliance to the member row of the same person. */
@@ -128,7 +128,7 @@ export async function linkAccount(
   if (linked.rows.length === 0) {
     return { ok: false, message: "Could not link: the account or the member is already linked." };
   }
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
 
@@ -144,7 +144,7 @@ export async function unlinkMember(
     .update(allianceMembers)
     .set({ userId: null, updatedAt: sql`now()` })
     .where(eq(allianceMembers.id, memberId.data));
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
 
@@ -161,6 +161,6 @@ export async function removeAccount(
     update ${allianceMembers} m set user_id = null, updated_at = now()
     from gone where m.alliance_id = gone.alliance_id and m.user_id = gone.user_id
   `);
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }

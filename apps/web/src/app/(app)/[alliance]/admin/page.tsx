@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   const canEdit = await canManageAlliance();
-  if (!canEdit) redirect("/hub");
+  if (!canEdit) redirect("/dashboard");
   let overview: AllianceOverview | null = null;
   let failed = false;
   try {
@@ -50,7 +50,7 @@ export default async function AdminPage() {
   }
 
   // No alliance entered: they are chosen and created in the hub.
-  if (!overview) redirect("/hub");
+  if (!overview) redirect("/dashboard");
 
   const { alliance, members } = overview;
   let accessOverview: AccessOverview = { invites: [], accounts: [] };

@@ -4,7 +4,7 @@ import { ClassIcon } from "@mcoc/ui/class-icon";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { Eye } from "lucide-react";
 import Link from "next/link";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 
 import { getAccess } from "@/features/auth/access";
 import { getAlliance } from "@/features/alliance/queries";
@@ -65,7 +65,11 @@ function Notice({ children, alert = false }: { children: React.ReactNode; alert?
   );
 }
 
-export default async function RosterPage({ searchParams }: PageProps<"/roster">) {
+export default async function RosterPage({
+  params: route,
+  searchParams,
+}: PageProps<"/[alliance]/roster">) {
+  const { alliance: slug } = await route;
   const params = parseRosterParams(await searchParams);
 
   let members: Awaited<ReturnType<typeof getAlliance>> = null;
@@ -93,7 +97,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
         <PageTitle>Roster</PageTitle>
         <Notice>
           A roster belongs to a member of the alliance. Enter one from{" "}
-          <Link href="/hub" className="text-accent-ink underline">
+          <Link href="/dashboard" className="text-accent-ink underline">
             My alliances
           </Link>{" "}
           and make sure it has members.
@@ -123,7 +127,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
   const verifyCount = roster.filter(needsVerification).length;
 
   const link = (change: RosterQueryInput) => ({
-    pathname: "/roster",
+    pathname: `/${slug}/roster` as Route,
     query: rosterQuery({ member: member.id, playerView, filters, sort, ...change }),
   });
   /** Link that adds a value to a filter, or removes it when it is already there: filters combine. */
@@ -177,7 +181,10 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
         {playerView ? (
           <ButtonLink
             size="sm"
-            href={{ pathname: "/roster", query: rosterQuery({ member: member.id, filters, sort }) }}
+            href={{
+              pathname: `/${slug}/roster` as Route,
+              query: rosterQuery({ member: member.id, filters, sort }),
+            }}
           >
             <Eye aria-hidden /> Exit<span className="max-md:hidden"> player view</span>
           </ButtonLink>
@@ -194,7 +201,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
             <ButtonLink
               size="md"
               href={{
-                pathname: "/roster",
+                pathname: `/${slug}/roster` as Route,
                 query: rosterQuery({ member: member.id, playerView: true, filters, sort }),
               }}
             >

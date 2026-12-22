@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import type { NavGroup, NavItem } from "@mcoc/ui/app-nav";
 
+import { isAllianceSection } from "@/features/alliance/slug";
+
 export interface Section {
   id: string;
   href: string;
@@ -148,8 +150,9 @@ export const sections: Record<string, Section> = {
 
 /** The section a path belongs to, for the active navigation item. */
 export function sectionIdForPath(pathname: string): string | undefined {
-  const first = pathname.split("/").filter(Boolean)[0];
-  if (!first) return undefined;
-  if (first === "more" || first === "settings") return first;
-  return allItems.some((entry) => entry.id === first) ? first : undefined;
+  const [first, second] = pathname.split("/").filter(Boolean);
+  // Under /<tag>/ the section is the second part.
+  const section = isAllianceSection(second) ? second : first;
+  if (section === "more" || section === "settings") return section;
+  return allItems.some((entry) => entry.id === section) ? section : undefined;
 }

@@ -8,9 +8,18 @@ const full = (battlegroup: number, from = 1) =>
 
 describe("allianceInputSchema", () => {
   it("trims the name and rejects an empty one", () => {
-    expect(allianceInputSchema.parse({ name: "  Dragons  " }).name).toBe("Dragons");
-    expect(allianceInputSchema.safeParse({ name: "   " }).success).toBe(false);
-    expect(allianceInputSchema.safeParse({ name: "x".repeat(41) }).success).toBe(false);
+    const parse = (name: string) => allianceInputSchema.safeParse({ name, tag: "DRG" });
+    expect(allianceInputSchema.parse({ name: "  Dragons  ", tag: "DRG" }).name).toBe("Dragons");
+    expect(parse("   ").success).toBe(false);
+    expect(parse("x".repeat(41)).success).toBe(false);
+  });
+
+  it("needs a tag that can be part of an address", () => {
+    const parse = (tag: string) => allianceInputSchema.safeParse({ name: "Dragons", tag });
+    expect(parse("XMN·D").success).toBe(true);
+    expect(parse("").success).toBe(false);
+    expect(parse("★·★").success).toBe(false);
+    expect(parse("Login").success).toBe(false);
   });
 });
 

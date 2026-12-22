@@ -73,8 +73,8 @@ export function CreateAllianceForm({
       <Field label="Alliance name">
         <Input name="name" required maxLength={40} disabled={!canEdit} />
       </Field>
-      <Field label="Tag (optional)">
-        <Input name="tag" maxLength={10} disabled={!canEdit} />
+      <Field label="Tag">
+        <Input name="tag" required maxLength={10} disabled={!canEdit} />
       </Field>
       <Feedback state={state} />
       <Button

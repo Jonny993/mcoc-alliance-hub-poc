@@ -1,12 +1,15 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { ClassIconProvider } from "@mcoc/ui/class-icon";
 
 import { getAllianceName } from "@/features/alliance/queries";
+import { ALLIANCE_HEADER } from "@/features/alliance/slug";
 import { getAccess, getViewer } from "@/features/auth/access";
 import { UserMenu } from "@/features/auth/user-menu";
 import { AppShell } from "@/features/shell/app-shell";
+import { RememberPage } from "@/features/shell/remember-page";
 import { classIconUrls } from "@/lib/assets";
 import { authEnabled } from "@/lib/auth";
 
@@ -20,15 +23,22 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   // A database outage must not lock the app out: the pages say what is unavailable.
   const access = await getAccess().catch(() => undefined);
   // The catalog needs no alliance; a hub admin without one still reaches the hub from here.
-  if (access === null && !viewer.hubAdmin) redirect("/hub");
+  if (access === null && !viewer.hubAdmin) redirect("/dashboard");
   const allianceName = await getAllianceName();
+  // With the database down the address still says which alliance is open.
+  const slug = access?.slug ?? (await headers()).get(ALLIANCE_HEADER) ?? undefined;
   return (
     <ClassIconProvider urls={classIconUrls()}>
       <AppShell
         allianceName={allianceName}
+        allianceSlug={slug}
         showAdmin={viewer.hubAdmin}
+        canSwitch={viewer.hubAdmin || viewer.memberships.length > 1}
         account={authEnabled() ? <UserMenu /> : null}
       >
+        <Suspense>
+          <RememberPage />
+        </Suspense>
         {children}
       </AppShell>
     </ClassIconProvider>

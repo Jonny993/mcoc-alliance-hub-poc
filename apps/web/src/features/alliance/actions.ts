@@ -7,14 +7,17 @@ import {
   MEMBERS_PER_BATTLEGROUP,
 } from "@mcoc/db/schema";
 import { eq, sql } from "drizzle-orm";
+import type { Route } from "next";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 import { db } from "@/lib/db";
 
 import { checkImportLimits, parseMembersCsv } from "./csv";
-import { rememberAlliance } from "@/features/auth/access";
+import { getAccess } from "@/features/auth/access";
 import { canManageAlliance } from "./permissions";
 import { allianceInputSchema, memberIdSchema, memberInputSchema } from "./schema";
+import { toSlug } from "./slug";
 
 export interface ActionState {
   ok: boolean;
@@ -50,13 +53,12 @@ export async function createAlliance(
   const parsed = allianceInputSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   try {
-    const [created] = await db()
+    await db()
       .insert(alliances)
-      .values(parsed.data)
-      .returning({ id: alliances.id });
-    if (created) await rememberAlliance(created.id);
+      .values({ ...parsed.data, slug: toSlug(parsed.data.tag) });
   } catch (error) {
-    if (isUniqueViolation(error)) return { ok: false, message: "That name is already taken." };
+    if (isUniqueViolation(error))
+      return { ok: false, message: "That name or tag is already taken." };
     throw error;
   }
   revalidatePath("/", "layout");
@@ -73,16 +75,23 @@ export async function renameAlliance(
   if (!parsed.success) return firstIssue(parsed.error);
   const id = memberIdSchema.safeParse(formData.get("allianceId"));
   if (!id.success) return FORM_ERROR;
+  const slug = toSlug(parsed.data.tag);
+  const current = await getAccess();
   try {
     await db()
       .update(alliances)
-      .set({ ...parsed.data, updatedAt: sql`now()` })
+      .set({ ...parsed.data, slug, updatedAt: sql`now()` })
       .where(eq(alliances.id, id.data));
   } catch (error) {
-    if (isUniqueViolation(error)) return { ok: false, message: "That name is already taken." };
+    if (isUniqueViolation(error))
+      return { ok: false, message: "That name or tag is already taken." };
     throw error;
   }
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
+  // A new tag changes the address of the alliance: go to the new one.
+  if (current?.allianceId === id.data && current.slug !== slug) {
+    redirect(`/${slug}/admin` as Route);
+  }
   return { ok: true, savedAt: Date.now() };
 }
 
@@ -98,7 +107,7 @@ export async function deleteAlliance(
   const id = memberIdSchema.safeParse(formData.get("allianceId"));
   if (!id.success) return FORM_ERROR;
   await db().delete(alliances).where(eq(alliances.id, id.data));
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
 
@@ -135,7 +144,7 @@ export async function addMember(_previous: ActionState, formData: FormData): Pro
       message: `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members) or the alliance has ${MAX_ALLIANCE_MEMBERS}.`,
     };
   }
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return { ok: true, message: `${inGameName} added.`, savedAt: Date.now() };
 }
 
@@ -201,7 +210,7 @@ export async function updateMember(
         : `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members), or this member no longer exists.`,
     };
   }
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return { ok: true, message: `${inGameName} saved.`, savedAt: Date.now() };
 }
 
@@ -214,7 +223,7 @@ export async function removeMember(
   const id = memberIdSchema.safeParse(formData.get("memberId"));
   if (!id.success) return FORM_ERROR;
   await db().delete(allianceMembers).where(eq(allianceMembers.id, id.data));
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
 
@@ -231,7 +240,7 @@ export async function setMemberRole(
     .update(allianceMembers)
     .set({ role: role.data, updatedAt: sql`now()` })
     .where(eq(allianceMembers.id, id.data));
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
 
@@ -299,7 +308,7 @@ export async function importMembers(
   if (inserted.rows.length === 0) {
     return { ok: false, message: "The alliance changed in the meantime. Reload and try again." };
   }
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return { ok: true, message: `Imported ${inserted.rows.length} members.`, savedAt: Date.now() };
 }
 

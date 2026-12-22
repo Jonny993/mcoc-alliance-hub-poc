@@ -7,6 +7,8 @@ import {
 } from "@mcoc/db/schema";
 import { z } from "zod";
 
+import { reservedSlugs, toSlug } from "./slug";
+
 const name = (label: string) =>
   z
     .string({ error: `${label} is required` })
@@ -16,7 +18,13 @@ const name = (label: string) =>
 
 export const allianceInputSchema = z.object({
   name: name("Alliance name"),
-  tag: z.string().trim().max(10, "The tag is too long (10 characters at most)").default(""),
+  tag: z
+    .string()
+    .trim()
+    .min(1, "The tag is required")
+    .max(10, "The tag is too long (10 characters at most)")
+    .refine((tag) => toSlug(tag) !== "", "The tag needs at least one letter or number")
+    .refine((tag) => !reservedSlugs.has(toSlug(tag)), "That tag is reserved"),
 });
 
 /** Telegram handle as typed: an optional leading "@" is dropped; empty means "not set". */

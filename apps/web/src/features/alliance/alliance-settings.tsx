@@ -65,6 +65,7 @@ export function AllianceHeader({
                   Tag
                   <input
                     name="tag"
+                    required
                     defaultValue={tag}
                     maxLength={10}
                     className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none"

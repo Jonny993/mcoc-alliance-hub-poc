@@ -4,7 +4,7 @@ import { GlobalMark } from "@mcoc/ui/global-mark";
 import { cn } from "@mcoc/ui/lib/cn";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { Ban } from "lucide-react";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 
 import { LinkPending } from "@/features/shared/link-pending";
@@ -114,7 +114,11 @@ function BanAvatars({
   );
 }
 
-export default async function WarPage({ searchParams }: PageProps<"/war">) {
+export default async function WarPage({
+  params: route,
+  searchParams,
+}: PageProps<"/[alliance]/war">) {
+  const { alliance: slug } = await route;
   const params = await searchParams;
   const data = await loadWarPage(toNumber(params.war), toNumber(params.bg));
   const shell = (children: React.ReactNode) => (
@@ -133,7 +137,7 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
     return shell(
       <Notice>
         The war plan belongs to an alliance. Enter one from{" "}
-        <Link href="/hub" className="text-accent-ink underline">
+        <Link href="/dashboard" className="text-accent-ink underline">
           My alliances
         </Link>{" "}
         and make sure it has members.
@@ -144,7 +148,7 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
     return shell(
       <Notice>
         No season has been started yet. Start one in{" "}
-        <Link href="/admin/season" className="text-accent-ink underline">
+        <Link href={`/${slug}/admin/season` as Route} className="text-accent-ink underline">
           Admin · War season
         </Link>{" "}
         to open its wars.
@@ -173,7 +177,7 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
   const nextNumber = (wars[0]?.number ?? 0) + 1;
   const nextLabel = warLabel(season, { number: nextNumber });
   const href = (query: { war?: number; bg?: number }) => ({
-    pathname: "/war",
+    pathname: `/${slug}/war` as Route,
     query: { war: query.war ?? war?.id, bg: query.bg ?? battlegroup },
   });
   const tier = war ? tierSettings.find((t) => t.tier === war.tier) : undefined;

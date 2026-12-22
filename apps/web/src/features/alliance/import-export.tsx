@@ -1,5 +1,6 @@
 "use client";
 
+import { useParams } from "next/navigation";
 import { Button } from "@mcoc/ui/button";
 import { Download, Upload } from "lucide-react";
 import { useActionState } from "react";
@@ -24,6 +25,7 @@ export function ImportExport({
   /** The alliance has every seat taken: nothing can be imported. */
   full: boolean;
 }) {
+  const { alliance: slug } = useParams<{ alliance: string }>();
   const [state, action, pending] = useActionState(importMembers, initial);
   return (
     <div className="flex flex-col gap-4">
@@ -34,15 +36,15 @@ export function ImportExport({
       </p>
       <div className="flex flex-wrap gap-2">
         {/* Plain links to route handlers: the browser downloads the file. */}
-        <a href="/admin/template.csv" download className={linkClass}>
+        <a href={`/${slug}/admin/template.csv`} download className={linkClass}>
           <Download aria-hidden className="size-[18px]" /> Template (CSV)
         </a>
         {hasMembers && (
           <>
-            <a href="/admin/members.csv" download className={linkClass}>
+            <a href={`/${slug}/admin/members.csv`} download className={linkClass}>
               <Download aria-hidden className="size-[18px]" /> Export CSV
             </a>
-            <a href="/admin/members.json" download className={linkClass}>
+            <a href={`/${slug}/admin/members.json`} download className={linkClass}>
               <Download aria-hidden className="size-[18px]" /> Export JSON
             </a>
           </>

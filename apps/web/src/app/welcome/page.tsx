@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function WelcomePage() {
   const viewer = await getViewer();
   if (!viewer.signedIn) redirect("/login");
-  if (viewer.hubAdmin || viewer.memberships.length > 0) redirect("/hub");
+  if (viewer.hubAdmin || viewer.memberships.length > 0) redirect("/dashboard");
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col items-center justify-center gap-4 p-6 text-center">
       <Logo variant={appLogoVariant} size={56} />

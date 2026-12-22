@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+import { allianceUrl } from "./alliance-url";
+
 test("navigation reaches a section and marks it as current", async ({ page, isMobile }) => {
-  await page.goto("/war");
+  await page.goto(await allianceUrl(page, "war"));
   const nav = page.getByRole("navigation", { name: "Main" }).locator("visible=true");
   await expect(nav).toHaveCount(1);
 

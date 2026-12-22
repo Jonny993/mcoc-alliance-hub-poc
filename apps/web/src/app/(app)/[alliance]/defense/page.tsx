@@ -1,6 +1,6 @@
 import { PageTitle } from "@mcoc/ui/page-title";
 import { cn } from "@mcoc/ui/lib/cn";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 
 import { LinkPending } from "@/features/shared/link-pending";
@@ -33,7 +33,11 @@ const toNumber = (value: string | string[] | undefined) => {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
 };
 
-export default async function DefensePage({ searchParams }: PageProps<"/defense">) {
+export default async function DefensePage({
+  params: route,
+  searchParams,
+}: PageProps<"/[alliance]/defense">) {
+  const { alliance: slug } = await route;
   const params = await searchParams;
   const data = await loadDefensePage(toNumber(params.season), toNumber(params.bg));
   const shell = (children: React.ReactNode) => (
@@ -52,7 +56,7 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
     return shell(
       <Notice>
         The defense belongs to an alliance. Enter one from{" "}
-        <Link href="/hub" className="text-accent-ink underline">
+        <Link href="/dashboard" className="text-accent-ink underline">
           My alliances
         </Link>{" "}
         and make sure it has members.
@@ -63,7 +67,7 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
     return shell(
       <Notice>
         No season has been started yet. Start one in{" "}
-        <Link href="/admin/season" className="text-accent-ink underline">
+        <Link href={`/${slug}/admin/season` as Route} className="text-accent-ink underline">
           Admin · War season
         </Link>{" "}
         to plan its defense.
@@ -86,7 +90,7 @@ export default async function DefensePage({ searchParams }: PageProps<"/defense"
   const canEdit = (await canPlanDefense()) && !season.closed;
   const here = defenders.filter((defender) => defender.battlegroup === battlegroup);
   const href = (query: { season?: number; bg?: number }) => ({
-    pathname: "/defense",
+    pathname: `/${slug}/defense` as Route,
     query: { season: query.season ?? season.id, bg: query.bg ?? battlegroup },
   });
   const targetCounts = [1, 2, 3].map(

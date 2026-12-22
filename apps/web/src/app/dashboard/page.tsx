@@ -2,13 +2,13 @@ import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import { Logo } from "@mcoc/ui/logo";
 import { ArrowRight, Users } from "lucide-react";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getMyAlliances, getViewer, type MyAlliance } from "@/features/auth/access";
 import { UserMenu } from "@/features/auth/user-menu";
-import { enterAlliance } from "@/features/hub/actions";
-import { AddAlliance } from "@/features/hub/add-alliance";
+import { AddAlliance } from "@/features/dashboard/add-alliance";
 import { authEnabled } from "@/lib/auth";
 import { appLogoVariant } from "@/lib/brand";
 
@@ -18,9 +18,9 @@ export const dynamic = "force-dynamic";
 const roleLabels = { admin: "Admin", officer: "Officer", member: "Member" } as const;
 
 /** The home of the app: the alliances the viewer can enter. */
-export default async function HubPage() {
+export default async function DashboardPage() {
   const viewer = await getViewer();
-  if (!viewer.signedIn) redirect("/login?next=/hub");
+  if (!viewer.signedIn) redirect("/login?next=/dashboard");
   let alliances: MyAlliance[] = [];
   let failed = false;
   try {
@@ -29,7 +29,12 @@ export default async function HubPage() {
     console.error("Alliances unavailable", error);
     failed = true;
   }
-  if (!failed && alliances.length === 0 && !viewer.hubAdmin) redirect("/welcome");
+  if (!failed && !viewer.hubAdmin) {
+    if (alliances.length === 0) redirect("/welcome");
+    // With one alliance there is nothing to choose: go straight in.
+    const [only] = alliances;
+    if (only && alliances.length === 1) redirect(`/${only.slug}/war` as Route);
+  }
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-8 md:px-8">
@@ -92,12 +97,11 @@ export default async function HubPage() {
                 <span className="text-small text-fg-muted flex items-center gap-1.5">
                   <Users aria-hidden className="size-4" /> {alliance.memberCount} members
                 </span>
-                <form action={enterAlliance}>
-                  <input type="hidden" name="allianceId" value={alliance.id} />
-                  <Button type="submit" variant="primary">
+                <Button asChild variant="primary">
+                  <Link href={`/${alliance.slug}/war` as Route}>
                     Enter alliance <ArrowRight aria-hidden />
-                  </Button>
-                </form>
+                  </Link>
+                </Button>
               </div>
             </li>
           ))}
