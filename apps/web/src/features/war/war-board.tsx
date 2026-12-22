@@ -437,11 +437,12 @@ export function WarBoard({
                         </button>
                       )}
                     </div>
-                    {plan.nodes.length > 0 && missing && (
-                      <span className="text-caption text-danger w-full truncate">
-                        Missing step {plan.missingSteps.join(", ")}
-                      </span>
-                    )}
+                    {/* Always one line, so the champions line up from card to card. */}
+                    <span className="text-caption text-danger w-full truncate">
+                      {plan.nodes.length > 0 && missing
+                        ? `Missing step ${plan.missingSteps.join(", ")}`
+                        : "\u00a0"}
+                    </span>
                     <span className="flex gap-1" aria-label="Champions to bring">
                       {Array.from({ length: slots }, (_, index) => {
                         const champion = plan.champions[index];
