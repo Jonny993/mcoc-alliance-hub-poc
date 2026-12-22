@@ -72,6 +72,7 @@ export function WarBoard({
   warId,
   battlegroup,
   title,
+  imageTitle,
   allianceName,
   nodes,
   cleanCounters,
@@ -94,6 +95,8 @@ export function WarBoard({
   battlegroup: number;
   /** "ZA · War 3 · BG1", the first line of the chat message. */
   title: string;
+  /** The heading of the exported images. */
+  imageTitle: string;
   /** Used in the names of the exported images. */
   allianceName: string;
   nodes: readonly WarNodeView[];
@@ -169,7 +172,6 @@ export function WarBoard({
         .map((id) => champions.find((c) => c.id === id))
         .filter((c): c is ChampionLite => c !== undefined),
     };
-    const imageTitle = `${title} Attack`;
     const blob =
       kind === "map"
         ? await renderAttackMapImage(imageTitle, nodes, conflictNodes, options)

@@ -12,7 +12,7 @@ import { LinkPending } from "@/features/shared/link-pending";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { seasonLabel } from "@/features/defense/types";
 import { loadWarPage } from "@/features/war/queries";
-import { warLabel, warResultLabels, type ChampionLite } from "@/features/war/types";
+import { warLabel, warResultLabels, type ChampionLite, exportTitle } from "@/features/war/types";
 import { OpenWar, WarSettings } from "@/features/war/war-forms";
 import { WarBoard } from "@/features/war/war-board";
 import { globalIconUrl } from "@/lib/assets";
@@ -296,6 +296,12 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
             warId={war.id}
             battlegroup={battlegroup}
             title={`${allianceName} · ${label} · BG${battlegroup}`}
+            imageTitle={exportTitle({
+              allianceName,
+              opponent: war.opponent,
+              tier: war.tier,
+              battlegroup,
+            })}
             allianceName={allianceName}
             nodes={nodes}
             cleanCounters={cleanCounters}

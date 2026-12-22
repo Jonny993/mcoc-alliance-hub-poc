@@ -89,3 +89,15 @@ export function warLabel(
   const base = `${season.kind === "off_season" ? "Prep" : "War"} ${war.number}`;
   return withOpponent && opponent.trim() !== "" ? `${base} · ${opponent.trim()}` : base;
 }
+
+/** "ZA VS Rivals, Tier 2, BG1 Attack", the title of the exported images. */
+export function exportTitle(war: {
+  allianceName: string;
+  opponent: string;
+  tier: number;
+  battlegroup: number;
+}): string {
+  const opponent = war.opponent.trim();
+  const sides = opponent === "" ? war.allianceName : `${war.allianceName} VS ${opponent}`;
+  return `${sides}, Tier ${war.tier}, BG${war.battlegroup} Attack`;
+}

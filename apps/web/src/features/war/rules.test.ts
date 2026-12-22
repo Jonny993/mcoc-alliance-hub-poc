@@ -1,3 +1,4 @@
+import { exportTitle } from "./types";
 import { describe, expect, it } from "vitest";
 
 import type { OwnedChampion } from "@/features/defense/types";
@@ -280,5 +281,17 @@ describe("canReach", () => {
     expect(canReach([taken(1)], 8, 14)).toBe(true);
     expect(canReach([taken(37)], 8, 40)).toBe(true);
     expect(canReach([taken(1)], 7, 5)).toBe(true);
+  });
+});
+
+describe("exportTitle", () => {
+  const war = { allianceName: "ZA", tier: 2, battlegroup: 1 };
+
+  it("names both alliances, the tier and the battlegroup", () => {
+    expect(exportTitle({ ...war, opponent: " Rivals " })).toBe("ZA VS Rivals, Tier 2, BG1 Attack");
+  });
+
+  it("leaves the opponent out while it is not set", () => {
+    expect(exportTitle({ ...war, opponent: "" })).toBe("ZA, Tier 2, BG1 Attack");
   });
 });

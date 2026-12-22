@@ -126,6 +126,7 @@ function drawGlobal(
 }
 
 const BAN_R = 18;
+const TITLE_FONT = "700 26px system-ui, sans-serif";
 
 /** Height of the "Banned" strip under the title; zero without bans. */
 const banStripHeight = (options: AttackExportOptions) =>
@@ -186,7 +187,7 @@ export async function renderAttackMapImage(
   context.fillStyle = t.bg;
   context.fillRect(0, 0, width, height);
   context.fillStyle = t.text;
-  context.font = "700 26px system-ui, sans-serif";
+  context.font = TITLE_FONT;
   context.textAlign = "left";
   context.textBaseline = "top";
   context.fillText(title, MARGIN, MARGIN);
@@ -324,7 +325,10 @@ export async function renderAttackPlayersImage(
   const slots = Math.max(3, ...rows.map((row) => row.nodes.length));
   const measure = document.createElement("canvas").getContext("2d");
   let nameWidth = MIN_NAME_W;
+  let titleWidth = 0;
   if (measure) {
+    measure.font = TITLE_FONT;
+    titleWidth = Math.ceil(measure.measureText(title).width);
     measure.font = NAME_FONT;
     for (const row of rows) {
       nameWidth = Math.max(
@@ -338,7 +342,8 @@ export async function renderAttackPlayersImage(
   }
   const nameW = Math.min(nameWidth, MAX_NAME_W);
   const bansH = banStripHeight(options);
-  const width = MARGIN * 2 + nameW + slots * SLOT_W;
+  // A long title (two alliance names) widens the image rather than being cut.
+  const width = MARGIN * 2 + Math.max(nameW + slots * SLOT_W, titleWidth);
   const top0 = MARGIN + TITLE_H + bansH;
   const height = top0 + Math.max(1, rows.length) * (ROW_H + 8) - 8 + MARGIN;
   const canvas = document.createElement("canvas");
@@ -357,7 +362,7 @@ export async function renderAttackPlayersImage(
   context.fillStyle = t.bg;
   context.fillRect(0, 0, width, height);
   context.fillStyle = t.text;
-  context.font = "700 26px system-ui, sans-serif";
+  context.font = TITLE_FONT;
   context.textAlign = "left";
   context.textBaseline = "top";
   context.fillText(title, MARGIN, MARGIN);
