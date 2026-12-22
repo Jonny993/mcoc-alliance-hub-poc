@@ -154,6 +154,7 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
     battlegroup,
     nodes,
     cleanCounters,
+    teams,
     assigned,
     members,
     onDefense,
@@ -297,6 +298,7 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
             allianceName={allianceName}
             nodes={nodes}
             cleanCounters={cleanCounters}
+            teams={teams}
             members={members}
             champions={champions}
             onDefense={onDefense}

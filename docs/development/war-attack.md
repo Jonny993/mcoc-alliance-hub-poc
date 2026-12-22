@@ -24,7 +24,7 @@ A player moves only **up**. The nodes 1 to 36 are nine vertical paths (path 1 = 
 
 **Show nodes without player** dims every node that has a player, so the open ones (with or without a counter) stand out. When choosing the player of a counter, members who already bring that champion are listed first.
 
-The **pencil** on a player card next to the fights line (or an empty champion slot) opens that player's panel: their fights (remove the player from a node, the counter stays), the counters nobody brings yet that they can bring, and "Add a fight" (one of their champions, then a node without a counter). Every tap saves at once through the node action, so the same rules apply. A champion is in a player's team only through a node.
+The **pencil** on a player card (or an empty champion slot) opens that player's **team**: add the champions they bring, with no node needed (one may come only for its synergy), and remove them. A champion assigned to a node is in the team automatically; from the panel the player can be taken off a node (the counter stays). Nodes are assigned from the map. The champions-per-member limit counts both.
 
 The players panel lists each member with their **path** (the paths of their first two path nodes, such as "1/1" or "4/7"), fights and the champions to bring. Selecting a player dims the other nodes and offers "Copy fights"; "Chat message" copies the plan of the battlegroup as text.
 
@@ -51,6 +51,7 @@ The "Quick fill" button on the attack map (icon only on phones) opens a full-scr
 - `wars`: season, number, tier, opponent, `banned_ids`.
 - `war_nodes`: one row per war, battlegroup and node with the defender champion, the attacker (member, champion, stars), strategy and video link. The `deaths` and `bonuses_lost` columns are unused.
 - `war_node_deaths`: deaths per node and champion; a champion without deaths has no row.
+- `war_team_champions`: champions added to a member's team in a war.
 - `wars.result`: `won`, `lost`, `drawn` or empty.
 - `season_tier_settings`: fixed bans and immune champions per season and tier.
 - `seasons.attackers_per_member`.

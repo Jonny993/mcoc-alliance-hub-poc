@@ -259,6 +259,26 @@ export const warNodeDeaths = pgTable(
   ],
 );
 
+/**
+ * Champions a member brings to a war, whether or not they fight with them (one may come only for
+ * its synergy). Champions assigned to a node are part of the team without a row here.
+ */
+export const warTeamChampions = pgTable(
+  "war_team_champions",
+  {
+    warId: integer()
+      .notNull()
+      .references(() => wars.id, { onDelete: "cascade" }),
+    memberId: integer()
+      .notNull()
+      .references(() => allianceMembers.id, { onDelete: "cascade" }),
+    championId: integer()
+      .notNull()
+      .references(() => champions.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.warId, table.memberId, table.championId] })],
+);
+
 export type Season = typeof seasons.$inferSelect;
 export type NewSeason = typeof seasons.$inferInsert;
 export type SeasonDefender = typeof seasonDefenders.$inferSelect;

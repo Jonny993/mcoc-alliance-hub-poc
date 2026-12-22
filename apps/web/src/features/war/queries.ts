@@ -10,6 +10,7 @@ import {
   wars,
   warNodeDeaths,
   warNodes,
+  warTeamChampions,
 } from "@mcoc/db/schema";
 import type { WarNodeAbility } from "@mcoc/game-data/war";
 import { and, asc, desc, eq, inArray, isNotNull, lt } from "drizzle-orm";
@@ -34,6 +35,7 @@ import type {
   NodeDeath,
   TierSettingsView,
   WarNodeView,
+  WarTeams,
   WarView,
 } from "./types";
 
@@ -193,6 +195,20 @@ export async function getWarNodeViews(warId: number, battlegroup: number): Promi
   }));
 }
 
+/** The champions added to the team of each member of a battlegroup in a war. */
+export async function getWarTeams(warId: number, battlegroup: number): Promise<WarTeams> {
+  const rows = await db()
+    .select({ memberId: warTeamChampions.memberId, champion: liteColumns })
+    .from(warTeamChampions)
+    .innerJoin(champions, eq(champions.id, warTeamChampions.championId))
+    .innerJoin(allianceMembers, eq(allianceMembers.id, warTeamChampions.memberId))
+    .where(and(eq(warTeamChampions.warId, warId), eq(allianceMembers.battlegroup, battlegroup)))
+    .orderBy(asc(champions.name));
+  const teams: Record<number, ChampionLite[]> = {};
+  for (const row of rows) (teams[row.memberId] ??= []).push(toLite(row.champion));
+  return teams;
+}
+
 /** How many nodes of each battlegroup have an attacker, for the battlegroup tabs. */
 export async function getAssignedCounts(warId: number): Promise<[number, number, number]> {
   const rows = await db()
@@ -297,6 +313,7 @@ export type WarPageData =
       battlegroup: number;
       nodes: WarNodeView[];
       cleanCounters: CleanCounter[];
+      teams: WarTeams;
       assigned: [number, number, number];
       members: DefenseMember[];
       onDefense: Record<number, number[]>;
@@ -334,6 +351,7 @@ export async function loadWarPage(
         getAllChampions(),
       ]);
     const counters = war ? await getCleanCounters(overview.alliance.id, war.id, globals) : [];
+    const teams = war ? await getWarTeams(war.id, battlegroup) : {};
     return {
       kind: "ready",
       season,
@@ -344,6 +362,7 @@ export async function loadWarPage(
       battlegroup,
       nodes,
       cleanCounters: counters,
+      teams,
       assigned,
       members,
       onDefense,

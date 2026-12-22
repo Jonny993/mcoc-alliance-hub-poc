@@ -2,7 +2,7 @@ import { exportName } from "@/features/defense/types";
 import { pickableChampions } from "@/features/defense/rules";
 import type { OwnedChampion } from "@/features/defense/types";
 
-import type { ChampionLite, CleanCounter, NodeDeath, WarNodeView } from "./types";
+import type { ChampionLite, CleanCounter, NodeDeath, WarNodeView, WarTeams } from "./types";
 
 /** The first 36 nodes are the nine vertical paths of four nodes each. */
 export const PATH_NODE_COUNT = 36;
@@ -81,12 +81,14 @@ export function broughtChampionIds(
   nodes: readonly WarNodeView[],
   memberId: number,
   exceptNode?: number,
+  teams: WarTeams = {},
 ): Set<number> {
-  return new Set(
-    nodes
+  return new Set([
+    ...nodes
       .filter((n) => n.attacker?.memberId === memberId && n.node !== exceptNode)
       .map((n) => n.attacker!.champion.id),
-  );
+    ...(teams[memberId] ?? []).map((champion) => champion.id),
+  ]);
 }
 
 /**
@@ -144,6 +146,7 @@ export function playerPlans(
   members: readonly { id: number; name: string; telegramName: string | null }[],
   nodes: readonly WarNodeView[],
   limit: number,
+  teams: WarTeams = {},
 ): PlayerPlan[] {
   return members.map((member) => {
     const mine = nodes
@@ -151,6 +154,7 @@ export function playerPlans(
       .sort((a, b) => a.node - b.node);
     const champions = new Map<number, ChampionLite>();
     for (const n of mine) champions.set(n.attacker!.champion.id, n.attacker!.champion);
+    for (const champion of teams[member.id] ?? []) champions.set(champion.id, champion);
     return {
       memberId: member.id,
       name: member.name,
@@ -255,11 +259,12 @@ export function teamFirst<T extends { member: { id: number } }>(
   nodes: readonly WarNodeView[],
   championId: number,
   exceptNode?: number,
+  teams: WarTeams = {},
 ): (T & { inTeam: boolean })[] {
   return owners
     .map((owner) => ({
       ...owner,
-      inTeam: broughtChampionIds(nodes, owner.member.id, exceptNode).has(championId),
+      inTeam: broughtChampionIds(nodes, owner.member.id, exceptNode, teams).has(championId),
     }))
     .sort((a, b) => Number(b.inTeam) - Number(a.inTeam));
 }

@@ -60,7 +60,7 @@ import {
   totalDeaths,
   type PlayerPlan,
 } from "./rules";
-import type { ChampionLite, CleanCounter, WarNodeView } from "./types";
+import type { ChampionLite, CleanCounter, WarNodeView, WarTeams } from "./types";
 
 /**
  * The attack map of one battlegroup in a war: the opposing defenders on the nodes, a small badge
@@ -73,6 +73,7 @@ export function WarBoard({
   allianceName,
   nodes,
   cleanCounters,
+  teams,
   members,
   champions,
   onDefense,
@@ -94,6 +95,7 @@ export function WarBoard({
   allianceName: string;
   nodes: readonly WarNodeView[];
   cleanCounters: readonly CleanCounter[];
+  teams: WarTeams;
   members: readonly DefenseMember[];
   champions: readonly ChampionLite[];
   onDefense: Readonly<Record<number, readonly number[]>>;
@@ -130,7 +132,10 @@ export function WarBoard({
   );
   const immune = useMemo(() => new Set(immuneIds), [immuneIds]);
   const byNode = new Map(nodes.map((n) => [n.node, n]));
-  const plans = useMemo(() => playerPlans(members, nodes, limit), [members, nodes, limit]);
+  const plans = useMemo(
+    () => playerPlans(members, nodes, limit, teams),
+    [members, nodes, limit, teams],
+  );
   const conflictNodes = new Set(plans.flatMap((plan) => [...plan.conflicts]));
   const focused = plans.find((plan) => plan.memberId === focus);
   const bannedNames = [...new Set([...fixedBanIds, ...warBanIds])]
@@ -404,7 +409,7 @@ export function WarBoard({
                       {canEdit && (
                         <button
                           type="button"
-                          aria-label={`Edit the fights of ${plan.name}`}
+                          aria-label={`Edit the team of ${plan.name}`}
                           onClick={() => setEditing(plan.memberId)}
                           className="text-fg-muted hover:text-accent-ink -my-1 flex size-8 shrink-0 cursor-pointer items-center justify-center"
                         >
@@ -426,7 +431,7 @@ export function WarBoard({
                           <button
                             key={`empty-${index}`}
                             type="button"
-                            aria-label={`Champion missing: add a fight for ${plan.name}`}
+                            aria-label={`Champion missing: add one to the team of ${plan.name}`}
                             onClick={() => setEditing(plan.memberId)}
                             className="border-fg-muted/60 hover:border-accent-ink text-fg-muted flex size-7 cursor-pointer items-center justify-center rounded-full border-2 border-dashed"
                           >
@@ -514,7 +519,7 @@ export function WarBoard({
           </div>
           <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
             {members.map((member) => {
-              const brought = broughtChampionIds(nodes, member.id);
+              const brought = broughtChampionIds(nodes, member.id, undefined, teams);
               return (
                 <MemberCard
                   key={member.id}
@@ -551,6 +556,7 @@ export function WarBoard({
           node={node}
           nodes={nodes}
           cleanCounters={cleanCounters}
+          teams={teams}
           members={members}
           champions={champions}
           onDefense={onDefense}
@@ -577,6 +583,7 @@ export function WarBoard({
           member={editedMember}
           plan={editedPlan}
           nodes={nodes}
+          teams={teams}
           onDefense={onDefense[editedMember.id] ?? []}
           banned={banned}
           immune={immune}
@@ -601,8 +608,8 @@ export function WarBoard({
           <div className="flex flex-col gap-4 p-5">
             <DialogTitle>Clear battlegroup {battlegroup}?</DialogTitle>
             <DialogDescription>
-              The opposing defenders, attackers and notes of its {nodes.length} nodes are removed.
-              The other groups are not touched.
+              The opposing defenders, attackers, teams and notes of its {nodes.length} nodes are
+              removed. The other groups are not touched.
             </DialogDescription>
             <div className="flex gap-2">
               <Button

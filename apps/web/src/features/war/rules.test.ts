@@ -6,6 +6,7 @@ import {
   attackerOptions,
   bannedSet,
   bonusesLeft,
+  broughtChampionIds,
   chatMessage,
   cleanCounters,
   pathColumn,
@@ -240,5 +241,14 @@ describe("teamFirst", () => {
       [8, true],
       [7, false],
     ]);
+  });
+});
+
+describe("war teams", () => {
+  it("counts a champion brought without a node", () => {
+    const teams = { 7: [lite(3)] };
+    expect([...broughtChampionIds([], 7, undefined, teams)]).toEqual([3]);
+    const [plan] = playerPlans([{ id: 7, name: "Ann", telegramName: null }], [], 3, teams);
+    expect(plan?.champions.map((champion) => champion.id)).toEqual([3]);
   });
 });

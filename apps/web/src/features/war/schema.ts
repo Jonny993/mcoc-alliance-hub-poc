@@ -100,6 +100,13 @@ export const saveWarNodeSchema = z.object({
   deaths,
 });
 
+export const teamChampionSchema = z.object({
+  warId: id,
+  battlegroup,
+  memberId: id,
+  championId: id,
+});
+
 export const clearWarNodeSchema = z.object({ warId: id, battlegroup, node });
 export const clearWarBattlegroupSchema = z.object({ warId: id, battlegroup });
 

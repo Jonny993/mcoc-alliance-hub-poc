@@ -38,7 +38,7 @@ import {
   teamFirst,
   totalDeaths,
 } from "./rules";
-import type { ChampionLite, CleanCounter, WarNodeView } from "./types";
+import type { ChampionLite, CleanCounter, WarNodeView, WarTeams } from "./types";
 
 interface Owner {
   member: DefenseMember;
@@ -57,6 +57,7 @@ export function WarNodeSheet({
   battlegroup,
   node,
   nodes,
+  teams,
   cleanCounters,
   members,
   champions,
@@ -78,6 +79,7 @@ export function WarNodeSheet({
   node: number;
   /** Every node of this battlegroup that holds something. */
   nodes: readonly WarNodeView[];
+  teams: WarTeams;
   /** Counters that did not die in earlier wars, for any node and defender. */
   cleanCounters: readonly CleanCounter[];
   members: readonly DefenseMember[];
@@ -137,7 +139,7 @@ export function WarNodeSheet({
         onDefense: new Set(onDefense[m.id] ?? []),
         banned,
         immune,
-        brought: broughtChampionIds(nodes, m.id, node),
+        brought: broughtChampionIds(nodes, m.id, node, teams),
         limit,
         ...(current?.attacker?.memberId === m.id
           ? { keepChampionId: current.attacker.champion.id }
@@ -163,7 +165,7 @@ export function WarNodeSheet({
         y.entry.rank - x.entry.rank ||
         x.entry.name.localeCompare(y.entry.name, "en"),
     );
-  }, [members, onDefense, banned, immune, nodes, node, limit, current]);
+  }, [members, onDefense, banned, immune, nodes, teams, node, limit, current]);
   const searching = attackerQuery.trim() !== "";
   const attackerMatches = useMemo(
     () =>
@@ -205,7 +207,7 @@ export function WarNodeSheet({
   const fighters = [
     ...new Set([
       ...(championId === undefined ? [] : [championId]),
-      ...(playerId == null ? [] : broughtChampionIds(nodes, playerId, node)),
+      ...(playerId == null ? [] : broughtChampionIds(nodes, playerId, node, teams)),
       ...(current?.deaths.map((entry) => entry.championId) ?? []),
     ]),
   ].flatMap((id) => champions.find((c) => c.id === id) ?? []);
@@ -521,7 +523,7 @@ export function WarNodeSheet({
                     }
                   >
                     <option value="">No player yet</option>
-                    {teamFirst(selected.owners, nodes, selected.entry.championId, node).map(
+                    {teamFirst(selected.owners, nodes, selected.entry.championId, node, teams).map(
                       ({ member: m, entry, inTeam }) => (
                         <option key={m.id} value={m.id}>
                           {m.name} · {entry.stars}★ {championStats(entry)}

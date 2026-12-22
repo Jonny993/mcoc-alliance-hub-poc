@@ -54,6 +54,9 @@ export interface WarNodeView {
   deaths: NodeDeath[];
 }
 
+/** Champions each member brings without needing a node: member id to champions. */
+export type WarTeams = Readonly<Record<number, readonly ChampionLite[]>>;
+
 export interface NodeDeath {
   championId: number;
   deaths: number;
