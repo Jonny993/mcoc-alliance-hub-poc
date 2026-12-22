@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { getViewer } from "@/features/auth/access";
 import { UserMenu } from "@/features/auth/user-menu";
+import { RefreshButton } from "@/features/shared/refresh-button";
 import { authEnabled } from "@/lib/auth";
 import { appLogoVariant } from "@/lib/brand";
 
@@ -23,6 +24,7 @@ export default async function WelcomePage() {
         Check that you received an invite link and opened it. If you already accepted one, ask the
         admin to link your account to your player.
       </p>
+      <RefreshButton label="Check again">Press here to refresh</RefreshButton>
       {authEnabled() && <UserMenu />}
     </main>
   );
