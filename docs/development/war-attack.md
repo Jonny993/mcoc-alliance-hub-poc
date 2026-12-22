@@ -36,7 +36,7 @@ Opposing defender (search the catalog), attacker (search a champion, then choose
 
 ## Attack info and clean counters
 
-The node panel has two tabs, **Plan** and **Attack info**. Attack info records the **deaths** of each champion the player of the node brings (the node's attacker, their other attackers of this war, and anyone already recorded). A node has three attack bonuses and every death loses one, whoever dies; _Bonuses left_ is calculated, not editable. Nodes with deaths show three crosses on the map, one per bonus: red once lost. The exported "Players and assignments" image shows them next to the node number (the map image does not).
+The node panel has two tabs, **Plan** and **Attack info**. Attack info records the **deaths** of each champion the player of the node brings (the node's attacker, their other attackers of this war, and anyone already recorded). A node has three attack bonuses and every death loses one, whoever dies; _Bonuses left_ is calculated, not editable. Nodes with deaths show three crosses on the map, one per bonus: red once lost. The exported "Players and assignments" image shows them above the champion (the map image does not).
 
 In the Plan tab, **No deaths here before** suggests champions that attacked the same defender on the same node in earlier wars of the alliance without dying. Only wars **with a result** count: there, a planned counter without recorded deaths means zero deaths. Seasons with the current globals (compared by name) rank first, the others are labelled _Other globals_. Only champions somebody can still bring are listed. This ordering is provisional: the ranking will be revisited with the suggestion algorithm.
 

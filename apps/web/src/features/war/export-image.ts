@@ -294,7 +294,7 @@ function drawCrosses(
   context.restore();
 }
 
-const ROW_H = 92;
+const ROW_H = 104;
 const MIN_NAME_W = 230;
 const MAX_NAME_W = 520;
 const NAME_FONT = "700 19px system-ui, sans-serif";
@@ -304,7 +304,7 @@ const AVATAR_R = 28;
 /**
  * Draws the plan as a table: one row per player with fights, the name (Telegram first) and path on
  * the left and, in node order, the champion they attack with, its node number, and the opposing
- * defender in a small circle at the lower right. Nodes where somebody died also get the crosses.
+ * defender in a small circle at the lower right. Nodes where somebody died get the crosses above the portrait.
  */
 export async function renderAttackPlayersImage(
   title: string,
@@ -410,7 +410,8 @@ export async function renderAttackPlayersImage(
 
     row.nodes.forEach((entry, slot) => {
       const x = MARGIN + nameW + SLOT_W * slot + SLOT_W / 2;
-      const y = top + 10 + AVATAR_R + 2;
+      // Room above the portrait for the crosses, as on the map.
+      const y = top + 22 + AVATAR_R;
       const conflict = row.conflicts.has(entry.node);
       drawRound(context, entry.attacker!.champion, x, y, AVATAR_R, prepared, conflict);
       if (entry.defender) {
@@ -431,16 +432,15 @@ export async function renderAttackPlayersImage(
       context.textBaseline = "top";
       context.font = "700 13px system-ui, sans-serif";
       context.fillStyle = conflict ? t.danger : t.text;
-      const label = `N${entry.node}`;
+      context.fillText(`N${entry.node}`, x, y + AVATAR_R + 5);
       const deaths = totalDeaths(entry.deaths);
-      if (deaths === 0) {
-        context.fillText(label, x, y + AVATAR_R + 5);
-      } else {
-        // The number and the crosses share the line, centred together under the portrait.
-        const labelWidth = context.measureText(label).width;
-        const left = x - (labelWidth + 6 + CROSSES_W) / 2;
-        context.fillText(label, left + labelWidth / 2, y + AVATAR_R + 5);
-        drawCrosses(context, left + labelWidth + 6, y + AVATAR_R + 11, deaths, t);
+      if (deaths > 0) {
+        const middle = y - AVATAR_R - 8;
+        context.beginPath();
+        context.roundRect(x - CROSSES_W / 2 - 6, middle - 7, CROSSES_W + 12, 14, 7);
+        context.fillStyle = t.bg;
+        context.fill();
+        drawCrosses(context, x - CROSSES_W / 2, middle, deaths, t);
       }
     });
   });
