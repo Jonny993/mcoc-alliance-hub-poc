@@ -27,7 +27,6 @@ import {
   Download,
   ListChecks,
   Map as MapIcon,
-  Skull,
   Table2,
   Trash2,
   TriangleAlert,
@@ -46,6 +45,7 @@ import { exportFileName } from "@/features/defense/export-names";
 import { exportName } from "@/features/defense/types";
 
 import { clearWarBattlegroup } from "./actions";
+import { DeathMarks } from "./death-marks";
 import { renderAttackMapImage, renderAttackPlayersImage } from "./export-image";
 import { WarNodeSheet } from "./node-sheet";
 import { QuickFill } from "./quick-fill";
@@ -206,14 +206,7 @@ export function WarBoard({
                 />
               )}
               {deaths > 0 && (
-                <span
-                  aria-hidden
-                  data-deaths
-                  className="bg-bg border-danger text-danger absolute -top-1 -right-1 flex items-center gap-px rounded-full border px-1 text-[10px] leading-4 font-bold tabular-nums"
-                >
-                  <Skull className="size-2.5" />
-                  {deaths}
-                </span>
+                <DeathMarks deaths={deaths} className="absolute -top-2 left-1/2 -translate-x-1/2" />
               )}
               {global && (
                 <GlobalMark

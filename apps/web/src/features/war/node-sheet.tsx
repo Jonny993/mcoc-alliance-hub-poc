@@ -14,7 +14,7 @@ import { GlobalMark } from "@mcoc/ui/global-mark";
 import { Input, NativeSelect, SearchField, Textarea } from "@mcoc/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@mcoc/ui/tabs";
-import { ExternalLink, Minus, Plus, Skull, Trash2, TriangleAlert, X } from "lucide-react";
+import { ExternalLink, Minus, Plus, Trash2, TriangleAlert, X } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
@@ -28,6 +28,7 @@ import {
 } from "@/features/defense/types";
 
 import { clearWarNode, saveWarNode } from "./actions";
+import { DeathMarks } from "./death-marks";
 import {
   attackerOptions,
   BONUSES_PER_NODE,
@@ -407,10 +408,12 @@ export function WarNodeSheet({
               <TabsTrigger value="attack" className="gap-1.5">
                 Attack info
                 {deathCount > 0 && (
-                  <span className="text-danger flex items-center gap-0.5 tabular-nums">
-                    <Skull aria-hidden className="size-3.5" />
-                    {deathCount}
-                  </span>
+                  <>
+                    <DeathMarks deaths={deathCount} />
+                    <span className="sr-only">
+                      {deathCount} {deathCount === 1 ? "death" : "deaths"}
+                    </span>
+                  </>
                 )}
               </TabsTrigger>
             </TabsList>
