@@ -226,7 +226,6 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
               className="border-line text-small hover:border-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft rounded-full border px-3 py-1.5 whitespace-nowrap"
             >
               {warLabel(season, w, true, w.opponent)} · T{w.tier}
-              {w.result && ` · ${warResultLabels[w.result]}`}
               <LinkPending />
             </Link>
           ))}
