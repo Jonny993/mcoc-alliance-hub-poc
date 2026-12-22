@@ -57,6 +57,13 @@ function createAuth() {
     }),
     // Social sign-in only: there is no email service (no domain), so no password or magic link.
     emailAndPassword: { enabled: false },
+    // Connecting a second method is done while signed in, from Settings. Telegram and LINE only
+    // have a placeholder address, unique to the account, so it can never match anybody else.
+    account: {
+      accountLinking: { trustedProviders: ["telegram-oidc", "line"], allowDifferentEmails: true },
+    },
+    // Only offered on the welcome page, to drop a double profile; it asks a recent sign-in.
+    user: { deleteUser: { enabled: true } },
     socialProviders: {
       ...(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET
         ? { discord: { clientId: env.DISCORD_CLIENT_ID, clientSecret: env.DISCORD_CLIENT_SECRET } }

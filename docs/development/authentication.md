@@ -23,6 +23,14 @@ An officer cannot demote, remove or unlink themselves, nor an officer somebody e
 
 Telegram gives no email and LINE is not asked for one, so the hub admin must sign in with Google or Discord.
 
+## Several methods, one profile
+
+A second method made with the same verified email (Google and Discord) opens the same profile. Telegram and LINE share no email, so signing in with them first creates another profile. To avoid that:
+
+- **Settings → Sign-in methods** connects and disconnects methods while signed in (never the last one). Disconnecting asks a recent sign-in.
+- A profile that is already a double and belongs to no alliance can be deleted from the welcome page ("Delete this profile"), then its method connected to the real one.
+- The profile keeps the email it was created with: the hub admin must have signed up with Google or Discord.
+
 ## Invites
 
 - An officer or the hub admin creates an **invite link** in **Members & invites** (Invites tab) and sends it by hand, for example on Telegram. The link is `…/invite/<token>`, shown once, valid for 1, 7 or 30 days and revocable.
