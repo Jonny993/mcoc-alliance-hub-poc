@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { getViewer } from "@/features/auth/access";
+import { DeleteProfile } from "@/features/auth/delete-profile";
 import { UserMenu } from "@/features/auth/user-menu";
 import { RefreshButton } from "@/features/shared/refresh-button";
 import { authEnabled } from "@/lib/auth";
@@ -26,6 +27,7 @@ export default async function WelcomePage() {
       </p>
       <RefreshButton label="Check again">Press here to refresh</RefreshButton>
       {authEnabled() && <UserMenu />}
+      {authEnabled() && <DeleteProfile />}
     </main>
   );
 }
