@@ -7,6 +7,7 @@ import {
   seasonDefenders,
   seasonTierSettings,
   seasons,
+  warNodeDeaths,
   warNodes,
   wars,
 } from "@mcoc/db/schema";
@@ -69,7 +70,7 @@ export async function openWar(
   const parsed = openWarSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!canPlanDefense()) return READ_ONLY;
-  const { seasonId, tier, opponent } = parsed.data;
+  const { seasonId, tier, opponent, previousResult } = parsed.data;
   const overview = await getAlliance();
   const [season] = await db().select().from(seasons).where(eq(seasons.id, seasonId)).limit(1);
   if (!overview || !season || season.allianceId !== overview.alliance.id) {
@@ -86,6 +87,12 @@ export async function openWar(
   } catch {
     return { ok: false, message: "Another war was opened at the same time. Try again." };
   }
+  if (previousResult && last?.number) {
+    await db()
+      .update(wars)
+      .set({ result: previousResult })
+      .where(and(eq(wars.seasonId, seasonId), eq(wars.number, last.number)));
+  }
   await db().update(seasons).set({ currentTier: tier }).where(eq(seasons.id, seasonId));
   refresh();
   return { ok: true, message: "War opened." };
@@ -99,11 +106,11 @@ export async function updateWar(
   const parsed = updateWarSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!canPlanDefense()) return READ_ONLY;
-  const { warId, tier, opponent, bannedIds } = parsed.data;
+  const { warId, tier, opponent, result, bannedIds } = parsed.data;
   const found = await findWar(warId);
   if (!found) return { ok: false, message: "That war no longer exists." };
   if (found.season.closedAt) return CLOSED;
-  await db().update(wars).set({ tier, opponent, bannedIds }).where(eq(wars.id, warId));
+  await db().update(wars).set({ tier, opponent, result, bannedIds }).where(eq(wars.id, warId));
   await db().update(seasons).set({ currentTier: tier }).where(eq(seasons.id, found.season.id));
   refresh();
   return { ok: true, message: "War saved." };
@@ -159,8 +166,7 @@ async function dropEmptyNodes(warId: number) {
         sql`${warNodes.attackerMemberId} is null`,
         eq(warNodes.strategy, ""),
         eq(warNodes.videoUrl, ""),
-        sql`${warNodes.deaths} is null`,
-        eq(warNodes.bonusesLost, false),
+        sql`not exists (select 1 from ${warNodeDeaths} where ${warNodeDeaths.warNodeId} = ${warNodes.id})`,
       ),
     );
 }
@@ -295,13 +301,22 @@ export async function saveWarNode(
     strategy: input.strategy,
     videoUrl: input.videoUrl,
   };
-  await db()
+  const [saved] = await db()
     .insert(warNodes)
     .values({ warId: input.warId, battlegroup: input.battlegroup, node: input.node, ...values })
     .onConflictDoUpdate({
       target: [warNodes.warId, warNodes.battlegroup, warNodes.node],
       set: values,
-    });
+    })
+    .returning({ id: warNodes.id });
+  if (input.deaths && saved) {
+    await db().delete(warNodeDeaths).where(eq(warNodeDeaths.warNodeId, saved.id));
+    if (input.deaths.length > 0) {
+      await db()
+        .insert(warNodeDeaths)
+        .values(input.deaths.map((entry) => ({ warNodeId: saved.id, ...entry })));
+    }
+  }
   await dropEmptyNodes(input.warId);
   refresh();
   return { ok: true, message: "Node saved." };

@@ -1,6 +1,6 @@
 "use client";
 
-import { MAX_WAR_BANS } from "@mcoc/db/schema";
+import { MAX_WAR_BANS, WAR_RESULTS, type WarResult } from "@mcoc/db/schema";
 import { Button } from "@mcoc/ui/button";
 import {
   Dialog,
@@ -24,21 +24,57 @@ import {
 } from "@/features/defense/season-forms";
 
 import { deleteWar, openWar, saveTierSettings, updateWar } from "./actions";
-import type { TierSettingsView, WarView } from "./types";
+import { warResultLabels, type TierSettingsView, type WarView } from "./types";
 
 const TIERS = [1, 2, 3] as const;
+
+/** How a war ended: one of three, or nothing (pressing the chosen one again clears it). */
+function ResultField({
+  name,
+  label,
+  defaultValue,
+}: {
+  name: string;
+  label: string;
+  defaultValue: WarResult | null;
+}) {
+  const [value, setValue] = useState(defaultValue);
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="text-small text-fg-muted mb-1">{label}</legend>
+      <input type="hidden" name={name} value={value ?? ""} />
+      <div className="grid grid-cols-3 gap-2">
+        {WAR_RESULTS.map((result) => (
+          <Button
+            key={result}
+            type="button"
+            size="sm"
+            variant={value === result ? "primary" : "secondary"}
+            aria-pressed={value === result}
+            onClick={() => setValue(value === result ? null : result)}
+          >
+            {warResultLabels[result]}
+          </Button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 /** Opens the next war of the season: its tier (the previous war's, to change) and the opponent. */
 export function OpenWar({
   seasonId,
   defaultTier,
   nextLabel,
+  previous: last,
   canEdit,
 }: {
   seasonId: number;
   defaultTier: number;
   /** "War 3" or "Prep 3". */
   nextLabel: string;
+  /** The latest war of the season, whose result is asked here. */
+  previous?: { label: string; result: WarResult | null };
   canEdit: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -67,6 +103,13 @@ export function OpenWar({
         onSubmit={(event) => submit(event, action)}
       >
         <input type="hidden" name="seasonId" value={seasonId} />
+        {last && (
+          <ResultField
+            name="previousResult"
+            label={`How did ${last.label} end? (optional)`}
+            defaultValue={last.result}
+          />
+        )}
         <Field label="Tier">
           <NativeSelect name="tier" defaultValue={defaultTier}>
             {TIERS.map((tier) => (
@@ -144,6 +187,7 @@ export function WarSettings({
             <Input name="opponent" maxLength={60} defaultValue={war.opponent} autoComplete="off" />
           </Field>
         </div>
+        <ResultField name="result" label="Result" defaultValue={war.result} />
         <ChampionSetField
           catalog={catalog}
           defaultIds={war.bannedIds}

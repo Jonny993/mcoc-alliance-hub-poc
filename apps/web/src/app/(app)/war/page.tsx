@@ -12,7 +12,7 @@ import { LinkPending } from "@/features/shared/link-pending";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { seasonLabel } from "@/features/defense/types";
 import { loadWarPage } from "@/features/war/queries";
-import { warLabel, type ChampionLite } from "@/features/war/types";
+import { warLabel, warResultLabels, type ChampionLite } from "@/features/war/types";
 import { OpenWar, WarSettings } from "@/features/war/war-forms";
 import { WarBoard } from "@/features/war/war-board";
 import { globalIconUrl } from "@/lib/assets";
@@ -153,6 +153,7 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
     war,
     battlegroup,
     nodes,
+    cleanCounters,
     assigned,
     members,
     onDefense,
@@ -188,6 +189,9 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
             seasonId={season.id}
             defaultTier={wars[0]?.tier ?? season.currentTier}
             nextLabel={nextLabel}
+            {...(wars[0]
+              ? { previous: { label: warLabel(season, wars[0]), result: wars[0].result } }
+              : {})}
             canEdit={canEdit}
           />
         </div>
@@ -206,6 +210,7 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
               className="border-line text-small hover:border-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft rounded-full border px-3 py-1.5 whitespace-nowrap"
             >
               {warLabel(season, w, true, w.opponent)} · T{w.tier}
+              {w.result && ` · ${warResultLabels[w.result]}`}
               <LinkPending />
             </Link>
           ))}
@@ -291,6 +296,7 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
             title={`${allianceName} · ${label} · BG${battlegroup}`}
             allianceName={allianceName}
             nodes={nodes}
+            cleanCounters={cleanCounters}
             members={members}
             champions={champions}
             onDefense={onDefense}

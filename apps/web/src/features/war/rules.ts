@@ -2,7 +2,7 @@ import { exportName } from "@/features/defense/types";
 import { pickableChampions } from "@/features/defense/rules";
 import type { OwnedChampion } from "@/features/defense/types";
 
-import type { ChampionLite, WarNodeView } from "./types";
+import type { ChampionLite, CleanCounter, NodeDeath, WarNodeView } from "./types";
 
 /** The first 36 nodes are the nine vertical paths of four nodes each. */
 export const PATH_NODE_COUNT = 36;
@@ -194,4 +194,57 @@ export function chatMessage(input: {
 /** Nodes whose attacker is set, as a share of the 50 nodes. */
 export function planProgress(nodes: readonly WarNodeView[]): { assigned: number; total: 50 } {
   return { assigned: nodes.filter((n) => n.attacker).length, total: 50 };
+}
+
+/** Attack bonuses of a node: each death loses one, whoever dies. */
+export const BONUSES_PER_NODE = 3;
+
+export const totalDeaths = (deaths: readonly NodeDeath[]) =>
+  deaths.reduce((sum, entry) => sum + entry.deaths, 0);
+
+export const bonusesLeft = (deaths: readonly NodeDeath[]) =>
+  Math.max(0, BONUSES_PER_NODE - totalDeaths(deaths));
+
+/** One counter planned in an earlier war with a result, on a node with a known defender. */
+export interface PastFight {
+  warId: number;
+  node: number;
+  defenderId: number;
+  championId: number;
+  died: boolean;
+  currentGlobals: boolean;
+}
+
+/**
+ * Counters that did not die, one per node, defender and champion. Those seen with the current
+ * globals come first, then the ones that went clean in more wars.
+ */
+export function cleanCounters(fights: readonly PastFight[]): CleanCounter[] {
+  const found = new Map<string, CleanCounter & { warIds: Set<number> }>();
+  for (const fight of fights) {
+    if (fight.died) continue;
+    const { node, defenderId, championId } = fight;
+    const key = `${node}:${defenderId}:${championId}`;
+    const entry = found.get(key) ?? {
+      node,
+      defenderId,
+      championId,
+      wars: 0,
+      currentGlobals: false,
+      warIds: new Set<number>(),
+    };
+    entry.warIds.add(fight.warId);
+    entry.wars = entry.warIds.size;
+    entry.currentGlobals ||= fight.currentGlobals;
+    found.set(key, entry);
+  }
+  return [...found.values()]
+    .map(({ node, defenderId, championId, wars, currentGlobals }) => ({
+      node,
+      defenderId,
+      championId,
+      wars,
+      currentGlobals,
+    }))
+    .sort((a, b) => Number(b.currentGlobals) - Number(a.currentGlobals) || b.wars - a.wars);
 }

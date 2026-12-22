@@ -11,6 +11,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 
 import { allianceMembers, alliances } from "./alliance";
@@ -165,6 +166,10 @@ export const seasonTierSettings = pgTable(
   ],
 );
 
+/** How a war ended for the alliance. */
+export const WAR_RESULTS = ["won", "lost", "drawn"] as const;
+export type WarResult = (typeof WAR_RESULTS)[number];
+
 /** A war of a season: its tier, the opposing alliance and the champions that alliance banned. */
 export const wars = pgTable(
   "wars",
@@ -182,9 +187,15 @@ export const wars = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::integer[]`),
+    /** Null until somebody records it. */
+    result: text().$type<WarResult>(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    check(
+      "wars_result_values",
+      sql`${table.result} in (${sql.raw(WAR_RESULTS.map((value) => `'${value}'`).join(", "))})`,
+    ),
     uniqueIndex("wars_season_number_unique").on(table.seasonId, table.number),
     check("wars_tier_range", sql`${table.tier} between 1 and 3`),
     check(
@@ -196,8 +207,8 @@ export const wars = pgTable(
 
 /**
  * One node of one battlegroup's map in a war: the opposing defender, the attacker we plan (member,
- * champion and stars), notes for whoever attacks, and the outcome (deaths are stored for the
- * statistics; nothing manages them yet).
+ * champion and stars) and notes for whoever attacks. Deaths are in {@link warNodeDeaths}; the
+ * `deaths` and `bonusesLost` columns here are unused.
  */
 export const warNodes = pgTable(
   "war_nodes",
@@ -227,6 +238,24 @@ export const warNodes = pgTable(
       "war_nodes_node_range",
       sql`${table.node} between 1 and ${sql.raw(String(WAR_NODE_COUNT))}`,
     ),
+  ],
+);
+
+/** Times one of our champions died on a node of a war. A champion without deaths has no row. */
+export const warNodeDeaths = pgTable(
+  "war_node_deaths",
+  {
+    warNodeId: integer()
+      .notNull()
+      .references(() => warNodes.id, { onDelete: "cascade" }),
+    championId: integer()
+      .notNull()
+      .references(() => champions.id, { onDelete: "cascade" }),
+    deaths: smallint().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.warNodeId, table.championId] }),
+    check("war_node_deaths_positive", sql`${table.deaths} > 0`),
   ],
 );
 

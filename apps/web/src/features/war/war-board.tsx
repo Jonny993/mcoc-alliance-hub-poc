@@ -27,6 +27,7 @@ import {
   Download,
   ListChecks,
   Map as MapIcon,
+  Skull,
   Table2,
   Trash2,
   TriangleAlert,
@@ -48,8 +49,15 @@ import { clearWarBattlegroup } from "./actions";
 import { renderAttackMapImage, renderAttackPlayersImage } from "./export-image";
 import { WarNodeSheet } from "./node-sheet";
 import { QuickFill } from "./quick-fill";
-import { bannedSet, broughtChampionIds, chatMessage, playerPlans, type PlayerPlan } from "./rules";
-import type { ChampionLite, WarNodeView } from "./types";
+import {
+  bannedSet,
+  broughtChampionIds,
+  chatMessage,
+  playerPlans,
+  totalDeaths,
+  type PlayerPlan,
+} from "./rules";
+import type { ChampionLite, CleanCounter, WarNodeView } from "./types";
 
 /**
  * The attack map of one battlegroup in a war: the opposing defenders on the nodes, a small badge
@@ -61,6 +69,7 @@ export function WarBoard({
   title,
   allianceName,
   nodes,
+  cleanCounters,
   members,
   champions,
   onDefense,
@@ -81,6 +90,7 @@ export function WarBoard({
   /** Used in the names of the exported images. */
   allianceName: string;
   nodes: readonly WarNodeView[];
+  cleanCounters: readonly CleanCounter[];
   members: readonly DefenseMember[];
   champions: readonly ChampionLite[];
   onDefense: Readonly<Record<number, readonly number[]>>;
@@ -160,6 +170,7 @@ export function WarBoard({
     const entry = byNode.get(number);
     const attacker = entry?.attacker;
     const conflict = conflictNodes.has(number);
+    const deaths = totalDeaths(entry?.deaths ?? []);
     const dimmed = focused !== undefined && attacker?.memberId !== focused.memberId;
     const global = entry?.defender
       ? hasGlobal({ championId: entry.defender.id, tags: entry.defender.tags }, defenseGlobal)
@@ -172,7 +183,7 @@ export function WarBoard({
           selected={node === number}
           description={
             entry?.defender || attacker
-              ? `${entry?.defender ? `defender ${entry.defender.name}` : "no defender"}${attacker ? `, attacked ${attacker.memberName ? `by ${attacker.memberName} ` : ""}with ${attacker.champion.name}` : ""}${conflict ? ", breaks the route" : ""}`
+              ? `${entry?.defender ? `defender ${entry.defender.name}` : "no defender"}${attacker ? `, attacked ${attacker.memberName ? `by ${attacker.memberName} ` : ""}with ${attacker.champion.name}` : ""}${conflict ? ", breaks the route" : ""}${deaths > 0 ? `, ${deaths} ${deaths === 1 ? "death" : "deaths"}` : ""}`
               : undefined
           }
           onClick={() => setNode(number)}
@@ -193,6 +204,16 @@ export function WarBoard({
                     conflict ? "border-danger" : "border-fg-muted/60",
                   )}
                 />
+              )}
+              {deaths > 0 && (
+                <span
+                  aria-hidden
+                  data-deaths
+                  className="bg-bg border-danger text-danger absolute -top-1 -right-1 flex items-center gap-px rounded-full border px-1 text-[10px] leading-4 font-bold tabular-nums"
+                >
+                  <Skull className="size-2.5" />
+                  {deaths}
+                </span>
               )}
               {global && (
                 <GlobalMark
@@ -487,6 +508,7 @@ export function WarBoard({
           battlegroup={battlegroup}
           node={node}
           nodes={nodes}
+          cleanCounters={cleanCounters}
           members={members}
           champions={champions}
           onDefense={onDefense}

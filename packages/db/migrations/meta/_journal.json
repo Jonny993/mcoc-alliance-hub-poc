@@ -85,6 +85,13 @@
       "when": 1797804290235,
       "tag": "0011_war_attack",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797960020698,
+      "tag": "0012_war_results_deaths",
+      "breakpoints": true
     }
   ]
 }

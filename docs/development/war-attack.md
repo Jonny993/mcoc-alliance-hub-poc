@@ -5,7 +5,8 @@
 ## Wars
 
 - A season holds numbered wars: "War 3" in a season, "Prep 3" in an off season. **Open war** asks for the **tier** (pre-filled from the previous war, changeable before confirming) and the opposing alliance (free text). The tier is the same for the three battlegroups and becomes the season's current tier, which decides the node effects. Tiers 2 and 3 still use the tier 1 node list.
-- **Settings** edits the tier, the opponent and the opposing bans, or deletes the war (confirmation).
+- A war has an optional **result** (won, lost, drawn). Opening the next war of the season asks how the previous one ended ([#128](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/128)).
+- **Settings** edits the tier, the opponent, the result and the opposing bans, or deletes the war (confirmation).
 - Wars of a closed season are read-only.
 
 ## Bans
@@ -27,6 +28,12 @@ The players panel lists each member with their **path** (the paths of their firs
 
 Opposing defender (search the catalog), attacker (search a champion, then choose which member that owns it brings it; the list holds only champions someone can bring: not on their defense, not banned, not over the champions-per-member limit), the **fight strategy** text and a **YouTube link**, and the node effects of the war's tier plus the global of the defender or attacker. One attacker per node. Closing the panel with unsaved input asks before discarding it.
 
+## Attack info and clean counters
+
+The node panel has two tabs, **Plan** and **Attack info**. Attack info records the **deaths** of each champion the player of the node brings (the node's attacker, their other attackers of this war, and anyone already recorded). A node has three attack bonuses and every death loses one, whoever dies; _Bonuses left_ is calculated, not editable. Nodes with deaths show a skull badge on the map.
+
+In the Plan tab, **No deaths here before** suggests champions that attacked the same defender on the same node in earlier wars of the alliance without dying. Only wars **with a result** count: there, a planned counter without recorded deaths means zero deaths. Seasons with the current globals (compared by name) rank first, the others are labelled _Other globals_. Only champions somebody can still bring are listed. This ordering is provisional: the ranking will be revisited with the suggestion algorithm.
+
 ## Quick fill
 
 The "Quick fill" button on the attack map (icon only on phones) opens a full-screen sheet to fill the opposing defenders of the battlegroup, made for a phone:
@@ -38,7 +45,9 @@ The "Quick fill" button on the attack map (icon only on phones) opens a full-scr
 ## Data
 
 - `wars`: season, number, tier, opponent, `banned_ids`.
-- `war_nodes`: one row per war, battlegroup and node with the defender champion, the attacker (member, champion, stars), strategy, video link, `deaths` and `bonuses_lost`. Deaths and the "all bonuses lost" flag (three deaths or more in the game) are stored but nothing edits or shows them yet: the statistics are a later issue.
+- `war_nodes`: one row per war, battlegroup and node with the defender champion, the attacker (member, champion, stars), strategy and video link. The `deaths` and `bonuses_lost` columns are unused.
+- `war_node_deaths`: deaths per node and champion; a champion without deaths has no row.
+- `wars.result`: `won`, `lost`, `drawn` or empty.
 - `season_tier_settings`: fixed bans and immune champions per season and tier.
 - `seasons.attackers_per_member`.
 
@@ -48,4 +57,4 @@ Same rule as the defense: editable locally and on preview deployments, read-only
 
 ## Not yet
 
-Recording deaths and the war statistics, suggested counters, the video room, a spreadsheet upload or a pasted list of names that fills the maps in one go (the video import is tracked separately).
+War statistics, a suggestion algorithm, the video room, a spreadsheet upload or a pasted list of names that fills the maps in one go (the video import is tracked separately).

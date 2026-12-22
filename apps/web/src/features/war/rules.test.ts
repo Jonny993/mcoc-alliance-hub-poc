@@ -5,7 +5,9 @@ import type { OwnedChampion } from "@/features/defense/types";
 import {
   attackerOptions,
   bannedSet,
+  bonusesLeft,
   chatMessage,
+  cleanCounters,
   pathColumn,
   pathLabel,
   pathRow,
@@ -50,8 +52,7 @@ const fight = (node: number, memberId: number, championId: number): WarNodeView 
   },
   strategy: "",
   videoUrl: "",
-  deaths: null,
-  bonusesLost: false,
+  deaths: [],
 });
 
 describe("paths", () => {
@@ -174,5 +175,41 @@ describe("plans and chat message", () => {
       "Bob (path 2/BU)",
       "Node 2: Champion 7 7★",
     ]);
+  });
+});
+
+describe("bonusesLeft", () => {
+  it("loses one bonus per death, whoever dies, and stops at zero", () => {
+    expect(bonusesLeft([])).toBe(3);
+    expect(bonusesLeft([{ championId: 1, deaths: 1 }])).toBe(2);
+    expect(
+      bonusesLeft([
+        { championId: 1, deaths: 2 },
+        { championId: 2, deaths: 4 },
+      ]),
+    ).toBe(0);
+  });
+});
+
+describe("cleanCounters", () => {
+  const fight = { node: 1, defenderId: 2, died: false, currentGlobals: false };
+
+  it("counts the wars without a death and leaves out the champions that died", () => {
+    expect(
+      cleanCounters([
+        { ...fight, warId: 1, championId: 3 },
+        { ...fight, warId: 2, championId: 3 },
+        { ...fight, warId: 2, championId: 4, died: true },
+      ]),
+    ).toEqual([{ node: 1, defenderId: 2, championId: 3, wars: 2, currentGlobals: false }]);
+  });
+
+  it("puts the counters seen with the current globals first", () => {
+    const ids = cleanCounters([
+      { ...fight, warId: 1, championId: 3 },
+      { ...fight, warId: 2, championId: 3 },
+      { ...fight, warId: 3, championId: 4, currentGlobals: true },
+    ]).map((counter) => counter.championId);
+    expect(ids).toEqual([4, 3]);
   });
 });
