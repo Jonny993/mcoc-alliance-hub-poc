@@ -13,6 +13,7 @@ import {
   pathRow,
   playerPlans,
   routeConflicts,
+  teamFirst,
 } from "./rules";
 import type { ChampionLite, WarNodeView } from "./types";
 
@@ -211,5 +212,33 @@ describe("cleanCounters", () => {
       { ...fight, warId: 3, championId: 4, currentGlobals: true },
     ]).map((counter) => counter.championId);
     expect(ids).toEqual([4, 3]);
+  });
+});
+
+describe("teamFirst", () => {
+  it("puts whoever already brings the champion before the others", () => {
+    const node = {
+      battlegroup: 1,
+      node: 2,
+      defender: undefined,
+      attacker: {
+        memberId: 8,
+        memberName: "Ann",
+        telegramName: null,
+        champion: lite(3),
+        stars: 7,
+        rank: 5,
+        signature: 0,
+        ascension: 0,
+      },
+      strategy: "",
+      videoUrl: "",
+      deaths: [],
+    } satisfies WarNodeView;
+    const owners = [{ member: { id: 7 } }, { member: { id: 8 } }];
+    expect(teamFirst(owners, [node], 3).map((o) => [o.member.id, o.inTeam])).toEqual([
+      [8, true],
+      [7, false],
+    ]);
   });
 });

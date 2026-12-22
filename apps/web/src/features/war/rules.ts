@@ -248,3 +248,18 @@ export function cleanCounters(fights: readonly PastFight[]): CleanCounter[] {
     }))
     .sort((a, b) => Number(b.currentGlobals) - Number(a.currentGlobals) || b.wars - a.wars);
 }
+
+/** Owners of a champion, those who already bring it in this war first; the rest keep their order. */
+export function teamFirst<T extends { member: { id: number } }>(
+  owners: readonly T[],
+  nodes: readonly WarNodeView[],
+  championId: number,
+  exceptNode?: number,
+): (T & { inTeam: boolean })[] {
+  return owners
+    .map((owner) => ({
+      ...owner,
+      inTeam: broughtChampionIds(nodes, owner.member.id, exceptNode).has(championId),
+    }))
+    .sort((a, b) => Number(b.inTeam) - Number(a.inTeam));
+}

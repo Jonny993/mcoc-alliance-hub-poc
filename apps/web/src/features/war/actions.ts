@@ -164,6 +164,8 @@ async function dropEmptyNodes(warId: number) {
         eq(warNodes.warId, warId),
         sql`${warNodes.defenderChampionId} is null`,
         sql`${warNodes.attackerMemberId} is null`,
+        // A counter without a player is something too.
+        sql`${warNodes.attackerChampionId} is null`,
         eq(warNodes.strategy, ""),
         eq(warNodes.videoUrl, ""),
         sql`not exists (select 1 from ${warNodeDeaths} where ${warNodeDeaths.warNodeId} = ${warNodes.id})`,

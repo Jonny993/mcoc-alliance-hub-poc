@@ -27,9 +27,11 @@ import {
   Download,
   ListChecks,
   Map as MapIcon,
+  Pencil,
   Table2,
   Trash2,
   TriangleAlert,
+  UserX,
 } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
@@ -48,6 +50,7 @@ import { clearWarBattlegroup } from "./actions";
 import { DeathMarks } from "./death-marks";
 import { renderAttackMapImage, renderAttackPlayersImage } from "./export-image";
 import { WarNodeSheet } from "./node-sheet";
+import { PlayerSheet } from "./player-sheet";
 import { QuickFill } from "./quick-fill";
 import {
   bannedSet,
@@ -106,6 +109,10 @@ export function WarBoard({
 }) {
   const [node, setNode] = useState<number | undefined>();
   const [focus, setFocus] = useState<number | undefined>();
+  /** Highlights the nodes nobody is assigned to, with or without a counter. */
+  const [onlyFree, setOnlyFree] = useState(false);
+  /** The player whose fights are being edited. */
+  const [editing, setEditing] = useState<number | undefined>();
   const [quickFill, setQuickFill] = useState(false);
   /** One class shown in the usable-champion cards of every player. */
   const [onlyClass, setOnlyClass] = useState<ChampionClass | undefined>();
@@ -171,7 +178,9 @@ export function WarBoard({
     const attacker = entry?.attacker;
     const conflict = conflictNodes.has(number);
     const deaths = totalDeaths(entry?.deaths ?? []);
-    const dimmed = focused !== undefined && attacker?.memberId !== focused.memberId;
+    const dimmed = onlyFree
+      ? attacker?.memberId != null
+      : focused !== undefined && attacker?.memberId !== focused.memberId;
     const global = entry?.defender
       ? hasGlobal({ championId: entry.defender.id, tags: entry.defender.tags }, defenseGlobal)
       : false;
@@ -231,7 +240,9 @@ export function WarBoard({
 
   const assigned = nodes.filter((n) => n.attacker).length;
   const withDefender = nodes.filter((n) => n.defender).length;
-  const unassigned = 50 - assigned;
+  const unassigned = 50 - nodes.filter((n) => n.attacker?.memberId != null).length;
+  const editedMember = members.find((m) => m.id === editing);
+  const editedPlan = plans.find((plan) => plan.memberId === editing);
   const incomplete = plans.filter((plan) => plan.missingSteps.length > 0).length;
 
   return (
@@ -333,6 +344,19 @@ export function WarBoard({
             )}
             {unassigned === 0 ? "Plan complete" : `${unassigned} nodes to assign`}
           </h2>
+          {unassigned > 0 && (
+            <Button
+              size="sm"
+              variant={onlyFree ? "primary" : "secondary"}
+              aria-pressed={onlyFree}
+              onClick={() => {
+                setOnlyFree(!onlyFree);
+                setFocus(undefined);
+              }}
+            >
+              <UserX aria-hidden /> Show nodes without player
+            </Button>
+          )}
           <p className="text-small text-fg-muted flex items-center justify-between gap-2">
             <span>Players</span>
             {incomplete > 0 && (
@@ -356,13 +380,18 @@ export function WarBoard({
                     <button
                       type="button"
                       aria-pressed={focus === plan.memberId}
-                      onClick={() => setFocus(focus === plan.memberId ? undefined : plan.memberId)}
+                      onClick={() => {
+                        setOnlyFree(false);
+                        setFocus(focus === plan.memberId ? undefined : plan.memberId);
+                      }}
                       className="flex w-full min-w-0 cursor-pointer flex-col items-start gap-1 text-left"
                     >
                       <span className="text-body-strong w-full truncate">
                         {exportName({ telegramName: plan.telegramName, memberName: plan.name })}
                       </span>
-                      <span className="text-caption text-fg-muted w-full truncate tabular-nums">
+                    </button>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-caption text-fg-muted min-w-0 truncate tabular-nums">
                         {plan.nodes.length === 0 ? (
                           "No fights yet"
                         ) : (
@@ -372,26 +401,46 @@ export function WarBoard({
                           </>
                         )}
                       </span>
-                      {plan.nodes.length > 0 && missing && (
-                        <span className="text-caption text-danger w-full truncate">
-                          Missing step {plan.missingSteps.join(", ")}
-                        </span>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          aria-label={`Edit the fights of ${plan.name}`}
+                          onClick={() => setEditing(plan.memberId)}
+                          className="text-fg-muted hover:text-accent-ink -my-1 flex size-8 shrink-0 cursor-pointer items-center justify-center"
+                        >
+                          <Pencil aria-hidden className="size-4" />
+                        </button>
                       )}
-                      <span className="flex gap-1" aria-label="Champions to bring">
-                        {Array.from({ length: slots }, (_, index) => {
-                          const champion = plan.champions[index];
-                          return champion ? (
-                            <ChampionAvatar key={champion.id} {...champion} className="size-7" />
-                          ) : (
-                            <span
-                              key={`empty-${index}`}
-                              aria-label="Champion missing"
-                              className="border-fg-muted/60 size-7 rounded-full border-2 border-dashed"
-                            />
-                          );
-                        })}
+                    </div>
+                    {plan.nodes.length > 0 && missing && (
+                      <span className="text-caption text-danger w-full truncate">
+                        Missing step {plan.missingSteps.join(", ")}
                       </span>
-                    </button>
+                    )}
+                    <span className="flex gap-1" aria-label="Champions to bring">
+                      {Array.from({ length: slots }, (_, index) => {
+                        const champion = plan.champions[index];
+                        return champion ? (
+                          <ChampionAvatar key={champion.id} {...champion} className="size-7" />
+                        ) : canEdit ? (
+                          <button
+                            key={`empty-${index}`}
+                            type="button"
+                            aria-label={`Champion missing: add a fight for ${plan.name}`}
+                            onClick={() => setEditing(plan.memberId)}
+                            className="border-fg-muted/60 hover:border-accent-ink text-fg-muted flex size-7 cursor-pointer items-center justify-center rounded-full border-2 border-dashed"
+                          >
+                            +
+                          </button>
+                        ) : (
+                          <span
+                            key={`empty-${index}`}
+                            aria-label="Champion missing"
+                            className="border-fg-muted/60 size-7 rounded-full border-2 border-dashed"
+                          />
+                        );
+                      })}
+                    </span>
                     {plan.overLimit && (
                       <p className="text-caption text-danger">
                         More than {limit} different champions.
@@ -517,6 +566,22 @@ export function WarBoard({
           onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
           // With a player in focus, the focus follows the player given the node, not the old one.
           onSaved={(memberId) => setFocus((now) => (now === undefined ? now : (memberId ?? now)))}
+        />
+      )}
+
+      {editedMember && editedPlan && (
+        <PlayerSheet
+          key={editedMember.id}
+          warId={warId}
+          battlegroup={battlegroup}
+          member={editedMember}
+          plan={editedPlan}
+          nodes={nodes}
+          onDefense={onDefense[editedMember.id] ?? []}
+          banned={banned}
+          immune={immune}
+          limit={limit}
+          onClose={() => setEditing(undefined)}
         />
       )}
 

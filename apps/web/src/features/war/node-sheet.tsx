@@ -35,6 +35,7 @@ import {
   bonusesLeft,
   broughtChampionIds,
   routeConflicts,
+  teamFirst,
   totalDeaths,
 } from "./rules";
 import type { ChampionLite, CleanCounter, WarNodeView } from "./types";
@@ -520,11 +521,14 @@ export function WarNodeSheet({
                     }
                   >
                     <option value="">No player yet</option>
-                    {selected.owners.map(({ member: m, entry }) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name} · {entry.stars}★ {championStats(entry)}
-                      </option>
-                    ))}
+                    {teamFirst(selected.owners, nodes, selected.entry.championId, node).map(
+                      ({ member: m, entry, inTeam }) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} · {entry.stars}★ {championStats(entry)}
+                          {inTeam ? " · in team" : ""}
+                        </option>
+                      ),
+                    )}
                   </NativeSelect>
                 </label>
               )}

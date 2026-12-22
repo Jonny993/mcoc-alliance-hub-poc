@@ -22,6 +22,10 @@ Each battlegroup has its own 50-node map (`WarMap`). The map shows the opposing 
 
 A player moves only **up**. The nodes 1 to 36 are nine vertical paths (path 1 = nodes 1, 10, 19, 28; path 2 = 2, 11, 20, 29; ...); a player may switch path going up (10 → 20). Islands (37-45) take one node per island; the diamonds climb vertically (46 → 48 → 50, 47 → 49 → 50) and never sideways. Islands, diamonds and the boss are not paths. A route that breaks these rules is shown in red (node, player card), never blocked: it is a plan.
 
+**Show nodes without player** dims every node that has a player, so the open ones (with or without a counter) stand out. When choosing the player of a counter, members who already bring that champion are listed first.
+
+The **pencil** on a player card next to the fights line (or an empty champion slot) opens that player's panel: their fights (remove the player from a node, the counter stays), the counters nobody brings yet that they can bring, and "Add a fight" (one of their champions, then a node without a counter). Every tap saves at once through the node action, so the same rules apply. A champion is in a player's team only through a node.
+
 The players panel lists each member with their **path** (the paths of their first two path nodes, such as "1/1" or "4/7"), fights and the champions to bring. Selecting a player dims the other nodes and offers "Copy fights"; "Chat message" copies the plan of the battlegroup as text.
 
 ## Node panel
