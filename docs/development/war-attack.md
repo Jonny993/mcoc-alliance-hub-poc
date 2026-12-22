@@ -34,6 +34,8 @@ The players panel lists each member with their **path** (the paths of their firs
 
 Opposing defender (search the catalog), attacker (search a champion, then choose which member that owns it brings it; the list holds only champions someone can bring: not on their defense, not banned, not over the champions-per-member limit), the **fight strategy** text and a **YouTube link**, and the node effects of the war's tier plus the global of the defender or attacker. One attacker per node. Closing the panel with unsaved input asks before discarding it.
 
+The top of the page shows the result of the selected war (won, lost, drawn or not set yet).
+
 ## Attack info and clean counters
 
 The node panel has two tabs, **Plan** and **Attack info**. Attack info records the **deaths** of each champion the player of the node brings (the node's attacker, their other attackers of this war, and anyone already recorded). A node has three attack bonuses and every death loses one, whoever dies; _Bonuses left_ is calculated, not editable. Above the players, _Deaths_ is every death of the battlegroup and _Counting_ stops at three per node: the ones that cost a bonus. Nodes with deaths show three crosses on the map, one per bonus: red once lost. The exported "Players and assignments" image shows them above the champion (the map image does not). Both images are titled `<alliance> VS <opponent>, Tier <n>, BG<n> Attack`; the opponent is left out while the war has none.

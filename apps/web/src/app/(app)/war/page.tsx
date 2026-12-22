@@ -183,7 +183,22 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-small text-fg-muted max-md:basis-full">{seasonLabel(season)}</p>
+        <div className="flex flex-wrap items-center gap-2 max-md:basis-full">
+          <p className="text-small text-fg-muted">{seasonLabel(season)}</p>
+          {war && (
+            <p
+              className={cn(
+                "text-small rounded-full border px-3 py-0.5 font-semibold",
+                war.result === "won" && "border-success text-success",
+                war.result === "lost" && "border-danger text-danger",
+                war.result === "drawn" && "border-fg-muted text-fg",
+                !war.result && "border-line text-fg-muted",
+              )}
+            >
+              {label} · {war.result ? warResultLabels[war.result] : "No result yet"}
+            </p>
+          )}
+        </div>
         <div className="flex flex-wrap gap-2 md:ml-auto">
           {war && <WarSettings war={war} label={label} catalog={champions} canEdit={canEdit} />}
           <OpenWar
