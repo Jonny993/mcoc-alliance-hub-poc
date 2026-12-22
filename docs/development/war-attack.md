@@ -22,7 +22,7 @@ Each battlegroup has its own 50-node map (`WarMap`). The map shows the opposing 
 
 A player moves only **up**. The nodes 1 to 36 are nine vertical paths (path 1 = nodes 1, 10, 19, 28; path 2 = 2, 11, 20, 29; ...); a player may switch path going up (10 → 20). Islands (37-45) take one node per island; the diamonds climb vertically (46 → 48 → 50, 47 → 49 → 50) and never sideways. Islands, diamonds and the boss are not paths. A route that breaks these rules is shown in red (node, player card), never blocked: it is a plan.
 
-The players panel, under the plan status, counts the deaths of the battlegroup and of all three.
+The players panel, under the plan status, counts the deaths of the battlegroup: all of them, and the counting ones (up to three per node).
 
 **Show nodes without player** dims every node that has a player, so the open ones (with or without a counter) stand out. When choosing the player of a counter, members who already bring that champion are listed first, and those whose other fights rule the node out (same row of the paths, same island, other diamond column) are not listed.
 
@@ -36,7 +36,7 @@ Opposing defender (search the catalog), attacker (search a champion, then choose
 
 ## Attack info and clean counters
 
-The node panel has two tabs, **Plan** and **Attack info**. Attack info records the **deaths** of each champion the player of the node brings (the node's attacker, their other attackers of this war, and anyone already recorded). A node has three attack bonuses and every death loses one, whoever dies; _Bonuses left_ is calculated, not editable. Nodes with deaths show three crosses on the map, one per bonus: red once lost. The exported "Players and assignments" image shows them above the champion (the map image does not). Both images are titled `<alliance> VS <opponent>, Tier <n>, BG<n> Attack`; the opponent is left out while the war has none.
+The node panel has two tabs, **Plan** and **Attack info**. Attack info records the **deaths** of each champion the player of the node brings (the node's attacker, their other attackers of this war, and anyone already recorded). A node has three attack bonuses and every death loses one, whoever dies; _Bonuses left_ is calculated, not editable. Above the players, _Deaths_ is every death of the battlegroup and _Counting_ stops at three per node: the ones that cost a bonus. Nodes with deaths show three crosses on the map, one per bonus: red once lost. The exported "Players and assignments" image shows them above the champion (the map image does not). Both images are titled `<alliance> VS <opponent>, Tier <n>, BG<n> Attack`; the opponent is left out while the war has none.
 
 In the Plan tab, **No deaths here before** suggests champions that attacked the same defender on the same node in earlier wars of the alliance without dying. Only wars **with a result** count: there, a planned counter without recorded deaths means zero deaths. Seasons with the current globals (compared by name) rank first, the others are labelled _Other globals_. Only champions somebody can still bring are listed. This ordering is provisional: the ranking will be revisited with the suggestion algorithm.
 

@@ -209,6 +209,10 @@ export const totalDeaths = (deaths: readonly NodeDeath[]) =>
 export const bonusesLeft = (deaths: readonly NodeDeath[]) =>
   Math.max(0, BONUSES_PER_NODE - totalDeaths(deaths));
 
+/** The deaths that cost a bonus: past the third one on a node, the others change nothing. */
+export const countingDeaths = (nodes: readonly { deaths: readonly NodeDeath[] }[]) =>
+  nodes.reduce((sum, node) => sum + Math.min(totalDeaths(node.deaths), BONUSES_PER_NODE), 0);
+
 /** One counter planned in an earlier war with a result, on a node with a known defender. */
 export interface PastFight {
   warId: number;

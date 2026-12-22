@@ -61,6 +61,7 @@ import {
   playerPlans,
   totalDeaths,
   type PlayerPlan,
+  countingDeaths,
 } from "./rules";
 import type { ChampionLite, CleanCounter, WarNodeView, WarTeams } from "./types";
 
@@ -77,7 +78,6 @@ export function WarBoard({
   nodes,
   cleanCounters,
   teams,
-  warDeaths,
   members,
   champions,
   onDefense,
@@ -102,8 +102,6 @@ export function WarBoard({
   nodes: readonly WarNodeView[];
   cleanCounters: readonly CleanCounter[];
   teams: WarTeams;
-  /** Deaths of the whole war, the three battlegroups together. */
-  warDeaths: number;
   members: readonly DefenseMember[];
   champions: readonly ChampionLite[];
   onDefense: Readonly<Record<number, readonly number[]>>;
@@ -369,7 +367,7 @@ export function WarBoard({
             <Skull aria-hidden className="size-4" />
             Deaths BG{battlegroup} <span className="text-fg font-semibold">{deathsHere}</span>
             <span aria-hidden>·</span>
-            All BGs <span className="text-fg font-semibold">{warDeaths}</span>
+            Counting <span className="text-fg font-semibold">{countingDeaths(nodes)}</span>
           </p>
           {unassigned > 0 && (
             <Button

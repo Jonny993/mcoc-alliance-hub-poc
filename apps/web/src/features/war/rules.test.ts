@@ -1,3 +1,4 @@
+import { countingDeaths } from "./rules";
 import { exportTitle } from "./types";
 import { describe, expect, it } from "vitest";
 
@@ -293,5 +294,14 @@ describe("exportTitle", () => {
 
   it("leaves the opponent out while it is not set", () => {
     expect(exportTitle({ ...war, opponent: "" })).toBe("ZA, Tier 2, BG1 Attack");
+  });
+});
+
+describe("countingDeaths", () => {
+  it("counts no more than the three bonuses of each node", () => {
+    const node = (...deaths: number[]) => ({
+      deaths: deaths.map((count, index) => ({ championId: index, deaths: count })),
+    });
+    expect(countingDeaths([node(18), node(1, 1), node(2, 2), node()])).toBe(3 + 2 + 3);
   });
 });
