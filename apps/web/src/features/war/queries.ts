@@ -13,7 +13,7 @@ import {
   warTeamChampions,
 } from "@mcoc/db/schema";
 import type { WarNodeAbility } from "@mcoc/game-data/war";
-import { and, asc, desc, eq, inArray, isNotNull, lt } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lt, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { getAlliance } from "@/features/alliance/queries";
@@ -209,6 +209,16 @@ export async function getWarTeams(warId: number, battlegroup: number): Promise<W
   return teams;
 }
 
+/** Deaths recorded in a war, over the three battlegroups. */
+export async function getWarDeathTotal(warId: number): Promise<number> {
+  const [row] = await db()
+    .select({ total: sum(warNodeDeaths.deaths) })
+    .from(warNodeDeaths)
+    .innerJoin(warNodes, eq(warNodes.id, warNodeDeaths.warNodeId))
+    .where(eq(warNodes.warId, warId));
+  return Number(row?.total ?? 0);
+}
+
 /** How many nodes of each battlegroup have an attacker, for the battlegroup tabs. */
 export async function getAssignedCounts(warId: number): Promise<[number, number, number]> {
   const rows = await db()
@@ -314,6 +324,7 @@ export type WarPageData =
       nodes: WarNodeView[];
       cleanCounters: CleanCounter[];
       teams: WarTeams;
+      warDeaths: number;
       assigned: [number, number, number];
       members: DefenseMember[];
       onDefense: Record<number, number[]>;
@@ -352,6 +363,7 @@ export async function loadWarPage(
       ]);
     const counters = war ? await getCleanCounters(overview.alliance.id, war.id, globals) : [];
     const teams = war ? await getWarTeams(war.id, battlegroup) : {};
+    const warDeaths = war ? await getWarDeathTotal(war.id) : 0;
     return {
       kind: "ready",
       season,
@@ -363,6 +375,7 @@ export async function loadWarPage(
       nodes,
       cleanCounters: counters,
       teams,
+      warDeaths,
       assigned,
       members,
       onDefense,

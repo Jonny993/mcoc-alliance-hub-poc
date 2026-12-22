@@ -22,6 +22,8 @@ Each battlegroup has its own 50-node map (`WarMap`). The map shows the opposing 
 
 A player moves only **up**. The nodes 1 to 36 are nine vertical paths (path 1 = nodes 1, 10, 19, 28; path 2 = 2, 11, 20, 29; ...); a player may switch path going up (10 → 20). Islands (37-45) take one node per island; the diamonds climb vertically (46 → 48 → 50, 47 → 49 → 50) and never sideways. Islands, diamonds and the boss are not paths. A route that breaks these rules is shown in red (node, player card), never blocked: it is a plan.
 
+The line above the map counts the deaths of the battlegroup and of all three.
+
 **Show nodes without player** dims every node that has a player, so the open ones (with or without a counter) stand out. When choosing the player of a counter, members who already bring that champion are listed first, and those whose other fights rule the node out (same row of the paths, same island, other diamond column) are not listed.
 
 The **pencil** on a player card (or an empty champion slot) opens that player's **team**: add the champions they bring, with no node needed (one may come only for its synergy), and remove them. A champion assigned to a node is in the team automatically; from the panel the player can be taken off a node (the counter stays). Nodes are assigned from the map. The champions-per-member limit counts both.

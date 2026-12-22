@@ -74,6 +74,7 @@ export function WarBoard({
   nodes,
   cleanCounters,
   teams,
+  warDeaths,
   members,
   champions,
   onDefense,
@@ -96,6 +97,8 @@ export function WarBoard({
   nodes: readonly WarNodeView[];
   cleanCounters: readonly CleanCounter[];
   teams: WarTeams;
+  /** Deaths of the whole war, the three battlegroups together. */
+  warDeaths: number;
   members: readonly DefenseMember[];
   champions: readonly ChampionLite[];
   onDefense: Readonly<Record<number, readonly number[]>>;
@@ -248,6 +251,9 @@ export function WarBoard({
   const unassigned = 50 - nodes.filter((n) => n.attacker?.memberId != null).length;
   const editedMember = members.find((m) => m.id === editing);
   const editedPlan = plans.find((plan) => plan.memberId === editing);
+  // With every node taken the toggle goes away, so the whole map lights up again.
+  if (onlyFree && unassigned === 0) setOnlyFree(false);
+  const deathsHere = nodes.reduce((total, n) => total + totalDeaths(n.deaths), 0);
   const incomplete = plans.filter((plan) => plan.missingSteps.length > 0).length;
 
   return (
@@ -262,6 +268,13 @@ export function WarBoard({
           </span>
           <span>
             Attackers <span className="text-fg font-semibold tabular-nums">{assigned}/50</span>
+          </span>
+          <span>
+            Deaths BG{battlegroup}{" "}
+            <span className="text-fg font-semibold tabular-nums">{deathsHere}</span>
+          </span>
+          <span>
+            All BGs <span className="text-fg font-semibold tabular-nums">{warDeaths}</span>
           </span>
           {conflictNodes.size > 0 && (
             <span className="text-danger flex items-center gap-1">
