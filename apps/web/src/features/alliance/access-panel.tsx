@@ -148,9 +148,14 @@ function InviteUrl({ url }: { url: string }) {
       <Button
         size="icon"
         aria-label="Copy the invite link"
-        onClick={async () => {
-          await navigator.clipboard.writeText(url);
-          setCopied(true);
+        onClick={async (event) => {
+          try {
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+          } catch {
+            // No clipboard over plain http (a phone on the local network): select it instead.
+            event.currentTarget.parentElement?.querySelector("input")?.select();
+          }
         }}
       >
         <Copy aria-hidden />

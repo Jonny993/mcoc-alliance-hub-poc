@@ -8,6 +8,7 @@ import { telegram } from "better-auth-telegram";
 
 import { db } from "./db";
 import { serverEnv } from "./env";
+import { followsLocalHost, localHostPatterns } from "./local-network";
 
 export const authProviderIds = ["discord", "google", "telegram"] as const;
 export type AuthProviderId = (typeof authProviderIds)[number];
@@ -40,7 +41,11 @@ function createAuth() {
   const env = serverEnv();
   return betterAuth({
     appName: "MCOC Alliance Hub",
-    ...(env.BETTER_AUTH_URL ? { baseURL: env.BETTER_AUTH_URL } : {}),
+    ...(followsLocalHost(env)
+      ? { baseURL: { allowedHosts: localHostPatterns, protocol: "http" as const } }
+      : env.BETTER_AUTH_URL
+        ? { baseURL: env.BETTER_AUTH_URL }
+        : {}),
     ...(env.BETTER_AUTH_SECRET ? { secret: env.BETTER_AUTH_SECRET } : {}),
     // The Neon HTTP driver has no transactions.
     database: drizzleAdapter(db(), {

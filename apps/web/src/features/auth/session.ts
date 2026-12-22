@@ -3,6 +3,7 @@ import "server-only";
 import { headers } from "next/headers";
 
 import { auth, authEnabled } from "@/lib/auth";
+import { followsLocalHost } from "@/lib/local-network";
 
 export interface SessionUser {
   id: string;
@@ -24,10 +25,12 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 /** Public address of the app, for links that leave it (invites). */
 export async function appOrigin(): Promise<string> {
   const configured = process.env.BETTER_AUTH_URL;
-  if (configured) return new URL(configured).origin;
+  const local = followsLocalHost(process.env);
+  if (configured && !local) return new URL(configured).origin;
   const requestHeaders = await headers();
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost";
   const protocol =
-    requestHeaders.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+    requestHeaders.get("x-forwarded-proto") ??
+    (local || host.startsWith("localhost") ? "http" : "https");
   return `${protocol}://${host}`;
 }

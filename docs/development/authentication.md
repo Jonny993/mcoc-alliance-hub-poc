@@ -30,6 +30,7 @@ Telegram gives no email, so the hub admin must sign in with Google or Discord.
 - **Player link**: the invite button on a player's row (Players tab) makes a link for that player only. Whoever accepts it is linked to the member at once. It works once, and a new one replaces the previous.
 - For a general link, **Waiting to be linked** links the joined account to a member, or **New player** creates the member already linked.
 - Local development with no provider configured opens the whole app as the hub admin (never on Vercel). A local production build (`pnpm start`, e2e) also needs `LOCAL_OPEN_ACCESS=true`.
+- **From a phone on the same network** (`http://<pc-ip>:3000`, `pnpm dev` only): sign-in and invite links follow the address used, when `BETTER_AUTH_URL` is unset or on `localhost`. Add `http://<pc-ip>:3000/api/auth/callback/discord` to the redirects of the Discord app. Google does not accept IP addresses and Telegram needs HTTPS, so neither works this way.
 
 ## Environment variables
 
