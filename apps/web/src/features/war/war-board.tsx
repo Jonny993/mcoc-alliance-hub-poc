@@ -417,14 +417,11 @@ export function WarBoard({
                     </button>
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-caption text-fg-muted min-w-0 truncate tabular-nums">
-                        {plan.nodes.length === 0 ? (
-                          "No fights yet"
-                        ) : (
-                          <>
-                            {plan.path ? `Path ${plan.path} · ` : "No path · "}
-                            {plan.nodes.length} {plan.nodes.length === 1 ? "fight" : "fights"}
-                          </>
-                        )}
+                        {plan.nodes.length === 0
+                          ? "No fights yet"
+                          : plan.path
+                            ? `Path ${plan.path}`
+                            : "No path"}
                       </span>
                       {canEdit && (
                         <button
@@ -437,7 +434,12 @@ export function WarBoard({
                         </button>
                       )}
                     </div>
-                    {/* Always one line, so the champions line up from card to card. */}
+                    {/* Both lines are always there, so the champions line up from card to card. */}
+                    <span className="text-caption text-fg-muted w-full truncate tabular-nums">
+                      {plan.nodes.length > 0
+                        ? `${plan.nodes.length} ${plan.nodes.length === 1 ? "fight" : "fights"}`
+                        : "\u00a0"}
+                    </span>
                     <span className="text-caption text-danger w-full truncate">
                       {plan.nodes.length > 0 && missing
                         ? `Missing step ${plan.missingSteps.join(", ")}`
