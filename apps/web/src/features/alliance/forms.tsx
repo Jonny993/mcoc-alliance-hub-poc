@@ -23,7 +23,7 @@ import {
   updateMember,
   type ActionState,
 } from "./actions";
-import { PlayerInvite, PlayerUnlink } from "./access-panel";
+import { PlayerClaim, PlayerInvite, PlayerUnlink } from "./access-panel";
 import { Field, MemberFields } from "./member-fields";
 import { roleLabels } from "./schema";
 
@@ -147,6 +147,7 @@ export function MemberRow({
   members,
   canEdit,
   locked = false,
+  canClaim = false,
 }: {
   member: AllianceMember;
   /** Their role, account and place in the alliance are not for this viewer to take away. */
@@ -154,6 +155,8 @@ export function MemberRow({
   /** Every member of the alliance, to offer a swap when the target battlegroup is full. */
   members: AllianceMember[];
   canEdit: boolean;
+  /** The viewer is linked to no player yet and may say that this one is them. */
+  canClaim?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [targetGroup, setTargetGroup] = useState<number>(member.battlegroup);
@@ -228,6 +231,9 @@ export function MemberRow({
               </Button>
             </form>
           </div>
+          {!member.userId && canClaim && (
+            <PlayerClaim memberId={member.id} name={member.inGameName} />
+          )}
           {!member.userId && !locked && (
             <PlayerInvite memberId={member.id} name={member.inGameName} />
           )}

@@ -16,7 +16,7 @@ import {
   inviteStatus,
   isInviteTokenShape,
 } from "@/features/auth/invite-token";
-import { getAccess } from "@/features/auth/access";
+import { getAccess, getViewer } from "@/features/auth/access";
 import { db } from "@/lib/db";
 
 import type { ActionState } from "./actions";
@@ -181,6 +181,43 @@ export async function linkAccount(
   if (linked.rows.length === 0) {
     return { ok: false, message: "Could not link: the account or the member is already linked." };
   }
+  revalidatePath("/", "layout");
+  return { ok: true, savedAt: Date.now() };
+}
+
+/** Links the hub admin's own account to the player they say they are. */
+export async function claimPlayer(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const memberId = memberIdSchema.safeParse(formData.get("memberId"));
+  if (!memberId.success) return FORM_ERROR;
+  const viewer = await getViewer();
+  if (!viewer.hubAdmin || !viewer.userId) {
+    return { ok: false, message: "Only the hub admin can do this. Ask for an invite link." };
+  }
+  const access = await getAccess();
+  if (!access) return { ok: false, message: "Choose an alliance first." };
+  // Free player of this alliance and an account with no player yet, checked in the statement.
+  const linked = await db().execute(sql`
+    update ${allianceMembers} as m set user_id = ${viewer.userId}, updated_at = now()
+    where m.id = ${memberId.data} and m.alliance_id = ${access.allianceId} and m.user_id is null
+      and not exists (select 1 from ${allianceMembers} o
+                      where o.alliance_id = m.alliance_id and o.user_id = ${viewer.userId})
+    returning m.id
+  `);
+  if (linked.rows.length === 0) {
+    return { ok: false, message: "Could not link: you or this player are already linked." };
+  }
+  await db()
+    .insert(allianceAccounts)
+    .values({ allianceId: access.allianceId, userId: viewer.userId })
+    .onConflictDoNothing();
+  // A pending link for this player has nothing left to do.
+  await db()
+    .update(allianceInvites)
+    .set({ revokedAt: sql`now()` })
+    .where(and(eq(allianceInvites.memberId, memberId.data), isNull(allianceInvites.revokedAt)));
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
