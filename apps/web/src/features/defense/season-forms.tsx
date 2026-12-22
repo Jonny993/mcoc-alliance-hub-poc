@@ -11,7 +11,9 @@ import {
 
 import { FormDialog } from "@mcoc/ui/form-dialog";
 import { Globe, Pencil, Plus, Trash2 } from "lucide-react";
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useId, useState } from "react";
+
+import { useResultKeys } from "@/lib/use-result-keys";
 
 import {
   removeGlobal,
@@ -369,6 +371,8 @@ export function ChampionSetField({
     query.trim() === ""
       ? []
       : catalog.filter((champion) => matchesName(champion.name, query)).slice(0, 30);
+  // Enter ticks or unticks the highlighted champion and keeps the search for the next one.
+  const keys = useResultKeys(matches, (champion) => toggle(champion.id), `${useId()}-global`);
   return (
     <div className="text-small text-fg-muted flex min-w-0 flex-col gap-2">
       <span>
@@ -381,6 +385,8 @@ export function ChampionSetField({
         placeholder="Search champion to add"
         autoComplete="off"
         value={query}
+        {...keys.fieldProps}
+        onKeyDown={keys.onKeyDown}
         onChange={onSearchChange}
       />
       <p className="text-caption">Tip: paste a list separated by commas to add them all at once.</p>
@@ -394,9 +400,11 @@ export function ChampionSetField({
           aria-label="Results"
           className="border-line flex max-h-40 flex-col overflow-y-auto rounded-md border"
         >
-          {matches.map((champion) => (
-            <li key={champion.id}>
-              <label className="hover:bg-surface-2 text-fg flex min-h-10 cursor-pointer items-center gap-2 px-3">
+          {matches.map((champion, index) => (
+            <li key={champion.id} id={keys.optionId(index)}>
+              <label
+                className={`hover:bg-surface-2 text-fg flex min-h-10 cursor-pointer items-center gap-2 px-3 ${index === keys.active ? "bg-surface-2" : ""}`}
+              >
                 <input
                   type="checkbox"
                   checked={ids.includes(champion.id)}

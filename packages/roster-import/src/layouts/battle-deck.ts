@@ -38,12 +38,38 @@ interface StarRow {
   pitch: number;
 }
 
+/**
+ * Stars of a champion that is already in the battle deck: the whole card is dimmed, so the silver
+ * is a darker grey. Used as a second pass, never alone, so it cannot add stray blobs on its own.
+ */
+export function isDimStarPixel(r: number, g: number, b: number): boolean {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  return min > 85 && max < 165 && max - min < 50 && b >= r - 10;
+}
+
+/** Star rows of the bright cards plus those of the dimmed ones (drafted champions), when the screen has both. */
 export function findStarRows(image: RgbaImage): StarRow[] {
+  const bright = findStarRowsWith(image, isStarPixel);
+  const dim = findStarRowsWith(image, (r, g, b) => isStarPixel(r, g, b) || isDimStarPixel(r, g, b));
+  if (dim.length <= bright.length) return bright;
+  // The dim pass finds the bright cards too: keep the rows of the first pass and add what only the second found.
+  const pitch = bright[0]?.pitch ?? dim[0]?.pitch ?? 25;
+  const extra = dim.filter(
+    (d) => !bright.some((b) => Math.abs(b.x - d.x) < pitch * 2 && Math.abs(b.y - d.y) < pitch * 2),
+  );
+  return [...bright, ...extra].sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+function findStarRowsWith(
+  image: RgbaImage,
+  isStar: (r: number, g: number, b: number) => boolean,
+): StarRow[] {
   const { width, height, data } = image;
   const mask = new Uint8Array(width * height);
   for (let p = 0; p < mask.length; p++) {
     const i = p * 4;
-    if (isStarPixel(data[i]!, data[i + 1]!, data[i + 2]!)) mask[p] = 1;
+    if (isStar(data[i]!, data[i + 1]!, data[i + 2]!)) mask[p] = 1;
   }
   const radius = Math.max(1, Math.round(height * 0.0025));
   const blobs = components(erode(mask, width, height, radius), width, height).filter((c) => {

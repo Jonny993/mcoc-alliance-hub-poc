@@ -23,7 +23,7 @@ CI runs it after the migrations on every push to `develop` and `main` (job _Data
 
 ## Weekly refresh
 
-The workflow `.github/workflows/weekly-refresh.yml` runs every Thursday at 06:00 UTC (07:00 in Rome in winter, 08:00 in summer) and can be started by hand from the Actions tab. For each environment it imports the champions, downloads only the portraits missing from the Blob store (`assets:backup --skip-in-blob`), optimizes and uploads them. Nothing is committed and files already in the store are never downloaded again.
+The workflow `.github/workflows/weekly-refresh.yml` runs every Thursday at 06:00 UTC (07:00 in Rome in winter, 08:00 in summer) and can be started by hand from the Actions tab. For each environment it imports the champions, downloads only the portraits missing from the Blob store (`assets:backup --skip-in-blob`), optimizes and uploads them. Nothing is committed and files already in the store are not downloaded again, unless the wiki portrait of that champion changed since the last backup (the run then lists it, and it must be uploaded with `--only=... --force`). Champions with no recorded source are listed, never accepted silently.
 
 - Scheduled runs start from the default branch, `develop`, so the workflow lives there; each job checks out its own branch (`develop`, `main`).
 - `develop` always runs. `production` runs only when the repository variable `WEEKLY_REFRESH_PRODUCTION` is `true`; set it once `main` is in use.
@@ -44,6 +44,7 @@ A private, full-size copy of the portraits and the six class icons can be kept o
 ```sh
 pnpm --filter @mcoc/game-data assets:backup           # downloads what is missing to .data/assets/
 pnpm --filter @mcoc/game-data assets:backup --force   # downloads everything again
+pnpm --filter @mcoc/game-data assets:backup --refresh=captain-marvel   # downloads one champion's wiki portrait again
 ```
 
 It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, plus `.data/assets/icons/global.<ext>` (the war "global" marker, from the wiki's `File:Global_node.png`), each folder with a `manifest.json`. The wiki's globe is only a stand-in: an `icons/global.<ext>` file you put there yourself (the in-game green marker) is kept, and not replaced unless you pass `--force`. Portraits come from the wiki, with mcoc.gg as a fallback when the wiki refuses a file; the class icons are the colour SVGs from mcoc.gg. The script lists every file it could not download.
@@ -78,6 +79,7 @@ Run once per store, and again after `assets:optimize` adds new champions (files 
 pnpm --filter @mcoc/game-data assets:upload --dry-run   # lists what would be uploaded
 pnpm --filter @mcoc/game-data assets:upload             # uploads with access "private" (the default)
 pnpm --filter @mcoc/game-data assets:upload --force     # re-uploads everything (overwrites)
+pnpm --filter @mcoc/game-data assets:upload --only=champions/captain-marvel.webp --force   # replaces just that file
 ```
 
 `--access=public` is only for a public store; the access must match the store. The script uploads `champions/*.webp` and `classes/*.svg` under the same paths the app asks for.

@@ -39,6 +39,7 @@ import { useMemo, useState, useTransition } from "react";
 import { Loader } from "@mcoc/ui/loader";
 
 import { appLoaderVariant } from "@/lib/brand";
+import { copyText } from "@/lib/copy-text";
 
 import type { DefenseActionState } from "@/features/defense/actions";
 import { MemberCard } from "@/features/defense/players-panel";
@@ -147,9 +148,12 @@ export function WarBoard({
     .filter((name): name is string => name !== undefined);
 
   const copy = async (key: string, selection: readonly PlayerPlan[]) => {
-    await navigator.clipboard.writeText(
-      chatMessage({ title, banned: bannedNames, plans: selection }),
-    );
+    setExportError(undefined);
+    const done = await copyText(chatMessage({ title, banned: bannedNames, plans: selection }));
+    if (!done) {
+      setExportError("The text could not be copied on this device.");
+      return;
+    }
     setCopied(key);
     setTimeout(() => setCopied(undefined), 2000);
   };
