@@ -54,8 +54,8 @@ export const navGroups: NavGroup[] = [
   {
     label: "Database",
     items: [
-      { id: "champions", href: "/champions", label: "Champions", icon: Star },
-      { id: "relics", href: "/relics", label: "Relics", icon: Gem },
+      { id: "champions", href: "/commons/champions", label: "Champions", icon: Star },
+      { id: "relics", href: "/commons/relics", label: "Relics", icon: Gem },
     ],
   },
 ];
@@ -134,14 +134,14 @@ export const sections: Record<string, Section> = {
   },
   champions: {
     id: "champions",
-    href: "/champions",
+    href: "/commons/champions",
     title: "Champions",
     milestone: "M3",
     summary: "The champion database from community sources, with abilities and synergies.",
   },
   relics: {
     id: "relics",
-    href: "/relics",
+    href: "/commons/relics",
     title: "Relics",
     milestone: "M3",
     summary: "The relic database, filterable by class, type and runes.",
@@ -151,8 +151,8 @@ export const sections: Record<string, Section> = {
 /** The section a path belongs to, for the active navigation item. */
 export function sectionIdForPath(pathname: string): string | undefined {
   const [first, second] = pathname.split("/").filter(Boolean);
-  // Under /<tag>/ the section is the second part.
-  const section = isAllianceSection(second) ? second : first;
+  // Under /<tag>/ and /commons/ the section is the second part.
+  const section = first === "commons" || isAllianceSection(second) ? second : first;
   if (section === "more" || section === "settings") return section;
   return allItems.some((entry) => entry.id === section) ? section : undefined;
 }

@@ -33,7 +33,7 @@ export const metadata: Metadata = { title: "Champions" };
 
 const WIKI_URL = "https://marvel-contestofchampions.fandom.com";
 
-export default async function ChampionsPage({ searchParams }: PageProps<"/champions">) {
+export default async function ChampionsPage({ searchParams }: PageProps<"/commons/champions">) {
   const rawParams = await searchParams;
   const filters = parseCatalogFilters(rawParams);
   const requested = Number(Array.isArray(rawParams.show) ? rawParams.show[0] : rawParams.show);
@@ -62,7 +62,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
 
   const hrefFor = (champion?: string) => {
     const query = new URLSearchParams(catalogQuery({ ...listFilters, champion })).toString();
-    return query ? `/champions?${query}` : "/champions";
+    return query ? `/commons/champions?${query}` : "/commons/champions";
   };
   const sorted = catalog ? sortCatalog(catalog.champions, filters.sort) : [];
   const index = detail && catalog ? sorted.findIndex((c) => c.slug === detail.slug) : -1;
@@ -96,7 +96,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
         <Chip asChild>
           <Link
             href={{
-              pathname: "/champions",
+              pathname: "/commons/champions",
               query: catalogQuery({ query: filters.query, sort: filters.sort }),
             }}
             scroll={false}
@@ -110,7 +110,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
           <Chip asChild key={cls}>
             <Link
               href={{
-                pathname: "/champions",
+                pathname: "/commons/champions",
                 query: catalogQuery({
                   championClass: cls,
                   query: filters.query,
@@ -140,7 +140,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
           sort={filters.sort ?? defaultCatalogSort}
           natural={catalogNaturalDirection}
           hrefFor={(next) => ({
-            pathname: "/champions",
+            pathname: "/commons/champions",
             query: catalogQuery({ ...listFilters, sort: next }),
           })}
         />
@@ -164,7 +164,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
             <li key={champion.slug}>
               <Link
                 href={{
-                  pathname: "/champions",
+                  pathname: "/commons/champions",
                   query: catalogQuery({ ...listFilters, champion: champion.slug }),
                 }}
                 scroll={false}
@@ -190,7 +190,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/champi
           <Button asChild variant="secondary">
             <Link
               href={{
-                pathname: "/champions",
+                pathname: "/commons/champions",
                 query: catalogQuery({ ...listFilters, show: show + catalogPageSize }),
               }}
               scroll={false}

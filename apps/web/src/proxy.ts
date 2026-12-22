@@ -15,6 +15,13 @@ export function proxy(request: NextRequest) {
   const [first, second] = request.nextUrl.pathname.split("/").filter(Boolean);
   const remembered = request.cookies.get(ALLIANCE_COOKIE)?.value;
 
+  // Old bookmarks to the pages every alliance shares.
+  if (first === "champions" || first === "relics") {
+    const url = request.nextUrl.clone();
+    url.pathname = `/commons${url.pathname}`;
+    return NextResponse.redirect(url);
+  }
+
   // An address without the alliance, e.g. an old bookmark to /war.
   if (isAllianceSection(first)) {
     const url = request.nextUrl.clone();

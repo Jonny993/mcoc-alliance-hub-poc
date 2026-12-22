@@ -17,7 +17,7 @@ describe("sectionHref", () => {
   });
 
   it("leaves general pages alone and asks to choose when there is no alliance", () => {
-    expect(sectionHref("za", "/champions")).toBe("/champions");
+    expect(sectionHref("za", "/commons/champions")).toBe("/commons/champions");
     expect(sectionHref(undefined, "/war")).toBe("/dashboard");
   });
 });

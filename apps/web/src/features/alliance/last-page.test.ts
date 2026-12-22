@@ -13,6 +13,6 @@ describe("lastPage", () => {
     expect(lastPage("//evil.example/war")).toBeUndefined();
     expect(lastPage("https://evil.example")).toBeUndefined();
     expect(lastPage("/za/admin/members.csv")).toBeUndefined();
-    expect(lastPage("/champions")).toBeUndefined();
+    expect(lastPage("/commons/champions")).toBeUndefined();
   });
 });

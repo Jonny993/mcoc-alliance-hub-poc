@@ -9,7 +9,7 @@ test("home is the list of alliances", async ({ page }) => {
   await expect(page.getByText("Choose the alliance to enter.")).toBeVisible();
 });
 
-for (const path of ["/dashboard", "/champions", "/more", "/settings", "war", "roster"]) {
+for (const path of ["/dashboard", "/commons/champions", "/more", "/settings", "war", "roster"]) {
   test(`${path} fits the viewport without horizontal scroll`, async ({ page }) => {
     await page.goto(path.startsWith("/") ? path : await allianceUrl(page, path));
     const overflow = await page.evaluate(
