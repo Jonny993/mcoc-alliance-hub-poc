@@ -35,11 +35,8 @@ export const navGroups: NavGroup[] = [
       { id: "defense", href: "/defense", label: "Defense", icon: Shield },
       { id: "counters", href: "/counters", label: "Counters", icon: Target },
       { id: "videos", href: "/videos", label: "Fight videos", shortLabel: "Videos", icon: Video },
+      { id: "roster", href: "/roster", label: "Roster", icon: LayoutGrid },
     ],
-  },
-  {
-    label: "Alliance",
-    items: [{ id: "roster", href: "/roster", label: "Roster", icon: LayoutGrid }],
   },
   {
     // For officers; the settings of the alliance are the hub admin's.
