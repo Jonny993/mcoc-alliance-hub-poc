@@ -1,4 +1,5 @@
 import { allianceInvites, alliances } from "@mcoc/db/schema";
+import { Logo } from "@mcoc/ui/logo";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -6,6 +7,7 @@ import Link from "next/link";
 import { AcceptInviteButton } from "@/features/auth/accept-invite-button";
 import { hashInviteToken, inviteStatus, isInviteTokenShape } from "@/features/auth/invite-token";
 import { getSessionUser } from "@/features/auth/session";
+import { appLogoVariant } from "@/lib/brand";
 import { db } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Join an alliance", robots: { index: false } };
@@ -16,6 +18,7 @@ async function findInvite(token: string) {
   const [row] = await db()
     .select({
       allianceName: alliances.name,
+      allianceTag: alliances.tag,
       expiresAt: allianceInvites.expiresAt,
       revokedAt: allianceInvites.revokedAt,
     })
@@ -58,10 +61,18 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const user = await getSessionUser();
   return (
     <Shell>
-      <h1 className="heading text-fg text-[24px] font-bold">Join {invite.allianceName}</h1>
+      <div className="flex flex-col items-center gap-3 text-center">
+        <Logo variant={appLogoVariant} size={56} />
+        <p className="text-body text-fg-muted">
+          Welcome! You have been invited to join an alliance on MCOC Alliance HUB.
+        </p>
+        <h1 className="heading text-fg text-[24px] font-bold break-words">
+          Join [{invite.allianceTag}] {invite.allianceName}
+        </h1>
+      </div>
       {user ? (
         <>
-          <p className="text-body text-fg-muted">
+          <p className="text-body text-fg-muted text-center">
             You are signed in as <strong className="text-fg">{user.name}</strong>. Join the alliance
             with this account.
           </p>
@@ -69,7 +80,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         </>
       ) : (
         <>
-          <p className="text-body text-fg-muted">Sign in to join the alliance.</p>
+          <p className="text-body text-fg-muted text-center">Sign in to join the alliance.</p>
           <Link
             href={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}
             className="bg-accent text-on-accent min-h-touch-target inline-flex items-center justify-center rounded-md px-4 text-[13px] font-semibold"
