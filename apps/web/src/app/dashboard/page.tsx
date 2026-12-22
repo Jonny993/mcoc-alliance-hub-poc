@@ -36,6 +36,11 @@ export default async function DashboardPage() {
     if (only && alliances.length === 1) redirect(`/${only.slug}/war` as Route);
   }
 
+  // The in-game name, when it is the same in every alliance the person plays in.
+  const names = new Set(alliances.flatMap((alliance) => alliance.playsAs ?? []));
+  const playerName = names.size === 1 ? [...names][0] : undefined;
+  const greeting = playerName ?? viewer.name;
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-8 md:px-8">
       <div className="flex items-center justify-between gap-3">
@@ -43,12 +48,12 @@ export default async function DashboardPage() {
           <Logo variant={appLogoVariant} size={36} />
           <span className="heading text-fg text-[13px] font-bold">MCOC Alliance HUB</span>
         </div>
-        {authEnabled() && <UserMenu />}
+        {authEnabled() && <UserMenu playerName={playerName} />}
       </div>
       <div className="border-line flex flex-wrap items-end justify-between gap-3 border-b pb-4">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="heading text-fg text-[26px] font-bold">
-            {viewer.name ? `Hi ${viewer.name}` : "My alliances"}
+            {greeting ? `Hi ${greeting}` : "My alliances"}
           </h1>
           <p className="text-body text-fg-muted">Choose the alliance to enter.</p>
         </div>

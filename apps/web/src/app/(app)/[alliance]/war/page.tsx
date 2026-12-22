@@ -148,8 +148,8 @@ export default async function WarPage({
     return shell(
       <Notice>
         No season has been started yet. Start one in{" "}
-        <Link href={`/${slug}/admin/season` as Route} className="text-accent-ink underline">
-          Admin · War season
+        <Link href={`/${slug}/season` as Route} className="text-accent-ink underline">
+          War season
         </Link>{" "}
         to open its wars.
       </Notice>,

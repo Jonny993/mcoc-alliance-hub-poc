@@ -8,7 +8,7 @@ import { LinkPending } from "@/features/shared/link-pending";
 
 const tabs = [
   { id: "alliance", href: "/admin", label: "Alliance" },
-  { id: "season", href: "/admin/season", label: "War season" },
+  { id: "season", href: "/season", label: "War season" },
 ] as const;
 
 /** The two sections of the admin area. Officers only have the war season, so no tabs. */

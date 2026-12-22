@@ -154,5 +154,7 @@ export function sectionIdForPath(pathname: string): string | undefined {
   // Under /<tag>/ and /commons/ the section is the second part.
   const section = first === "commons" || isAllianceSection(second) ? second : first;
   if (section === "more" || section === "settings") return section;
+  // The war season is a tab of Admin for the hub admin.
+  if (section === "season") return "admin";
   return allItems.some((entry) => entry.id === section) ? section : undefined;
 }

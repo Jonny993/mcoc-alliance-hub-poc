@@ -16,6 +16,7 @@ export const allianceSections = [
   "members",
   "stats",
   "admin",
+  "season",
 ] as const;
 
 /** First path segments used by the app itself: no alliance can take them. */

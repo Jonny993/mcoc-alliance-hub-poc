@@ -13,7 +13,7 @@ describe("toSlug", () => {
 describe("sectionHref", () => {
   it("puts alliance sections under the slug", () => {
     expect(sectionHref("za", "/war")).toBe("/za/war");
-    expect(sectionHref("za", "/admin/season")).toBe("/za/admin/season");
+    expect(sectionHref("za", "/season")).toBe("/za/season");
   });
 
   it("leaves general pages alone and asks to choose when there is no alliance", () => {

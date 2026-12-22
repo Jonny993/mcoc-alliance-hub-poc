@@ -15,6 +15,13 @@ export function proxy(request: NextRequest) {
   const [first, second] = request.nextUrl.pathname.split("/").filter(Boolean);
   const remembered = request.cookies.get(ALLIANCE_COOKIE)?.value;
 
+  // The war season used to be under Admin.
+  if (request.nextUrl.pathname.endsWith("/admin/season")) {
+    const url = request.nextUrl.clone();
+    url.pathname = url.pathname.replace("/admin/season", "/season");
+    return NextResponse.redirect(url);
+  }
+
   // Old bookmarks to the pages every alliance shares.
   if (first === "champions" || first === "relics") {
     const url = request.nextUrl.clone();

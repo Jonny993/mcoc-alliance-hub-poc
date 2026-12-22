@@ -7,8 +7,11 @@ import { useRouter } from "next/navigation";
 
 import { authClient } from "@/lib/auth-client";
 
-/** Who is signed in, with sign-out; a sign-in link otherwise. Shown only when sign-in is set up. */
-export function UserMenu() {
+/**
+ * Who is signed in, with sign-out; a sign-in link otherwise. Shown only when sign-in is set up.
+ * A player is called by their in-game name, not by the name of the account.
+ */
+export function UserMenu({ playerName }: { playerName?: string | undefined }) {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   if (isPending) return null;
@@ -24,7 +27,9 @@ export function UserMenu() {
   }
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="text-small text-fg max-w-32 truncate">{session.user.name}</span>
+      <span className="text-small text-fg max-w-32 truncate">
+        {playerName ?? session.user.name}
+      </span>
       <Button
         size="icon"
         aria-label="Sign out"

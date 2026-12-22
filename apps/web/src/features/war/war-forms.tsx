@@ -170,7 +170,7 @@ export function WarSettings({
         open={editing}
         onClose={() => setEditing(false)}
         title={`${label} settings`}
-        description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are set in Admin · War season."
+        description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are set in War season."
         pending={pending}
         feedback={<Feedback state={state} />}
         onSubmit={(event) => submit(event, action)}
@@ -242,7 +242,7 @@ export function WarSettings({
   );
 }
 
-/** Fixed bans and ban-immune champions of one tier, in Admin · War season. */
+/** Fixed bans and ban-immune champions of one tier, in War season. */
 function TierCard({
   seasonId,
   settings,
