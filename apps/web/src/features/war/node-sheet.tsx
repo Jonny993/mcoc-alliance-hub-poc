@@ -19,6 +19,7 @@ import { useMemo, useState, useTransition } from "react";
 import type { DefenseActionState } from "@/features/defense/actions";
 import { Effects, GlobalAvatar } from "@/features/defense/node-sheet";
 import { hasGlobal } from "@/features/defense/rules";
+import { useResultKeys } from "@/lib/use-result-keys";
 import {
   championStats,
   type DefenseMember,
@@ -153,6 +154,23 @@ export function WarNodeSheet({
     () =>
       searching ? candidates.filter(({ entry }) => matchesName(entry.name, attackerQuery)) : [],
     [candidates, attackerQuery, searching],
+  );
+  const defenderKeys = useResultKeys(
+    defenderMatches,
+    (champion) => {
+      setDefenderId(champion.id);
+      setDefenderQuery("");
+    },
+    "war-defender-option",
+  );
+  const attackerKeys = useResultKeys(
+    attackerMatches,
+    ({ entry }) => {
+      setChampionId(entry.championId);
+      setMemberId(undefined);
+      setAttackerQuery("");
+    },
+    "war-attacker-option",
   );
   const selected = candidates.find(({ entry }) => entry.championId === championId);
   const owner = selected?.owners.find((o) => o.member.id === memberId);
@@ -327,22 +345,31 @@ export function WarNodeSheet({
                 placeholder="Search the opposing defender"
                 autoComplete="off"
                 value={defenderQuery}
+                {...defenderKeys.fieldProps}
+                aria-controls="war-defender-results"
+                onKeyDown={defenderKeys.onKeyDown}
                 onChange={(event) => setDefenderQuery(event.target.value)}
               />
               {defenderMatches.length > 0 && (
                 <ul
+                  id="war-defender-results"
+                  role="listbox"
                   aria-label="Opposing defenders"
                   className="flex max-h-[28dvh] flex-col overflow-y-auto"
                 >
-                  {defenderMatches.map((champion) => (
-                    <li key={champion.id}>
+                  {defenderMatches.map((champion, index) => (
+                    <li key={champion.id} role="presentation">
                       <button
                         type="button"
+                        role="option"
+                        id={defenderKeys.optionId(index)}
+                        aria-selected={index === defenderKeys.active}
+                        tabIndex={-1}
                         onClick={() => {
                           setDefenderId(champion.id);
                           setDefenderQuery("");
                         }}
-                        className="hover:bg-surface-2 text-small flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
+                        className="hover:bg-surface-2 aria-selected:bg-surface-2 text-small flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
                       >
                         <ChampionAvatar {...champion} className="size-8" />
                         {champion.name}
@@ -361,20 +388,32 @@ export function WarNodeSheet({
                 placeholder="Search the champion to attack with"
                 autoComplete="off"
                 value={attackerQuery}
+                {...attackerKeys.fieldProps}
+                aria-controls="war-attacker-results"
+                onKeyDown={attackerKeys.onKeyDown}
                 onChange={(event) => setAttackerQuery(event.target.value)}
               />
               {searching && (
-                <ul aria-label="Attackers" className="flex max-h-[30dvh] flex-col overflow-y-auto">
-                  {attackerMatches.map(({ entry, owners }) => (
-                    <li key={entry.championId}>
+                <ul
+                  id="war-attacker-results"
+                  role="listbox"
+                  aria-label="Attackers"
+                  className="flex max-h-[30dvh] flex-col overflow-y-auto"
+                >
+                  {attackerMatches.map(({ entry, owners }, index) => (
+                    <li key={entry.championId} role="presentation">
                       <button
                         type="button"
+                        role="option"
+                        id={attackerKeys.optionId(index)}
+                        aria-selected={index === attackerKeys.active}
+                        tabIndex={-1}
                         onClick={() => {
                           setChampionId(entry.championId);
                           setMemberId(undefined);
                           setAttackerQuery("");
                         }}
-                        className="hover:bg-surface-2 text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
+                        className="hover:bg-surface-2 aria-selected:bg-surface-2 text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
                       >
                         <GlobalAvatar
                           champion={entry}
