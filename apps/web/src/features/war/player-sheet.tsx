@@ -6,7 +6,7 @@ import { matchesName } from "@mcoc/ui/champion-picker";
 import { SearchField } from "@mcoc/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
 import { TriangleAlert, X } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
 import { championStats, type DefenseMember } from "@/features/defense/types";
@@ -52,6 +52,7 @@ export function PlayerSheet({
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
+  const search = useRef<HTMLInputElement>(null);
 
   const brought = broughtChampionIds(nodes, member.id, undefined, teams);
   /** Champions that can still join: not the ones already in the team. */
@@ -78,8 +79,7 @@ export function PlayerSheet({
     setMessage(undefined);
     startTransition(async () => {
       const result = await action({ ok: false }, data);
-      if (result.ok) setQuery("");
-      else setMessage(result.message);
+      if (!result.ok) setMessage(result.message);
     });
   };
 
@@ -167,6 +167,7 @@ export function PlayerSheet({
           ) : (
             <>
               <SearchField
+                ref={search}
                 aria-label={`Search a champion of ${member.name}`}
                 placeholder="Search one of their champions"
                 autoComplete="off"
@@ -180,12 +181,16 @@ export function PlayerSheet({
                       type="button"
                       disabled={pending}
                       className="border-line bg-surface-2/40 hover:border-accent-ink text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md border px-2 text-left disabled:cursor-default disabled:opacity-50"
-                      onClick={() =>
+                      // The search keeps the focus (and the phone keyboard) for the next one.
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        setQuery("");
+                        search.current?.focus();
                         run(addTeamChampion, {
                           memberId: member.id,
                           championId: entry.championId,
-                        })
-                      }
+                        });
+                      }}
                     >
                       <ChampionAvatar {...entry} className="size-9" />
                       <span className="min-w-0 flex-1 truncate">{entry.name}</span>
