@@ -5,7 +5,9 @@ import { get } from "@vercel/blob";
 
 const root = resolve(process.cwd(), "../../.data/assets/optimized");
 const types: Record<string, string> = { webp: "image/webp", svg: "image/svg+xml" };
-const cacheControl = "public, max-age=3600";
+// One URL per image, shared by every card, list and map; the art almost never changes. Kept a week
+// and marked immutable so the browser never asks again (not even on reload) once it has the file.
+const cacheControl = "public, max-age=604800, immutable";
 
 function notFound(): Response {
   return new Response(null, { status: 404 });

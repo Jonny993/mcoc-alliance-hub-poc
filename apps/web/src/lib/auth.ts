@@ -27,11 +27,13 @@ export function authEnabled(env = serverEnv()): boolean {
 }
 
 /**
- * Local development without any sign-in configured keeps the admin open, so the app and the dev
- * seed scripts work out of the box. Never applies on Vercel, even when the variables are missing.
+ * Without any sign-in configured, local development runs fully open (hub admin), so the app and
+ * the seed scripts work out of the box. Never applies on Vercel, even when the variables are
+ * missing. `LOCAL_OPEN_ACCESS` covers production builds run locally, as the end-to-end tests do.
  */
 export function localOpenMode(env = serverEnv()): boolean {
-  return !authEnabled(env) && !env.VERCEL_ENV && env.NODE_ENV !== "production";
+  if (authEnabled(env) || env.VERCEL_ENV) return false;
+  return env.NODE_ENV !== "production" || env.LOCAL_OPEN_ACCESS === "true";
 }
 
 function createAuth() {

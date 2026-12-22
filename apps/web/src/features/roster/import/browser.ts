@@ -61,6 +61,50 @@ async function portraitToRgba(url: string): Promise<RgbaImage | null> {
 // Building the index loads a few hundred portraits: do it once per page visit.
 let indexPromise: Promise<{ index: PortraitIndex; loaded: number; missing: string[] }> | undefined;
 let indexedFor: readonly ChampionOption[] | undefined;
+let loadProgress = { done: 0, total: 0 };
+const progressListeners = new Set<(done: number, total: number) => void>();
+
+/** Rejects when a step never answers, so the dialog shows a message instead of waiting for ever. */
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new ImportError(message)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error instanceof Error ? error : new ImportError(message));
+      },
+    );
+  });
+}
+
+const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/**
+ * Starts (or joins) the preparation of the portrait index. The dialog calls it as soon as it opens, so it
+ * is usually done when the screenshots are picked. `onProgress` follows it even if it started earlier.
+ */
+export function prepareImport(
+  champions: readonly ChampionOption[],
+  onProgress?: (done: number, total: number) => void,
+) {
+  if (onProgress) {
+    progressListeners.add(onProgress);
+    if (loadProgress.total > 0) onProgress(loadProgress.done, loadProgress.total);
+  }
+  const result = loadIndex(champions, (done, total) => {
+    loadProgress = { done, total };
+    for (const listener of progressListeners) listener(done, total);
+  });
+  if (onProgress) {
+    const release = () => progressListeners.delete(onProgress);
+    result.then(release, release);
+  }
+  return result;
+}
 
 async function loadIndex(
   champions: readonly ChampionOption[],
@@ -68,6 +112,7 @@ async function loadIndex(
 ) {
   if (indexPromise && indexedFor === champions) return indexPromise;
   indexedFor = champions;
+  loadProgress = { done: 0, total: 0 };
   indexPromise = (async () => {
     const references: ReferencePortrait[] = [];
     const missing: string[] = [];
@@ -89,8 +134,12 @@ async function loadIndex(
         onProgress(++done, champions.length);
       }
     };
-    await Promise.all(Array.from({ length: 6 }, worker));
-    return { index: PortraitIndex.build(references), loaded: references.length, missing };
+    // A phone has less memory and fewer cores to spare.
+    const phone = window.matchMedia("(pointer: coarse)").matches;
+    await Promise.all(Array.from({ length: phone ? 3 : 6 }, worker));
+    // Built in small slices: in one go it freezes a phone for many seconds.
+    const index = await PortraitIndex.buildAsync(references);
+    return { index, loaded: references.length, missing };
   })();
   // A failed attempt must not stick.
   indexPromise.catch(() => {
@@ -105,8 +154,6 @@ function cropToDataUrl(
   box: { x: number; y: number; width: number; height: number },
 ): string {
   const source = document.createElement("canvas");
-  source.width = image.width;
-  source.height = image.height;
   const sourceContext = source.getContext("2d");
   const out = document.createElement("canvas");
   out.width = 112;
@@ -122,9 +169,10 @@ function cropToDataUrl(
       for (let c = 0; c < 4; c++) crop.data[to + c] = image.data[from + c]!;
     }
   }
+  // Sized to the card only: a canvas as big as the screenshot is heavy on a phone.
   source.width = crop.width;
   source.height = crop.height;
-  source.getContext("2d")!.putImageData(crop, 0, 0);
+  sourceContext.putImageData(crop, 0, 0);
   outContext.drawImage(source, 0, 0, out.width, out.height);
   return out.toDataURL("image/jpeg", 0.8);
 }
@@ -143,7 +191,7 @@ export async function importFromScreenshots(
   missingPortraits: string[];
   pictures: Map<ImportedCard, string>;
 }> {
-  const { index, loaded, missing } = await loadIndex(champions, (done, total) =>
+  const { index, loaded, missing } = await prepareImport(champions, (done, total) =>
     onStatus({ phase: "portraits", done, total }),
   );
   if (loaded < Math.min(20, champions.length)) {
@@ -153,17 +201,23 @@ export async function importFromScreenshots(
   }
   onStatus({ phase: "engine" });
   const origin = window.location.origin;
-  const reader = await createTesseractReader({
-    langPath: `${origin}/tesseract`,
-    gzip: true,
-    workerPath: `${origin}/tesseract/worker.min.js`,
-    corePath: `${origin}/tesseract`,
-  });
+  const reader = await withTimeout(
+    createTesseractReader({
+      langPath: `${origin}/tesseract`,
+      gzip: true,
+      workerPath: `${origin}/tesseract/worker.min.js`,
+      corePath: `${origin}/tesseract`,
+    }),
+    60_000,
+    "The text reader could not start. Check the connection and try again.",
+  );
   try {
     const readings = [];
     const pictures = new Map<unknown, string>();
     let screenshotsWithCards = 0;
     for (const [i, file] of files.entries()) {
+      // Let the page repaint between screenshots.
+      await pause();
       const image = await fileToRgba(file);
       const found = await readScreenshot(image, {
         reader,

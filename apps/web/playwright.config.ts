@@ -31,6 +31,8 @@ export default defineConfig({
           // The home page is static, so readiness does not depend on the database.
           url: baseURL,
           reuseExistingServer: !process.env.CI,
+          // No sign-in provider here: open the app as the hub admin, as `pnpm dev` does.
+          env: { LOCAL_OPEN_ACCESS: "true" },
           timeout: 180_000,
         },
       }),

@@ -34,11 +34,10 @@ const serverEnvSchema = z.object({
   TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
   /** Username of the Telegram bot, without the @. */
   TELEGRAM_BOT_USERNAME: z.string().min(1).optional(),
-  /** "true" lets a signed-in user create or claim the alliance (always on outside production). */
-  ALLIANCE_CREATION_ENABLED: z
-    .enum(["true", "false"])
-    .optional()
-    .transform((value) => value === "true"),
+  /** Comma-separated verified emails of the hub admins (Google or Discord accounts). */
+  HUB_ADMIN_EMAILS: z.string().optional(),
+  /** Lets a production build outside Vercel run without sign-in (end-to-end tests). */
+  LOCAL_OPEN_ACCESS: z.enum(["true", "false"]).optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

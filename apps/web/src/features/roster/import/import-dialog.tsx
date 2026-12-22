@@ -10,9 +10,11 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@mcoc/ui/dialog";
+import { Spinner } from "@mcoc/ui/loader";
 import { ProgressBar } from "@mcoc/ui/progress-bar";
+import { Input, NativeSelect } from "@mcoc/ui/input";
 import { Eye, ImagePlus, TriangleAlert, X } from "lucide-react";
-import { useActionState, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 
 import { importRosterEntries, type ImportActionState } from "../actions";
 import { ChampionPicker } from "../champion-picker";
@@ -27,7 +29,7 @@ import {
   starOptionsFor,
 } from "../schema";
 import type { ChampionOption } from "../types";
-import { ImportError, importFromScreenshots, type ImportStatus } from "./browser";
+import { ImportError, importFromScreenshots, prepareImport, type ImportStatus } from "./browser";
 import {
   duplicateKeys,
   orderByAttention,
@@ -36,9 +38,6 @@ import {
   toReviewRows,
   type ReviewRow,
 } from "./review";
-
-const inputClass =
-  "border-line bg-bg text-small text-fg focus:border-accent-ink h-9 w-full min-w-0 rounded-md border px-2 outline-none disabled:opacity-45";
 
 type Step =
   | { kind: "pick"; error?: string }
@@ -113,14 +112,14 @@ function ReviewRowView({
       : "border-line";
   return (
     <li className={`rounded-card bg-surface flex flex-col gap-3 border p-3 ${tone}`}>
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         {row.picture && (
           // eslint-disable-next-line @next/next/no-img-element -- a data URL made in the browser
           <img
             src={row.picture}
             alt="The card as it appears in your screenshot"
             title="From your screenshot"
-            className="border-line h-14 w-auto shrink-0 rounded-md border"
+            className="border-line h-14 w-auto max-w-[40%] shrink-0 rounded-md border object-cover"
           />
         )}
         <div
@@ -147,32 +146,25 @@ function ReviewRowView({
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-body-strong truncate">{champion?.name ?? "Unknown champion"}</p>
-          <p className="text-caption text-fg-muted">
+          <p className="text-caption text-fg-muted truncate">
             {champion ? championClassLabels[champion.championClass] : "Pick the champion"}
-            {existing ? " · already in your roster, will be updated" : ""}
+            {existing ? " · in your roster" : ""}
           </p>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            {alternatives.map((alt) => (
-              <button
-                key={alt.id}
-                type="button"
-                onClick={() => onChange({ championId: alt.id })}
-                className="border-line text-caption hover:border-accent-ink rounded-pill border px-2 py-0.5"
-              >
-                {alt.name}?
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setPicking((value) => !value)}
-              className="text-caption text-accent-ink underline underline-offset-2"
-            >
-              {picking ? "Cancel" : "Other champion"}
-            </button>
-          </div>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {alternatives.map((alt) => (
+          <Button key={alt.id} size="sm" onClick={() => onChange({ championId: alt.id })}>
+            {alt.name}?
+          </Button>
+        ))}
+        <Button size="sm" onClick={() => setPicking((value) => !value)}>
+          {picking ? "Cancel" : "Other champion"}
+        </Button>
         <Button
           size="sm"
+          className="ml-auto"
           aria-label={`Drop ${champion?.name ?? "this card"} from the import`}
           onClick={onDrop}
         >
@@ -192,10 +184,10 @@ function ReviewRowView({
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         <Field label="Rarity">
-          <select
+          <NativeSelect
+            size="sm"
             value={row.stars}
             onChange={(event) => setStars(Number(event.target.value))}
-            className={inputClass}
           >
             {(starChoices.includes(row.stars)
               ? starChoices
@@ -205,27 +197,28 @@ function ReviewRowView({
                 {value}★
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
         <Field label={row.rankEstimated ? "Rank (to verify)" : "Rank"}>
-          <select
+          <NativeSelect
+            size="sm"
             value={row.rank}
             onChange={(event) =>
               onChange({ rank: Number(event.target.value), rankEstimated: false })
             }
-            className={inputClass}
           >
             {rankOptionsFor(row.stars).map((value) => (
               <option key={value} value={value}>
                 R{value}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
         <Field
           label={`Signature (0–${signatureMax})${row.signatureEstimated ? ", to verify" : ""}`}
         >
-          <input
+          <Input
+            size="sm"
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
@@ -238,22 +231,21 @@ function ReviewRowView({
                 signatureEstimated: false,
               })
             }
-            className={inputClass}
           />
         </Field>
         <Field label="Ascension">
-          <select
+          <NativeSelect
+            size="sm"
             value={Math.min(row.ascension, ascensionChoices.length - 1)}
             disabled={ascensionChoices.length === 1}
             onChange={(event) => onChange({ ascension: Number(event.target.value) })}
-            className={inputClass}
           >
             {ascensionChoices.map((value) => (
               <option key={value} value={value}>
                 {ascensionLabel(value)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
       </div>
 
@@ -302,6 +294,11 @@ export function ImportDialog({
   const [notice, setNotice] = useState<string | undefined>();
   const [confirmingClose, setConfirmingClose] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  // The portraits are the slow part: start loading them as soon as the window opens.
+  useEffect(() => {
+    if (open) prepareImport(champions).catch(() => undefined);
+  }, [open, champions]);
 
   const [saveState, saveAction, saving] = useActionState(
     async (previous: ImportActionState, formData: FormData) => {
@@ -380,7 +377,8 @@ export function ImportDialog({
   }
 
   // ESC, X, the overlay and Cancel all land here: unsaved work is never dropped without asking.
-  const hasUnsavedWork = step.kind === "review" || step.kind === "reading";
+  // With every card dropped there is nothing to lose: closing goes straight back to the roster.
+  const hasUnsavedWork = (step.kind === "review" && rows.length > 0) || step.kind === "reading";
   function handleOpenChange(next: boolean) {
     if (!next && hasUnsavedWork) {
       setConfirmingClose(true);
@@ -451,8 +449,9 @@ export function ImportDialog({
                 This takes a little while. Keep this window open.
               </DialogDescription>
               <ProgressBar value={progress.value} max={progress.max} label={progress.text} />
-              <p role="status" className="text-small text-fg-muted">
+              <p role="status" className="text-small text-fg-muted flex items-center gap-3">
                 {progress.text}
+                <Spinner size={20} label="Working" />
               </p>
             </>
           )}
@@ -534,14 +533,15 @@ export function ImportDialog({
                 <Button
                   type="submit"
                   variant="primary"
-                  disabled={saving || summary.invalid > 0 || rows.length === 0}
+                  loading={saving}
+                  disabled={summary.invalid > 0 || rows.length === 0}
                 >
                   Import {saveable.length} {saveable.length === 1 ? "champion" : "champions"}
                 </Button>
-                <Button onClick={() => setStep({ kind: "pick" })}>Start over</Button>
                 <DialogClose asChild>
-                  <Button>Cancel</Button>
+                  <Button>{rows.length === 0 ? "Close" : "Cancel"}</Button>
                 </DialogClose>
+                <Button onClick={() => setStep({ kind: "pick" })}>Pick other screenshots</Button>
                 {summary.invalid > 0 && (
                   <p className="text-caption text-fg-muted self-center">
                     Fix or drop the cards marked in red to import.

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** The war plan is the home of the app. */
+/** The hub, where the viewer chooses an alliance, is the home of the app. */
 export default function HomePage() {
-  redirect("/war");
+  redirect("/hub");
 }

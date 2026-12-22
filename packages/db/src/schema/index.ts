@@ -3,3 +3,4 @@ export * from "./catalog";
 export * from "./alliance";
 export * from "./auth";
 export * from "./roster";
+export * from "./war";

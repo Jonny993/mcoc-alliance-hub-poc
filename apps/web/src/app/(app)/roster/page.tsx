@@ -2,14 +2,14 @@ import { championClassLabels } from "@mcoc/ui/champion-card";
 import { Chip, ChipCount } from "@mcoc/ui/chip";
 import { ClassIcon } from "@mcoc/ui/class-icon";
 import { PageTitle } from "@mcoc/ui/page-title";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { Eye } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
 
+import { getAccess } from "@/features/auth/access";
 import { getAlliance } from "@/features/alliance/queries";
 import {
   applyRosterFilters,
-  cycleSort,
   defaultRosterFilters,
   hasActiveFilters,
   hasChangedFilters,
@@ -26,6 +26,8 @@ import {
   type RosterQueryInput,
 } from "@/features/roster/filters";
 import { compareClasses } from "@/lib/class-order";
+import { ButtonLink } from "@/features/shared/button-link";
+import { SortChips } from "@/features/shared/sort-chips";
 import { MemberSelect } from "@/features/roster/member-select";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
 import { getChampionOptions, getRoster } from "@/features/roster/queries";
@@ -44,7 +46,7 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
       <span className="text-small text-fg-muted shrink-0 md:w-24">{label}</span>
       <nav
         aria-label={`Filter by ${label.toLowerCase()}`}
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0"
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0"
       >
         {children}
       </nav>
@@ -79,17 +81,22 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
     );
   }
 
-  const member = members ? resolveRosterMember(members.members, params.member) : undefined;
+  const member = members
+    ? resolveRosterMember(
+        members.members,
+        params.member ?? (await getAccess())?.memberId ?? undefined,
+      )
+    : undefined;
   if (!members || !member) {
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <PageTitle>Roster</PageTitle>
         <Notice>
-          A roster belongs to a member of the alliance. Create the alliance and add its members in{" "}
-          <Link href="/admin" className="text-accent-ink underline">
-            Admin
+          A roster belongs to a member of the alliance. Enter one from{" "}
+          <Link href="/hub" className="text-accent-ink underline">
+            My alliances
           </Link>{" "}
-          first.
+          and make sure it has members.
         </Notice>
       </div>
     );
@@ -112,7 +119,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
   const { filters, sort, playerView } = params;
   const facets = rosterFacets(roster);
   const shown = sortRoster(applyRosterFilters(roster, filters), sort);
-  const canEdit = canEditRoster(member.id);
+  const canEdit = await canEditRoster(member.id);
   const verifyCount = roster.filter(needsVerification).length;
 
   const link = (change: RosterQueryInput) => ({
@@ -168,14 +175,14 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle>Roster</PageTitle>
         {playerView ? (
-          <Link
+          <ButtonLink
+            size="sm"
             href={{ pathname: "/roster", query: rosterQuery({ member: member.id, filters, sort }) }}
-            className="text-small text-accent-ink underline"
           >
-            Exit player view
-          </Link>
+            <Eye aria-hidden /> Exit<span className="max-md:hidden"> player view</span>
+          </ButtonLink>
         ) : (
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex items-end gap-3 max-md:w-full md:flex-wrap">
             <MemberSelect
               members={members.members.map((m) => ({
                 id: m.id,
@@ -184,15 +191,15 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
               }))}
               selectedId={member.id}
             />
-            <Link
+            <ButtonLink
+              size="md"
               href={{
                 pathname: "/roster",
                 query: rosterQuery({ member: member.id, playerView: true, filters, sort }),
               }}
-              className="text-small text-accent-ink pb-2.5 underline"
             >
-              Preview as player
-            </Link>
+              <Eye aria-hidden /> Preview<span className="max-md:hidden"> as player</span>
+            </ButtonLink>
           </div>
         )}
       </div>
@@ -206,7 +213,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
 
       {!canEdit && (
         <p className="rounded-card border-line bg-surface text-small text-fg-muted border p-3">
-          Rosters are read-only here until accounts arrive. Run the app locally to edit them.
+          You can read this roster. Only the player and the officers can change it.
         </p>
       )}
 
@@ -230,7 +237,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                       aria-current={chip.on ? "true" : undefined}
                     >
                       {chip.text}
-                      <ChipCount>{chip.count}</ChipCount>
+                      <ChipCount hideOnPhone>{chip.count}</ChipCount>
                     </Link>
                   </Chip>
                 ))}
@@ -246,8 +253,8 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
                     aria-current={filters.championClasses.includes(value) ? "true" : undefined}
                   >
                     <ClassIcon championClass={value} size={14} />
-                    {championClassLabels[value]}
-                    <ChipCount>{count}</ChipCount>
+                    <span className="max-md:sr-only">{championClassLabels[value]}</span>
+                    <ChipCount hideOnPhone>{count}</ChipCount>
                   </Link>
                 </Chip>
               ))}
@@ -268,41 +275,13 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
             </FilterRow>
           )}
           <FilterRow label="Sort">
-            {rosterSortKeys.map((key) => {
-              const position = sort.findIndex((c) => c.key === key);
-              const criterion = sort[position];
-              const Arrow =
-                (criterion?.direction ?? naturalDirection(key)) === "asc" ? ArrowUp : ArrowDown;
-              return (
-                <Chip asChild key={key}>
-                  <Link
-                    href={link({ sort: cycleSort(sort, key) })}
-                    scroll={false}
-                    aria-current={criterion ? "true" : undefined}
-                    aria-label={
-                      criterion
-                        ? `${rosterSortLabels[key]}, priority ${position + 1}, ${criterion.direction === "asc" ? "ascending" : "descending"}`
-                        : `Sort by ${rosterSortLabels[key]}`
-                    }
-                  >
-                    {rosterSortLabels[key]}
-                    {criterion && (
-                      <>
-                        <Arrow aria-hidden size={14} />
-                        <ChipCount>{position + 1}</ChipCount>
-                      </>
-                    )}
-                  </Link>
-                </Chip>
-              );
-            })}
-            <Link
-              href={link({ sort: undefined })}
-              scroll={false}
-              className="text-small text-accent-ink self-center whitespace-nowrap underline"
-            >
-              Reset order
-            </Link>
+            <SortChips
+              keys={rosterSortKeys}
+              labels={rosterSortLabels}
+              sort={sort}
+              natural={naturalDirection}
+              hrefFor={(next) => link({ sort: next })}
+            />
           </FilterRow>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {hasChangedFilters(filters) && (

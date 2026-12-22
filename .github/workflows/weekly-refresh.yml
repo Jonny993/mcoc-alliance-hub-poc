@@ -1,0 +1,88 @@
+# Weekly refresh of the champion catalog and the portrait Blob store.
+# Scheduled runs always start from the default branch (develop), so each job checks out the
+# branch of its own environment. Production stays off until main is in use: set the repository
+# variable WEEKLY_REFRESH_PRODUCTION to "true" to turn it on.
+name: Weekly champion refresh
+
+on:
+  schedule:
+    - cron: "0 6 * * 4" # Thursday 06:00 UTC = 07:00 in Rome in winter, 08:00 in summer
+  workflow_dispatch:
+
+concurrency:
+  group: weekly-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  refresh:
+    name: Refresh ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ matrix.environment }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(vars.WEEKLY_REFRESH_PRODUCTION == 'true' && '[{"environment":"develop","ref":"develop"},{"environment":"production","ref":"main"}]' || '[{"environment":"develop","ref":"develop"}]') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Never deletes rows and stops without writing if the source looks incomplete.
+      - name: Import champions
+        run: pnpm --filter @mcoc/game-data import:champions
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      # Only art missing from the Blob store is downloaded. Nothing is committed: the files
+      # live on this runner until the job ends.
+      - name: Download new portraits
+        run: pnpm --filter @mcoc/game-data assets:backup --skip-in-blob
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+
+      - name: Optimize new portraits
+        run: pnpm --filter @mcoc/game-data assets:optimize
+
+      - name: Upload new portraits
+        run: pnpm --filter @mcoc/game-data assets:upload --allow-empty
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+
+  report-failure:
+    name: Report failure
+    needs: refresh
+    if: ${{ always() && contains(needs.refresh.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Weekly champion refresh failed"
+          body="The weekly refresh failed: ${RUN_URL}"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "Failed again: ${RUN_URL}"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi

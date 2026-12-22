@@ -13,7 +13,7 @@ export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrim
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
-      className={cn("border-line flex gap-1 overflow-x-auto border-b", className)}
+      className={cn("border-line no-scrollbar flex gap-1 overflow-x-auto border-b", className)}
       {...props}
     />
   );

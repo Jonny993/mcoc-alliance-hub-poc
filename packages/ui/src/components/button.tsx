@@ -3,6 +3,7 @@ import { Slot } from "radix-ui";
 import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
+import { Spinner } from "./loader";
 
 /**
  * Actions. Primary (accent fill) at most once per view, for what the screen is for.
@@ -32,16 +33,43 @@ export const buttonVariants = cva(
 export interface ButtonProps extends ComponentProps<"button">, VariantProps<typeof buttonVariants> {
   /** Render the child element (for example a link) with the button styles instead of a `<button>`. */
   asChild?: boolean;
+  /** Busy: shows a spinner before the label and blocks clicks. Not with `asChild`. */
+  loading?: boolean;
 }
 
-export function Button({ className, variant, size, asChild = false, type, ...props }: ButtonProps) {
-  const Comp = asChild ? Slot.Root : "button";
+export function Button({
+  className,
+  variant,
+  size,
+  asChild = false,
+  loading = false,
+  type,
+  children,
+  disabled,
+  ...props
+}: ButtonProps) {
+  if (asChild) {
+    return (
+      <Slot.Root
+        data-slot="button"
+        className={cn(buttonVariants({ variant, size }), className)}
+        {...props}
+      >
+        {children}
+      </Slot.Root>
+    );
+  }
   return (
-    <Comp
+    <button
       data-slot="button"
-      type={asChild ? type : (type ?? "button")}
+      type={type ?? "button"}
       className={cn(buttonVariants({ variant, size }), className)}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
-    />
+    >
+      {loading ? <Spinner size={16} label="Loading" current /> : null}
+      {children}
+    </button>
   );
 }

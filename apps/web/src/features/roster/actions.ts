@@ -21,7 +21,7 @@ export interface RosterActionState {
 
 const READ_ONLY: RosterActionState = {
   ok: false,
-  message: "Rosters are read-only here until accounts arrive.",
+  message: "You can only change your own roster.",
 };
 
 function hasErrorCode(error: unknown, code: string): boolean {
@@ -44,7 +44,7 @@ export async function saveRosterEntry(
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the fields." };
   }
   const input = parsed.data;
-  if (!canEditRoster(input.memberId)) return READ_ONLY;
+  if (!(await canEditRoster(input.memberId))) return READ_ONLY;
 
   const [champion] = await db()
     .select({ name: champions.name, maxRarity: champions.maxRarity })
@@ -118,7 +118,7 @@ export async function removeRosterEntry(
 ): Promise<RosterActionState> {
   const parsed = rosterRemoveSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, message: "Nothing to remove." };
-  if (!canEditRoster(parsed.data.memberId)) return READ_ONLY;
+  if (!(await canEditRoster(parsed.data.memberId))) return READ_ONLY;
   await db()
     .delete(rosterEntries)
     .where(
@@ -191,7 +191,7 @@ export async function importRosterEntries(
   }
   const reviewed = [...unique.values()];
   const values = reviewed.map(({ input: { entryId: _entryId, ...rest } }) => rest);
-  if (!canEditRoster(memberId)) return READ_ONLY;
+  if (!(await canEditRoster(memberId))) return READ_ONLY;
 
   const known = await db()
     .select({ id: champions.id, name: champions.name, maxRarity: champions.maxRarity })
@@ -293,7 +293,7 @@ export async function verifyRosterEntries(
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the fields." };
   }
   const input = parsed.data;
-  if (!canEditRoster(input.memberId)) return READ_ONLY;
+  if (!(await canEditRoster(input.memberId))) return READ_ONLY;
 
   const entries = await db()
     .select({

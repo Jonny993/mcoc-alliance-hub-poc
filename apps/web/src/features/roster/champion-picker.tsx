@@ -2,8 +2,10 @@
 
 import { championClassLabels } from "@mcoc/ui/champion-card";
 import { ClassIcon } from "@mcoc/ui/class-icon";
-import { Search } from "lucide-react";
+import { SearchField } from "@mcoc/ui/input";
 import { useId, useMemo, useState } from "react";
+
+import { useResultKeys } from "@/lib/use-result-keys";
 
 import { searchChampions } from "./search";
 import type { ChampionOption } from "./types";
@@ -22,37 +24,33 @@ export function ChampionPicker({
   const listId = useId();
   const results = useMemo(() => searchChampions(champions, query), [champions, query]);
 
+  const keys = useResultKeys(results, onPick, listId);
+
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative">
-        <Search
-          aria-hidden
-          className="text-fg-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-        />
-        <input
-          type="search"
-          role="combobox"
-          aria-expanded={results.length > 0}
-          aria-controls={listId}
-          aria-label="Search champion"
-          placeholder="Search champion"
-          autoComplete="off"
-          autoFocus
-          disabled={disabled}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border pr-3 pl-9 outline-none disabled:opacity-45"
-        />
-      </div>
+      <SearchField
+        {...keys.fieldProps}
+        onKeyDown={keys.onKeyDown}
+        aria-controls={listId}
+        aria-label="Search champion"
+        placeholder="Search champion"
+        autoComplete="off"
+        autoFocus
+        disabled={disabled}
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
       <ul id={listId} role="listbox" aria-label="Matching champions" className="flex flex-col">
-        {results.map((champion) => (
+        {results.map((champion, index) => (
           <li key={champion.id} role="presentation">
             <button
               type="button"
               role="option"
-              aria-selected={false}
+              id={keys.optionId(index)}
+              aria-selected={index === keys.active}
+              tabIndex={-1}
               onClick={() => onPick(champion)}
-              className="hover:bg-surface-2 focus-visible:bg-surface-2 text-small text-fg flex h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
+              className="hover:bg-surface-2 focus-visible:bg-surface-2 aria-selected:bg-surface-2 text-small text-fg flex h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
             >
               <ClassIcon championClass={champion.championClass} size={14} />
               <span className="min-w-0 flex-1 truncate">{champion.name}</span>

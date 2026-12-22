@@ -1,7 +1,7 @@
 "use server";
 
-import { allianceAccounts, allianceInvites, allianceMembers, alliances } from "@mcoc/db/schema";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { allianceAccounts, allianceInvites, allianceMembers } from "@mcoc/db/schema";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -16,38 +16,19 @@ import {
   inviteStatus,
   isInviteTokenShape,
 } from "@/features/auth/invite-token";
+import { getAccess } from "@/features/auth/access";
 import { db } from "@/lib/db";
 
 import type { ActionState } from "./actions";
-import { getAdminAccess, canManageAlliance } from "./permissions";
+import { canManageAlliance } from "./permissions";
 import { memberIdSchema } from "./schema";
 
-const DENIED: ActionState = { ok: false, message: "Only the alliance admin can change this." };
+const DENIED: ActionState = { ok: false, message: "Only the hub admin can change this." };
 const FORM_ERROR: ActionState = { ok: false, message: "Check the fields and try again." };
 
 export interface InviteState extends ActionState {
   /** The new invite link. Shown once: only a hash of the token is stored. */
   url?: string | undefined;
-}
-
-async function currentAlliance() {
-  const [alliance] = await db().select().from(alliances).orderBy(asc(alliances.id)).limit(1);
-  return alliance;
-}
-
-/** Makes the signed-in user the admin of the alliance, when it has none (created before accounts). */
-export async function claimAlliance(): Promise<ActionState> {
-  const access = await getAdminAccess();
-  const user = await getSessionUser();
-  if (!user || !access.canCreate) return { ok: false, message: "Sign in to claim the alliance." };
-  const claimed = await db().execute(sql`
-    update ${alliances} set owner_user_id = ${user.id}, updated_at = now()
-    where owner_user_id is null returning id
-  `);
-  if (claimed.rows.length === 0)
-    return { ok: false, message: "The alliance already has an admin." };
-  revalidatePath("/admin");
-  return { ok: true, savedAt: Date.now() };
 }
 
 const inviteInputSchema = z.object({
@@ -65,13 +46,13 @@ export async function createInvite(
   if (!(await canManageAlliance())) return DENIED;
   const parsed = inviteInputSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return FORM_ERROR;
-  const alliance = await currentAlliance();
-  if (!alliance) return { ok: false, message: "Create the alliance first." };
+  const access = await getAccess();
+  if (!access) return { ok: false, message: "Choose an alliance first." };
   const token = createInviteToken();
   await db()
     .insert(allianceInvites)
     .values({
-      allianceId: alliance.id,
+      allianceId: access.allianceId,
       tokenHash: hashInviteToken(token),
       createdByUserId: (await getSessionUser())?.id ?? null,
       expiresAt: inviteExpiry(parsed.data.days),
@@ -118,22 +99,11 @@ export async function acceptInvite(token: string): Promise<ActionState> {
       message: `This invite link has ${status === "expired" ? "expired" : "been revoked"}.`,
     };
   }
-  const joined = await db()
+  await db()
     .insert(allianceAccounts)
     .values({ allianceId: invite.allianceId, userId: user.id, inviteId: invite.id })
-    .onConflictDoNothing()
-    .returning({ id: allianceAccounts.id });
-  if (joined.length === 0) {
-    const [existing] = await db()
-      .select({ allianceId: allianceAccounts.allianceId })
-      .from(allianceAccounts)
-      .where(eq(allianceAccounts.userId, user.id))
-      .limit(1);
-    if (existing?.allianceId !== invite.allianceId) {
-      return { ok: false, message: "This account already belongs to another alliance." };
-    }
-  }
-  redirect("/");
+    .onConflictDoNothing();
+  redirect("/hub");
 }
 
 /** Links a signed-in account of the alliance to the member row of the same person. */

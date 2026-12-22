@@ -21,6 +21,16 @@ The import stops without writing when fewer than 300 champions come back, so a b
 
 CI runs it after the migrations on every push to `develop` and `main` (job _Database migrations and game data_), so each environment refreshes its catalog on deploy.
 
+## Weekly refresh
+
+The workflow `.github/workflows/weekly-refresh.yml` runs every Thursday at 06:00 UTC (07:00 in Rome in winter, 08:00 in summer) and can be started by hand from the Actions tab. For each environment it imports the champions, downloads only the portraits missing from the Blob store (`assets:backup --skip-in-blob`), optimizes and uploads them. Nothing is committed and files already in the store are not downloaded again, unless the wiki portrait of that champion changed since the last backup (the run then lists it, and it must be uploaded with `--only=... --force`). Champions with no recorded source are listed, never accepted silently.
+
+- Scheduled runs start from the default branch, `develop`, so the workflow lives there; each job checks out its own branch (`develop`, `main`).
+- `develop` always runs. `production` runs only when the repository variable `WEEKLY_REFRESH_PRODUCTION` is `true`; set it once `main` is in use.
+- Each GitHub environment (`develop`, `production`) needs the secrets `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` (from the Vercel Blob store; the same token in both).
+- When a run fails, the job "Report failure" opens or updates the issue "Weekly champion refresh failed" with the run link.
+- Ascension limits (`maxAscensionFor`) are not refreshed: the wiki only has the ascendable flag, so a new level is a code change.
+
 ## Tags and abilities
 
 The wiki groups its champion categories: subcategories of `Category:Champion Tags` and `Category:Origin` become `champions.tags` (alignment, size, playstyle, affiliations, origin), subcategories of `Category:Ability` become `champions.abilities` (abilities, immunities, resistances). Everything else (class, tiers, maintenance categories) is ignored. The champion dialog in the app splits them into Playstyle, Abilities, Immunities, Resistances and Tags.
@@ -34,9 +44,10 @@ A private, full-size copy of the portraits and the six class icons can be kept o
 ```sh
 pnpm --filter @mcoc/game-data assets:backup           # downloads what is missing to .data/assets/
 pnpm --filter @mcoc/game-data assets:backup --force   # downloads everything again
+pnpm --filter @mcoc/game-data assets:backup --refresh=captain-marvel   # downloads one champion's wiki portrait again
 ```
 
-It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, each folder with a `manifest.json`. Portraits come from the wiki, with mcoc.gg as a fallback when the wiki refuses a file; the class icons are the colour SVGs from mcoc.gg. The script lists every file it could not download.
+It writes `.data/assets/champions/<slug>.<ext>` and `.data/assets/classes/<class>.<ext>`, plus `.data/assets/icons/global.<ext>` (the war "global" marker, from the wiki's `File:Global_node.png`), each folder with a `manifest.json`. The wiki's globe is only a stand-in: an `icons/global.<ext>` file you put there yourself (the in-game green marker) is kept, and not replaced unless you pass `--force`. Portraits come from the wiki, with mcoc.gg as a fallback when the wiki refuses a file; the class icons are the colour SVGs from mcoc.gg. The script lists every file it could not download.
 
 To shrink them for the app (portraits to 320px WebP, class icons kept as SVG) into `.data/assets/optimized/`:
 
@@ -49,7 +60,7 @@ pnpm --filter @mcoc/game-data assets:optimize --force   # converts everything ag
 
 ### How the app serves the art
 
-The app asks for `<base>/champions/<slug>.webp` and `<base>/classes/<class>.svg`, where `<base>` is `ASSET_BASE_URL` (a storage URL with the same layout as `.data/assets/optimized`) or, when unset, the local `/assets` route that serves `.data/assets/optimized` straight from disk. Local and deployed code are the same; only the base URL differs.
+The app asks for `<base>/champions/<slug>.webp` and `<base>/classes/<class>.svg` and `<base>/icons/global.webp` (the global marker; the app shows a plain globe symbol while it is missing), where `<base>` is `ASSET_BASE_URL` (a storage URL with the same layout as `.data/assets/optimized`) or, when unset, the local `/assets` route that serves `.data/assets/optimized` straight from disk. Local and deployed code are the same; only the base URL differs.
 
 - A portrait that fails to load falls back to the wiki image stored in `champions.imageUrl`, then to the initials (`ChampionPortrait` in `@mcoc/ui`). A champion released after the last backup therefore still shows its portrait.
 - A class icon that fails to load falls back to the symbol of the class.
@@ -68,6 +79,7 @@ Run once per store, and again after `assets:optimize` adds new champions (files 
 pnpm --filter @mcoc/game-data assets:upload --dry-run   # lists what would be uploaded
 pnpm --filter @mcoc/game-data assets:upload             # uploads with access "private" (the default)
 pnpm --filter @mcoc/game-data assets:upload --force     # re-uploads everything (overwrites)
+pnpm --filter @mcoc/game-data assets:upload --only=champions/captain-marvel.webp --force   # replaces just that file
 ```
 
 `--access=public` is only for a public store; the access must match the store. The script uploads `champions/*.webp` and `classes/*.svg` under the same paths the app asks for.
@@ -83,4 +95,4 @@ Unit tests use trimmed real API responses in `src/wiki/__fixtures__/`: continuat
 
 ## War nodes
 
-`src/war/` holds the Alliance War node lists per tier: `TIER_1_NODES` in `tier-1.ts` (50 nodes). The app asks for a tier when a war opens and loads its nodes with `getWarNodes(tier)`. Only tier 1 is entered so far; `getWarNodes` throws for the others. Node data was entered by hand by the maintainer and has no external source. A test fails if a `[missing]` placeholder is left in the data.
+`src/war/` holds the Alliance War node lists per tier: `TIER_1_NODES` in `tier-1.ts` (50 nodes). The app asks for a tier when a war opens and loads its nodes with `getWarNodes(tier)`. Only tier 1 is entered so far: tiers 2 and 3 reuse its list as a template until the real lists arrive (replace their entries in `war/index.ts`). The web app reads them through `@mcoc/game-data/war`. Node data was entered by hand by the maintainer and has no external source. A test fails if a `[missing]` placeholder is left in the data.

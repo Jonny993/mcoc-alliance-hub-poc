@@ -34,8 +34,10 @@ export const alliances = pgTable(
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     name: text().notNull(),
-    /** The account that owns (administers) the alliance; empty until someone claims it. */
-    ownerUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /** Short in-game tag, such as "ZA". Empty when not set. */
+    tag: text().notNull().default(""),
+    /** Unused: the admin belongs to the hub, not to one alliance (ADR 0012). */
+    ownerUserId: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -95,8 +97,8 @@ export const allianceInvites = pgTable(
 );
 
 /**
- * Accounts that joined an alliance by accepting an invite. Joining gives read access; the admin
- * then links the account to the player's member row (`alliance_members.user_id`) by hand.
+ * Accounts that accepted an invite of an alliance. That alone shows nothing: the hub admin links
+ * the account to the player's member row (`alliance_members.user_id`), which gives access.
  */
 export const allianceAccounts = pgTable(
   "alliance_accounts",
@@ -111,8 +113,8 @@ export const allianceAccounts = pgTable(
     inviteId: integer().references(() => allianceInvites.id, { onDelete: "set null" }),
     joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  // An account belongs to one alliance for now.
-  (table) => [uniqueIndex("alliance_accounts_user_unique").on(table.userId)],
+  // A person may play in more than one alliance.
+  (table) => [uniqueIndex("alliance_accounts_user_unique").on(table.allianceId, table.userId)],
 );
 
 export type Alliance = typeof alliances.$inferSelect;

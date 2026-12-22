@@ -6,6 +6,7 @@ describe("assetContentType", () => {
   it("maps the optimized formats to their content types", () => {
     expect(assetContentType("champions/abyss.webp")).toBe("image/webp");
     expect(assetContentType("classes/cosmic.svg")).toBe("image/svg+xml");
+    expect(assetContentType("icons/global.webp")).toBe("image/webp");
   });
 
   it("rejects anything else, such as the manifest", () => {
@@ -44,5 +45,25 @@ describe("pendingUploads", () => {
 
   it("sends nothing when the store is complete", () => {
     expect(pendingUploads(local, new Set(local))).toEqual([]);
+  });
+});
+
+describe("pendingUploads with --only", () => {
+  const local = ["champions/captain-marvel.webp", "champions/abyss.webp", "classes/tech.svg"];
+
+  it("sends just the listed files, replacing them when forced", () => {
+    expect(
+      pendingUploads(local, new Set(["champions/captain-marvel.webp"]), true, [
+        "champions/captain-marvel.webp",
+      ]),
+    ).toEqual(["champions/captain-marvel.webp"]);
+  });
+
+  it("leaves the other files alone without force", () => {
+    expect(
+      pendingUploads(local, new Set(["champions/captain-marvel.webp"]), false, [
+        "champions/captain-marvel.webp",
+      ]),
+    ).toEqual([]);
   });
 });

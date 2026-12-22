@@ -12,6 +12,7 @@ import {
 } from "@mcoc/db/schema";
 import { asc, desc, eq, sql } from "drizzle-orm";
 
+import { getAccess } from "@/features/auth/access";
 import { db } from "@/lib/db";
 
 export interface AllianceOverview {
@@ -19,9 +20,15 @@ export interface AllianceOverview {
   members: AllianceMember[];
 }
 
-/** The alliance and its members. The app has one alliance for now: the first one created. */
+/** The alliance being looked at and its members; null when there is none the viewer may enter. */
 export async function getAlliance(): Promise<AllianceOverview | null> {
-  const [alliance] = await db().select().from(alliances).orderBy(asc(alliances.id)).limit(1);
+  const access = await getAccess();
+  if (!access) return null;
+  const [alliance] = await db()
+    .select()
+    .from(alliances)
+    .where(eq(alliances.id, access.allianceId))
+    .limit(1);
   if (!alliance) return null;
   const members = await db()
     .select()
@@ -34,6 +41,19 @@ export async function getAlliance(): Promise<AllianceOverview | null> {
       sql`lower(${allianceMembers.inGameName})`,
     );
   return { alliance, members };
+}
+
+/** "[TAG] Name" of the alliance being looked at, for the page header. */
+export async function getAllianceName(): Promise<string | undefined> {
+  try {
+    const overview = await getAlliance();
+    if (!overview) return undefined;
+    const { name, tag } = overview.alliance;
+    return tag ? `[${tag}] ${name}` : name;
+  } catch (error) {
+    console.error("Alliance name unavailable", error);
+    return undefined;
+  }
 }
 
 export interface InviteRow {
@@ -58,7 +78,7 @@ export interface AccessOverview {
 }
 
 /** Invites and joined accounts of an alliance, for the admin page. */
-export async function getAccess(allianceId: number): Promise<AccessOverview> {
+export async function getAccessOverview(allianceId: number): Promise<AccessOverview> {
   const invites = await db()
     .select({
       id: allianceInvites.id,

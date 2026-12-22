@@ -1,18 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-test("admin page shows the alliance or the form to create it", async ({ page }) => {
+test("admin page shows the alliance, or sends to the hub to choose one", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { level: 1, name: "Admin" })).toBeVisible();
 
-  // Depending on the database: no alliance yet, an existing one, or an unreachable database.
+  // Depending on the database: an alliance to manage, none chosen yet, or no database.
   await expect(
     page
-      .getByRole("heading", { name: "Create the alliance" })
-      .or(page.getByRole("heading", { name: "Battlegroup 1" }))
-      .or(page.getByText("The alliance is not available"))
-      // Without sign-in set up the page asks to sign in, or says only the admin can manage it.
-      .or(page.getByRole("link", { name: "Sign in" }))
-      .or(page.getByText("Only the alliance admin can manage the alliance.")),
+      .getByRole("heading", { name: "Battlegroup 1" })
+      .or(page.getByText("Choose the alliance to enter."))
+      .or(page.getByText("The alliance is not available")),
   ).toBeVisible();
 });
 
@@ -21,7 +17,7 @@ test("admin is reachable from the navigation", async ({ page, isMobile }) => {
   const nav = page.getByRole("navigation", { name: "Main" }).locator("visible=true");
   if (isMobile) await nav.getByRole("link", { name: "More" }).click();
   await page.getByRole("link", { name: "Admin" }).locator("visible=true").click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/(admin|hub)$/);
 });
 
 test("the members template is downloadable", async ({ request }) => {

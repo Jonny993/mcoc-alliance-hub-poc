@@ -3,16 +3,16 @@ import { Badge } from "@mcoc/ui/badge";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { redirect } from "next/navigation";
 
+import { AdminTabs } from "@/features/defense/admin-tabs";
+import { AccountsPanel, InvitesPanel } from "@/features/alliance/access-panel";
 import { ImportExport } from "@/features/alliance/import-export";
 import { AllianceHeader } from "@/features/alliance/alliance-settings";
-import { AddMemberDialog, CreateAllianceForm, MemberRow } from "@/features/alliance/forms";
-import { AccountsPanel, InvitesPanel } from "@/features/alliance/access-panel";
-import { ClaimAllianceButton } from "@/features/alliance/claim-button";
-import { getAdminAccess } from "@/features/alliance/permissions";
+import { AddMemberDialog, MemberRow } from "@/features/alliance/forms";
+import { canManageAlliance } from "@/features/alliance/permissions";
 import {
-  getAccess,
+  getAccessOverview,
   getAlliance,
   type AccessOverview,
   type AllianceOverview,
@@ -23,8 +23,8 @@ export const metadata: Metadata = { title: "Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const access = await getAdminAccess();
-  const canEdit = access.canManage;
+  const canEdit = await canManageAlliance();
+  if (!canEdit) redirect("/hub");
   let overview: AllianceOverview | null = null;
   let failed = false;
   try {
@@ -38,6 +38,7 @@ export default async function AdminPage() {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
         <PageTitle>Admin</PageTitle>
+        <AdminTabs current="alliance" />
         <p
           role="alert"
           className="rounded-card border-line bg-surface text-body text-fg border p-4"
@@ -48,73 +49,16 @@ export default async function AdminPage() {
     );
   }
 
-  if (!overview) {
-    return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <PageTitle>Admin</PageTitle>
-        <section className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4">
-          <h2 className="heading text-fg text-[17px] font-bold">Create the alliance</h2>
-          {!access.signedIn ? (
-            <>
-              <p className="text-body text-fg-muted">
-                Sign in to create the alliance and become its admin.
-              </p>
-              <SignInLink next="/admin" />
-            </>
-          ) : (
-            <>
-              <p className="text-body text-fg-muted">
-                Name the alliance first. Then add its {MAX_ALLIANCE_MEMBERS} players in{" "}
-                {BATTLEGROUPS.length} battlegroups of {MEMBERS_PER_BATTLEGROUP}.
-              </p>
-              <CreateAllianceForm canEdit={access.canCreate} />
-              {!access.canCreate && (
-                <p className="text-small text-fg-muted">Creating an alliance is turned off here.</p>
-              )}
-            </>
-          )}
-        </section>
-      </div>
-    );
-  }
+  // No alliance entered: they are chosen and created in the hub.
+  if (!overview) redirect("/hub");
 
-  if (!canEdit) {
-    const claimable = overview.alliance.ownerUserId === null && access.signedIn && access.canCreate;
-    return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <PageTitle>Admin</PageTitle>
-        <section className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4">
-          <h2 className="heading text-fg text-[17px] font-bold">{overview.alliance.name}</h2>
-          {!access.signedIn ? (
-            <>
-              <p className="text-body text-fg-muted">Sign in to manage the alliance.</p>
-              <SignInLink next="/admin" />
-            </>
-          ) : claimable ? (
-            <>
-              <p className="text-body text-fg-muted">
-                This alliance has no admin yet. Claim it to become its admin.
-              </p>
-              <ClaimAllianceButton />
-            </>
-          ) : (
-            <p className="text-body text-fg-muted">
-              Only the alliance admin can manage the alliance.
-            </p>
-          )}
-        </section>
-      </div>
-    );
-  }
-
+  const { alliance, members } = overview;
   let accessOverview: AccessOverview = { invites: [], accounts: [] };
   try {
-    accessOverview = await getAccess(overview.alliance.id);
+    accessOverview = await getAccessOverview(alliance.id);
   } catch (error) {
     console.error("Invites unavailable", error);
   }
-
-  const { alliance, members } = overview;
   const counts = countByBattlegroup(members);
 
   return (
@@ -126,9 +70,11 @@ export default async function AdminPage() {
           {MAX_ALLIANCE_MEMBERS} members
         </p>
       </div>
+      <AdminTabs current="alliance" />
       <AllianceHeader
         allianceId={alliance.id}
         name={alliance.name}
+        tag={alliance.tag}
         memberCount={members.length}
         canEdit={canEdit}
       />
@@ -223,16 +169,5 @@ export default async function AdminPage() {
         );
       })}
     </div>
-  );
-}
-
-function SignInLink({ next }: { next: string }) {
-  return (
-    <Link
-      href={`/login?next=${encodeURIComponent(next)}`}
-      className="bg-accent text-on-accent min-h-touch-target inline-flex items-center self-start rounded-md px-4 text-[13px] font-semibold"
-    >
-      Sign in
-    </Link>
   );
 }

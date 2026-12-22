@@ -1,4 +1,4 @@
-# MCOC Alliance Hub (POC)
+# MCOC Alliance HUB (POC)
 
 A mobile-first web app that helps a _Marvel Contest of Champions_ alliance plan Alliance War: rosters, war maps, defense placement, attack paths, counters and fight videos.
 

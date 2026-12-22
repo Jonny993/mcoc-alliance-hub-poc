@@ -12,9 +12,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 
 import { checkImportLimits, parseMembersCsv } from "./csv";
-import { getSessionUser } from "@/features/auth/session";
-
-import { canManageAlliance, getAdminAccess } from "./permissions";
+import { rememberAlliance } from "@/features/auth/access";
+import { canManageAlliance } from "./permissions";
 import { allianceInputSchema, memberIdSchema, memberInputSchema } from "./schema";
 
 export interface ActionState {
@@ -42,37 +41,25 @@ function firstIssue(error: { issues: { message: string }[] }): ActionState {
   return { ok: false, message: error.issues[0]?.message ?? FORM_ERROR.message };
 }
 
-/** Creates the alliance (only one for now) with the given name. */
+/** Creates an alliance and enters it. */
 export async function createAlliance(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const access = await getAdminAccess();
-  if (!access.canCreate) {
-    return {
-      ok: false,
-      message: access.signedIn
-        ? "Creating an alliance is turned off here."
-        : "Sign in to create the alliance.",
-    };
-  }
+  if (!(await canManageAlliance())) return READ_ONLY;
   const parsed = allianceInputSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
-  // The creator owns the alliance (null when running locally with no sign-in).
-  const owner = (await getSessionUser())?.id ?? null;
   try {
-    // One alliance for now: the insert is skipped when one exists.
-    const created = await db().execute(sql`
-      insert into ${alliances} (name, owner_user_id)
-      select ${parsed.data.name}, ${owner} where not exists (select 1 from ${alliances})
-      returning id
-    `);
-    if (created.rows.length === 0) return { ok: false, message: "An alliance already exists." };
+    const [created] = await db()
+      .insert(alliances)
+      .values(parsed.data)
+      .returning({ id: alliances.id });
+    if (created) await rememberAlliance(created.id);
   } catch (error) {
     if (isUniqueViolation(error)) return { ok: false, message: "That name is already taken." };
     throw error;
   }
-  revalidatePath("/admin");
+  revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
 
@@ -89,7 +76,7 @@ export async function renameAlliance(
   try {
     await db()
       .update(alliances)
-      .set({ name: parsed.data.name, updatedAt: sql`now()` })
+      .set({ ...parsed.data, updatedAt: sql`now()` })
       .where(eq(alliances.id, id.data));
   } catch (error) {
     if (isUniqueViolation(error)) return { ok: false, message: "That name is already taken." };

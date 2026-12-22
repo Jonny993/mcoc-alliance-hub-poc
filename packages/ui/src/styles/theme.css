@@ -42,6 +42,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
   --color-danger: var(--danger);
+  --color-success: var(--success);
   --color-class-cosmic: var(--class-cosmic);
   --color-class-tech: var(--class-tech);
   --color-class-mutant: var(--class-mutant);
@@ -63,6 +64,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Slim, quiet scrollbars: the page and the panels scroll, the bar must not shout. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-muted) 40%, transparent) transparent;
+  }
+
   :focus-visible {
     outline: 2px solid var(--accent-ink);
     outline-offset: 2px;
@@ -74,4 +81,12 @@
   font-family: var(--heading-family);
   text-transform: var(--heading-case);
   letter-spacing: var(--heading-tracking);
+}
+
+/* Rows that scroll sideways on a phone (chips, tabs): swipe, no bar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

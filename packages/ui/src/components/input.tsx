@@ -3,13 +3,54 @@ import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
 
-const fieldClassName =
-  "h-11 w-full min-w-0 rounded-card border border-line bg-surface px-3.5 text-body text-fg placeholder:text-fg-muted outline-none focus-visible:border-accent-ink aria-invalid:border-danger disabled:pointer-events-none disabled:opacity-45";
+const fieldBase =
+  "w-full min-w-0 rounded-card border border-line bg-surface text-fg placeholder:text-fg-muted outline-none focus-visible:border-accent-ink aria-invalid:border-danger disabled:pointer-events-none disabled:opacity-45";
+
+export type FieldSize = "md" | "sm";
+
+/** Shared look of text fields, native selects and text areas. `sm` is for dense tables. */
+export const fieldClassName = (size: FieldSize = "md") =>
+  cn(fieldBase, size === "sm" ? "h-9 px-2 text-small" : "h-11 px-3.5 text-body");
 
 /** Single-line text field. Always give it a label (visible, `aria-label` or `aria-labelledby`). */
-export function Input({ className, type = "text", ...props }: ComponentProps<"input">) {
+export function Input({
+  className,
+  type = "text",
+  size = "md",
+  ...props
+}: Omit<ComponentProps<"input">, "size"> & { size?: FieldSize }) {
   return (
-    <input data-slot="input" type={type} className={cn(fieldClassName, className)} {...props} />
+    <input
+      data-slot="input"
+      type={type}
+      className={cn(fieldClassName(size), className)}
+      {...props}
+    />
+  );
+}
+
+/**
+ * The browser's own `select`: it works inside forms (FormData) without JavaScript. Use the Radix
+ * `Select` for compact pickers that are not part of a form.
+ */
+export function NativeSelect({
+  className,
+  size = "md",
+  ...props
+}: Omit<ComponentProps<"select">, "size"> & { size?: FieldSize }) {
+  return (
+    <select data-slot="native-select" className={cn(fieldClassName(size), className)} {...props} />
+  );
+}
+
+/** Multi-line text field, same look as `Input`. */
+export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
+  return (
+    <textarea
+      data-slot="textarea"
+      className={cn(fieldBase, "text-body min-h-24 p-3.5", className)}
+      {...props}
+    />
   );
 }
 

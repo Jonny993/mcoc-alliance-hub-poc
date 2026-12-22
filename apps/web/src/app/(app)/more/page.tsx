@@ -1,29 +1,26 @@
-import { ChevronRight, Settings } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
 import { PageTitle } from "@mcoc/ui/page-title";
 
+import { getViewer } from "@/features/auth/access";
 import { moreIds, navGroups } from "@/features/shell/navigation";
 
 export const metadata: Metadata = { title: "More" };
 
 /** Phone only: the sections that do not fit in the bottom bar, grouped as in the sidebar. */
-export default function MorePage() {
+export default async function MorePage() {
+  const { hubAdmin } = await getViewer();
+  const shown = moreIds.filter((id) => hubAdmin || id !== "admin");
   const groups = navGroups
-    .map((group) => ({ ...group, items: group.items.filter((item) => moreIds.includes(item.id)) }))
+    .map((group) => ({ ...group, items: group.items.filter((item) => shown.includes(item.id)) }))
     .filter((group) => group.items.length > 0);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <PageTitle>More</PageTitle>
-      {[
-        ...groups,
-        {
-          label: "App",
-          items: [{ id: "settings", href: "/settings", label: "Settings", icon: Settings }],
-        },
-      ].map((group) => (
+      {groups.map((group) => (
         <section key={group.label} className="flex flex-col gap-2">
           <h2 className="text-overline text-fg-muted uppercase">{group.label}</h2>
           <ul className="rounded-card border-line bg-surface flex flex-col overflow-hidden border">

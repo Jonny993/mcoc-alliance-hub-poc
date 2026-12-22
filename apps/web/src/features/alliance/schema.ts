@@ -14,7 +14,10 @@ const name = (label: string) =>
     .min(1, `${label} is required`)
     .max(40, `${label} is too long (40 characters at most)`);
 
-export const allianceInputSchema = z.object({ name: name("Alliance name") });
+export const allianceInputSchema = z.object({
+  name: name("Alliance name"),
+  tag: z.string().trim().max(10, "The tag is too long (10 characters at most)").default(""),
+});
 
 /** Telegram handle as typed: an optional leading "@" is dropped; empty means "not set". */
 const telegramName = z

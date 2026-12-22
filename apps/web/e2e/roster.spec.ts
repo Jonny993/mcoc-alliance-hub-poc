@@ -5,14 +5,11 @@ test("roster page shows a roster, an empty state or a clear error", async ({ pag
   await expect(page.getByRole("heading", { level: 1, name: "Roster" })).toBeVisible();
 
   // Depending on the database: no alliance yet, an empty or filled roster, or no database.
-  await expect(
-    page
-      .getByText("A roster belongs to a member of the alliance")
-      .or(page.getByText("This roster is empty"))
-      .or(page.getByRole("button", { name: "Add champion" }))
-      .or(page.locator('[data-slot="champion-card"]').first())
-      .or(page.getByText("The roster is not available")),
-  ).toBeVisible();
+  // One expectation on the main landmark: a filled roster shows several of these at once,
+  // which makes a combined locator ambiguous.
+  await expect(page.getByRole("main")).toContainText(
+    /A roster belongs to a member of the alliance|This roster is empty|Add champion|The roster is not available/,
+  );
 });
 
 test("roster is reachable from the navigation", async ({ page }) => {

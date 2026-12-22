@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { firstBatch, secondBatch } from "./__fixtures__/champion-pages";
-import { championQuery, fetchChampionPages, fetchSubcategories } from "./api";
+import { championQuery, fetchChampionPages, fetchSubcategories, parseAscendable } from "./api";
 import { selectChampions, slugify, toChampionRecord } from "./champions";
 
 function fakeFetch(...bodies: unknown[]) {
@@ -34,7 +34,7 @@ describe("fetchChampionPages", () => {
     expect(pages.find((page) => page.title === "Black Bolt")?.imageUrl).toMatch(
       /Black_Bolt_portrait\.png/,
     );
-    expect(championQuery().get("prop")).toBe("categories|pageimages");
+    expect(championQuery().get("prop")).toBe("categories|pageimages|revisions");
     expect(championQuery().get("piprop")).toBe("thumbnail");
     expect(championQuery().get("pithumbsize")).toBe("256");
     expect(championQuery({}, { original: true }).get("piprop")).toBe("original");
@@ -123,6 +123,7 @@ describe("selectChampions", () => {
       sourceId: "5317",
       sourceUrl: "https://marvel-contestofchampions.fandom.com/wiki/Captain_America_(Infinity_War)",
       imageUrl: null,
+      ascendable: null,
       tags: [],
       abilities: [],
     });
@@ -173,5 +174,40 @@ describe("slugify", () => {
     ["Mephisto’s Café", "mephisto-s-cafe"],
   ])("%s → %s", (name, slug) => {
     expect(slugify(name)).toBe(slug);
+  });
+});
+
+describe("rarity of champions that stop below 6 stars", () => {
+  const page = (categories: string[]) => ({
+    pageid: 1,
+    title: "Quake",
+    categories,
+  });
+
+  it("reads the highest tier category, not only 6 and 7", () => {
+    const record = toChampionRecord(
+      page(["Category:Science", "Category:Tier 2", "Category:Tier 5", "Category:Tier 4"]),
+    );
+    expect("maxRarity" in record && record.maxRarity).toBe(5);
+  });
+
+  it("still leaves out trophy recruits that stop below 6 stars", () => {
+    expect(
+      toChampionRecord(page(["Category:Science", "Category:Trophy Champion", "Category:Tier 5"])),
+    ).toEqual({ skipped: "trophy-recruit" });
+  });
+});
+
+describe("parseAscendable", () => {
+  it("reads the infobox flag in any case and with notes", () => {
+    expect(parseAscendable("{{Infobox Champion\n|class = X\n|ascendable = Yes\n}}")).toBe(true);
+    expect(parseAscendable("|Ascendable = Yes (store)")).toBe(true);
+    expect(parseAscendable("|ascendable = No")).toBe(false);
+  });
+
+  it("gives null when the page does not say", () => {
+    expect(parseAscendable("{{Infobox Champion|class = X}}")).toBeNull();
+    expect(parseAscendable("|ascendable = ")).toBeNull();
+    expect(parseAscendable(undefined)).toBeNull();
   });
 });

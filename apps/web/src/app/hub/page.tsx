@@ -1,0 +1,108 @@
+import { Badge } from "@mcoc/ui/badge";
+import { Button } from "@mcoc/ui/button";
+import { Logo } from "@mcoc/ui/logo";
+import { ArrowRight, Users } from "lucide-react";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+
+import { getMyAlliances, getViewer, type MyAlliance } from "@/features/auth/access";
+import { UserMenu } from "@/features/auth/user-menu";
+import { enterAlliance } from "@/features/hub/actions";
+import { AddAlliance } from "@/features/hub/add-alliance";
+import { authEnabled } from "@/lib/auth";
+import { appLogoVariant } from "@/lib/brand";
+
+export const metadata: Metadata = { title: "My alliances" };
+export const dynamic = "force-dynamic";
+
+const roleLabels = { admin: "Admin", officer: "Officer", member: "Member" } as const;
+
+/** The home of the app: the alliances the viewer can enter. */
+export default async function HubPage() {
+  const viewer = await getViewer();
+  if (!viewer.signedIn) redirect("/login?next=/hub");
+  let alliances: MyAlliance[] = [];
+  let failed = false;
+  try {
+    alliances = await getMyAlliances();
+  } catch (error) {
+    console.error("Alliances unavailable", error);
+    failed = true;
+  }
+  if (!failed && alliances.length === 0 && !viewer.hubAdmin) redirect("/welcome");
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-8 md:px-8">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <Logo variant={appLogoVariant} size={36} />
+          <span className="heading text-fg text-[13px] font-bold">MCOC Alliance HUB</span>
+        </div>
+        {authEnabled() && <UserMenu />}
+      </div>
+      <div className="border-line flex flex-wrap items-end justify-between gap-3 border-b pb-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="heading text-fg text-[26px] font-bold">
+            {viewer.name ? `Hi ${viewer.name}` : "My alliances"}
+          </h1>
+          <p className="text-body text-fg-muted">Choose the alliance to enter.</p>
+        </div>
+        {viewer.hubAdmin && <AddAlliance />}
+      </div>
+      {failed ? (
+        <p role="alert" className="rounded-card border-line bg-surface text-fg-muted border p-4">
+          The alliances are not available right now. Try again in a moment.
+        </p>
+      ) : alliances.length === 0 ? (
+        <p className="rounded-card border-line bg-surface text-fg-muted border p-4">
+          There is no alliance yet. Add the first one.
+        </p>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2">
+          {alliances.map((alliance) => (
+            <li
+              key={alliance.id}
+              className="rounded-card border-line bg-surface flex flex-col gap-4 border p-5"
+            >
+              <div className="flex items-center gap-3">
+                {alliance.tag && (
+                  <span className="border-line bg-surface-2 text-fg flex h-12 min-w-12 items-center justify-center rounded-md border px-2 text-[14px] font-bold">
+                    {alliance.tag}
+                  </span>
+                )}
+                <h2 className="heading text-fg min-w-0 flex-1 truncate text-[20px] font-bold">
+                  {alliance.name}
+                </h2>
+              </div>
+              <dl className="flex gap-6">
+                {alliance.playsAs && (
+                  <div>
+                    <dt className="text-caption text-fg-muted">You play as</dt>
+                    <dd className="text-body-strong text-fg">{alliance.playsAs}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt className="text-caption text-fg-muted">Role</dt>
+                  <dd>
+                    <Badge tone="outline">{roleLabels[alliance.role]}</Badge>
+                  </dd>
+                </div>
+              </dl>
+              <div className="border-line flex items-center justify-between gap-3 border-t pt-4">
+                <span className="text-small text-fg-muted flex items-center gap-1.5">
+                  <Users aria-hidden className="size-4" /> {alliance.memberCount} members
+                </span>
+                <form action={enterAlliance}>
+                  <input type="hidden" name="allianceId" value={alliance.id} />
+                  <Button type="submit" variant="primary">
+                    Enter alliance <ArrowRight aria-hidden />
+                  </Button>
+                </form>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}

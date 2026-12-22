@@ -91,7 +91,9 @@ export const DesktopSidebar: Story = {
       <Sidebar
         groups={groups}
         current="members"
-        header={<span className="heading text-fg px-2.5 text-[13px] font-bold">Alliance Hub</span>}
+        header={
+          <span className="heading text-fg px-2.5 text-[13px] font-bold">MCOC Alliance HUB</span>
+        }
         footer={
           <div className="border-line flex items-center gap-2.5 rounded-md border p-2.5">
             <Avatar name="IlJoo" round className="size-8" />

@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@mcoc/ui/dialog";
+import { Input, NativeSelect } from "@mcoc/ui/input";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
 
@@ -30,9 +31,6 @@ import {
 import { roleLabels } from "./schema";
 
 const initial: ActionState = { ok: false };
-
-const inputClass =
-  "border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none disabled:opacity-45";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -55,15 +53,37 @@ function Feedback({ state }: { state: ActionState }) {
   );
 }
 
-export function CreateAllianceForm({ canEdit }: { canEdit: boolean }) {
-  const [state, action, pending] = useActionState(createAlliance, initial);
+export function CreateAllianceForm({
+  canEdit,
+  onCreated,
+}: {
+  canEdit: boolean;
+  onCreated?: () => void;
+}) {
+  const [state, action, pending] = useActionState(
+    async (previous: ActionState, formData: FormData) => {
+      const result = await createAlliance(previous, formData);
+      if (result.ok) onCreated?.();
+      return result;
+    },
+    initial,
+  );
   return (
     <form action={action} className="flex flex-col gap-3">
       <Field label="Alliance name">
-        <input name="name" required maxLength={40} disabled={!canEdit} className={inputClass} />
+        <Input name="name" required maxLength={40} disabled={!canEdit} />
+      </Field>
+      <Field label="Tag (optional)">
+        <Input name="tag" maxLength={10} disabled={!canEdit} />
       </Field>
       <Feedback state={state} />
-      <Button type="submit" variant="primary" disabled={!canEdit || pending} className="self-start">
+      <Button
+        type="submit"
+        variant="primary"
+        loading={pending}
+        disabled={!canEdit}
+        className="self-start"
+      >
         Create alliance
       </Button>
     </form>
@@ -87,66 +107,58 @@ function MemberFields({
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       <Field label="In-game name">
-        <input
+        <Input
           name="inGameName"
           required
           maxLength={40}
           defaultValue={member?.inGameName}
           disabled={disabled}
-          className={inputClass}
         />
       </Field>
       <Field label="Telegram name">
-        <input
+        <Input
           name="telegramName"
           maxLength={40}
           defaultValue={member?.telegramName ?? ""}
           placeholder="@handle"
           disabled={disabled}
-          className={inputClass}
         />
       </Field>
       {lockBattlegroup ? (
         <Field label="Battlegroup">
           <input type="hidden" name="battlegroup" value={defaultBattlegroup} />
-          <input
+          <Input
             readOnly
             tabIndex={-1}
             value={`BG ${defaultBattlegroup}`}
             aria-label="Battlegroup"
-            className={`${inputClass} bg-surface-2 cursor-not-allowed`}
+            className="bg-surface-2 cursor-not-allowed"
           />
         </Field>
       ) : (
         <Field label="Battlegroup">
-          <select
+          <NativeSelect
             name="battlegroup"
             defaultValue={member?.battlegroup ?? defaultBattlegroup ?? 1}
             onChange={(event) => onBattlegroupChange?.(Number(event.target.value))}
             disabled={disabled}
-            className={inputClass}
           >
             {BATTLEGROUPS.map((bg) => (
               <option key={bg} value={bg}>
                 BG {bg}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
       )}
       <Field label="Role">
-        <select
-          name="role"
-          defaultValue={member?.role ?? "member"}
-          disabled={disabled}
-          className={inputClass}
-        >
+        <NativeSelect name="role" defaultValue={member?.role ?? "member"} disabled={disabled}>
           {memberRoles.map((role) => (
             <option key={role} value={role}>
               {roleLabels[role]}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
     </div>
   );
@@ -202,7 +214,7 @@ export function AddMemberDialog({
             <MemberFields defaultBattlegroup={battlegroup} lockBattlegroup disabled={false} />
             {!state.ok && <Feedback state={state} />}
             <div className="flex gap-2">
-              <Button type="submit" variant="primary" disabled={pending}>
+              <Button type="submit" variant="primary" loading={pending}>
                 <Plus aria-hidden /> Add member
               </Button>
               <DialogClose asChild>
@@ -287,7 +299,7 @@ export function MemberRow({
                 type="submit"
                 variant="ghost"
                 size="sm"
-                disabled={changingRole}
+                loading={changingRole}
                 className="w-full"
               >
                 {member.role === "officer" ? "Make member" : "Make officer"}
@@ -318,7 +330,7 @@ export function MemberRow({
                 <Feedback state={removeState} />
                 <form action={remove} className="flex gap-2">
                   <input type="hidden" name="memberId" value={member.id} />
-                  <Button type="submit" variant="danger" disabled={removing}>
+                  <Button type="submit" variant="danger" loading={removing}>
                     Remove member
                   </Button>
                   <DialogClose asChild>
@@ -348,7 +360,7 @@ export function MemberRow({
             <MemberFields member={member} disabled={false} onBattlegroupChange={setTargetGroup} />
             {needsSwap && (
               <Field label={`Battlegroup ${targetGroup} is full. Swap ${member.inGameName} with:`}>
-                <select name="swapWith" required defaultValue="" className={inputClass}>
+                <NativeSelect name="swapWith" required defaultValue="">
                   <option value="" disabled>
                     Choose a member
                   </option>
@@ -357,12 +369,12 @@ export function MemberRow({
                       {other.inGameName}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </Field>
             )}
             {!saveState.ok && <Feedback state={saveState} />}
             <div className="flex gap-2">
-              <Button type="submit" variant="primary" disabled={saving}>
+              <Button type="submit" variant="primary" loading={saving}>
                 Save
               </Button>
               <DialogClose asChild>

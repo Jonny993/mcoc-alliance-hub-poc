@@ -19,6 +19,8 @@ export interface ChampionRecord {
   sourceUrl: string;
   /** Portrait hosted by the wiki (Kabam art, shown with attribution). */
   imageUrl: string | null;
+  /** Whether the champion can be ascended (wiki infobox); null when the wiki does not say. */
+  ascendable: boolean | null;
   /** Wiki "Champion Tags" and "Origin" categories: alignment, size, playstyle, affiliations. */
   tags: string[];
   /** Wiki "Ability" categories: abilities, immunities and resistances. */
@@ -75,7 +77,8 @@ export function toChampionRecord(
     .filter(([category]) => page.categories.includes(category))
     .map(([, value]) => value);
 
-  if (rarities.length === 0 && page.categories.includes(TROPHY_CATEGORY)) {
+  // Trophy recruits stop below 6★; real trophy champions (Thanos) reach it.
+  if (page.categories.includes(TROPHY_CATEGORY) && Math.max(0, ...rarities) < 6) {
     return { skipped: "trophy-recruit" };
   }
 
@@ -88,6 +91,7 @@ export function toChampionRecord(
     sourceId: String(page.pageid),
     sourceUrl: wikiPageUrl(page.title),
     imageUrl: page.imageUrl ?? null,
+    ascendable: page.ascendable ?? null,
     ...groupCategories(page.categories, groups),
   };
 }

@@ -6,23 +6,37 @@ Sign-in uses [Better Auth](https://www.better-auth.com), hosted in `apps/web` (d
 
 - `apps/web/src/lib/auth.ts` builds the server instance. A provider is on only when its variables are set; `/login` shows one button per enabled provider.
 - The Better Auth routes live at `/api/auth/*`.
-- The **admin** of the alliance is the account in `alliances.owner_user_id`. Only the admin can open `/admin` and change members.
-- The admin creates an **invite link** in `/admin` (Invite links) and sends it by hand, for example on Telegram. The link is `…/invite/<token>`, shown once, valid for 1, 7 or 30 days and revocable.
+- **Invite only.** Every page of the app needs a signed-in account that belongs to an alliance. Anyone else is sent to `/login`, or, once signed in, to `/welcome`, which only asks them to check their invite. No data is shown.
+- The home is `/hub`: the alliances the account can enter. The alliance entered is kept in a cookie and checked again on every request.
+
+## Roles
+
+| Role      | Who                                                      | Can do                                                                        |
+| --------- | -------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Hub admin | An account whose verified email is in `HUB_ADMIN_EMAILS` | Everything, in every alliance; creates alliances; `/admin`, invites, accounts |
+| Officer   | A linked account whose member entry has role `officer`   | War seasons, defense, war plan and every member's roster of their alliance    |
+| Member    | A linked account whose member entry has role `member`    | Their own roster; everything else in their alliance is read-only              |
+
+Telegram gives no email, so the hub admin must sign in with Google or Discord.
+
+## Invites
+
+- The hub admin enters an alliance and creates an **invite link** in `/admin` (Invite links) and sends it by hand, for example on Telegram. The link is `…/invite/<token>`, shown once, valid for 1, 7 or 30 days and revocable.
 - Someone who opens the link signs in and presses **Join the alliance**. The account then appears under **Accounts** in `/admin`, where the admin links it to the player's member entry (or removes it).
-- Local development with no provider configured keeps `/admin` open (not on Vercel).
+- Local development with no provider configured opens the whole app as the hub admin (never on Vercel). A local production build (`pnpm start`, e2e) also needs `LOCAL_OPEN_ACCESS=true`.
 
 ## Environment variables
 
 Names only, never values in chat, issues or logs. Set them in Vercel (Project → Settings → Environment Variables) per environment and in `.env` locally.
 
-| Variable                                      | Needed for                                                                              |
-| --------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                          | Signing sessions. At least 32 characters: `openssl rand -base64 32`                     |
-| `BETTER_AUTH_URL`                             | Public address of the deployment, e.g. `https://<domain>` (callbacks and invite links)  |
-| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`  | Discord sign-in                                                                         |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`    | Google sign-in                                                                          |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Telegram sign-in (username without `@`)                                                 |
-| `ALLIANCE_CREATION_ENABLED`                   | `true` lets a signed-in user create or claim the alliance in production. Off by default |
+| Variable                                      | Needed for                                                                             |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                          | Signing sessions. At least 32 characters: `openssl rand -base64 32`                    |
+| `BETTER_AUTH_URL`                             | Public address of the deployment, e.g. `https://<domain>` (callbacks and invite links) |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`  | Discord sign-in                                                                        |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`    | Google sign-in                                                                         |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Telegram sign-in (username without `@`)                                                |
+| `HUB_ADMIN_EMAILS`                            | Comma separated emails of the hub admins                                               |
 
 Sign-in is on when `BETTER_AUTH_SECRET` and at least one provider are set.
 
@@ -53,10 +67,12 @@ Replace `<domain>` with the deployment's address, for example the production dom
 
 ## First start in production
 
-1. Set the variables above on Vercel, plus `ALLIANCE_CREATION_ENABLED=true`, and redeploy.
-2. Open `/login`, sign in, then open `/admin`. Create the alliance, or press **Claim the alliance** if one already exists without an admin.
-3. Set `ALLIANCE_CREATION_ENABLED` back to `false` (or remove it) and redeploy, so nobody else can claim or create an alliance.
+1. Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://mcoc-alliance-hub-poc.vercel.app`, at least one provider and `HUB_ADMIN_EMAILS` on Vercel, then redeploy.
+2. Open `/login` and sign in with Google or Discord using one of the admin emails.
+3. On `/hub` add the alliance (or enter an existing one), add its members in `/admin`, create an invite link and, when people join, link each account to its member entry.
+
+Until step 1 is done nothing is accessible on Vercel: `/login` says sign-in is not set up.
 
 ## Database
 
-Migration `0008_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, and turns `alliances.owner_user_id` and `alliance_members.user_id` into references to `users`. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.
+Migration `0014_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, the alliance `tag`, the war `opponent_tag`, and makes `alliance_members.user_id` a reference to `users`. `alliances.owner_user_id` is not used. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.

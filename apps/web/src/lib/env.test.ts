@@ -48,7 +48,7 @@ describe("parseServerEnv", () => {
   it("treats empty variables as missing and defaults the auth settings", () => {
     const env = parseServerEnv({ DATABASE_URL: validUrl, DISCORD_CLIENT_ID: "" });
     expect(env.DISCORD_CLIENT_ID).toBeUndefined();
-    expect(env.ALLIANCE_CREATION_ENABLED).toBe(false);
+    expect(env.HUB_ADMIN_EMAILS).toBeUndefined();
   });
 
   it("rejects a short auth secret", () => {

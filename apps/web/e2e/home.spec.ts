@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-test("home opens the war plan", async ({ page }) => {
+test("home is the list of alliances", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/war$/);
-  await expect(page).toHaveTitle(/War plan · MCOC Alliance Hub/);
-  await expect(page.getByRole("heading", { level: 1, name: "War plan" })).toBeVisible();
+  await expect(page).toHaveURL(/\/hub$/);
+  await expect(page).toHaveTitle(/My alliances · MCOC Alliance HUB/);
+  await expect(page.getByText("Choose the alliance to enter.")).toBeVisible();
 });
 
-for (const path of ["/war", "/roster", "/champions", "/more", "/settings"]) {
+for (const path of ["/hub", "/war", "/roster", "/champions", "/more", "/settings"]) {
   test(`${path} fits the viewport without horizontal scroll`, async ({ page }) => {
     await page.goto(path);
     const overflow = await page.evaluate(

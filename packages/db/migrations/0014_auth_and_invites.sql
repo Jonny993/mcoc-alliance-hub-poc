@@ -70,6 +70,8 @@ CREATE TABLE "verifications" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+ALTER TABLE "alliances" ADD COLUMN "tag" text DEFAULT '' NOT NULL;--> statement-breakpoint
+ALTER TABLE "wars" ADD COLUMN "opponent_tag" text DEFAULT '' NOT NULL;--> statement-breakpoint
 ALTER TABLE "alliance_accounts" ADD CONSTRAINT "alliance_accounts_alliance_id_alliances_id_fk" FOREIGN KEY ("alliance_id") REFERENCES "public"."alliances"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "alliance_accounts" ADD CONSTRAINT "alliance_accounts_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "alliance_accounts" ADD CONSTRAINT "alliance_accounts_invite_id_alliance_invites_id_fk" FOREIGN KEY ("invite_id") REFERENCES "public"."alliance_invites"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
@@ -77,11 +79,10 @@ ALTER TABLE "alliance_invites" ADD CONSTRAINT "alliance_invites_alliance_id_alli
 ALTER TABLE "alliance_invites" ADD CONSTRAINT "alliance_invites_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "accounts" ADD CONSTRAINT "accounts_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "alliance_accounts_user_unique" ON "alliance_accounts" USING btree ("user_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "alliance_accounts_user_unique" ON "alliance_accounts" USING btree ("alliance_id","user_id");--> statement-breakpoint
 CREATE INDEX "alliance_invites_alliance_idx" ON "alliance_invites" USING btree ("alliance_id");--> statement-breakpoint
 CREATE INDEX "accounts_user_id_idx" ON "accounts" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "sessions_user_id_idx" ON "sessions" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "users_telegram_id_idx" ON "users" USING btree ("telegram_id");--> statement-breakpoint
 CREATE INDEX "verifications_identifier_idx" ON "verifications" USING btree ("identifier");--> statement-breakpoint
-ALTER TABLE "alliance_members" ADD CONSTRAINT "alliance_members_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "alliances" ADD CONSTRAINT "alliances_owner_user_id_users_id_fk" FOREIGN KEY ("owner_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "alliance_members" ADD CONSTRAINT "alliance_members_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { serverEnv } from "@/lib/env";
+import { z } from "zod";
 
 import type { ChampionClass } from "@mcoc/db/schema";
 
@@ -13,9 +13,22 @@ const classes: readonly ChampionClass[] = [
   "mystic",
 ];
 
+// Only ASSET_BASE_URL is read here, not the full server env: the app layout calls this
+// during `next build`, where DATABASE_URL is not set (CI "checks" job).
+const assetBaseSchema = z
+  .object({
+    ASSET_BASE_URL: z
+      .string()
+      .url("must be a valid URL")
+      .or(z.literal("").transform(() => undefined))
+      .optional(),
+  })
+  .transform((env) => env.ASSET_BASE_URL);
+
 /** Where the art lives: `ASSET_BASE_URL` (private Blob, same layout) or the local `/assets` route. */
 function base(): string {
-  return (serverEnv().ASSET_BASE_URL ?? "/assets").replace(/\/+$/, "");
+  const configured = assetBaseSchema.parse(process.env);
+  return (configured ?? "/assets").replace(/\/+$/, "");
 }
 
 /** Our own copy of a champion portrait. Callers pass the source-site URL as the fallback. */
@@ -30,4 +43,9 @@ export function classIconUrls(): Record<ChampionClass, string> {
     ChampionClass,
     string
   >;
+}
+
+/** The "global" marker of the war (original art, same pipeline as the class icons). */
+export function globalIconUrl(): string {
+  return `${base()}/icons/global.webp`;
 }

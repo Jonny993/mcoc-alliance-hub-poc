@@ -61,8 +61,50 @@
     {
       "idx": 8,
       "version": "7",
-      "when": 1797704439400,
-      "tag": "0008_auth_and_invites",
+      "when": 1797711794182,
+      "tag": "0008_war_defense",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797714472395,
+      "tag": "0009_global_champions",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797803121722,
+      "tag": "0010_champion_ascendable",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797804290235,
+      "tag": "0011_war_attack",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797960020698,
+      "tag": "0012_war_results_deaths",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797962348374,
+      "tag": "0013_war_team",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797971958539,
+      "tag": "0014_auth_and_invites",
       "breakpoints": true
     }
   ]
