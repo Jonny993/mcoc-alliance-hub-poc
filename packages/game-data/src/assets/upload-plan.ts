@@ -29,6 +29,10 @@ export function pendingUploads(
   localPaths: readonly string[],
   remotePaths: ReadonlySet<string>,
   force = false,
+  only: readonly string[] = [],
 ): string[] {
-  return assetPaths(localPaths).filter((path) => force || !remotePaths.has(path));
+  const wanted = only.length > 0 ? new Set(only) : null;
+  return assetPaths(localPaths)
+    .filter((path) => wanted === null || wanted.has(path))
+    .filter((path) => force || !remotePaths.has(path));
 }

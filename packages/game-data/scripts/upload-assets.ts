@@ -2,7 +2,7 @@
  * Uploads the optimized art (`.data/assets/optimized`, see assets:optimize) to the Vercel Blob
  * store, so the deployed app can serve it. Files already in the store are skipped.
  *
- * Usage: pnpm --filter @mcoc/game-data assets:upload [--access=private|public] [--force] [--dry-run] [--allow-empty]
+ * Usage: pnpm --filter @mcoc/game-data assets:upload [--access=private|public] [--force] [--dry-run] [--allow-empty] [--only=<path>[,<path>]]
  *
  * Needs BLOB_READ_WRITE_TOKEN (the store's read-write token) in the root .env, or in the
  * environment. Use the same access as the store was created with: a private store needs
@@ -61,7 +61,11 @@ if (local.length === 0) {
   process.exit(1);
 }
 
-const pending = pendingUploads(local, await remotePaths(), force);
+// `--only=champions/captain-marvel.webp[,…]` sends just those files (use with --force to replace them).
+const only = (args.find((arg) => arg.startsWith("--only="))?.slice("--only=".length) ?? "")
+  .split(",")
+  .filter(Boolean);
+const pending = pendingUploads(local, await remotePaths(), force, only);
 console.warn(`${local.length} local files, ${pending.length} to upload (access: ${access}).`);
 if (dryRun) {
   for (const path of pending) console.warn(`  ${path}`);
