@@ -11,6 +11,7 @@ import { ImportExport } from "@/features/alliance/import-export";
 import { AllianceHeader } from "@/features/alliance/alliance-settings";
 import { AddMemberDialog, MemberRow } from "@/features/alliance/forms";
 import { canManageAlliance } from "@/features/alliance/permissions";
+import { RefreshButton } from "@/features/shared/refresh-button";
 import {
   getAccessOverview,
   getAlliance,
@@ -119,7 +120,10 @@ export default async function AdminPage() {
             />
             Accounts
           </h3>
-          <Badge>{accessOverview.accounts.length} joined</Badge>
+          <span className="flex items-center gap-2">
+            <Badge>{accessOverview.accounts.length} joined</Badge>
+            <RefreshButton label="Refresh accounts" />
+          </span>
         </summary>
         <div className="border-line border-t">
           <AccountsPanel accounts={accessOverview.accounts} members={members} canEdit={canEdit} />
