@@ -207,7 +207,7 @@ export function WarBoard({
           onClick={() => setNode(number)}
         >
           {(entry?.defender || attacker) && (
-            <span className="relative">
+            <span className="relative flex justify-center">
               {entry?.defender ? (
                 <ChampionAvatar
                   {...entry.defender}
@@ -224,7 +224,10 @@ export function WarBoard({
                 />
               )}
               {deaths > 0 && (
-                <DeathMarks deaths={deaths} className="absolute -top-2 left-1/2 -translate-x-1/2" />
+                <DeathMarks
+                  deaths={deaths}
+                  className="absolute bottom-full left-1/2 z-10 -translate-x-1/2"
+                />
               )}
               {global && (
                 <GlobalMark
