@@ -12,7 +12,7 @@ import { LinkPending } from "@/features/shared/link-pending";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { seasonLabel } from "@/features/defense/types";
 import { loadWarPage } from "@/features/war/queries";
-import { warLabel, type ChampionLite } from "@/features/war/types";
+import { warLabel, warResultLabels, type ChampionLite, exportTitle } from "@/features/war/types";
 import { OpenWar, WarSettings } from "@/features/war/war-forms";
 import { WarBoard } from "@/features/war/war-board";
 import { globalIconUrl } from "@/lib/assets";
@@ -153,6 +153,8 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
     war,
     battlegroup,
     nodes,
+    cleanCounters,
+    teams,
     assigned,
     members,
     onDefense,
@@ -181,13 +183,31 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-small text-fg-muted max-md:basis-full">{seasonLabel(season)}</p>
+        <div className="flex flex-wrap items-center gap-2 max-md:basis-full">
+          <p className="text-small text-fg-muted">{seasonLabel(season)}</p>
+          {war && (
+            <p
+              className={cn(
+                "text-small rounded-full border px-3 py-0.5 font-semibold",
+                war.result === "won" && "border-success text-success",
+                war.result === "lost" && "border-danger text-danger",
+                war.result === "drawn" && "border-fg-muted text-fg",
+                !war.result && "border-line text-fg-muted",
+              )}
+            >
+              {label} · {war.result ? warResultLabels[war.result] : "No result yet"}
+            </p>
+          )}
+        </div>
         <div className="flex flex-wrap gap-2 md:ml-auto">
           {war && <WarSettings war={war} label={label} catalog={champions} canEdit={canEdit} />}
           <OpenWar
             seasonId={season.id}
             defaultTier={wars[0]?.tier ?? season.currentTier}
             nextLabel={nextLabel}
+            {...(wars[0]
+              ? { previous: { label: warLabel(season, wars[0]), result: wars[0].result } }
+              : {})}
             canEdit={canEdit}
           />
         </div>
@@ -289,8 +309,16 @@ export default async function WarPage({ searchParams }: PageProps<"/war">) {
             warId={war.id}
             battlegroup={battlegroup}
             title={`${allianceName} · ${label} · BG${battlegroup}`}
+            imageTitle={exportTitle({
+              allianceName,
+              opponent: war.opponent,
+              tier: war.tier,
+              battlegroup,
+            })}
             allianceName={allianceName}
             nodes={nodes}
+            cleanCounters={cleanCounters}
+            teams={teams}
             members={members}
             champions={champions}
             onDefense={onDefense}

@@ -1,4 +1,4 @@
-import { MAX_STARS, MAX_WAR_BANS, MIN_STARS, WAR_NODE_COUNT } from "@mcoc/db/schema";
+import { MAX_STARS, MAX_WAR_BANS, MIN_STARS, WAR_NODE_COUNT, WAR_RESULTS } from "@mcoc/db/schema";
 import { z } from "zod";
 
 const id = z.coerce.number().int().positive();
@@ -21,12 +21,19 @@ const idList = z
 
 const opponent = z.string().trim().max(60);
 
-export const openWarSchema = z.object({ seasonId: id, tier, opponent });
+/** An empty choice means the outcome is not recorded. */
+const result = z
+  .enum(["", ...WAR_RESULTS])
+  .default("")
+  .transform((value) => (value === "" ? null : value));
+
+export const openWarSchema = z.object({ seasonId: id, tier, opponent, previousResult: result });
 
 export const updateWarSchema = z.object({
   warId: id,
   tier,
   opponent,
+  result,
   bannedIds: idList.refine((ids) => ids.length <= MAX_WAR_BANS, {
     error: `The opposing alliance bans at most ${MAX_WAR_BANS} champions`,
   }),
@@ -50,6 +57,35 @@ const videoUrl = z
     error: "The video link must start with http:// or https://",
   });
 
+/**
+ * Deaths on a node as JSON, `[{ "championId": 12, "deaths": 2 }]`. Absent: the recorded deaths are
+ * left as they are.
+ */
+const deaths = z
+  .string()
+  .transform((text, ctx) => {
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      ctx.addIssue({ code: "custom", message: "Check the fields and try again." });
+      return z.NEVER;
+    }
+  })
+  .pipe(
+    z
+      .array(
+        z.object({
+          championId: z.number().int().positive(),
+          deaths: z.number().int().min(1).max(99),
+        }),
+      )
+      .max(5)
+      .refine((list) => new Set(list.map((entry) => entry.championId)).size === list.length, {
+        error: "A champion is listed twice.",
+      }),
+  )
+  .optional();
+
 export const saveWarNodeSchema = z.object({
   warId: id,
   battlegroup,
@@ -61,6 +97,14 @@ export const saveWarNodeSchema = z.object({
   attackerStars: z.coerce.number().int().min(MIN_STARS).max(MAX_STARS).optional().catch(undefined),
   strategy: z.string().trim().max(2000),
   videoUrl,
+  deaths,
+});
+
+export const teamChampionSchema = z.object({
+  warId: id,
+  battlegroup,
+  memberId: id,
+  championId: id,
 });
 
 export const clearWarNodeSchema = z.object({ warId: id, battlegroup, node });

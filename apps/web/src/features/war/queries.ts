@@ -6,11 +6,14 @@ import {
   rosterEntries,
   seasonDefenders,
   seasonTierSettings,
+  seasons,
   wars,
+  warNodeDeaths,
   warNodes,
+  warTeamChampions,
 } from "@mcoc/db/schema";
 import type { WarNodeAbility } from "@mcoc/game-data/war";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { getAlliance } from "@/features/alliance/queries";
@@ -25,7 +28,16 @@ import type { DefenseMember, SeasonView } from "@/features/defense/types";
 import { championPortraitUrl } from "@/lib/assets";
 import { db } from "@/lib/db";
 
-import type { ChampionLite, TierSettingsView, WarNodeView, WarView } from "./types";
+import { cleanCounters } from "./rules";
+import type {
+  ChampionLite,
+  CleanCounter,
+  NodeDeath,
+  TierSettingsView,
+  WarNodeView,
+  WarTeams,
+  WarView,
+} from "./types";
 
 const liteColumns = {
   id: champions.id,
@@ -69,6 +81,7 @@ export async function getSeasonWars(seasonId: number): Promise<WarView[]> {
       tier: wars.tier,
       opponent: wars.opponent,
       bannedIds: wars.bannedIds,
+      result: wars.result,
     })
     .from(wars)
     .where(eq(wars.seasonId, seasonId))
@@ -108,8 +121,7 @@ export async function getWarNodeViews(warId: number, battlegroup: number): Promi
       node: warNodes.node,
       strategy: warNodes.strategy,
       videoUrl: warNodes.videoUrl,
-      deaths: warNodes.deaths,
-      bonusesLost: warNodes.bonusesLost,
+      id: warNodes.id,
       defender: {
         id: champions.id,
         slug: champions.slug,
@@ -148,6 +160,19 @@ export async function getWarNodeViews(warId: number, battlegroup: number): Promi
     )
     .where(and(eq(warNodes.warId, warId), eq(warNodes.battlegroup, battlegroup)))
     .orderBy(asc(warNodes.node));
+  const deathRows = await db()
+    .select({
+      nodeId: warNodeDeaths.warNodeId,
+      championId: warNodeDeaths.championId,
+      deaths: warNodeDeaths.deaths,
+    })
+    .from(warNodeDeaths)
+    .innerJoin(warNodes, eq(warNodes.id, warNodeDeaths.warNodeId))
+    .where(and(eq(warNodes.warId, warId), eq(warNodes.battlegroup, battlegroup)));
+  const deaths = new Map<number, NodeDeath[]>();
+  for (const { nodeId, ...entry } of deathRows) {
+    deaths.set(nodeId, [...(deaths.get(nodeId) ?? []), entry]);
+  }
   return rows.map((row) => ({
     battlegroup,
     node: row.node,
@@ -166,9 +191,22 @@ export async function getWarNodeViews(warId: number, battlegroup: number): Promi
       : undefined,
     strategy: row.strategy,
     videoUrl: row.videoUrl,
-    deaths: row.deaths,
-    bonusesLost: row.bonusesLost,
+    deaths: deaths.get(row.id) ?? [],
   }));
+}
+
+/** The champions added to the team of each member of a battlegroup in a war. */
+export async function getWarTeams(warId: number, battlegroup: number): Promise<WarTeams> {
+  const rows = await db()
+    .select({ memberId: warTeamChampions.memberId, champion: liteColumns })
+    .from(warTeamChampions)
+    .innerJoin(champions, eq(champions.id, warTeamChampions.championId))
+    .innerJoin(allianceMembers, eq(allianceMembers.id, warTeamChampions.memberId))
+    .where(and(eq(warTeamChampions.warId, warId), eq(allianceMembers.battlegroup, battlegroup)))
+    .orderBy(asc(champions.name));
+  const teams: Record<number, ChampionLite[]> = {};
+  for (const row of rows) (teams[row.memberId] ??= []).push(toLite(row.champion));
+  return teams;
 }
 
 /** How many nodes of each battlegroup have an attacker, for the battlegroup tabs. */
@@ -194,6 +232,72 @@ export async function getChampionsByIds(ids: readonly number[]): Promise<Champio
   return rows.map(toLite);
 }
 
+/** The names of a season's globals, to tell whether two seasons were played with the same ones. */
+const globalsKey = (globals: SeasonGlobals) =>
+  `${globals.defense?.name ?? ""}|${globals.attack?.name ?? ""}`;
+
+/**
+ * Counters that did not die in the alliance's earlier wars with a result, for every node and
+ * defender. A war without a result tells nothing: its missing deaths may not be recorded yet.
+ */
+export async function getCleanCounters(
+  allianceId: number,
+  warId: number,
+  currentGlobals: SeasonGlobals,
+): Promise<CleanCounter[]> {
+  const [current] = await db()
+    .select({ createdAt: wars.createdAt })
+    .from(wars)
+    .where(eq(wars.id, warId))
+    .limit(1);
+  if (!current) return [];
+  const rows = await db()
+    .select({
+      warId: wars.id,
+      seasonId: wars.seasonId,
+      node: warNodes.node,
+      defenderId: warNodes.defenderChampionId,
+      championId: warNodes.attackerChampionId,
+      diedChampionId: warNodeDeaths.championId,
+    })
+    .from(warNodes)
+    .innerJoin(wars, eq(wars.id, warNodes.warId))
+    .innerJoin(seasons, eq(seasons.id, wars.seasonId))
+    .leftJoin(
+      warNodeDeaths,
+      and(
+        eq(warNodeDeaths.warNodeId, warNodes.id),
+        eq(warNodeDeaths.championId, warNodes.attackerChampionId),
+      ),
+    )
+    .where(
+      and(
+        eq(seasons.allianceId, allianceId),
+        isNotNull(wars.result),
+        lt(wars.createdAt, current.createdAt),
+        isNotNull(warNodes.defenderChampionId),
+        isNotNull(warNodes.attackerChampionId),
+      ),
+    );
+  const seasonIds = [...new Set(rows.map((row) => row.seasonId))];
+  const keys = new Map(
+    await Promise.all(
+      seasonIds.map(async (id) => [id, globalsKey(await getSeasonGlobals(id))] as const),
+    ),
+  );
+  const now = globalsKey(currentGlobals);
+  return cleanCounters(
+    rows.map((row) => ({
+      warId: row.warId,
+      node: row.node,
+      defenderId: row.defenderId!,
+      championId: row.championId!,
+      died: row.diedChampionId !== null,
+      currentGlobals: keys.get(row.seasonId) === now,
+    })),
+  );
+}
+
 export type WarPageData =
   | { kind: "error" }
   | { kind: "no-alliance" }
@@ -208,6 +312,8 @@ export type WarPageData =
       war: WarView | undefined;
       battlegroup: number;
       nodes: WarNodeView[];
+      cleanCounters: CleanCounter[];
+      teams: WarTeams;
       assigned: [number, number, number];
       members: DefenseMember[];
       onDefense: Record<number, number[]>;
@@ -244,6 +350,8 @@ export async function loadWarPage(
         getTierSettings(season.id),
         getAllChampions(),
       ]);
+    const counters = war ? await getCleanCounters(overview.alliance.id, war.id, globals) : [];
+    const teams = war ? await getWarTeams(war.id, battlegroup) : {};
     return {
       kind: "ready",
       season,
@@ -253,6 +361,8 @@ export async function loadWarPage(
       war,
       battlegroup,
       nodes,
+      cleanCounters: counters,
+      teams,
       assigned,
       members,
       onDefense,

@@ -1,4 +1,4 @@
-import type { ChampionClass } from "@mcoc/db/schema";
+import type { ChampionClass, WarResult } from "@mcoc/db/schema";
 
 import type { SeasonView } from "@/features/defense/types";
 
@@ -19,6 +19,7 @@ export interface WarView {
   tier: number;
   opponent: string;
   bannedIds: number[];
+  result: WarResult | null;
 }
 
 /** What a tier fixes for the season: champions banned in every war of the tier, and those immune. */
@@ -49,9 +50,34 @@ export interface WarNodeView {
     | undefined;
   strategy: string;
   videoUrl: string;
-  deaths: number | null;
-  bonusesLost: boolean;
+  /** Deaths of our champions on this node; empty when nobody died. */
+  deaths: NodeDeath[];
 }
+
+/** Champions each member brings without needing a node: member id to champions. */
+export type WarTeams = Readonly<Record<number, readonly ChampionLite[]>>;
+
+export interface NodeDeath {
+  championId: number;
+  deaths: number;
+}
+
+/** A champion that did not die against this defender on this node in earlier wars. */
+export interface CleanCounter {
+  node: number;
+  defenderId: number;
+  championId: number;
+  /** Earlier wars in which it went without dying. */
+  wars: number;
+  /** At least one of those wars was played with the season's current globals. */
+  currentGlobals: boolean;
+}
+
+export const warResultLabels: Record<WarResult, string> = {
+  won: "Won",
+  lost: "Lost",
+  drawn: "Drawn",
+};
 
 /** "Prep 2" in an off season, "War 2" in a season. */
 export function warLabel(
@@ -62,4 +88,16 @@ export function warLabel(
 ): string {
   const base = `${season.kind === "off_season" ? "Prep" : "War"} ${war.number}`;
   return withOpponent && opponent.trim() !== "" ? `${base} · ${opponent.trim()}` : base;
+}
+
+/** "ZA VS Rivals, Tier 2, BG1 Attack", the title of the exported images. */
+export function exportTitle(war: {
+  allianceName: string;
+  opponent: string;
+  tier: number;
+  battlegroup: number;
+}): string {
+  const opponent = war.opponent.trim();
+  const sides = opponent === "" ? war.allianceName : `${war.allianceName} VS ${opponent}`;
+  return `${sides}, Tier ${war.tier}, BG${war.battlegroup} Attack`;
 }

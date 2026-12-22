@@ -5,7 +5,8 @@
 ## Wars
 
 - A season holds numbered wars: "War 3" in a season, "Prep 3" in an off season. **Open war** asks for the **tier** (pre-filled from the previous war, changeable before confirming) and the opposing alliance (free text). The tier is the same for the three battlegroups and becomes the season's current tier, which decides the node effects. Tiers 2 and 3 still use the tier 1 node list.
-- **Settings** edits the tier, the opponent and the opposing bans, or deletes the war (confirmation).
+- A war has an optional **result** (won, lost, drawn). Opening the next war of the season asks how the previous one ended ([#128](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/128)).
+- **Settings** edits the tier, the opponent, the result and the opposing bans, or deletes the war (confirmation).
 - Wars of a closed season are read-only.
 
 ## Bans
@@ -21,11 +22,25 @@ Each battlegroup has its own 50-node map (`WarMap`). The map shows the opposing 
 
 A player moves only **up**. The nodes 1 to 36 are nine vertical paths (path 1 = nodes 1, 10, 19, 28; path 2 = 2, 11, 20, 29; ...); a player may switch path going up (10 → 20). Islands (37-45) take one node per island; the diamonds climb vertically (46 → 48 → 50, 47 → 49 → 50) and never sideways. Islands, diamonds and the boss are not paths. A route that breaks these rules is shown in red (node, player card), never blocked: it is a plan.
 
+The players panel, under the plan status, counts the deaths of the battlegroup: all of them, and the counting ones (up to three per node).
+
+**Show nodes without player** dims every node that has a player, so the open ones (with or without a counter) stand out. When choosing the player of a counter, members who already bring that champion are listed first, and those whose other fights rule the node out (same row of the paths, same island, other diamond column) are not listed.
+
+The **pencil** on a player card (or an empty champion slot) opens that player's **team**: add the champions they bring, with no node needed (one may come only for its synergy), and remove them. A champion assigned to a node is in the team automatically; from the panel the player can be taken off a node (the counter stays). Nodes are assigned from the map. The champions-per-member limit counts both.
+
 The players panel lists each member with their **path** (the paths of their first two path nodes, such as "1/1" or "4/7"), fights and the champions to bring. Selecting a player dims the other nodes and offers "Copy fights"; "Chat message" copies the plan of the battlegroup as text.
 
 ## Node panel
 
 Opposing defender (search the catalog), attacker (search a champion, then choose which member that owns it brings it; the list holds only champions someone can bring: not on their defense, not banned, not over the champions-per-member limit), the **fight strategy** text and a **YouTube link**, and the node effects of the war's tier plus the global of the defender or attacker. One attacker per node. Closing the panel with unsaved input asks before discarding it.
+
+The top of the page shows the result of the selected war (won, lost, drawn or not set yet).
+
+## Attack info and clean counters
+
+The node panel has two tabs, **Plan** and **Attack info**. Attack info records the **deaths** of each champion the player of the node brings (the node's attacker, their other attackers of this war, and anyone already recorded). A node has three attack bonuses and every death loses one, whoever dies; _Bonuses left_ is calculated, not editable. Above the players, _Deaths_ is every death of the battlegroup and _Counting_ stops at three per node: the ones that cost a bonus. Nodes with deaths show three crosses on the map, one per bonus: red once lost. The exported "Players and assignments" image shows them above the champion (the map image does not). Both images are titled `<alliance> VS <opponent>, Tier <n>, BG<n> Attack`; the opponent is left out while the war has none.
+
+In the Plan tab, **No deaths here before** suggests champions that attacked the same defender on the same node in earlier wars of the alliance without dying. Only wars **with a result** count: there, a planned counter without recorded deaths means zero deaths. Seasons with the current globals (compared by name) rank first, the others are labelled _Other globals_. Only champions somebody can still bring are listed. This ordering is provisional: the ranking will be revisited with the suggestion algorithm.
 
 ## Quick fill
 
@@ -38,7 +53,10 @@ The "Quick fill" button on the attack map (icon only on phones) opens a full-scr
 ## Data
 
 - `wars`: season, number, tier, opponent, `banned_ids`.
-- `war_nodes`: one row per war, battlegroup and node with the defender champion, the attacker (member, champion, stars), strategy, video link, `deaths` and `bonuses_lost`. Deaths and the "all bonuses lost" flag (three deaths or more in the game) are stored but nothing edits or shows them yet: the statistics are a later issue.
+- `war_nodes`: one row per war, battlegroup and node with the defender champion, the attacker (member, champion, stars), strategy and video link. The `deaths` and `bonuses_lost` columns are unused.
+- `war_node_deaths`: deaths per node and champion; a champion without deaths has no row.
+- `war_team_champions`: champions added to a member's team in a war.
+- `wars.result`: `won`, `lost`, `drawn` or empty.
 - `season_tier_settings`: fixed bans and immune champions per season and tier.
 - `seasons.attackers_per_member`.
 
@@ -48,4 +66,4 @@ Same rule as the defense: editable locally and on preview deployments, read-only
 
 ## Not yet
 
-Recording deaths and the war statistics, suggested counters, the video room, a spreadsheet upload or a pasted list of names that fills the maps in one go (the video import is tracked separately).
+War statistics, a suggestion algorithm, the video room, a spreadsheet upload or a pasted list of names that fills the maps in one go (the video import is tracked separately).

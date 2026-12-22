@@ -2,7 +2,7 @@ import { exportName } from "@/features/defense/types";
 import { pickableChampions } from "@/features/defense/rules";
 import type { OwnedChampion } from "@/features/defense/types";
 
-import type { ChampionLite, WarNodeView } from "./types";
+import type { ChampionLite, CleanCounter, NodeDeath, WarNodeView, WarTeams } from "./types";
 
 /** The first 36 nodes are the nine vertical paths of four nodes each. */
 export const PATH_NODE_COUNT = 36;
@@ -81,12 +81,14 @@ export function broughtChampionIds(
   nodes: readonly WarNodeView[],
   memberId: number,
   exceptNode?: number,
+  teams: WarTeams = {},
 ): Set<number> {
-  return new Set(
-    nodes
+  return new Set([
+    ...nodes
       .filter((n) => n.attacker?.memberId === memberId && n.node !== exceptNode)
       .map((n) => n.attacker!.champion.id),
-  );
+    ...(teams[memberId] ?? []).map((champion) => champion.id),
+  ]);
 }
 
 /**
@@ -144,6 +146,7 @@ export function playerPlans(
   members: readonly { id: number; name: string; telegramName: string | null }[],
   nodes: readonly WarNodeView[],
   limit: number,
+  teams: WarTeams = {},
 ): PlayerPlan[] {
   return members.map((member) => {
     const mine = nodes
@@ -151,6 +154,7 @@ export function playerPlans(
       .sort((a, b) => a.node - b.node);
     const champions = new Map<number, ChampionLite>();
     for (const n of mine) champions.set(n.attacker!.champion.id, n.attacker!.champion);
+    for (const champion of teams[member.id] ?? []) champions.set(champion.id, champion);
     return {
       memberId: member.id,
       name: member.name,
@@ -194,4 +198,88 @@ export function chatMessage(input: {
 /** Nodes whose attacker is set, as a share of the 50 nodes. */
 export function planProgress(nodes: readonly WarNodeView[]): { assigned: number; total: 50 } {
   return { assigned: nodes.filter((n) => n.attacker).length, total: 50 };
+}
+
+/** Attack bonuses of a node: each death loses one, whoever dies. */
+export const BONUSES_PER_NODE = 3;
+
+export const totalDeaths = (deaths: readonly NodeDeath[]) =>
+  deaths.reduce((sum, entry) => sum + entry.deaths, 0);
+
+export const bonusesLeft = (deaths: readonly NodeDeath[]) =>
+  Math.max(0, BONUSES_PER_NODE - totalDeaths(deaths));
+
+/** The deaths that cost a bonus: past the third one on a node, the others change nothing. */
+export const countingDeaths = (nodes: readonly { deaths: readonly NodeDeath[] }[]) =>
+  nodes.reduce((sum, node) => sum + Math.min(totalDeaths(node.deaths), BONUSES_PER_NODE), 0);
+
+/** One counter planned in an earlier war with a result, on a node with a known defender. */
+export interface PastFight {
+  warId: number;
+  node: number;
+  defenderId: number;
+  championId: number;
+  died: boolean;
+  currentGlobals: boolean;
+}
+
+/**
+ * Counters that did not die, one per node, defender and champion. Those seen with the current
+ * globals come first, then the ones that went clean in more wars.
+ */
+export function cleanCounters(fights: readonly PastFight[]): CleanCounter[] {
+  const found = new Map<string, CleanCounter & { warIds: Set<number> }>();
+  for (const fight of fights) {
+    if (fight.died) continue;
+    const { node, defenderId, championId } = fight;
+    const key = `${node}:${defenderId}:${championId}`;
+    const entry = found.get(key) ?? {
+      node,
+      defenderId,
+      championId,
+      wars: 0,
+      currentGlobals: false,
+      warIds: new Set<number>(),
+    };
+    entry.warIds.add(fight.warId);
+    entry.wars = entry.warIds.size;
+    entry.currentGlobals ||= fight.currentGlobals;
+    found.set(key, entry);
+  }
+  return [...found.values()]
+    .map(({ node, defenderId, championId, wars, currentGlobals }) => ({
+      node,
+      defenderId,
+      championId,
+      wars,
+      currentGlobals,
+    }))
+    .sort((a, b) => Number(b.currentGlobals) - Number(a.currentGlobals) || b.wars - a.wars);
+}
+
+/** Owners of a champion, those who already bring it in this war first; the rest keep their order. */
+export function teamFirst<T extends { member: { id: number } }>(
+  owners: readonly T[],
+  nodes: readonly WarNodeView[],
+  championId: number,
+  exceptNode?: number,
+  teams: WarTeams = {},
+): (T & { inTeam: boolean })[] {
+  return owners
+    .map((owner) => ({
+      ...owner,
+      inTeam: broughtChampionIds(nodes, owner.member.id, exceptNode, teams).has(championId),
+    }))
+    .sort((a, b) => Number(b.inTeam) - Number(a.inTeam));
+}
+
+/**
+ * Whether a player can take a node on top of the fights they already have: not a second node on the
+ * same row of the paths or on the same island, nor one of the other diamond column.
+ */
+export function canReach(nodes: readonly WarNodeView[], memberId: number, node: number): boolean {
+  const others = nodes
+    .filter((n) => n.attacker?.memberId === memberId && n.node !== node)
+    .map((n) => n.node);
+  return !routeConflicts([...others, node]).has(node);
 }

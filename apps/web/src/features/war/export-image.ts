@@ -12,7 +12,7 @@ import {
 import { exportLayout, sectionLabels } from "@/features/defense/layout";
 import { exportName } from "@/features/defense/types";
 
-import type { PlayerPlan } from "./rules";
+import { BONUSES_PER_NODE, totalDeaths, type PlayerPlan } from "./rules";
 import type { ChampionLite, WarNodeView } from "./types";
 
 /** What the attack images need besides the nodes: bans, the global's icon and who carries it. */
@@ -126,6 +126,7 @@ function drawGlobal(
 }
 
 const BAN_R = 18;
+const TITLE_FONT = "700 26px system-ui, sans-serif";
 
 /** Height of the "Banned" strip under the title; zero without bans. */
 const banStripHeight = (options: AttackExportOptions) =>
@@ -186,7 +187,7 @@ export async function renderAttackMapImage(
   context.fillStyle = t.bg;
   context.fillRect(0, 0, width, height);
   context.fillStyle = t.text;
-  context.font = "700 26px system-ui, sans-serif";
+  context.font = TITLE_FONT;
   context.textAlign = "left";
   context.textBaseline = "top";
   context.fillText(title, MARGIN, MARGIN);
@@ -264,7 +265,37 @@ export async function renderAttackMapImage(
   return toBlob(canvas);
 }
 
-const ROW_H = 92;
+const CROSS = 7;
+const CROSS_GAP = 3;
+const CROSSES_W = BONUSES_PER_NODE * CROSS + (BONUSES_PER_NODE - 1) * CROSS_GAP;
+
+/** One cross per attack bonus, centred on `y`: red once a death took it, faded while it is left. */
+function drawCrosses(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  deaths: number,
+  theme: Theme,
+) {
+  context.save();
+  context.lineCap = "round";
+  for (let index = 0; index < BONUSES_PER_NODE; index += 1) {
+    const lost = index < deaths;
+    const left = x + index * (CROSS + CROSS_GAP);
+    context.globalAlpha = lost ? 1 : 0.4;
+    context.strokeStyle = lost ? theme.danger : theme.muted;
+    context.lineWidth = lost ? 2.5 : 1.5;
+    context.beginPath();
+    context.moveTo(left, y - CROSS / 2);
+    context.lineTo(left + CROSS, y + CROSS / 2);
+    context.moveTo(left + CROSS, y - CROSS / 2);
+    context.lineTo(left, y + CROSS / 2);
+    context.stroke();
+  }
+  context.restore();
+}
+
+const ROW_H = 104;
 const MIN_NAME_W = 230;
 const MAX_NAME_W = 520;
 const NAME_FONT = "700 19px system-ui, sans-serif";
@@ -274,7 +305,7 @@ const AVATAR_R = 28;
 /**
  * Draws the plan as a table: one row per player with fights, the name (Telegram first) and path on
  * the left and, in node order, the champion they attack with, its node number, and the opposing
- * defender in a small circle at the lower right.
+ * defender in a small circle at the lower right. Nodes where somebody died get the crosses above the portrait.
  */
 export async function renderAttackPlayersImage(
   title: string,
@@ -294,7 +325,10 @@ export async function renderAttackPlayersImage(
   const slots = Math.max(3, ...rows.map((row) => row.nodes.length));
   const measure = document.createElement("canvas").getContext("2d");
   let nameWidth = MIN_NAME_W;
+  let titleWidth = 0;
   if (measure) {
+    measure.font = TITLE_FONT;
+    titleWidth = Math.ceil(measure.measureText(title).width);
     measure.font = NAME_FONT;
     for (const row of rows) {
       nameWidth = Math.max(
@@ -308,7 +342,8 @@ export async function renderAttackPlayersImage(
   }
   const nameW = Math.min(nameWidth, MAX_NAME_W);
   const bansH = banStripHeight(options);
-  const width = MARGIN * 2 + nameW + slots * SLOT_W;
+  // A long title (two alliance names) widens the image rather than being cut.
+  const width = MARGIN * 2 + Math.max(nameW + slots * SLOT_W, titleWidth);
   const top0 = MARGIN + TITLE_H + bansH;
   const height = top0 + Math.max(1, rows.length) * (ROW_H + 8) - 8 + MARGIN;
   const canvas = document.createElement("canvas");
@@ -327,7 +362,7 @@ export async function renderAttackPlayersImage(
   context.fillStyle = t.bg;
   context.fillRect(0, 0, width, height);
   context.fillStyle = t.text;
-  context.font = "700 26px system-ui, sans-serif";
+  context.font = TITLE_FONT;
   context.textAlign = "left";
   context.textBaseline = "top";
   context.fillText(title, MARGIN, MARGIN);
@@ -380,7 +415,8 @@ export async function renderAttackPlayersImage(
 
     row.nodes.forEach((entry, slot) => {
       const x = MARGIN + nameW + SLOT_W * slot + SLOT_W / 2;
-      const y = top + 10 + AVATAR_R + 2;
+      // Room above the portrait for the crosses, as on the map.
+      const y = top + 22 + AVATAR_R;
       const conflict = row.conflicts.has(entry.node);
       drawRound(context, entry.attacker!.champion, x, y, AVATAR_R, prepared, conflict);
       if (entry.defender) {
@@ -402,6 +438,15 @@ export async function renderAttackPlayersImage(
       context.font = "700 13px system-ui, sans-serif";
       context.fillStyle = conflict ? t.danger : t.text;
       context.fillText(`N${entry.node}`, x, y + AVATAR_R + 5);
+      const deaths = totalDeaths(entry.deaths);
+      if (deaths > 0) {
+        const middle = y - AVATAR_R - 8;
+        context.beginPath();
+        context.roundRect(x - CROSSES_W / 2 - 6, middle - 7, CROSSES_W + 12, 14, 7);
+        context.fillStyle = t.bg;
+        context.fill();
+        drawCrosses(context, x - CROSSES_W / 2, middle, deaths, t);
+      }
     });
   });
 

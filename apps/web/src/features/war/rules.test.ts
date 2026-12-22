@@ -1,3 +1,5 @@
+import { countingDeaths } from "./rules";
+import { exportTitle } from "./types";
 import { describe, expect, it } from "vitest";
 
 import type { OwnedChampion } from "@/features/defense/types";
@@ -5,12 +7,17 @@ import type { OwnedChampion } from "@/features/defense/types";
 import {
   attackerOptions,
   bannedSet,
+  bonusesLeft,
+  broughtChampionIds,
+  canReach,
   chatMessage,
+  cleanCounters,
   pathColumn,
   pathLabel,
   pathRow,
   playerPlans,
   routeConflicts,
+  teamFirst,
 } from "./rules";
 import type { ChampionLite, WarNodeView } from "./types";
 
@@ -50,8 +57,7 @@ const fight = (node: number, memberId: number, championId: number): WarNodeView 
   },
   strategy: "",
   videoUrl: "",
-  deaths: null,
-  bonusesLost: false,
+  deaths: [],
 });
 
 describe("paths", () => {
@@ -174,5 +180,128 @@ describe("plans and chat message", () => {
       "Bob (path 2/BU)",
       "Node 2: Champion 7 7★",
     ]);
+  });
+});
+
+describe("bonusesLeft", () => {
+  it("loses one bonus per death, whoever dies, and stops at zero", () => {
+    expect(bonusesLeft([])).toBe(3);
+    expect(bonusesLeft([{ championId: 1, deaths: 1 }])).toBe(2);
+    expect(
+      bonusesLeft([
+        { championId: 1, deaths: 2 },
+        { championId: 2, deaths: 4 },
+      ]),
+    ).toBe(0);
+  });
+});
+
+describe("cleanCounters", () => {
+  const fight = { node: 1, defenderId: 2, died: false, currentGlobals: false };
+
+  it("counts the wars without a death and leaves out the champions that died", () => {
+    expect(
+      cleanCounters([
+        { ...fight, warId: 1, championId: 3 },
+        { ...fight, warId: 2, championId: 3 },
+        { ...fight, warId: 2, championId: 4, died: true },
+      ]),
+    ).toEqual([{ node: 1, defenderId: 2, championId: 3, wars: 2, currentGlobals: false }]);
+  });
+
+  it("puts the counters seen with the current globals first", () => {
+    const ids = cleanCounters([
+      { ...fight, warId: 1, championId: 3 },
+      { ...fight, warId: 2, championId: 3 },
+      { ...fight, warId: 3, championId: 4, currentGlobals: true },
+    ]).map((counter) => counter.championId);
+    expect(ids).toEqual([4, 3]);
+  });
+});
+
+describe("teamFirst", () => {
+  it("puts whoever already brings the champion before the others", () => {
+    const node = {
+      battlegroup: 1,
+      node: 2,
+      defender: undefined,
+      attacker: {
+        memberId: 8,
+        memberName: "Ann",
+        telegramName: null,
+        champion: lite(3),
+        stars: 7,
+        rank: 5,
+        signature: 0,
+        ascension: 0,
+      },
+      strategy: "",
+      videoUrl: "",
+      deaths: [],
+    } satisfies WarNodeView;
+    const owners = [{ member: { id: 7 } }, { member: { id: 8 } }];
+    expect(teamFirst(owners, [node], 3).map((o) => [o.member.id, o.inTeam])).toEqual([
+      [8, true],
+      [7, false],
+    ]);
+  });
+});
+
+describe("war teams", () => {
+  it("counts a champion brought without a node", () => {
+    const teams = { 7: [lite(3)] };
+    expect([...broughtChampionIds([], 7, undefined, teams)]).toEqual([3]);
+    const [plan] = playerPlans([{ id: 7, name: "Ann", telegramName: null }], [], 3, teams);
+    expect(plan?.champions.map((champion) => champion.id)).toEqual([3]);
+  });
+});
+
+describe("canReach", () => {
+  const taken = (node: number): WarNodeView => ({
+    battlegroup: 1,
+    node,
+    defender: undefined,
+    attacker: {
+      memberId: 8,
+      memberName: "Ann",
+      telegramName: null,
+      champion: lite(3),
+      stars: 7,
+      rank: 5,
+      signature: 0,
+      ascension: 0,
+    },
+    strategy: "",
+    videoUrl: "",
+    deaths: [],
+  });
+
+  it("rules out the same row of the paths and the same island", () => {
+    expect(canReach([taken(1)], 8, 5)).toBe(false);
+    expect(canReach([taken(37)], 8, 38)).toBe(false);
+    expect(canReach([taken(1)], 8, 14)).toBe(true);
+    expect(canReach([taken(37)], 8, 40)).toBe(true);
+    expect(canReach([taken(1)], 7, 5)).toBe(true);
+  });
+});
+
+describe("exportTitle", () => {
+  const war = { allianceName: "ZA", tier: 2, battlegroup: 1 };
+
+  it("names both alliances, the tier and the battlegroup", () => {
+    expect(exportTitle({ ...war, opponent: " Rivals " })).toBe("ZA VS Rivals, Tier 2, BG1 Attack");
+  });
+
+  it("leaves the opponent out while it is not set", () => {
+    expect(exportTitle({ ...war, opponent: "" })).toBe("ZA, Tier 2, BG1 Attack");
+  });
+});
+
+describe("countingDeaths", () => {
+  it("counts no more than the three bonuses of each node", () => {
+    const node = (...deaths: number[]) => ({
+      deaths: deaths.map((count, index) => ({ championId: index, deaths: count })),
+    });
+    expect(countingDeaths([node(18), node(1, 1), node(2, 2), node()])).toBe(3 + 2 + 3);
   });
 });
