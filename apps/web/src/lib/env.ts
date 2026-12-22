@@ -31,6 +31,9 @@ const serverEnvSchema = z.object({
   DISCORD_CLIENT_SECRET: z.string().min(1).optional(),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  /** Channel ID and secret of a LINE Login channel. */
+  LINE_CLIENT_ID: z.string().min(1).optional(),
+  LINE_CLIENT_SECRET: z.string().min(1).optional(),
   TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
   /** Username of the Telegram bot, without the @. */
   TELEGRAM_BOT_USERNAME: z.string().min(1).optional(),

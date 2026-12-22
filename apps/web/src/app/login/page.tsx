@@ -19,8 +19,8 @@ export default async function LoginPage({
       <div className="flex flex-col gap-1">
         <h1 className="heading text-fg text-[24px] font-bold">Sign in</h1>
         <p className="text-body text-fg-muted">
-          Use Discord, Google or Telegram. To join an alliance you also need an invite link from its
-          admin.
+          Choose how to sign in. To join an alliance you also need an invite link from one of its
+          officers.
         </p>
       </div>
       {providers.length > 0 ? (

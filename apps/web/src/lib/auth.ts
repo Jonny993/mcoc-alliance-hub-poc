@@ -8,17 +8,19 @@ import { telegram } from "better-auth-telegram";
 
 import { db } from "./db";
 import { serverEnv } from "./env";
+import { lineProfileToUser } from "./line-profile";
 import { followsLocalHost, localHostPatterns } from "./local-network";
 
-export const authProviderIds = ["discord", "google", "telegram"] as const;
+export const authProviderIds = ["google", "discord", "telegram", "line"] as const;
 export type AuthProviderId = (typeof authProviderIds)[number];
 
 /** The sign-in methods whose credentials are set in the environment. */
 export function enabledProviders(env = serverEnv()): AuthProviderId[] {
   const enabled: AuthProviderId[] = [];
-  if (env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET) enabled.push("discord");
   if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) enabled.push("google");
+  if (env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET) enabled.push("discord");
   if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_BOT_USERNAME) enabled.push("telegram");
+  if (env.LINE_CLIENT_ID && env.LINE_CLIENT_SECRET) enabled.push("line");
   return enabled;
 }
 
@@ -61,6 +63,17 @@ function createAuth() {
         : {}),
       ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
         ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
+        : {}),
+      ...(env.LINE_CLIENT_ID && env.LINE_CLIENT_SECRET
+        ? {
+            line: {
+              clientId: env.LINE_CLIENT_ID,
+              clientSecret: env.LINE_CLIENT_SECRET,
+              disableDefaultScope: true,
+              scope: ["openid", "profile"],
+              mapProfileToUser: lineProfileToUser,
+            },
+          }
         : {}),
     },
     plugins: [

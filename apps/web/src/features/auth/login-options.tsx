@@ -5,11 +5,14 @@ import { useEffect, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 
-export type LoginProvider = "discord" | "google" | "telegram";
+export type LoginProvider = "discord" | "google" | "telegram" | "line";
 
-const labels: Record<Exclude<LoginProvider, "telegram">, string> = {
-  discord: "Continue with Discord",
+type SocialProvider = Exclude<LoginProvider, "telegram">;
+
+const labels: Record<SocialProvider, string> = {
   google: "Continue with Google",
+  discord: "Continue with Discord",
+  line: "Continue with LINE",
 };
 
 function TelegramButton({ next }: { next: string }) {
@@ -52,7 +55,7 @@ export function LoginOptions({ providers, next }: { providers: LoginProvider[]; 
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  async function social(provider: "discord" | "google") {
+  async function social(provider: SocialProvider) {
     setPending(true);
     setError(null);
     const result = await authClient.signIn.social({ provider, callbackURL: next });
@@ -64,7 +67,7 @@ export function LoginOptions({ providers, next }: { providers: LoginProvider[]; 
 
   return (
     <div className="flex flex-col gap-3">
-      {(["discord", "google"] as const)
+      {(["google", "discord", "line"] as const)
         .filter((provider) => providers.includes(provider))
         .map((provider) => (
           <Button

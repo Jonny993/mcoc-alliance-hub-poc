@@ -1,6 +1,6 @@
 # Authentication
 
-Sign-in uses [Better Auth](https://www.better-auth.com), hosted in `apps/web` (decision: [ADR 0012](../adr/0012-better-auth-with-social-login.md)). Methods: Discord, Google and Telegram. There is no email sign-in.
+Sign-in uses [Better Auth](https://www.better-auth.com), hosted in `apps/web` (decision: [ADR 0012](../adr/0012-better-auth-with-social-login.md)). Methods: Google, Discord, Telegram and LINE. There is no email sign-in.
 
 ## How it works
 
@@ -21,7 +21,7 @@ Sign-in uses [Better Auth](https://www.better-auth.com), hosted in `apps/web` (d
 
 An officer cannot demote, remove or unlink themselves, nor an officer somebody else appointed (`alliance_members.officer_appointed_by`). Officers appointed before this was recorded can only be demoted by the hub admin.
 
-Telegram gives no email, so the hub admin must sign in with Google or Discord.
+Telegram gives no email and LINE is not asked for one, so the hub admin must sign in with Google or Discord.
 
 ## Invites
 
@@ -42,6 +42,7 @@ Names only, never values in chat, issues or logs. Set them in Vercel (Project �
 | `BETTER_AUTH_URL`                             | Public address of the deployment, e.g. `https://<domain>` (callbacks and invite links) |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`  | Discord sign-in                                                                        |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`    | Google sign-in                                                                         |
+| `LINE_CLIENT_ID`, `LINE_CLIENT_SECRET`        | LINE sign-in (Channel ID and Channel secret)                                           |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Telegram sign-in (username without `@`)                                                |
 | `HUB_ADMIN_EMAILS`                            | Comma separated emails of the hub admins                                               |
 
@@ -71,6 +72,15 @@ Replace `<domain>` with the deployment's address, for example the production dom
 2. `/setdomain` → pick the bot → send the domain **without** `https://` (e.g. `example.vercel.app`). A bot serves one domain, so use one bot per deployment you want to sign in on.
 3. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` (without `@`).
 4. Telegram needs a public HTTPS address: it cannot be tried on `localhost`.
+
+### LINE
+
+1. Open the [LINE Developers Console](https://developers.line.biz/console/) and sign in with a LINE account → create a **provider** → **Create a LINE Login channel** (app type **Web app**).
+2. **LINE Login** tab → **Callback URL**: `https://<domain>/api/auth/callback/line` and `http://localhost:3000/api/auth/callback/line`, one per line.
+3. **Basic settings** → set `LINE_CLIENT_ID` to the Channel ID and `LINE_CLIENT_SECRET` to the Channel secret.
+4. A new channel is **Developing**: only its admins and testers can sign in. Switch it to **Published** for everyone (it cannot be switched back).
+
+The email permission is not needed: the account gets a placeholder address.
 
 ## First start in production
 
