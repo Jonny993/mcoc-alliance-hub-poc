@@ -12,7 +12,7 @@ import {
 import { exportLayout, sectionLabels } from "@/features/defense/layout";
 import { exportName } from "@/features/defense/types";
 
-import type { PlayerPlan } from "./rules";
+import { BONUSES_PER_NODE, totalDeaths, type PlayerPlan } from "./rules";
 import type { ChampionLite, WarNodeView } from "./types";
 
 /** What the attack images need besides the nodes: bans, the global's icon and who carries it. */
@@ -264,6 +264,36 @@ export async function renderAttackMapImage(
   return toBlob(canvas);
 }
 
+const CROSS = 7;
+const CROSS_GAP = 3;
+const CROSSES_W = BONUSES_PER_NODE * CROSS + (BONUSES_PER_NODE - 1) * CROSS_GAP;
+
+/** One cross per attack bonus, centred on `y`: red once a death took it, faded while it is left. */
+function drawCrosses(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  deaths: number,
+  theme: Theme,
+) {
+  context.save();
+  context.lineCap = "round";
+  for (let index = 0; index < BONUSES_PER_NODE; index += 1) {
+    const lost = index < deaths;
+    const left = x + index * (CROSS + CROSS_GAP);
+    context.globalAlpha = lost ? 1 : 0.4;
+    context.strokeStyle = lost ? theme.danger : theme.muted;
+    context.lineWidth = lost ? 2.5 : 1.5;
+    context.beginPath();
+    context.moveTo(left, y - CROSS / 2);
+    context.lineTo(left + CROSS, y + CROSS / 2);
+    context.moveTo(left + CROSS, y - CROSS / 2);
+    context.lineTo(left, y + CROSS / 2);
+    context.stroke();
+  }
+  context.restore();
+}
+
 const ROW_H = 92;
 const MIN_NAME_W = 230;
 const MAX_NAME_W = 520;
@@ -274,7 +304,7 @@ const AVATAR_R = 28;
 /**
  * Draws the plan as a table: one row per player with fights, the name (Telegram first) and path on
  * the left and, in node order, the champion they attack with, its node number, and the opposing
- * defender in a small circle at the lower right.
+ * defender in a small circle at the lower right. Nodes where somebody died also get the crosses.
  */
 export async function renderAttackPlayersImage(
   title: string,
@@ -401,7 +431,17 @@ export async function renderAttackPlayersImage(
       context.textBaseline = "top";
       context.font = "700 13px system-ui, sans-serif";
       context.fillStyle = conflict ? t.danger : t.text;
-      context.fillText(`N${entry.node}`, x, y + AVATAR_R + 5);
+      const label = `N${entry.node}`;
+      const deaths = totalDeaths(entry.deaths);
+      if (deaths === 0) {
+        context.fillText(label, x, y + AVATAR_R + 5);
+      } else {
+        // The number and the crosses share the line, centred together under the portrait.
+        const labelWidth = context.measureText(label).width;
+        const left = x - (labelWidth + 6 + CROSSES_W) / 2;
+        context.fillText(label, left + labelWidth / 2, y + AVATAR_R + 5);
+        drawCrosses(context, left + labelWidth + 6, y + AVATAR_R + 11, deaths, t);
+      }
     });
   });
 
