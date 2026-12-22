@@ -36,6 +36,7 @@ const inviteInputSchema = z.object({
     .number()
     .refine((value) => (inviteLifetimesInDays as readonly number[]).includes(value))
     .default(DEFAULT_INVITE_DAYS),
+  memberId: memberIdSchema.optional(),
 });
 
 /** Creates an invite link. The link is returned once; the database keeps only its hash. */
@@ -48,11 +49,29 @@ export async function createInvite(
   if (!parsed.success) return FORM_ERROR;
   const access = await getAccess();
   if (!access) return { ok: false, message: "Choose an alliance first." };
+  const { memberId } = parsed.data;
+  if (memberId !== undefined) {
+    const [member] = await db()
+      .select({ userId: allianceMembers.userId })
+      .from(allianceMembers)
+      .where(
+        and(eq(allianceMembers.id, memberId), eq(allianceMembers.allianceId, access.allianceId)),
+      )
+      .limit(1);
+    if (!member) return FORM_ERROR;
+    if (member.userId) return { ok: false, message: "This player already has an account." };
+    // Only the newest link of a player works.
+    await db()
+      .update(allianceInvites)
+      .set({ revokedAt: sql`now()` })
+      .where(and(eq(allianceInvites.memberId, memberId), isNull(allianceInvites.revokedAt)));
+  }
   const token = createInviteToken();
   await db()
     .insert(allianceInvites)
     .values({
       allianceId: access.allianceId,
+      memberId: memberId ?? null,
       tokenHash: hashInviteToken(token),
       createdByUserId: (await getSessionUser())?.id ?? null,
       expiresAt: inviteExpiry(parsed.data.days),
@@ -98,6 +117,24 @@ export async function acceptInvite(token: string): Promise<ActionState> {
       ok: false,
       message: `This invite link has ${status === "expired" ? "expired" : "been revoked"}.`,
     };
+  }
+  // A player link also links the account to that player, checked in the statement.
+  if (invite.memberId !== null) {
+    const linked = await db().execute(sql`
+      update ${allianceMembers} as m set user_id = ${user.id}, updated_at = now()
+      where m.id = ${invite.memberId}
+        and (m.user_id = ${user.id} or (m.user_id is null and not exists (
+          select 1 from ${allianceMembers} o
+          where o.alliance_id = m.alliance_id and o.user_id = ${user.id})))
+      returning m.id
+    `);
+    if (linked.rows.length === 0) {
+      return {
+        ok: false,
+        message:
+          "This link was already used, or your account is linked to another player. Ask the admin.",
+      };
+    }
   }
   await db()
     .insert(allianceAccounts)

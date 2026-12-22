@@ -126,7 +126,12 @@ export default async function AdminPage() {
           </span>
         </summary>
         <div className="border-line border-t">
-          <AccountsPanel accounts={accessOverview.accounts} members={members} canEdit={canEdit} />
+          <AccountsPanel
+            accounts={accessOverview.accounts}
+            members={members}
+            allianceId={alliance.id}
+            canEdit={canEdit}
+          />
         </div>
       </details>
 

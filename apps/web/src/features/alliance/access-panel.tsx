@@ -10,7 +10,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@mcoc/ui/dialog";
-import { Copy, Link2, Unlink, UserMinus, X } from "lucide-react";
+import { Copy, Link2, Unlink, UserMinus, UserPlus, Plus, X } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import { inviteLifetimesInDays, inviteStatus } from "@/features/auth/invite-token";
@@ -23,7 +23,8 @@ import {
   unlinkMember,
   type InviteState,
 } from "./access-actions";
-import type { ActionState } from "./actions";
+import { addMember, type ActionState } from "./actions";
+import { MemberFields } from "./member-fields";
 import type { AccountRow, InviteRow } from "./queries";
 
 const initial: ActionState = { ok: false };
@@ -101,17 +102,21 @@ function InviteItem({ invite }: { invite: InviteRow }) {
     },
     initial,
   );
-  const status = inviteStatus(invite);
+  const status = invite.used ? "used" : inviteStatus(invite);
   return (
     <li className="border-line flex items-center gap-3 border-t px-4 py-2">
       <div className="min-w-0 flex-1">
-        <p className="text-small text-fg">Created {dateLabel(invite.createdAt)}</p>
+        <p className="text-small text-fg truncate">
+          {invite.memberName ? `${invite.memberName} · ` : ""}Created {dateLabel(invite.createdAt)}
+        </p>
         <p className="text-caption text-fg-muted">
           {status === "valid"
             ? `Valid until ${dateLabel(invite.expiresAt)}`
             : status === "expired"
               ? `Expired ${dateLabel(invite.expiresAt)}`
-              : "Revoked"}
+              : status === "used"
+                ? "Accepted"
+                : "Revoked"}
         </p>
       </div>
       <Badge tone={status === "valid" ? "accent" : "neutral"}>{status}</Badge>
@@ -142,10 +147,142 @@ function InviteItem({ invite }: { invite: InviteRow }) {
   );
 }
 
+/** A new invite link, with its copy button. */
+function InviteUrl({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex items-center gap-2" role="status">
+      <input
+        readOnly
+        aria-label="Invite link"
+        value={url}
+        onFocus={(event) => event.currentTarget.select()}
+        className={`${inputClass} flex-1`}
+      />
+      <Button
+        size="icon"
+        aria-label="Copy the invite link"
+        onClick={async () => {
+          await navigator.clipboard.writeText(url);
+          setCopied(true);
+        }}
+      >
+        <Copy aria-hidden />
+      </Button>
+      {copied && <span className="text-caption text-fg-muted">Copied</span>}
+    </div>
+  );
+}
+
+function LifetimeSelect({ disabled }: { disabled?: boolean }) {
+  return (
+    <label className="text-small text-fg-muted flex flex-col gap-1">
+      Valid for
+      <select name="days" defaultValue={7} disabled={disabled} className={inputClass}>
+        {inviteLifetimesInDays.map((days) => (
+          <option key={days} value={days}>
+            {days === 1 ? "1 day" : `${days} days`}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** The invite button of a player's row: whoever accepts the link is that player. */
+export function PlayerInvite({ memberId, name }: { memberId: number; name: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Invite ${name}`}
+        title={`Invite ${name}`}
+        onClick={() => setOpen(true)}
+      >
+        <Link2 aria-hidden />
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="md:w-[min(92vw,480px)]">
+          <PlayerInviteForm memberId={memberId} name={name} />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** Mounted with the dialog, so a link already shown is gone when it opens again. */
+function PlayerInviteForm({ memberId, name }: { memberId: number; name: string }) {
+  const [state, action, pending] = useActionState(createInvite, initialInvite);
+  return (
+    <form action={action} className="flex flex-col gap-4 p-5">
+      <DialogTitle>Invite {name}</DialogTitle>
+      <DialogDescription>
+        Send this link only to {name}: whoever accepts it becomes that player. It works once, and a
+        new link replaces the previous one. It is shown only once.
+      </DialogDescription>
+      <input type="hidden" name="memberId" value={memberId} />
+      <LifetimeSelect />
+      <Feedback state={state} />
+      {state.ok && state.url && <InviteUrl url={state.url} />}
+      <div className="flex gap-2">
+        <Button type="submit" variant="primary" loading={pending}>
+          <Link2 aria-hidden /> Create link
+        </Button>
+        <DialogClose asChild>
+          <Button>Close</Button>
+        </DialogClose>
+      </div>
+    </form>
+  );
+}
+
+/** "New player" for an account that has no entry yet: creates it, already linked. */
+function NewPlayer({ account, allianceId }: { account: AccountRow; allianceId: number }) {
+  const [open, setOpen] = useState(false);
+  const [state, action, pending] = useActionState(
+    async (previous: ActionState, formData: FormData) => {
+      const result = await addMember(previous, formData);
+      if (result.ok) setOpen(false);
+      return result;
+    },
+    initial,
+  );
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>
+        <UserPlus aria-hidden /> New player
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="md:w-[min(92vw,560px)]">
+          <form action={action} className="flex flex-col gap-4 p-5">
+            <DialogTitle>New player for {account.name}</DialogTitle>
+            <DialogDescription>
+              Adds the player to the alliance, already linked to this account.
+            </DialogDescription>
+            <input type="hidden" name="allianceId" value={allianceId} />
+            <input type="hidden" name="accountId" value={account.id} />
+            <MemberFields defaultName={account.name} disabled={false} />
+            {!state.ok && <Feedback state={state} />}
+            <div className="flex gap-2">
+              <Button type="submit" variant="primary" loading={pending}>
+                <Plus aria-hidden /> Add player
+              </Button>
+              <DialogClose asChild>
+                <Button>Cancel</Button>
+              </DialogClose>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 /** Creates invite links (shown once) and lists recent ones. */
 export function InvitesPanel({ invites, canEdit }: { invites: InviteRow[]; canEdit: boolean }) {
   const [state, action, pending] = useActionState(createInvite, initialInvite);
-  const [copied, setCopied] = useState(false);
   return (
     <div className="flex flex-col gap-3">
       <p className="text-body text-fg-muted">
@@ -153,44 +290,14 @@ export function InvitesPanel({ invites, canEdit }: { invites: InviteRow[]; canEd
         Telegram and join the alliance. The link is shown only once.
       </p>
       <form action={action} className="flex flex-wrap items-end gap-3 px-4">
-        <label className="text-small text-fg-muted flex flex-col gap-1">
-          Valid for
-          <select name="days" defaultValue={7} disabled={!canEdit} className={inputClass}>
-            {inviteLifetimesInDays.map((days) => (
-              <option key={days} value={days}>
-                {days === 1 ? "1 day" : `${days} days`}
-              </option>
-            ))}
-          </select>
-        </label>
+        <LifetimeSelect disabled={!canEdit} />
         <Button type="submit" variant="primary" disabled={!canEdit || pending}>
           <Link2 aria-hidden /> Create invite link
         </Button>
       </form>
       <div className="px-4">
         <Feedback state={state} />
-        {state.ok && state.url && (
-          <div className="flex items-center gap-2" role="status">
-            <input
-              readOnly
-              aria-label="Invite link"
-              value={state.url}
-              onFocus={(event) => event.currentTarget.select()}
-              className={`${inputClass} flex-1`}
-            />
-            <Button
-              size="icon"
-              aria-label="Copy the invite link"
-              onClick={async () => {
-                await navigator.clipboard.writeText(state.url ?? "");
-                setCopied(true);
-              }}
-            >
-              <Copy aria-hidden />
-            </Button>
-            {copied && <span className="text-caption text-fg-muted">Copied</span>}
-          </div>
-        )}
+        {state.ok && state.url && <InviteUrl url={state.url} />}
       </div>
       {invites.length > 0 && (
         <ul>
@@ -207,8 +314,10 @@ function AccountItem({
   account,
   linked,
   unlinkedMembers,
+  allianceId,
   canEdit,
 }: {
+  allianceId: number;
   account: AccountRow;
   linked: AllianceMember | undefined;
   unlinkedMembers: AllianceMember[];
@@ -273,14 +382,14 @@ function AccountItem({
         )}
       </div>
       {canEdit && !linked && (
-        <form action={link} className="flex items-center gap-2">
+        <form action={link} className="flex flex-wrap items-center gap-2 md:flex-nowrap">
           <input type="hidden" name="accountId" value={account.id} />
           <select
             name="memberId"
             required
             aria-label={`Member for ${account.name}`}
             defaultValue=""
-            className={`${inputClass} flex-1`}
+            className={`${inputClass} w-full md:w-auto md:flex-1`}
           >
             <option value="" disabled>
               Link to a member…
@@ -294,6 +403,7 @@ function AccountItem({
           <Button type="submit" disabled={linking || unlinkedMembers.length === 0}>
             Link
           </Button>
+          <NewPlayer account={account} allianceId={allianceId} />
         </form>
       )}
       <Feedback state={linkState} />
@@ -306,8 +416,10 @@ function AccountItem({
 export function AccountsPanel({
   accounts,
   members,
+  allianceId,
   canEdit,
 }: {
+  allianceId: number;
   accounts: AccountRow[];
   members: AllianceMember[];
   canEdit: boolean;
@@ -324,6 +436,7 @@ export function AccountsPanel({
           account={account}
           linked={members.find((member) => member.userId === account.userId)}
           unlinkedMembers={unlinkedMembers}
+          allianceId={allianceId}
           canEdit={canEdit}
         />
       ))}

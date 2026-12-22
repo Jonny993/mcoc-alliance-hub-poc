@@ -89,6 +89,8 @@ export const allianceInvites = pgTable(
     allianceId: integer()
       .notNull()
       .references(() => alliances.id, { onDelete: "cascade" }),
+    /** A link for one player: whoever accepts it is linked to this member, once. */
+    memberId: integer().references(() => allianceMembers.id, { onDelete: "cascade" }),
     tokenHash: text().notNull().unique(),
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),
     expiresAt: timestamp({ withTimezone: true }).notNull(),

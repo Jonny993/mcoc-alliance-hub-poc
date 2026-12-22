@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  BATTLEGROUPS,
-  MEMBERS_PER_BATTLEGROUP,
-  memberRoles,
-  type AllianceMember,
-} from "@mcoc/db/schema";
+import { MEMBERS_PER_BATTLEGROUP, type AllianceMember } from "@mcoc/db/schema";
 import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import {
@@ -28,18 +23,11 @@ import {
   updateMember,
   type ActionState,
 } from "./actions";
+import { PlayerInvite } from "./access-panel";
+import { Field, MemberFields } from "./member-fields";
 import { roleLabels } from "./schema";
 
 const initial: ActionState = { ok: false };
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="text-small text-fg-muted flex min-w-0 flex-col gap-1">
-      {label}
-      {children}
-    </label>
-  );
-}
 
 function Feedback({ state }: { state: ActionState }) {
   if (!state.message) return null;
@@ -87,80 +75,6 @@ export function CreateAllianceForm({
         Create alliance
       </Button>
     </form>
-  );
-}
-
-function MemberFields({
-  member,
-  defaultBattlegroup,
-  disabled,
-  lockBattlegroup = false,
-  onBattlegroupChange,
-}: {
-  member?: AllianceMember | undefined;
-  defaultBattlegroup?: number | undefined;
-  disabled: boolean;
-  /** Show the battlegroup as fixed text instead of a choice (it is still submitted). */
-  lockBattlegroup?: boolean;
-  onBattlegroupChange?: ((battlegroup: number) => void) | undefined;
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <Field label="In-game name">
-        <Input
-          name="inGameName"
-          required
-          maxLength={40}
-          defaultValue={member?.inGameName}
-          disabled={disabled}
-        />
-      </Field>
-      <Field label="Telegram name">
-        <Input
-          name="telegramName"
-          maxLength={40}
-          defaultValue={member?.telegramName ?? ""}
-          placeholder="@handle"
-          disabled={disabled}
-        />
-      </Field>
-      {lockBattlegroup ? (
-        <Field label="Battlegroup">
-          <input type="hidden" name="battlegroup" value={defaultBattlegroup} />
-          <Input
-            readOnly
-            tabIndex={-1}
-            value={`BG ${defaultBattlegroup}`}
-            aria-label="Battlegroup"
-            className="bg-surface-2 cursor-not-allowed"
-          />
-        </Field>
-      ) : (
-        <Field label="Battlegroup">
-          <NativeSelect
-            name="battlegroup"
-            defaultValue={member?.battlegroup ?? defaultBattlegroup ?? 1}
-            onChange={(event) => onBattlegroupChange?.(Number(event.target.value))}
-            disabled={disabled}
-          >
-            {BATTLEGROUPS.map((bg) => (
-              <option key={bg} value={bg}>
-                BG {bg}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
-      )}
-      <Field label="Role">
-        <NativeSelect name="role" defaultValue={member?.role ?? "member"} disabled={disabled}>
-          {memberRoles.map((role) => (
-            <option key={role} value={role}>
-              {roleLabels[role]}
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
-    </div>
   );
 }
 
@@ -306,6 +220,7 @@ export function MemberRow({
               </Button>
             </form>
           </div>
+          {!member.userId && <PlayerInvite memberId={member.id} name={member.inGameName} />}
           <Button
             variant="ghost"
             size="icon"

@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  allianceAccounts,
   allianceMembers,
   alliances,
   MAX_ALLIANCE_MEMBERS,
@@ -122,13 +123,25 @@ export async function addMember(_previous: ActionState, formData: FormData): Pro
   if (!parsed.success) return firstIssue(parsed.error);
   if (!allianceId.success) return FORM_ERROR;
   const { inGameName, telegramName, battlegroup, role } = parsed.data;
+  // Optional: the new member is the player of an account that joined and has no entry yet.
+  const accountId = formData.has("accountId")
+    ? memberIdSchema.safeParse(formData.get("accountId"))
+    : null;
+  if (accountId && !accountId.success) return FORM_ERROR;
+  const userId = accountId
+    ? sql`(select a.user_id from ${allianceAccounts} as a
+        where a.id = ${accountId.data} and a.alliance_id = ${allianceId.data}
+          and not exists (select 1 from ${allianceMembers} o
+                          where o.alliance_id = a.alliance_id and o.user_id = a.user_id))`
+    : sql`null`;
 
   let inserted;
   try {
     inserted = await db().execute(sql`
-      insert into ${allianceMembers} (alliance_id, in_game_name, telegram_name, battlegroup, role)
-      select ${allianceId.data}, ${inGameName}, ${telegramName ?? null}, ${battlegroup}::smallint, ${role}::member_role
+      insert into ${allianceMembers} (alliance_id, in_game_name, telegram_name, battlegroup, role, user_id)
+      select ${allianceId.data}, ${inGameName}, ${telegramName ?? null}, ${battlegroup}::smallint, ${role}::member_role, ${userId}
       where (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data}) < ${MAX_ALLIANCE_MEMBERS}
+        and ${accountId ? sql`${userId} is not null` : sql`true`}
         and (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data} and battlegroup = ${battlegroup}) < ${MEMBERS_PER_BATTLEGROUP}
       returning id
     `);
@@ -141,7 +154,7 @@ export async function addMember(_previous: ActionState, formData: FormData): Pro
   if (inserted.rows.length === 0) {
     return {
       ok: false,
-      message: `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members) or the alliance has ${MAX_ALLIANCE_MEMBERS}.`,
+      message: `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members) or the alliance has ${MAX_ALLIANCE_MEMBERS}${accountId ? ", or the account is already linked" : ""}.`,
     };
   }
   revalidatePath("/", "layout");

@@ -61,6 +61,10 @@ export interface InviteRow {
   createdAt: Date;
   expiresAt: Date;
   revokedAt: Date | null;
+  /** Set for the link of one player. */
+  memberName: string | null;
+  /** The player of the link already has an account: the link is spent. */
+  used: boolean;
 }
 
 export interface AccountRow {
@@ -85,8 +89,11 @@ export async function getAccessOverview(allianceId: number): Promise<AccessOverv
       createdAt: allianceInvites.createdAt,
       expiresAt: allianceInvites.expiresAt,
       revokedAt: allianceInvites.revokedAt,
+      memberName: allianceMembers.inGameName,
+      used: sql<boolean>`${allianceMembers.userId} is not null`,
     })
     .from(allianceInvites)
+    .leftJoin(allianceMembers, eq(allianceMembers.id, allianceInvites.memberId))
     .where(eq(allianceInvites.allianceId, allianceId))
     .orderBy(desc(allianceInvites.createdAt))
     .limit(10);

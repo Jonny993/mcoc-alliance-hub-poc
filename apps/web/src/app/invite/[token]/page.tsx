@@ -1,4 +1,4 @@
-import { allianceInvites, alliances } from "@mcoc/db/schema";
+import { allianceInvites, allianceMembers, alliances } from "@mcoc/db/schema";
 import { Logo } from "@mcoc/ui/logo";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
@@ -21,9 +21,12 @@ async function findInvite(token: string) {
       allianceTag: alliances.tag,
       expiresAt: allianceInvites.expiresAt,
       revokedAt: allianceInvites.revokedAt,
+      memberName: allianceMembers.inGameName,
+      memberUserId: allianceMembers.userId,
     })
     .from(allianceInvites)
     .innerJoin(alliances, eq(alliances.id, allianceInvites.allianceId))
+    .leftJoin(allianceMembers, eq(allianceMembers.id, allianceInvites.memberId))
     .where(eq(allianceInvites.tokenHash, hashInviteToken(token)))
     .limit(1);
   return row ?? null;
@@ -59,6 +62,18 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   }
 
   const user = await getSessionUser();
+  // The link of one player works once.
+  if (invite.memberUserId && invite.memberUserId !== user?.id) {
+    return (
+      <Shell>
+        <h1 className="heading text-fg text-[24px] font-bold">Invite already used</h1>
+        <p className="text-body text-fg-muted">
+          This link was for {invite.memberName} and has already been accepted. Ask the alliance
+          admin if that was not you.
+        </p>
+      </Shell>
+    );
+  }
   return (
     <Shell>
       <div className="flex flex-col items-center gap-3 text-center">
@@ -69,6 +84,11 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         <h1 className="heading text-fg text-[24px] font-bold break-words">
           Join [{invite.allianceTag}] {invite.allianceName}
         </h1>
+        {invite.memberName && (
+          <p className="text-body text-fg-muted">
+            You will join as <strong className="text-fg">{invite.memberName}</strong>.
+          </p>
+        )}
       </div>
       {user ? (
         <>

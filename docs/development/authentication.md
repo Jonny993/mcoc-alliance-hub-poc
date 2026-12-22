@@ -25,6 +25,8 @@ Telegram gives no email, so the hub admin must sign in with Google or Discord.
 
 - The hub admin enters an alliance and creates an **invite link** in `/admin` (Invite links) and sends it by hand, for example on Telegram. The link is `…/invite/<token>`, shown once, valid for 1, 7 or 30 days and revocable.
 - Someone who opens the link signs in and presses **Join the alliance**. The account then appears under **Accounts** in `/admin`, where the admin links it to the player's member entry (or removes it).
+- **Player link**: the invite button on a member's row in `/admin` makes a link for that player only. Whoever accepts it is linked to the member at once. It works once, and a new one replaces the previous.
+- For a general link, **Accounts** links the joined account to a member, or **New player** creates the member already linked.
 - Local development with no provider configured opens the whole app as the hub admin (never on Vercel). A local production build (`pnpm start`, e2e) also needs `LOCAL_OPEN_ACCESS=true`.
 
 ## Environment variables
@@ -77,4 +79,4 @@ Until step 1 is done nothing is accessible on Vercel: `/login` says sign-in is n
 
 ## Database
 
-Migration `0014_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, the alliance `tag`, the war `opponent_tag`, and makes `alliance_members.user_id` a reference to `users`. `alliances.owner_user_id` is not used. Migration `0015_alliance_slug` adds `alliances.slug` (unique) and gives existing alliances without a tag one made from the initials of their name. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.
+Migration `0014_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, the alliance `tag`, the war `opponent_tag`, and makes `alliance_members.user_id` a reference to `users`. `alliances.owner_user_id` is not used. Migration `0016_player_invites` adds `alliance_invites.member_id`. Migration `0015_alliance_slug` adds `alliances.slug` (unique) and gives existing alliances without a tag one made from the initials of their name. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.
