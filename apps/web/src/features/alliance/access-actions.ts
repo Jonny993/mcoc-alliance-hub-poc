@@ -20,10 +20,18 @@ import { getAccess } from "@/features/auth/access";
 import { db } from "@/lib/db";
 
 import type { ActionState } from "./actions";
-import { canManageAlliance } from "./permissions";
+import { canDemote, canManageAlliance, canManageRow, canRemoveAccount } from "./permissions";
 import { memberIdSchema } from "./schema";
 
-const DENIED: ActionState = { ok: false, message: "Only the hub admin can change this." };
+const DENIED: ActionState = {
+  ok: false,
+  message: "Only officers and the hub admin can change this.",
+};
+const PROTECTED: ActionState = {
+  ok: false,
+  message:
+    "You cannot do this to yourself or to an officer someone else appointed. Ask the hub admin.",
+};
 const FORM_ERROR: ActionState = { ok: false, message: "Check the fields and try again." };
 
 export interface InviteState extends ActionState {
@@ -44,11 +52,11 @@ export async function createInvite(
   _previous: InviteState,
   formData: FormData,
 ): Promise<InviteState> {
-  if (!(await canManageAlliance())) return DENIED;
   const parsed = inviteInputSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return FORM_ERROR;
   const access = await getAccess();
   if (!access) return { ok: false, message: "Choose an alliance first." };
+  if (!(await canManageAlliance(access.allianceId))) return DENIED;
   const { memberId } = parsed.data;
   if (memberId !== undefined) {
     const [member] = await db()
@@ -85,9 +93,9 @@ export async function revokeInvite(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await canManageAlliance())) return DENIED;
   const id = memberIdSchema.safeParse(formData.get("inviteId"));
   if (!id.success) return FORM_ERROR;
+  if (!(await canManageRow("invite", id.data))) return DENIED;
   await db()
     .update(allianceInvites)
     .set({ revokedAt: sql`now()` })
@@ -148,10 +156,11 @@ export async function linkAccount(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await canManageAlliance())) return DENIED;
   const accountId = memberIdSchema.safeParse(formData.get("accountId"));
   const memberId = memberIdSchema.safeParse(formData.get("memberId"));
   if (!accountId.success || !memberId.success) return FORM_ERROR;
+  // The statement below keeps the account in the same alliance as the player.
+  if (!(await canManageRow("member", memberId.data))) return DENIED;
   // Same alliance on both sides, and neither side already linked, checked in the statement.
   const linked = await db().execute(sql`
     update ${allianceMembers} as m set user_id = a.user_id, updated_at = now()
@@ -174,9 +183,10 @@ export async function unlinkMember(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await canManageAlliance())) return DENIED;
   const memberId = memberIdSchema.safeParse(formData.get("memberId"));
   if (!memberId.success) return FORM_ERROR;
+  if (!(await canManageRow("member", memberId.data))) return DENIED;
+  if (!(await canDemote(memberId.data))) return PROTECTED;
   await db()
     .update(allianceMembers)
     .set({ userId: null, updatedAt: sql`now()` })
@@ -190,9 +200,10 @@ export async function removeAccount(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await canManageAlliance())) return DENIED;
   const accountId = memberIdSchema.safeParse(formData.get("accountId"));
   if (!accountId.success) return FORM_ERROR;
+  if (!(await canManageRow("account", accountId.data))) return DENIED;
+  if (!(await canRemoveAccount(accountId.data))) return PROTECTED;
   await db().execute(sql`
     with gone as (delete from ${allianceAccounts} where id = ${accountId.data} returning alliance_id, user_id)
     update ${allianceMembers} m set user_id = null, updated_at = now()

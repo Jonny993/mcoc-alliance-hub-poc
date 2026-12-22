@@ -8,7 +8,8 @@ test("admin page shows the alliance, or sends to the hub to choose one", async (
   // Depending on the database: an alliance to manage, none chosen yet, or no database.
   await expect(
     page
-      .getByRole("heading", { name: "Battlegroup 1" })
+      .getByRole("main")
+      .getByRole("link", { name: "Members & invites" })
       .or(page.getByText("Choose the alliance to enter."))
       .or(page.getByText("The alliance is not available")),
   ).toBeVisible();
@@ -33,4 +34,13 @@ test("the members export is closed to people who are not the admin", async ({ re
   const response = await request.get("/e2e/admin/members.csv");
   // 403 without admin rights, 404 when there is no alliance yet, 200 on a local open setup.
   expect([200, 403, 404]).toContain(response.status());
+});
+
+test("members shows the players by battlegroup, or says why not", async ({ page }) => {
+  await page.goto(await allianceUrl(page, "members"));
+  await expect(
+    page
+      .getByRole("navigation", { name: "Battlegroups" })
+      .or(page.getByText("The members are not available")),
+  ).toBeVisible();
 });

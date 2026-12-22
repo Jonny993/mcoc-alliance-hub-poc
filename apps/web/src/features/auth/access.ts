@@ -14,6 +14,7 @@ import { getSessionUser } from "./session";
 
 export interface Viewer {
   signedIn: boolean;
+  userId: string | null;
   name: string | null;
   /** Creates and manages every alliance of the hub. */
   hubAdmin: boolean;
@@ -25,9 +26,10 @@ export interface Viewer {
 export const getViewer = cache(async (): Promise<Viewer> => {
   // Reading the cookies first keeps every caller out of the static build.
   await cookies();
-  if (localOpenMode()) return { signedIn: true, name: null, hubAdmin: true, memberships: [] };
+  if (localOpenMode())
+    return { signedIn: true, userId: null, name: null, hubAdmin: true, memberships: [] };
   const user = await getSessionUser();
-  if (!user) return { signedIn: false, name: null, hubAdmin: false, memberships: [] };
+  if (!user) return { signedIn: false, userId: null, name: null, hubAdmin: false, memberships: [] };
   const memberships = await db()
     .select({
       allianceId: allianceMembers.allianceId,
@@ -38,6 +40,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     .where(eq(allianceMembers.userId, user.id));
   return {
     signedIn: true,
+    userId: user.id,
     name: user.name,
     hubAdmin: isHubAdminEmail(user, process.env.HUB_ADMIN_EMAILS),
     memberships,

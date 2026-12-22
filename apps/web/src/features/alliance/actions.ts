@@ -15,8 +15,8 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 
 import { checkImportLimits, parseMembersCsv } from "./csv";
-import { getAccess } from "@/features/auth/access";
-import { canManageAlliance } from "./permissions";
+import { getAccess, getViewer } from "@/features/auth/access";
+import { canDemote, canManageAlliance, canManageRow, isHubAdmin } from "./permissions";
 import { allianceInputSchema, memberIdSchema, memberInputSchema } from "./schema";
 import { toSlug } from "./slug";
 
@@ -29,7 +29,13 @@ export interface ActionState {
 
 const READ_ONLY: ActionState = {
   ok: false,
-  message: "Only the alliance admin can change this.",
+  message: "Only officers and the hub admin can change this.",
+};
+
+const PROTECTED: ActionState = {
+  ok: false,
+  message:
+    "You cannot do this to yourself or to an officer someone else appointed. Ask the hub admin.",
 };
 
 const FORM_ERROR: ActionState = { ok: false, message: "Check the fields and try again." };
@@ -50,7 +56,7 @@ export async function createAlliance(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await canManageAlliance())) return READ_ONLY;
+  if (!(await isHubAdmin())) return READ_ONLY;
   const parsed = allianceInputSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   try {
@@ -71,11 +77,11 @@ export async function renameAlliance(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await canManageAlliance())) return READ_ONLY;
   const parsed = allianceInputSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   const id = memberIdSchema.safeParse(formData.get("allianceId"));
   if (!id.success) return FORM_ERROR;
+  if (!(await isHubAdmin())) return READ_ONLY;
   const slug = toSlug(parsed.data.tag);
   const current = await getAccess();
   try {
@@ -104,7 +110,7 @@ export async function deleteAlliance(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await canManageAlliance())) return READ_ONLY;
+  if (!(await isHubAdmin())) return READ_ONLY;
   const id = memberIdSchema.safeParse(formData.get("allianceId"));
   if (!id.success) return FORM_ERROR;
   await db().delete(alliances).where(eq(alliances.id, id.data));
@@ -117,11 +123,11 @@ export async function deleteAlliance(
  * statement, so two concurrent requests cannot go over them (the HTTP driver has no transactions).
  */
 export async function addMember(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  if (!(await canManageAlliance())) return READ_ONLY;
   const parsed = memberInputSchema.safeParse(Object.fromEntries(formData));
   const allianceId = memberIdSchema.safeParse(formData.get("allianceId"));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!allianceId.success) return FORM_ERROR;
+  if (!(await canManageAlliance(allianceId.data))) return READ_ONLY;
   const { inGameName, telegramName, battlegroup, role } = parsed.data;
   // Optional: the new member is the player of an account that joined and has no entry yet.
   const accountId = formData.has("accountId")
@@ -138,8 +144,8 @@ export async function addMember(_previous: ActionState, formData: FormData): Pro
   let inserted;
   try {
     inserted = await db().execute(sql`
-      insert into ${allianceMembers} (alliance_id, in_game_name, telegram_name, battlegroup, role, user_id)
-      select ${allianceId.data}, ${inGameName}, ${telegramName ?? null}, ${battlegroup}::smallint, ${role}::member_role, ${userId}
+      insert into ${allianceMembers} (alliance_id, in_game_name, telegram_name, battlegroup, role, user_id, officer_appointed_by)
+      select ${allianceId.data}, ${inGameName}, ${telegramName ?? null}, ${battlegroup}::smallint, ${role}::member_role, ${userId}, ${role === "officer" ? (await getViewer()).userId : null}
       where (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data}) < ${MAX_ALLIANCE_MEMBERS}
         and ${accountId ? sql`${userId} is not null` : sql`true`}
         and (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data} and battlegroup = ${battlegroup}) < ${MEMBERS_PER_BATTLEGROUP}
@@ -169,15 +175,21 @@ export async function updateMember(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await canManageAlliance())) return READ_ONLY;
   const parsed = memberInputSchema.safeParse(Object.fromEntries(formData));
   const id = memberIdSchema.safeParse(formData.get("memberId"));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!id.success) return FORM_ERROR;
+  if (!(await canManageRow("member", id.data))) return READ_ONLY;
   const { inGameName, telegramName, battlegroup, role } = parsed.data;
   const swapValue = formData.get("swapWith");
   const swap = swapValue ? memberIdSchema.safeParse(swapValue) : undefined;
   if (swap && (!swap.success || swap.data === id.data)) return FORM_ERROR;
+
+  if (role === "member" && !(await canDemote(id.data))) return PROTECTED;
+  // Kept while they stay an officer, set on a promotion, cleared on a demotion.
+  const appointedBy = sql`case when ${role}::member_role = 'member' then null
+    when m.role = 'officer' then m.officer_appointed_by
+    else ${(await getViewer()).userId}::text end`;
 
   let updated;
   try {
@@ -189,6 +201,7 @@ export async function updateMember(
               in_game_name = case when m.id = ${id.data} then ${inGameName} else m.in_game_name end,
               telegram_name = case when m.id = ${id.data} then ${telegramName ?? null}::text else m.telegram_name end,
               role = case when m.id = ${id.data} then ${role}::member_role else m.role end,
+              officer_appointed_by = case when m.id = ${id.data} then ${appointedBy} else m.officer_appointed_by end,
               updated_at = now()
           where m.id in (${id.data}, ${swap.data})
             and (select battlegroup from ${allianceMembers} where id = ${swap.data}) = ${battlegroup}
@@ -200,7 +213,8 @@ export async function updateMember(
       : await db().execute(sql`
           update ${allianceMembers} as m
           set in_game_name = ${inGameName}, telegram_name = ${telegramName ?? null},
-              battlegroup = ${battlegroup}::smallint, role = ${role}::member_role, updated_at = now()
+              battlegroup = ${battlegroup}::smallint, role = ${role}::member_role,
+              officer_appointed_by = ${appointedBy}, updated_at = now()
           where m.id = ${id.data}
             and (
               m.battlegroup = ${battlegroup}
@@ -232,9 +246,10 @@ export async function removeMember(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await canManageAlliance())) return READ_ONLY;
   const id = memberIdSchema.safeParse(formData.get("memberId"));
   if (!id.success) return FORM_ERROR;
+  if (!(await canManageRow("member", id.data))) return READ_ONLY;
+  if (!(await canDemote(id.data))) return PROTECTED;
   await db().delete(allianceMembers).where(eq(allianceMembers.id, id.data));
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
@@ -245,13 +260,22 @@ export async function setMemberRole(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await canManageAlliance())) return READ_ONLY;
   const id = memberIdSchema.safeParse(formData.get("memberId"));
   const role = memberInputSchema.shape.role.safeParse(formData.get("role"));
   if (!id.success || !role.success) return FORM_ERROR;
+  if (!(await canManageRow("member", id.data))) return READ_ONLY;
+  if (role.data === "member" && !(await canDemote(id.data))) return PROTECTED;
+  const appointedBy = (await getViewer()).userId;
   await db()
     .update(allianceMembers)
-    .set({ role: role.data, updatedAt: sql`now()` })
+    .set({
+      role: role.data,
+      officerAppointedBy:
+        role.data === "officer"
+          ? sql`case when ${allianceMembers.role} = 'officer' then ${allianceMembers.officerAppointedBy} else ${appointedBy}::text end`
+          : null,
+      updatedAt: sql`now()`,
+    })
     .where(eq(allianceMembers.id, id.data));
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
@@ -267,10 +291,10 @@ export async function importMembers(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await canManageAlliance())) return READ_ONLY;
   const allianceId = memberIdSchema.safeParse(formData.get("allianceId"));
   const file = formData.get("file");
   if (!allianceId.success) return FORM_ERROR;
+  if (!(await canManageAlliance(allianceId.data))) return READ_ONLY;
   if (!(file instanceof File) || file.size === 0) {
     return { ok: false, message: "Choose a CSV file first." };
   }
@@ -292,6 +316,7 @@ export async function importMembers(
   if (problems.length > 0) return { ok: false, message: problems.join("\n") };
 
   // The checks above are repeated inside the statement so concurrent writes cannot go over.
+  const appointedBy = (await getViewer()).userId;
   const rows = sql.join(
     members.map(
       (member) =>
@@ -303,8 +328,10 @@ export async function importMembers(
   try {
     inserted = await db().execute(sql`
       with incoming(in_game_name, telegram_name, battlegroup, role) as (values ${rows})
-      insert into ${allianceMembers} (alliance_id, in_game_name, telegram_name, battlegroup, role)
-      select ${allianceId.data}, in_game_name, telegram_name, battlegroup, role from incoming
+      insert into ${allianceMembers} (alliance_id, in_game_name, telegram_name, battlegroup, role, officer_appointed_by)
+      select ${allianceId.data}, in_game_name, telegram_name, battlegroup, role,
+        case when role = 'officer' then ${appointedBy}::text end
+      from incoming
       where (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data})
               + (select count(*) from incoming) <= ${MAX_ALLIANCE_MEMBERS}
         and not exists (

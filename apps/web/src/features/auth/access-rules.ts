@@ -19,6 +19,33 @@ export function isHubAdminEmail(
     .some((entry) => entry.trim() !== "" && entry.trim().toLowerCase() === email);
 }
 
+/**
+ * The hub admin manages every alliance, an officer the one they are an officer of: players,
+ * invites, accounts and name. Creating and deleting an alliance stays with the hub admin.
+ */
+export function mayManage(
+  viewer: { hubAdmin: boolean; memberships: Membership[] },
+  allianceId: number,
+): boolean {
+  return (
+    viewer.hubAdmin ||
+    viewer.memberships.some((row) => row.allianceId === allianceId && row.role === "officer")
+  );
+}
+
+/**
+ * Whether the viewer may take away the rights of a player: demote, remove, unlink or remove the
+ * account. Officers cannot do it to themselves, nor to an officer somebody else appointed.
+ */
+export function mayDemote(
+  viewer: { userId: string | null; hubAdmin: boolean },
+  member: { role: "officer" | "member"; userId: string | null; officerAppointedBy: string | null },
+): boolean {
+  if (viewer.hubAdmin || member.role !== "officer") return true;
+  if (viewer.userId === null || member.userId === viewer.userId) return false;
+  return member.officerAppointedBy === viewer.userId;
+}
+
 /** Officers and the hub admin plan the defense and the war. */
 export function mayPlan(role: AccessRole | undefined): boolean {
   return role === "admin" || role === "officer";

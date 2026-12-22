@@ -64,6 +64,8 @@ export const allianceMembers = pgTable(
     role: memberRole().notNull().default("member"),
     /** The signed-in account of this player; null for members entered by hand. Linked by the admin. */
     userId: text().references(() => users.id, { onDelete: "set null" }),
+    /** Who made this member an officer: besides the hub admin, only they can take the role back. */
+    officerAppointedBy: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

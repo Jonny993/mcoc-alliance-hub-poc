@@ -120,6 +120,13 @@
       "when": 1797975442455,
       "tag": "0016_player_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797976524788,
+      "tag": "0017_officer_appointed_by",
+      "breakpoints": true
     }
   ]
 }

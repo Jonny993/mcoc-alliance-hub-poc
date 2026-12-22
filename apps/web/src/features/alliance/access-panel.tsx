@@ -205,7 +205,11 @@ export function PlayerInvite({ memberId, name }: { memberId: number; name: strin
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="md:w-[min(92vw,480px)]">
-          <PlayerInviteForm memberId={memberId} name={name} />
+          <InviteForm
+            title={`Invite ${name}`}
+            description={`Send this link only to ${name}: whoever accepts it becomes that player. It works once, and a new link replaces the previous one. It is shown only once.`}
+            memberId={memberId}
+          />
         </DialogContent>
       </Dialog>
     </>
@@ -213,16 +217,21 @@ export function PlayerInvite({ memberId, name }: { memberId: number; name: strin
 }
 
 /** Mounted with the dialog, so a link already shown is gone when it opens again. */
-function PlayerInviteForm({ memberId, name }: { memberId: number; name: string }) {
+function InviteForm({
+  title,
+  description,
+  memberId,
+}: {
+  title: string;
+  description: string;
+  memberId?: number;
+}) {
   const [state, action, pending] = useActionState(createInvite, initialInvite);
   return (
     <form action={action} className="flex flex-col gap-4 p-5">
-      <DialogTitle>Invite {name}</DialogTitle>
-      <DialogDescription>
-        Send this link only to {name}: whoever accepts it becomes that player. It works once, and a
-        new link replaces the previous one. It is shown only once.
-      </DialogDescription>
-      <input type="hidden" name="memberId" value={memberId} />
+      <DialogTitle>{title}</DialogTitle>
+      <DialogDescription>{description}</DialogDescription>
+      {memberId !== undefined && <input type="hidden" name="memberId" value={memberId} />}
       <LifetimeSelect />
       <Feedback state={state} />
       {state.ok && state.url && <InviteUrl url={state.url} />}
@@ -235,6 +244,43 @@ function PlayerInviteForm({ memberId, name }: { memberId: number; name: string }
         </DialogClose>
       </div>
     </form>
+  );
+}
+
+/** Takes the account off a player, after a confirmation. */
+export function PlayerUnlink({ memberId, name }: { memberId: number; name: string }) {
+  const [open, setOpen] = useState(false);
+  const [state, action, pending] = useActionState(
+    async (previous: ActionState, formData: FormData) => {
+      const result = await unlinkMember(previous, formData);
+      if (result.ok) setOpen(false);
+      return result;
+    },
+    initial,
+  );
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Unlink the account of ${name}`}
+        title={`Unlink the account of ${name}`}
+        onClick={() => setOpen(true)}
+      >
+        <Unlink aria-hidden />
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Unlink ${name}?`}
+        description="The account loses access to the alliance until it is linked again. It goes back to the waiting list in Invites."
+        confirmLabel="Unlink account"
+        action={action}
+        pending={pending}
+        state={state}
+        fields={{ memberId }}
+      />
+    </>
   );
 }
 
@@ -280,28 +326,32 @@ function NewPlayer({ account, allianceId }: { account: AccountRow; allianceId: n
   );
 }
 
-/** Creates invite links (shown once) and lists recent ones. */
-export function InvitesPanel({ invites, canEdit }: { invites: InviteRow[]; canEdit: boolean }) {
-  const [state, action, pending] = useActionState(createInvite, initialInvite);
+/** A general invite link, made in a modal, and the links that still work. */
+export function InvitesPanel({ invites }: { invites: InviteRow[] }) {
+  const [open, setOpen] = useState(false);
+  const active = invites.filter((invite) => !invite.used && inviteStatus(invite) === "valid");
   return (
     <div className="flex flex-col gap-3">
       <p className="text-body text-fg-muted px-4">
-        Share the link with a player (for example on Telegram). They sign in with Discord, Google or
-        Telegram and join the alliance. The link is shown only once.
+        For a player who is not in the list yet. To invite a listed player, use the link button on
+        their row in Players.
       </p>
-      <form action={action} className="flex flex-wrap items-end gap-3 px-4">
-        <LifetimeSelect disabled={!canEdit} />
-        <Button type="submit" variant="primary" disabled={!canEdit || pending}>
+      <div className="px-4">
+        <Button variant="primary" onClick={() => setOpen(true)}>
           <Link2 aria-hidden /> Create invite link
         </Button>
-      </form>
-      <div className="px-4">
-        <Feedback state={state} />
-        {state.ok && state.url && <InviteUrl url={state.url} />}
       </div>
-      {invites.length > 0 && (
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="md:w-[min(92vw,480px)]">
+          <InviteForm
+            title="Invite link"
+            description="Whoever opens it signs in and joins the waiting list: you then link them to a player. It is shown only once."
+          />
+        </DialogContent>
+      </Dialog>
+      {active.length > 0 && (
         <ul>
-          {invites.map((invite) => (
+          {active.map((invite) => (
             <InviteItem key={invite.id} invite={invite} />
           ))}
         </ul>
@@ -425,7 +475,7 @@ export function AccountsPanel({
   canEdit: boolean;
 }) {
   if (accounts.length === 0) {
-    return <p className="text-small text-fg-muted px-4 py-3">Nobody has joined yet.</p>;
+    return <p className="text-small text-fg-muted px-4 py-3">Nobody is waiting to be linked.</p>;
   }
   const unlinkedMembers = members.filter((member) => !member.userId);
   return (

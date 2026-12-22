@@ -504,7 +504,7 @@ export function WarBoard({
           </ul>
           {members.length === 0 && (
             <p className="text-small text-fg-muted">
-              This battlegroup has no members yet. Add them in Admin.
+              This battlegroup has no members yet. Add them in Members.
             </p>
           )}
         </section>

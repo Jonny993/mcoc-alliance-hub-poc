@@ -20,6 +20,7 @@ export function MemberFields({
   defaultName,
   disabled,
   lockBattlegroup = false,
+  lockRole = false,
   onBattlegroupChange,
 }: {
   member?: AllianceMember | undefined;
@@ -29,6 +30,8 @@ export function MemberFields({
   disabled: boolean;
   /** Show the battlegroup as fixed text instead of a choice (it is still submitted). */
   lockBattlegroup?: boolean;
+  /** Show the role as fixed text instead of a choice (it is still submitted). */
+  lockRole?: boolean;
   onBattlegroupChange?: ((battlegroup: number) => void) | undefined;
 }) {
   return (
@@ -78,15 +81,28 @@ export function MemberFields({
           </NativeSelect>
         </Field>
       )}
-      <Field label="Role">
-        <NativeSelect name="role" defaultValue={member?.role ?? "member"} disabled={disabled}>
-          {memberRoles.map((role) => (
-            <option key={role} value={role}>
-              {roleLabels[role]}
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
+      {lockRole ? (
+        <Field label="Role">
+          <input type="hidden" name="role" value={member?.role ?? "member"} />
+          <Input
+            readOnly
+            tabIndex={-1}
+            value={roleLabels[member?.role ?? "member"]}
+            aria-label="Role"
+            className="bg-surface-2 cursor-not-allowed"
+          />
+        </Field>
+      ) : (
+        <Field label="Role">
+          <NativeSelect name="role" defaultValue={member?.role ?? "member"} disabled={disabled}>
+            {memberRoles.map((role) => (
+              <option key={role} value={role}>
+                {roleLabels[role]}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+      )}
     </div>
   );
 }

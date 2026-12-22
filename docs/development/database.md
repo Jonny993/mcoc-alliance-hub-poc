@@ -53,7 +53,7 @@ The Neon serverless **HTTP** driver is used everywhere (Vercel, CI, local). It n
 
 ## Alliance and members
 
-`alliances` and `alliance_members` (`packages/db/src/schema/alliance.ts`). A member has an in-game name (required, unique per alliance, case-insensitive), an optional Telegram name (no email), exactly one battlegroup (1 to 3), a role (`officer` or `member`) and a nullable `user_id` that the admin sets to link the member to a signed-in account. An alliance has a `tag` (required, symbols allowed, e.g. `XMN·D`) and a unique `slug` derived from it, used in the addresses. The hub admin is not a member role (see [Authentication](authentication.md)) and takes no seat among the 30; an admin who also plays has a normal member row as well. A war stores the opposing alliance as two optional texts, `opponent_tag` and `opponent`; there is no table of opposing alliances. The limits (30 members, 10 per battlegroup) are enforced by the conditional `insert`/`update` statements in `apps/web/src/features/alliance/actions.ts`, because the HTTP driver has no interactive transactions. Only the hub admin can use `/admin` (and its CSV/JSON exports). Accounts, invites and joined accounts are described in [Authentication](authentication.md).
+`alliances` and `alliance_members` (`packages/db/src/schema/alliance.ts`). A member has an in-game name (required, unique per alliance, case-insensitive), an optional Telegram name (no email), exactly one battlegroup (1 to 3), a role (`officer` or `member`) and a nullable `user_id` that officers or the hub admin set to link the member to a signed-in account. An alliance has a `tag` (required, symbols allowed, e.g. `XMN·D`) and a unique `slug` derived from it, used in the addresses. The hub admin is not a member role (see [Authentication](authentication.md)) and takes no seat among the 30; an admin who also plays has a normal member row as well. A war stores the opposing alliance as two optional texts, `opponent_tag` and `opponent`; there is no table of opposing alliances. The limits (30 members, 10 per battlegroup) are enforced by the conditional `insert`/`update` statements in `apps/web/src/features/alliance/actions.ts`, because the HTTP driver has no interactive transactions. Officers and the hub admin manage players (and use the CSV/JSON exports); only the hub admin can use `/admin`. Accounts, invites and joined accounts are described in [Authentication](authentication.md).
 
 ### Mock data
 
@@ -63,7 +63,7 @@ The admin can rename and delete the alliance (members cascade). Tables that belo
 
 ### Import, export and admin rules
 
-- `/admin` imports members from a CSV (`in_game_name`, `telegram_name`, `battlegroup`, `role`; comma or semicolon, as Excel saves it). The template is at `/admin/template.csv`. The import is all or nothing and repeats the limit checks inside the insert statement.
+- Members & invites (`/members`) imports members from a CSV (`in_game_name`, `telegram_name`, `battlegroup`, `role`; comma or semicolon, as Excel saves it). The template is at `/admin/template.csv`. The import is all or nothing and repeats the limit checks inside the insert statement.
 - Export: `/admin/members.csv` (same format as the import, so it doubles as a backup) and `/admin/members.json`. Cells that start with `=`, `+`, `-` or `@` get a leading apostrophe on export so spreadsheets do not read them as formulas; the import removes it. XLSX is not supported: it needs an extra library, and Excel opens and saves CSV.
 
 ### Rosters

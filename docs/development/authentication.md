@@ -13,20 +13,22 @@ Sign-in uses [Better Auth](https://www.better-auth.com), hosted in `apps/web` (d
 
 ## Roles
 
-| Role      | Who                                                      | Can do                                                                        |
-| --------- | -------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Hub admin | An account whose verified email is in `HUB_ADMIN_EMAILS` | Everything, in every alliance; creates alliances; `/admin`, invites, accounts |
-| Officer   | A linked account whose member entry has role `officer`   | War seasons, defense, war plan and every member's roster of their alliance    |
-| Member    | A linked account whose member entry has role `member`    | Their own roster; everything else in their alliance is read-only              |
+| Role      | Who                                                      | Can do                                                                           |
+| --------- | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Hub admin | An account whose verified email is in `HUB_ADMIN_EMAILS` | Everything, in every alliance; creates, renames and deletes alliances (`/admin`) |
+| Officer   | A linked account whose member entry has role `officer`   | War seasons, defense, war plan, rosters, players, invites and accounts of theirs |
+| Member    | A linked account whose member entry has role `member`    | Their own roster; everything else in their alliance is read-only                 |
+
+An officer cannot demote, remove or unlink themselves, nor an officer somebody else appointed (`alliance_members.officer_appointed_by`). Officers appointed before this was recorded can only be demoted by the hub admin.
 
 Telegram gives no email, so the hub admin must sign in with Google or Discord.
 
 ## Invites
 
-- The hub admin enters an alliance and creates an **invite link** in `/admin` (Invite links) and sends it by hand, for example on Telegram. The link is `…/invite/<token>`, shown once, valid for 1, 7 or 30 days and revocable.
-- Someone who opens the link signs in and presses **Join the alliance**. The account then appears under **Accounts** in `/admin`, where the admin links it to the player's member entry (or removes it).
-- **Player link**: the invite button on a member's row in `/admin` makes a link for that player only. Whoever accepts it is linked to the member at once. It works once, and a new one replaces the previous.
-- For a general link, **Accounts** links the joined account to a member, or **New player** creates the member already linked.
+- An officer or the hub admin creates an **invite link** in **Members & invites** (Invites tab) and sends it by hand, for example on Telegram. The link is `…/invite/<token>`, shown once, valid for 1, 7 or 30 days and revocable.
+- Someone who opens the link signs in and presses **Join the alliance**. The account then appears under **Waiting to be linked** in the Invites tab, where it is linked to the player's member entry (or removed).
+- **Player link**: the invite button on a player's row (Players tab) makes a link for that player only. Whoever accepts it is linked to the member at once. It works once, and a new one replaces the previous.
+- For a general link, **Waiting to be linked** links the joined account to a member, or **New player** creates the member already linked.
 - Local development with no provider configured opens the whole app as the hub admin (never on Vercel). A local production build (`pnpm start`, e2e) also needs `LOCAL_OPEN_ACCESS=true`.
 
 ## Environment variables
@@ -73,10 +75,10 @@ Replace `<domain>` with the deployment's address, for example the production dom
 
 1. Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://mcoc-alliance-hub-poc.vercel.app`, at least one provider and `HUB_ADMIN_EMAILS` on Vercel, then redeploy.
 2. Open `/login` and sign in with Google or Discord using one of the admin emails.
-3. On `/dashboard` add the alliance (or enter an existing one), add its members in `/admin`, create an invite link and, when people join, link each account to its member entry.
+3. On `/dashboard` add the alliance (or enter an existing one), add its players in `/members` and invite them from their row.
 
 Until step 1 is done nothing is accessible on Vercel: `/login` says sign-in is not set up.
 
 ## Database
 
-Migration `0014_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, the alliance `tag`, the war `opponent_tag`, and makes `alliance_members.user_id` a reference to `users`. `alliances.owner_user_id` is not used. Migration `0016_player_invites` adds `alliance_invites.member_id`. Migration `0015_alliance_slug` adds `alliances.slug` (unique) and gives existing alliances without a tag one made from the initials of their name. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.
+Migration `0014_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, the alliance `tag`, the war `opponent_tag`, and makes `alliance_members.user_id` a reference to `users`. `alliances.owner_user_id` is not used. Migration `0016_player_invites` adds `alliance_invites.member_id`. Migration `0017_officer_appointed_by` adds `alliance_members.officer_appointed_by`. Migration `0015_alliance_slug` adds `alliances.slug` (unique) and gives existing alliances without a tag one made from the initials of their name. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.

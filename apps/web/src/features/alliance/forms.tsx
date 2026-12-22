@@ -23,7 +23,7 @@ import {
   updateMember,
   type ActionState,
 } from "./actions";
-import { PlayerInvite } from "./access-panel";
+import { PlayerInvite, PlayerUnlink } from "./access-panel";
 import { Field, MemberFields } from "./member-fields";
 import { roleLabels } from "./schema";
 
@@ -146,8 +146,11 @@ export function MemberRow({
   member,
   members,
   canEdit,
+  locked = false,
 }: {
   member: AllianceMember;
+  /** Their role, account and place in the alliance are not for this viewer to take away. */
+  locked?: boolean;
   /** Every member of the alliance, to offer a swap when the target battlegroup is full. */
   members: AllianceMember[];
   canEdit: boolean;
@@ -191,6 +194,7 @@ export function MemberRow({
         </div>
         <p className="text-small text-fg-muted truncate">
           {member.telegramName ? `@${member.telegramName}` : "No Telegram name"}
+          {canEdit && (member.userId ? " · Linked" : " · Not linked")}
         </p>
         <Feedback state={roleState} />
       </div>
@@ -202,7 +206,7 @@ export function MemberRow({
         <div className="flex items-center gap-1">
           {/* Phone: change the role in the edit modal; the shortcut needs the room of a tablet. */}
           <div className="hidden w-28 shrink-0 md:flex">
-            <form action={changeRole} className="w-full">
+            <form action={changeRole} className={locked ? "hidden" : "w-full"}>
               <input type="hidden" name="memberId" value={member.id} />
               <input
                 type="hidden"
@@ -221,6 +225,9 @@ export function MemberRow({
             </form>
           </div>
           {!member.userId && <PlayerInvite memberId={member.id} name={member.inGameName} />}
+          {member.userId && !locked && (
+            <PlayerUnlink memberId={member.id} name={member.inGameName} />
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -229,32 +236,34 @@ export function MemberRow({
           >
             <Pencil aria-hidden />
           </Button>
-          <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-            <DialogTrigger asChild>
-              <Button variant="danger" size="icon" aria-label={`Remove ${member.inGameName}`}>
-                <Trash2 aria-hidden />
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="md:w-[min(92vw,480px)]">
-              <div className="flex flex-col gap-4 p-5">
-                <DialogTitle>Remove {member.inGameName}?</DialogTitle>
-                <DialogDescription>
-                  {member.inGameName} leaves the alliance and loses their place in battlegroup{" "}
-                  {member.battlegroup}. This cannot be undone.
-                </DialogDescription>
-                <Feedback state={removeState} />
-                <form action={remove} className="flex gap-2">
-                  <input type="hidden" name="memberId" value={member.id} />
-                  <Button type="submit" variant="danger" loading={removing}>
-                    Remove member
-                  </Button>
-                  <DialogClose asChild>
-                    <Button>Cancel</Button>
-                  </DialogClose>
-                </form>
-              </div>
-            </DialogContent>
-          </Dialog>
+          {!locked && (
+            <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+              <DialogTrigger asChild>
+                <Button variant="danger" size="icon" aria-label={`Remove ${member.inGameName}`}>
+                  <Trash2 aria-hidden />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="md:w-[min(92vw,480px)]">
+                <div className="flex flex-col gap-4 p-5">
+                  <DialogTitle>Remove {member.inGameName}?</DialogTitle>
+                  <DialogDescription>
+                    {member.inGameName} leaves the alliance and loses their place in battlegroup{" "}
+                    {member.battlegroup}. This cannot be undone.
+                  </DialogDescription>
+                  <Feedback state={removeState} />
+                  <form action={remove} className="flex gap-2">
+                    <input type="hidden" name="memberId" value={member.id} />
+                    <Button type="submit" variant="danger" loading={removing}>
+                      Remove member
+                    </Button>
+                    <DialogClose asChild>
+                      <Button>Cancel</Button>
+                    </DialogClose>
+                  </form>
+                </div>
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
       )}
       <Dialog
@@ -272,7 +281,12 @@ export function MemberRow({
               with one of its members.
             </DialogDescription>
             <input type="hidden" name="memberId" value={member.id} />
-            <MemberFields member={member} disabled={false} onBattlegroupChange={setTargetGroup} />
+            <MemberFields
+              member={member}
+              disabled={false}
+              lockRole={locked}
+              onBattlegroupChange={setTargetGroup}
+            />
             {needsSwap && (
               <Field label={`Battlegroup ${targetGroup} is full. Swap ${member.inGameName} with:`}>
                 <NativeSelect name="swapWith" required defaultValue="">

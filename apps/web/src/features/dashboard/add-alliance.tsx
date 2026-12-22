@@ -20,7 +20,7 @@ export function AddAlliance() {
           <div className="flex flex-col gap-4 p-5">
             <DialogTitle>Add an alliance</DialogTitle>
             <DialogDescription>
-              After creating it, enter it to add its members in Admin.
+              After creating it, enter it to add its players in Members.
             </DialogDescription>
             <CreateAllianceForm canEdit onCreated={() => setOpen(false)} />
           </div>

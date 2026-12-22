@@ -304,7 +304,7 @@ export function NodeSheet({
 
           {members.length === 0 ? (
             <p className="text-small text-fg-muted">
-              This battlegroup has no members yet. Add them in Admin.
+              This battlegroup has no members yet. Add them in Members.
             </p>
           ) : (
             <fieldset disabled={!canEdit} className="flex shrink-0 flex-col gap-3">
