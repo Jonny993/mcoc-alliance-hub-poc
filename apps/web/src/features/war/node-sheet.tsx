@@ -34,6 +34,7 @@ import {
   BONUSES_PER_NODE,
   bonusesLeft,
   broughtChampionIds,
+  canReach,
   routeConflicts,
   teamFirst,
   totalDeaths,
@@ -174,6 +175,11 @@ export function WarNodeSheet({
   );
   const selected = candidates.find(({ entry }) => entry.championId === championId);
   const owner = selected?.owners.find((o) => o.member.id === memberId);
+  /** Who can be picked for this node: not those whose other fights rule it out. */
+  const reachable = (owners: readonly Owner[]) =>
+    owners.filter(
+      (o) => o.member.id === current?.attacker?.memberId || canReach(nodes, o.member.id, node),
+    );
   /** The counter as saved, for when nobody can bring it any more (it still has to be visible). */
   const saved = current?.attacker?.champion.id === championId ? current?.attacker : undefined;
   const shownChampion = selected?.entry ?? saved?.champion;
@@ -493,7 +499,8 @@ export function WarNodeSheet({
                             <span className="text-caption text-fg-muted shrink-0 text-right">
                               {entry.stars}★ {championStats(entry)}
                               <span className="block">
-                                {owners.length} {owners.length === 1 ? "player" : "players"}
+                                {reachable(owners).length}{" "}
+                                {reachable(owners).length === 1 ? "player" : "players"}
                               </span>
                             </span>
                           </button>
@@ -523,15 +530,24 @@ export function WarNodeSheet({
                     }
                   >
                     <option value="">No player yet</option>
-                    {teamFirst(selected.owners, nodes, selected.entry.championId, node, teams).map(
-                      ({ member: m, entry, inTeam }) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name} · {entry.stars}★ {championStats(entry)}
-                          {inTeam ? " · in team" : ""}
-                        </option>
-                      ),
-                    )}
+                    {teamFirst(
+                      reachable(selected.owners),
+                      nodes,
+                      selected.entry.championId,
+                      node,
+                      teams,
+                    ).map(({ member: m, entry, inTeam }) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} · {entry.stars}★ {championStats(entry)}
+                        {inTeam ? " · in team" : ""}
+                      </option>
+                    ))}
                   </NativeSelect>
+                  {reachable(selected.owners).length < selected.owners.length && (
+                    <span className="text-caption">
+                      Players whose route cannot take this node are not listed.
+                    </span>
+                  )}
                 </label>
               )}
 

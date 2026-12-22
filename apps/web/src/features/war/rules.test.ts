@@ -7,6 +7,7 @@ import {
   bannedSet,
   bonusesLeft,
   broughtChampionIds,
+  canReach,
   chatMessage,
   cleanCounters,
   pathColumn,
@@ -250,5 +251,34 @@ describe("war teams", () => {
     expect([...broughtChampionIds([], 7, undefined, teams)]).toEqual([3]);
     const [plan] = playerPlans([{ id: 7, name: "Ann", telegramName: null }], [], 3, teams);
     expect(plan?.champions.map((champion) => champion.id)).toEqual([3]);
+  });
+});
+
+describe("canReach", () => {
+  const taken = (node: number): WarNodeView => ({
+    battlegroup: 1,
+    node,
+    defender: undefined,
+    attacker: {
+      memberId: 8,
+      memberName: "Ann",
+      telegramName: null,
+      champion: lite(3),
+      stars: 7,
+      rank: 5,
+      signature: 0,
+      ascension: 0,
+    },
+    strategy: "",
+    videoUrl: "",
+    deaths: [],
+  });
+
+  it("rules out the same row of the paths and the same island", () => {
+    expect(canReach([taken(1)], 8, 5)).toBe(false);
+    expect(canReach([taken(37)], 8, 38)).toBe(false);
+    expect(canReach([taken(1)], 8, 14)).toBe(true);
+    expect(canReach([taken(37)], 8, 40)).toBe(true);
+    expect(canReach([taken(1)], 7, 5)).toBe(true);
   });
 });

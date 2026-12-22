@@ -268,3 +268,14 @@ export function teamFirst<T extends { member: { id: number } }>(
     }))
     .sort((a, b) => Number(b.inTeam) - Number(a.inTeam));
 }
+
+/**
+ * Whether a player can take a node on top of the fights they already have: not a second node on the
+ * same row of the paths or on the same island, nor one of the other diamond column.
+ */
+export function canReach(nodes: readonly WarNodeView[], memberId: number, node: number): boolean {
+  const others = nodes
+    .filter((n) => n.attacker?.memberId === memberId && n.node !== node)
+    .map((n) => n.node);
+  return !routeConflicts([...others, node]).has(node);
+}
