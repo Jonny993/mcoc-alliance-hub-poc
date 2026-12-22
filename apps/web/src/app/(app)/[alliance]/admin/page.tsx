@@ -6,9 +6,8 @@ import { redirect } from "next/navigation";
 import { AllianceHeader } from "@/features/alliance/alliance-settings";
 import { isHubAdmin } from "@/features/alliance/permissions";
 import { getAlliance, type AllianceOverview } from "@/features/alliance/queries";
-import { AdminTabs } from "@/features/defense/admin-tabs";
 
-export const metadata: Metadata = { title: "Admin" };
+export const metadata: Metadata = { title: "Alliance settings" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
@@ -24,8 +23,7 @@ export default async function AdminPage() {
   if (failed) {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <PageTitle>Admin</PageTitle>
-        <AdminTabs current="alliance" />
+        <PageTitle>Alliance settings</PageTitle>
         <p
           role="alert"
           className="rounded-card border-line bg-surface text-body text-fg border p-4"
@@ -43,8 +41,7 @@ export default async function AdminPage() {
   if (!(await isHubAdmin())) redirect("/dashboard");
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <PageTitle>Admin</PageTitle>
-      <AdminTabs current="alliance" />
+      <PageTitle>Alliance settings</PageTitle>
       <AllianceHeader
         allianceId={alliance.id}
         name={alliance.name}

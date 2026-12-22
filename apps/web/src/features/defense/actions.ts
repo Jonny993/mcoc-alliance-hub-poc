@@ -116,7 +116,7 @@ export async function startSeason(
   if (!(await canPlanDefense())) return READ_ONLY;
   const input = parsed.data;
   const overview = await getAlliance();
-  if (!overview) return { ok: false, message: "Create the alliance in Admin first." };
+  if (!overview) return { ok: false, message: "Create the alliance from My alliances first." };
   const allianceId = overview.alliance.id;
 
   const [duplicate] = await db()

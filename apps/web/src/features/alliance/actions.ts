@@ -2,12 +2,13 @@
 
 import {
   allianceAccounts,
+  allianceInvites,
   allianceMembers,
   alliances,
   MAX_ALLIANCE_MEMBERS,
   MEMBERS_PER_BATTLEGROUP,
 } from "@mcoc/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -191,6 +192,8 @@ export async function updateMember(
     when m.role = 'officer' then m.officer_appointed_by
     else ${(await getViewer()).userId}::text end`;
 
+  if (role === "officer") await revokeLinksOnPromotion(id.data);
+
   let updated;
   try {
     updated = swap?.success
@@ -241,6 +244,20 @@ export async function updateMember(
   return { ok: true, message: `${inGameName} saved.`, savedAt: Date.now() };
 }
 
+/** On a promotion the links made for the plain member stop working: they would give the role. */
+async function revokeLinksOnPromotion(memberId: number) {
+  await db()
+    .update(allianceInvites)
+    .set({ revokedAt: sql`now()` })
+    .where(
+      and(
+        eq(allianceInvites.memberId, memberId),
+        isNull(allianceInvites.revokedAt),
+        sql`exists (select 1 from ${allianceMembers} m where m.id = ${memberId} and m.role = 'member')`,
+      ),
+    );
+}
+
 /** Removes a member from the alliance. */
 export async function removeMember(
   _previous: ActionState,
@@ -265,6 +282,7 @@ export async function setMemberRole(
   if (!id.success || !role.success) return FORM_ERROR;
   if (!(await canManageRow("member", id.data))) return READ_ONLY;
   if (role.data === "member" && !(await canDemote(id.data))) return PROTECTED;
+  if (role.data === "officer") await revokeLinksOnPromotion(id.data);
   const appointedBy = (await getViewer()).userId;
   await db()
     .update(allianceMembers)

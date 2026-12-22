@@ -19,7 +19,7 @@ test("admin is reachable from the navigation", async ({ page, isMobile }) => {
   await page.goto(await allianceUrl(page, "war"));
   const nav = page.getByRole("navigation", { name: "Main" }).locator("visible=true");
   if (isMobile) await nav.getByRole("link", { name: "More" }).click();
-  await page.getByRole("link", { name: "Admin" }).locator("visible=true").click();
+  await page.getByRole("link", { name: "Alliance settings" }).locator("visible=true").click();
   await expect(page).toHaveURL(/\/(admin|dashboard)$/);
 });
 

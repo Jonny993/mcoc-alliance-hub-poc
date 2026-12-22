@@ -1,12 +1,24 @@
 <!-- @dsCard group="Display" height=72 -->
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Avatar — preview</title></head>
-<body>
-<div id="root" class="mh-demo"></div>
-<script>
-  var M = window.MCOC, h = React.createElement;
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment,null,h(M.Avatar,{name:'Xawhi'}),h(M.Avatar,{name:'Dark Evil'}),h(M.Avatar,{initials:'IJ',round:true})));
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>Avatar — preview</title>
+  </head>
+  <body>
+    <div id="root" class="mh-demo"></div>
+    <script>
+      var M = window.MCOC,
+        h = React.createElement;
+      ReactDOM.createRoot(document.getElementById("root")).render(
+        h(
+          React.Fragment,
+          null,
+          h(M.Avatar, { name: "Xawhi" }),
+          h(M.Avatar, { name: "Dark Evil" }),
+          h(M.Avatar, { initials: "IJ", round: true }),
+        ),
+      );
+    </script>
+  </body>
 </html>

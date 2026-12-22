@@ -1,5 +1,4 @@
 import { BATTLEGROUPS, MAX_ALLIANCE_MEMBERS, MEMBERS_PER_BATTLEGROUP } from "@mcoc/db/schema";
-import { Badge } from "@mcoc/ui/badge";
 import { NavTabs } from "@mcoc/ui/nav-tabs";
 import { PageTitle } from "@mcoc/ui/page-title";
 import type { Metadata, Route } from "next";
@@ -8,6 +7,7 @@ import { redirect } from "next/navigation";
 
 import { getViewer } from "@/features/auth/access";
 import { mayDemote } from "@/features/auth/access-rules";
+import { requirePlanner } from "@/features/auth/guard";
 import { AccountsPanel, InvitesPanel } from "@/features/alliance/access-panel";
 import { AddMemberDialog, MemberRow } from "@/features/alliance/forms";
 import { ImportExportDialog } from "@/features/alliance/import-export-dialog";
@@ -32,6 +32,7 @@ export default async function MembersPage({
 }: PageProps<"/[alliance]/members">) {
   const { alliance: slug } = await params;
   const query = await searchParams;
+  await requirePlanner(slug);
   let canEdit = false;
   const viewer = await getViewer();
 
@@ -161,16 +162,14 @@ export default async function MembersPage({
           >
             <div className="flex items-center justify-between gap-2 px-4 py-3">
               <h2 className="heading text-fg text-[17px] font-bold">Waiting to be linked</h2>
-              <span className="flex items-center gap-2">
-                <Badge>{waiting.length}</Badge>
-                <RefreshButton label="Refresh the waiting list" />
-              </span>
+              <RefreshButton label="Refresh the waiting list" />
             </div>
             <AccountsPanel
               accounts={waiting}
               members={members}
               allianceId={alliance.id}
               canEdit={canEdit}
+              lockedIds={members.filter((m) => !mayDemote(viewer, m)).map((m) => m.id)}
             />
           </section>
           <section

@@ -6,7 +6,8 @@ import { PageTitle } from "@mcoc/ui/page-title";
 
 import { sectionHref } from "@/features/alliance/slug";
 import { getAccess, getViewer } from "@/features/auth/access";
-import { moreIds, navGroups } from "@/features/shell/navigation";
+import { mayPlan } from "@/features/auth/access-rules";
+import { isShown, moreIds, navGroups } from "@/features/shell/navigation";
 
 export const metadata: Metadata = { title: "More" };
 
@@ -14,7 +15,9 @@ export const metadata: Metadata = { title: "More" };
 export default async function MorePage() {
   const { hubAdmin } = await getViewer();
   const access = await getAccess().catch(() => null);
-  const shown = moreIds.filter((id) => hubAdmin || id !== "admin");
+  const shown = moreIds.filter((id) =>
+    isShown(id, { admin: hubAdmin, planner: hubAdmin || mayPlan(access?.role) }),
+  );
   const groups = navGroups
     .map((group) => ({ ...group, items: group.items.filter((item) => shown.includes(item.id)) }))
     .filter((group) => group.items.length > 0);

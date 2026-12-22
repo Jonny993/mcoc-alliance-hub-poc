@@ -64,6 +64,9 @@ export default async function DefensePage({
     );
   }
   if (data.kind === "no-season") {
+    if (!(await canPlanDefense())) {
+      return shell(<Notice>No season yet. An officer has to start one.</Notice>);
+    }
     return shell(
       <Notice>
         No season has been started yet. Start one in{" "}

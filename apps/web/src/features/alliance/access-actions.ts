@@ -32,6 +32,10 @@ const PROTECTED: ActionState = {
   message:
     "You cannot do this to yourself or to an officer someone else appointed. Ask the hub admin.",
 };
+const OFFICER_ROW: ActionState = {
+  ok: false,
+  message: "Only the hub admin or whoever appointed this officer can give the role to an account.",
+};
 const FORM_ERROR: ActionState = { ok: false, message: "Check the fields and try again." };
 
 export interface InviteState extends ActionState {
@@ -67,6 +71,8 @@ export async function createInvite(
       )
       .limit(1);
     if (!member) return FORM_ERROR;
+    // Whoever accepts the link gets the role of the player.
+    if (!(await canDemote(memberId))) return OFFICER_ROW;
     if (member.userId) return { ok: false, message: "This player already has an account." };
     // Only the newest link of a player works.
     await db()
@@ -161,6 +167,7 @@ export async function linkAccount(
   if (!accountId.success || !memberId.success) return FORM_ERROR;
   // The statement below keeps the account in the same alliance as the player.
   if (!(await canManageRow("member", memberId.data))) return DENIED;
+  if (!(await canDemote(memberId.data))) return OFFICER_ROW;
   // Same alliance on both sides, and neither side already linked, checked in the statement.
   const linked = await db().execute(sql`
     update ${allianceMembers} as m set user_id = a.user_id, updated_at = now()

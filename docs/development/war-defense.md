@@ -1,6 +1,6 @@
 # War defense
 
-`/defense` plans the defense of an Alliance War season before the attack ([#93](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/93)). The attack phase will exclude the champions placed here. Seasons and globals are managed in `/<slug>/season` (the War season page; for the hub admin, a tab of Admin).
+`/defense` plans the defense of an Alliance War season before the attack ([#93](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/93)). The attack phase will exclude the champions placed here. Seasons and globals are managed in `/<slug>/season` (**War season**, in the Admin group of the menu, for officers and the hub admin).
 
 ## Seasons
 

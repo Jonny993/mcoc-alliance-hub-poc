@@ -193,8 +193,12 @@ export function MemberRow({
           )}
         </div>
         <p className="text-small text-fg-muted truncate">
-          {member.telegramName ? `@${member.telegramName}` : "No Telegram name"}
-          {canEdit && (member.userId ? " · Linked" : " · Not linked")}
+          {[
+            member.telegramName && `@${member.telegramName}`,
+            canEdit ? (member.userId ? "Linked" : "Not linked") : null,
+          ]
+            .filter(Boolean)
+            .join(" · ") || "No Telegram name"}
         </p>
         <Feedback state={roleState} />
       </div>
@@ -224,12 +228,13 @@ export function MemberRow({
               </Button>
             </form>
           </div>
-          {!member.userId && <PlayerInvite memberId={member.id} name={member.inGameName} />}
+          {!member.userId && !locked && (
+            <PlayerInvite memberId={member.id} name={member.inGameName} />
+          )}
           {member.userId && !locked && (
             <PlayerUnlink memberId={member.id} name={member.inGameName} />
           )}
           <Button
-            variant="ghost"
             size="icon"
             aria-label={`Edit ${member.inGameName}`}
             onClick={() => setEditing(true)}

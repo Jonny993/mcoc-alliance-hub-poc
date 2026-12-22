@@ -2,9 +2,8 @@ import { PageTitle } from "@mcoc/ui/page-title";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
-import { getViewer } from "@/features/auth/access";
 import { getAlliance } from "@/features/alliance/queries";
-import { AdminTabs } from "@/features/defense/admin-tabs";
+import { requirePlanner } from "@/features/auth/guard";
 import { canPlanDefense } from "@/features/defense/permissions";
 import {
   getChampionCatalog,
@@ -21,19 +20,18 @@ import { TierSettingsEditor } from "@/features/war/war-forms";
 export const metadata: Metadata = { title: "War season" };
 export const dynamic = "force-dynamic";
 
-async function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      {/* Officers come here from war and defense: for them this is not part of Admin. */}
-      <PageTitle>{(await getViewer()).hubAdmin ? "Admin" : "War season"}</PageTitle>
-      <AdminTabs current="season" />
+      <PageTitle>War season</PageTitle>
       {children}
     </div>
   );
 }
 
-export default async function SeasonAdminPage({ params }: PageProps<"/[alliance]/season">) {
+export default async function SeasonPage({ params }: PageProps<"/[alliance]/season">) {
   const { alliance: slug } = await params;
+  await requirePlanner(slug);
   let data;
   try {
     const overview = await getAlliance();

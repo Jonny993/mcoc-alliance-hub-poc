@@ -1,12 +1,22 @@
 <!-- @dsCard group="Layout" height=88 -->
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>PageTitle — preview</title></head>
-<body>
-<div id="root" class="mh-demo-col"></div>
-<script>
-  var M = window.MCOC, h = React.createElement;
-  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{width:'100%'}},h(M.PageTitle,{actions:h(M.Select,null,'War 1')},'War plan')));
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>PageTitle — preview</title>
+  </head>
+  <body>
+    <div id="root" class="mh-demo-col"></div>
+    <script>
+      var M = window.MCOC,
+        h = React.createElement;
+      ReactDOM.createRoot(document.getElementById("root")).render(
+        h(
+          "div",
+          { style: { width: "100%" } },
+          h(M.PageTitle, { actions: h(M.Select, null, "War 1") }, "War plan"),
+        ),
+      );
+    </script>
+  </body>
 </html>

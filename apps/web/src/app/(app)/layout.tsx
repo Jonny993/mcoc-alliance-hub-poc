@@ -7,6 +7,7 @@ import { ClassIconProvider } from "@mcoc/ui/class-icon";
 import { getAllianceName } from "@/features/alliance/queries";
 import { ALLIANCE_HEADER } from "@/features/alliance/slug";
 import { getAccess, getMyAlliances, getViewer } from "@/features/auth/access";
+import { mayPlan } from "@/features/auth/access-rules";
 import { UserMenu } from "@/features/auth/user-menu";
 import { AppShell } from "@/features/shell/app-shell";
 import { RememberPage } from "@/features/shell/remember-page";
@@ -36,6 +37,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         allianceName={allianceName}
         allianceSlug={slug}
         showAdmin={viewer.hubAdmin}
+        showPlanning={viewer.hubAdmin || mayPlan(access?.role)}
         canSwitch={viewer.hubAdmin || viewer.memberships.length > 1}
         account={authEnabled() ? <UserMenu playerName={playerName ?? undefined} /> : null}
       >

@@ -16,6 +16,7 @@ export function RefreshButton({ label, children }: { label: string; children?: s
     <Button
       aria-label={children ? undefined : label}
       title={label}
+      size={children ? "md" : "icon"}
       loading={pending}
       onClick={() => startTransition(() => router.refresh())}
     >

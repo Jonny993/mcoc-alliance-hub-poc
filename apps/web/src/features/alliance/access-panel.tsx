@@ -102,47 +102,33 @@ function InviteItem({ invite }: { invite: InviteRow }) {
     },
     initial,
   );
-  const status = invite.used ? "used" : inviteStatus(invite);
   return (
     <li className="border-line flex items-center gap-3 border-t px-4 py-2">
       <div className="min-w-0 flex-1">
         <p className="text-small text-fg truncate">
           {invite.memberName ? `${invite.memberName} · ` : ""}Created {dateLabel(invite.createdAt)}
         </p>
-        <p className="text-caption text-fg-muted">
-          {status === "valid"
-            ? `Valid until ${dateLabel(invite.expiresAt)}`
-            : status === "expired"
-              ? `Expired ${dateLabel(invite.expiresAt)}`
-              : status === "used"
-                ? "Accepted"
-                : "Revoked"}
-        </p>
+        <p className="text-caption text-fg-muted">Valid until {dateLabel(invite.expiresAt)}</p>
       </div>
-      <Badge tone={status === "valid" ? "accent" : "neutral"}>{status}</Badge>
-      {status === "valid" && (
-        <>
-          <Button
-            variant="danger"
-            size="icon"
-            aria-label={`Revoke the invite created ${dateLabel(invite.createdAt)}`}
-            onClick={() => setOpen(true)}
-          >
-            <X aria-hidden />
-          </Button>
-          <ConfirmDialog
-            open={open}
-            onOpenChange={setOpen}
-            title="Revoke this invite?"
-            description="The link stops working at once. People who already joined with it stay in the alliance."
-            confirmLabel="Revoke invite"
-            action={action}
-            pending={pending}
-            state={state}
-            fields={{ inviteId: invite.id }}
-          />
-        </>
-      )}
+      <Button
+        variant="danger"
+        size="icon"
+        aria-label={`Revoke the invite created ${dateLabel(invite.createdAt)}`}
+        onClick={() => setOpen(true)}
+      >
+        <X aria-hidden />
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Revoke this invite?"
+        description="The link stops working at once. People who already joined with it stay in the alliance."
+        confirmLabel="Revoke invite"
+        action={action}
+        pending={pending}
+        state={state}
+        fields={{ inviteId: invite.id }}
+      />
     </li>
   );
 }
@@ -195,7 +181,6 @@ export function PlayerInvite({ memberId, name }: { memberId: number; name: strin
   return (
     <>
       <Button
-        variant="ghost"
         size="icon"
         aria-label={`Invite ${name}`}
         title={`Invite ${name}`}
@@ -261,7 +246,6 @@ export function PlayerUnlink({ memberId, name }: { memberId: number; name: strin
   return (
     <>
       <Button
-        variant="ghost"
         size="icon"
         aria-label={`Unlink the account of ${name}`}
         title={`Unlink the account of ${name}`}
@@ -366,7 +350,9 @@ function AccountItem({
   unlinkedMembers,
   allianceId,
   canEdit,
+  locked,
 }: {
+  locked: boolean;
   allianceId: number;
   account: AccountRow;
   linked: AllianceMember | undefined;
@@ -396,7 +382,7 @@ function AccountItem({
         {linked ? <Badge tone="outline">{linked.inGameName}</Badge> : <Badge>not linked</Badge>}
         {canEdit && (
           <>
-            {linked && (
+            {linked && !locked && (
               <form action={unlink}>
                 <input type="hidden" name="memberId" value={linked.id} />
                 <Button
@@ -409,14 +395,16 @@ function AccountItem({
                 </Button>
               </form>
             )}
-            <Button
-              variant="danger"
-              size="icon"
-              aria-label={`Remove ${account.name} from the alliance`}
-              onClick={() => setRemoveOpen(true)}
-            >
-              <UserMinus aria-hidden />
-            </Button>
+            {!locked && (
+              <Button
+                variant="danger"
+                size="icon"
+                aria-label={`Remove ${account.name} from the alliance`}
+                onClick={() => setRemoveOpen(true)}
+              >
+                <UserMinus aria-hidden />
+              </Button>
+            )}
             <ConfirmDialog
               open={removeOpen}
               onOpenChange={setRemoveOpen}
@@ -468,16 +456,21 @@ export function AccountsPanel({
   members,
   allianceId,
   canEdit,
+  lockedIds,
 }: {
   allianceId: number;
   accounts: AccountRow[];
   members: AllianceMember[];
   canEdit: boolean;
+  /** Officers whose role and account this viewer cannot touch. */
+  lockedIds: number[];
 }) {
   if (accounts.length === 0) {
     return <p className="text-small text-fg-muted px-4 py-3">Nobody is waiting to be linked.</p>;
   }
-  const unlinkedMembers = members.filter((member) => !member.userId);
+  const unlinkedMembers = members.filter(
+    (member) => !member.userId && !lockedIds.includes(member.id),
+  );
   return (
     <ul>
       {accounts.map((account) => (
@@ -485,6 +478,9 @@ export function AccountsPanel({
           key={account.id}
           account={account}
           linked={members.find((member) => member.userId === account.userId)}
+          locked={members.some(
+            (member) => member.userId === account.userId && lockedIds.includes(member.id),
+          )}
           unlinkedMembers={unlinkedMembers}
           allianceId={allianceId}
           canEdit={canEdit}

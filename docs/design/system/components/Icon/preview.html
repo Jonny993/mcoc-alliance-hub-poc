@@ -1,12 +1,28 @@
 <!-- @dsCard group="Foundations" height=72 -->
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Icon — preview</title></head>
-<body>
-<div id="root" class="mh-demo"></div>
-<script>
-  var M = window.MCOC, h = React.createElement;
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment,null,M.Icon.names.map(function(n){return h('span',{key:n,title:n,style:{color:'var(--text)'}},h(M.Icon,{name:n}))})));
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>Icon — preview</title>
+  </head>
+  <body>
+    <div id="root" class="mh-demo"></div>
+    <script>
+      var M = window.MCOC,
+        h = React.createElement;
+      ReactDOM.createRoot(document.getElementById("root")).render(
+        h(
+          React.Fragment,
+          null,
+          M.Icon.names.map(function (n) {
+            return h(
+              "span",
+              { key: n, title: n, style: { color: "var(--text)" } },
+              h(M.Icon, { name: n }),
+            );
+          }),
+        ),
+      );
+    </script>
+  </body>
 </html>

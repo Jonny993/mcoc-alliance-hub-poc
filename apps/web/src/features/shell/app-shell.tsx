@@ -11,7 +11,7 @@ import { Logo } from "@mcoc/ui/logo";
 
 import { appLogoVariant } from "@/lib/brand";
 
-import { bottomItems, moreIds, navGroups, sectionIdForPath } from "./navigation";
+import { bottomItems, isShown, moreIds, navGroups, sectionIdForPath } from "./navigation";
 import { sectionHref } from "@/features/alliance/slug";
 
 /** Next.js Link for the design-system navigation, which passes plain string hrefs. */
@@ -49,6 +49,7 @@ export function AppShell({
   allianceName,
   allianceSlug,
   showAdmin = false,
+  showPlanning = false,
   canSwitch = false,
   account,
 }: {
@@ -61,6 +62,8 @@ export function AppShell({
   canSwitch?: boolean;
   /** The hub admin sees the Admin section. */
   showAdmin?: boolean;
+  /** Officers and the hub admin see the Admin group. */
+  showPlanning?: boolean;
   /** Sign-in state (a slot, so the shell stays free of server code). */
   account?: ReactNode;
 }) {
@@ -70,10 +73,14 @@ export function AppShell({
     ...entry,
     href: sectionHref(allianceSlug, entry.href),
   });
-  const groups = navGroups.map((group) => ({
-    ...group,
-    items: group.items.filter((entry) => showAdmin || entry.id !== "admin").map(inAlliance),
-  }));
+  const groups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .filter((entry) => isShown(entry.id, { admin: showAdmin, planner: showPlanning }))
+        .map(inAlliance),
+    }))
+    .filter((group) => group.items.length > 0);
   const bottomCurrent = current && moreIds.includes(current) ? "more" : current;
 
   return (

@@ -13,11 +13,11 @@ Sign-in uses [Better Auth](https://www.better-auth.com), hosted in `apps/web` (d
 
 ## Roles
 
-| Role      | Who                                                      | Can do                                                                           |
-| --------- | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Hub admin | An account whose verified email is in `HUB_ADMIN_EMAILS` | Everything, in every alliance; creates, renames and deletes alliances (`/admin`) |
-| Officer   | A linked account whose member entry has role `officer`   | War seasons, defense, war plan, rosters, players, invites and accounts of theirs |
-| Member    | A linked account whose member entry has role `member`    | Their own roster; everything else in their alliance is read-only                 |
+| Role      | Who                                                      | Can do                                                                                                  |
+| --------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Hub admin | An account whose verified email is in `HUB_ADMIN_EMAILS` | Everything, in every alliance; creates, renames and deletes alliances (**Alliance settings**, `/admin`) |
+| Officer   | A linked account whose member entry has role `officer`   | War seasons, defense, war plan, rosters, players, invites and accounts of theirs                        |
+| Member    | A linked account whose member entry has role `member`    | Their own roster; war, defense and other rosters read-only, no Admin group                              |
 
 An officer cannot demote, remove or unlink themselves, nor an officer somebody else appointed (`alliance_members.officer_appointed_by`). Officers appointed before this was recorded can only be demoted by the hub admin.
 
