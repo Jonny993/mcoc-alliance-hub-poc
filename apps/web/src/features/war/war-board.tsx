@@ -28,6 +28,7 @@ import {
   ListChecks,
   Map as MapIcon,
   Pencil,
+  Skull,
   Table2,
   Trash2,
   TriangleAlert,
@@ -269,13 +270,6 @@ export function WarBoard({
           <span>
             Attackers <span className="text-fg font-semibold tabular-nums">{assigned}/50</span>
           </span>
-          <span>
-            Deaths BG{battlegroup}{" "}
-            <span className="text-fg font-semibold tabular-nums">{deathsHere}</span>
-          </span>
-          <span>
-            All BGs <span className="text-fg font-semibold tabular-nums">{warDeaths}</span>
-          </span>
           {conflictNodes.size > 0 && (
             <span className="text-danger flex items-center gap-1">
               <TriangleAlert aria-hidden className="size-4" />
@@ -362,6 +356,12 @@ export function WarBoard({
             )}
             {unassigned === 0 ? "Plan complete" : `${unassigned} nodes to assign`}
           </h2>
+          <p className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums">
+            <Skull aria-hidden className="size-4" />
+            Deaths BG{battlegroup} <span className="text-fg font-semibold">{deathsHere}</span>
+            <span aria-hidden>·</span>
+            All BGs <span className="text-fg font-semibold">{warDeaths}</span>
+          </p>
           {unassigned > 0 && (
             <Button
               size="sm"
