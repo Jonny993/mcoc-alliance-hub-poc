@@ -285,7 +285,7 @@ export function InvitesPanel({ invites, canEdit }: { invites: InviteRow[]; canEd
   const [state, action, pending] = useActionState(createInvite, initialInvite);
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-body text-fg-muted">
+      <p className="text-body text-fg-muted px-4">
         Share the link with a player (for example on Telegram). They sign in with Discord, Google or
         Telegram and join the alliance. The link is shown only once.
       </p>
