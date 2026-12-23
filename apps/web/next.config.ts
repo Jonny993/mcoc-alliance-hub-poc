@@ -27,6 +27,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // When this build was made, shown in Settings.
+  env: { BUILD_TIME: new Date().toISOString() },
   poweredByHeader: false,
   typedRoutes: true,
   // Hide the round Next.js dev-tools badge in `next dev` (it covers the bottom bar on a phone).
