@@ -11,7 +11,7 @@ import { GlobalMark } from "@mcoc/ui/global-mark";
 import { hasGlobal, pickableChampions } from "./rules";
 import type { DefenderView, DefenseMember, GlobalView } from "./types";
 
-const CARD_PAGE = 40;
+const CARD_PAGE = 20;
 
 /**
  * One card per member of the battlegroup: how many defenders they have placed (out of five) and
@@ -136,7 +136,7 @@ export function MemberCard({
     );
   };
   return (
-    <article className="rounded-card border-line bg-surface border p-3">
+    <article className="rounded-card border-line bg-surface border p-3 [contain:content]">
       <header className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-body-strong truncate">{member.name}</h3>
         <span className="text-caption flex shrink-0 items-center gap-1.5 tabular-nums">
