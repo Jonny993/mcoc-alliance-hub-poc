@@ -73,15 +73,16 @@ test("one loader, always in the same place and size, from the click to the finis
     seen.push(...frames);
   }
 
-  // Not inside the menu: the full-size logo, drawn over the whole window.
+  // The full-size logo, in the content area (not shrunk by the menu's icon rules).
   expect(Math.min(...seen.map((f) => f.w))).toBeGreaterThanOrEqual(100);
-  // Same spot in every frame, including the hand-over between the two screens and between routes.
+  // Same spot in every frame, including between routes.
   const [first] = seen;
   if (!first) throw new Error("no loader frame recorded");
   for (const frame of seen) expect({ ...frame, loaders: 1 }).toEqual({ ...first, loaders: 1 });
   // One loader at a time, never two on top of each other.
   expect(Math.max(...seen.map((f) => f.loaders))).toBe(1);
-  // And that spot is the middle of the window.
-  const viewport = page.viewportSize();
-  expect(Math.abs(first.x + first.w / 2 - (viewport?.width ?? 0) / 2)).toBeLessThanOrEqual(2);
+  // Horizontally in the middle of the content area, which is where the page itself starts.
+  const main = await page.getByRole("main").boundingBox();
+  if (!main) throw new Error("no main area");
+  expect(Math.abs(first.x + first.w / 2 - (main.x + main.width / 2))).toBeLessThanOrEqual(2);
 });
