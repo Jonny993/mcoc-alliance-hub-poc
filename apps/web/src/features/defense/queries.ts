@@ -13,6 +13,8 @@ import { getWarNodes, type WarNodeAbility, type WarTier } from "@mcoc/game-data/
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { getAlliance } from "@/features/alliance/queries";
+import { getAccess } from "@/features/auth/access";
+import { mayPlan } from "@/features/auth/access-rules";
 import { championPortraitUrl } from "@/lib/assets";
 import { db } from "@/lib/db";
 
@@ -107,6 +109,11 @@ export async function getDefenseMembers(
   }[],
 ): Promise<DefenseMember[]> {
   if (members.length === 0) return [];
+  // Rosters are for planning: a plain member gets only their own, never the others'.
+  const access = await getAccess();
+  const readableIds = members
+    .filter((member) => mayPlan(access?.role) || member.id === access?.memberId)
+    .map((member) => member.id);
   const rows = await db()
     .select({
       memberId: rosterEntries.memberId,
@@ -123,12 +130,7 @@ export async function getDefenseMembers(
     })
     .from(rosterEntries)
     .innerJoin(champions, eq(champions.id, rosterEntries.championId))
-    .where(
-      inArray(
-        rosterEntries.memberId,
-        members.map((member) => member.id),
-      ),
-    );
+    .where(inArray(rosterEntries.memberId, readableIds));
   return members.map((member) => ({
     id: member.id,
     name: member.inGameName,
