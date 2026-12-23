@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ChampionSearch } from "./champion-search";
+import { focusField } from "../lib/focus-field";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Panel, PanelBody, PanelFooter, PanelHeader } from "./panel";
 
@@ -160,6 +161,20 @@ describe("Panel with an on-screen keyboard", () => {
     second.unmount();
     expect(document.body.style.position).toBe("");
     expect(window.scrollTo).toHaveBeenCalledOnce();
+  });
+});
+
+describe("focusField", () => {
+  it("never leaves the field off screen, even when the first focus is refused", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    render(<input aria-label="Name" />);
+    const field = screen.getByLabelText("Name");
+    vi.spyOn(field, "focus").mockImplementationOnce(() => undefined);
+    focusField(field);
+    focusField(field);
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    expect(field.style.transform).toBe("");
+    vi.unstubAllGlobals();
   });
 });
 

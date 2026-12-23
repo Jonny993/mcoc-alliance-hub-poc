@@ -258,10 +258,11 @@ export function EntryDialog({
                 type="submit"
                 name="intent"
                 value="another"
+                aria-label="Save and add another"
                 loading={pending}
                 disabled={!champion}
               >
-                <Plus aria-hidden /> Save and add another
+                <Plus aria-hidden /> Add another
               </Button>
             )}
             <DialogClose asChild>

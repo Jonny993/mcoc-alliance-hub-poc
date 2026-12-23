@@ -14,11 +14,11 @@ export function focusField(field: HTMLElement) {
     field.focus({ preventScroll: true });
     return;
   }
-  const { transform } = field.style;
   field.style.transform = "translateY(-2000px)";
   field.focus({ preventScroll: true });
   window.requestAnimationFrame(() => {
-    field.style.transform = transform;
+    // Always cleared, never put back to what it was: two calls in one frame would keep it away.
+    field.style.removeProperty("transform");
   });
 }
 
