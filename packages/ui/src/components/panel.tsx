@@ -1,0 +1,95 @@
+"use client";
+
+import { X } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+
+import { cn } from "../lib/cn";
+import { useFrozenPage, useVisibleArea } from "../lib/use-panel-viewport";
+import { Sheet, SheetClose, SheetContent, SheetTitle } from "./sheet";
+
+export interface PanelProps {
+  /** Escape, the X or a tap outside. Ask here before losing unsaved input. */
+  onClose: () => void;
+  children: ReactNode;
+}
+
+/**
+ * Working panel: full screen on phone, on the right edge from the tablet breakpoint up. It always
+ * fits the visible part of the screen (notch, on-screen keyboard) and freezes the page behind it.
+ * Mount it to open it. Inside: `PanelHeader`, anything that must not scroll, `PanelBody`,
+ * `PanelFooter`.
+ *
+ * Focus goes to the field with `autoFocus`; without one it stays on the panel, so a phone does not
+ * open the keyboard.
+ */
+export function Panel({ onClose, children }: PanelProps) {
+  const area = useVisibleArea();
+  useFrozenPage();
+  return (
+    <Sheet open onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        side="right"
+        showClose={false}
+        aria-describedby={undefined}
+        className="w-full gap-2 overscroll-none p-0 md:w-[480px]"
+        style={area ? { top: area.top, bottom: "auto", height: area.height } : undefined}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus({ preventScroll: true });
+        }}
+      >
+        {children}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/** Title and close button, clear of the notch. `aside` is for a short count next to the X. */
+export function PanelHeader({ title, aside }: { title: ReactNode; aside?: ReactNode }) {
+  return (
+    <div
+      data-slot="panel-header"
+      className="flex shrink-0 items-center gap-3 pt-[calc(env(safe-area-inset-top)+1.25rem)] pr-2 pl-4"
+    >
+      <SheetTitle className="min-w-0 flex-1 truncate pr-0">{title}</SheetTitle>
+      {aside !== undefined && (
+        <span className="text-small text-fg-muted tabular-nums" aria-live="polite">
+          {aside}
+        </span>
+      )}
+      <SheetClose
+        aria-label="Close"
+        className="rounded-pill text-fg-muted hover:bg-surface-2 hover:text-fg inline-flex size-11 shrink-0 cursor-pointer items-center justify-center"
+      >
+        <X aria-hidden className="size-5" />
+      </SheetClose>
+    </div>
+  );
+}
+
+/** The only part of the panel that scrolls. */
+export function PanelBody({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="panel-body"
+      className={cn(
+        "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-4 *:shrink-0 last:pb-[max(1rem,env(safe-area-inset-bottom))]",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/** Actions, always in sight at the bottom. `message` (an error) shows right above them. */
+export function PanelFooter({ message, children }: { message?: ReactNode; children: ReactNode }) {
+  return (
+    <div
+      data-slot="panel-footer"
+      className="border-line flex shrink-0 flex-col gap-2 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+    >
+      {message}
+      <div className="flex gap-2">{children}</div>
+    </div>
+  );
+}

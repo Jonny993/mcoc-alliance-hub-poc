@@ -4,26 +4,22 @@ import { Button } from "@mcoc/ui/button";
 import { cn } from "@mcoc/ui/lib/cn";
 
 import { actionButtonClass } from "@/features/shared/action-link";
-import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
+import { ChampionAvatar, GlobalAvatar } from "@mcoc/ui/champion-avatar";
+import { ChampionRow } from "@mcoc/ui/champion-row";
+import { ChampionSearch } from "@mcoc/ui/champion-search";
 import { matchesName } from "@mcoc/ui/champion-picker";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@mcoc/ui/dialog";
+import { championClassLabels } from "@mcoc/ui/champion-card";
+import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import { GlobalMark } from "@mcoc/ui/global-mark";
-import { Input, NativeSelect, SearchField, Textarea } from "@mcoc/ui/input";
-import { Sheet, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
+import { Input, NativeSelect, Textarea } from "@mcoc/ui/input";
+import { Panel, PanelBody, PanelFooter, PanelHeader } from "@mcoc/ui/panel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@mcoc/ui/tabs";
-import { ExternalLink, Minus, Plus, Trash2, TriangleAlert, X } from "lucide-react";
+import { ExternalLink, Minus, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
-import { Effects, GlobalAvatar } from "@/features/defense/node-sheet";
 import { hasGlobal } from "@/features/defense/rules";
-import { useResultKeys } from "@/lib/use-result-keys";
+import { NodeEffects } from "@/features/shared/node-effects";
 import {
   championStats,
   type DefenseMember,
@@ -171,28 +167,12 @@ export function WarNodeSheet({
         x.entry.name.localeCompare(y.entry.name, "en"),
     );
   }, [members, onDefense, banned, immune, nodes, teams, node, limit, current]);
-  const searching = attackerQuery.trim() !== "";
   const attackerMatches = useMemo(
     () =>
-      searching ? candidates.filter(({ entry }) => matchesName(entry.name, attackerQuery)) : [],
-    [candidates, attackerQuery, searching],
-  );
-  const defenderKeys = useResultKeys(
-    defenderMatches,
-    (champion) => {
-      setDefenderId(champion.id);
-      setDefenderQuery("");
-    },
-    "war-defender-option",
-  );
-  const attackerKeys = useResultKeys(
-    attackerMatches,
-    ({ entry }) => {
-      setChampionId(entry.championId);
-      setMemberId(undefined);
-      setAttackerQuery("");
-    },
-    "war-attacker-option",
+      attackerQuery.trim() === ""
+        ? []
+        : candidates.filter(({ entry }) => matchesName(entry.name, attackerQuery)),
+    [candidates, attackerQuery],
   );
   const selected = candidates.find(({ entry }) => entry.championId === championId);
   const owner = selected?.owners.find((o) => o.member.id === memberId);
@@ -297,6 +277,15 @@ export function WarNodeSheet({
       () => onSaved?.(owner?.member.id),
     );
 
+  const chooseAttacker = (id: number) => {
+    setChampionId(id);
+    setMemberId(undefined);
+    setAttackerQuery("");
+  };
+  /** The global's icon, for the champions the attack global applies to. */
+  const iconFor = (champion: Parameters<typeof hasGlobal>[0]) =>
+    hasGlobal(champion, attackGlobal) ? globalIcon : undefined;
+
   const requestClose = () => (changed && canEdit ? setAsking(true) : onClose());
   const attackerHasGlobal = shownChampion
     ? hasGlobal(
@@ -312,12 +301,9 @@ export function WarNodeSheet({
 
   return (
     <>
-      <Sheet open onOpenChange={(open) => !open && requestClose()}>
-        <SheetContent side="right" className="w-[min(100vw,460px)] overflow-y-auto">
-          <SheetTitle>
-            BG{battlegroup} · Node {node}
-          </SheetTitle>
-
+      <Panel onClose={requestClose}>
+        <PanelHeader title={`BG${battlegroup} · Node ${node}`} />
+        <PanelBody>
           <section
             aria-label="Defender and attacker"
             className="border-line bg-bg grid grid-cols-2 gap-2 rounded-md border p-3 text-center"
@@ -330,9 +316,8 @@ export function WarNodeSheet({
                 <>
                   <GlobalAvatar
                     champion={defender}
-                    isGlobal={defenderHasGlobal}
-                    icon={globalIcon}
-                    size="size-14"
+                    globalIcon={defenderHasGlobal ? globalIcon : undefined}
+                    className="size-14"
                   />
                   <span className="text-small font-semibold">{defender.name}</span>
                   <span className="text-caption text-fg-muted min-h-8">Opposing defender</span>
@@ -360,9 +345,8 @@ export function WarNodeSheet({
                 <>
                   <GlobalAvatar
                     champion={shownChampion}
-                    isGlobal={attackerHasGlobal}
-                    icon={globalIcon}
-                    size="size-14"
+                    globalIcon={attackerHasGlobal ? globalIcon : undefined}
+                    className="size-14"
                     danger={conflict}
                   />
                   <span className="text-small font-semibold">{shownChampion.name}</span>
@@ -399,46 +383,22 @@ export function WarNodeSheet({
           )}
 
           {canEdit && !defender && (
-            <fieldset className="flex shrink-0 flex-col gap-2">
-              <SearchField
-                aria-label="Search opposing defender"
-                placeholder="Search the opposing defender"
-                autoComplete="off"
-                value={defenderQuery}
-                {...defenderKeys.fieldProps}
-                aria-controls="war-defender-results"
-                onKeyDown={defenderKeys.onKeyDown}
-                onChange={(event) => setDefenderQuery(event.target.value)}
-              />
-              {defenderMatches.length > 0 && (
-                <ul
-                  id="war-defender-results"
-                  role="listbox"
-                  aria-label="Opposing defenders"
-                  className="flex max-h-[28dvh] flex-col overflow-y-auto"
-                >
-                  {defenderMatches.map((champion, index) => (
-                    <li key={champion.id} role="presentation">
-                      <button
-                        type="button"
-                        role="option"
-                        id={defenderKeys.optionId(index)}
-                        aria-selected={index === defenderKeys.active}
-                        tabIndex={-1}
-                        onClick={() => {
-                          setDefenderId(champion.id);
-                          setDefenderQuery("");
-                        }}
-                        className="hover:bg-surface-2 aria-selected:bg-surface-2 text-small flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
-                      >
-                        <ChampionAvatar {...champion} className="size-8" />
-                        {champion.name}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </fieldset>
+            <ChampionSearch
+              label="Search opposing defender"
+              placeholder="Search the opposing defender"
+              listLabel="Opposing defenders"
+              autoFocus={!current}
+              query={defenderQuery}
+              onQueryChange={setDefenderQuery}
+              results={defenderMatches}
+              resultKey={(champion) => champion.id}
+              row={(champion) => ({
+                champion,
+                detail: championClassLabels[champion.championClass],
+              })}
+              onPick={(champion) => setDefenderId(champion.id)}
+              empty={`No champion matches “${defenderQuery}”.`}
+            />
           )}
 
           <Tabs defaultValue="plan" className="flex shrink-0 flex-col gap-3">
@@ -462,32 +422,16 @@ export function WarNodeSheet({
                   <h3 className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
                     No deaths here before
                   </h3>
-                  <ul className="flex max-h-[30dvh] flex-col overflow-y-auto">
+                  <ul className="flex flex-col">
                     {suggestions.map(({ counter, entry }) => (
                       <li key={entry.championId}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setChampionId(entry.championId);
-                            setMemberId(undefined);
-                            setAttackerQuery("");
-                          }}
-                          className="hover:bg-surface-2 text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
-                        >
-                          <GlobalAvatar
-                            champion={entry}
-                            isGlobal={hasGlobal(entry, attackGlobal)}
-                            icon={globalIcon}
-                            size="size-9"
-                          />
-                          <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-                          <span className="text-caption text-fg-muted shrink-0 text-right">
-                            {counter.wars} {counter.wars === 1 ? "war" : "wars"}
-                            {!counter.currentGlobals && (
-                              <span className="block">Other globals</span>
-                            )}
-                          </span>
-                        </button>
+                        <ChampionRow
+                          champion={entry}
+                          globalIcon={iconFor(entry)}
+                          detail={`${counter.wars} ${counter.wars === 1 ? "war" : "wars"}`}
+                          subdetail={counter.currentGlobals ? undefined : "Other globals"}
+                          onClick={() => chooseAttacker(entry.championId)}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -495,66 +439,30 @@ export function WarNodeSheet({
               )}
 
               {canEdit && championId === undefined && (
-                <fieldset className="flex shrink-0 flex-col gap-2">
-                  <SearchField
-                    aria-label="Search attacker"
-                    placeholder="Search the champion to attack with"
-                    autoComplete="off"
-                    value={attackerQuery}
-                    {...attackerKeys.fieldProps}
-                    aria-controls="war-attacker-results"
-                    onKeyDown={attackerKeys.onKeyDown}
-                    onChange={(event) => setAttackerQuery(event.target.value)}
-                  />
-                  {searching && (
-                    <ul
-                      id="war-attacker-results"
-                      role="listbox"
-                      aria-label="Attackers"
-                      className="flex max-h-[30dvh] flex-col overflow-y-auto"
-                    >
-                      {attackerMatches.map(({ entry, owners }, index) => (
-                        <li key={entry.championId} role="presentation">
-                          <button
-                            type="button"
-                            role="option"
-                            id={attackerKeys.optionId(index)}
-                            aria-selected={index === attackerKeys.active}
-                            tabIndex={-1}
-                            onClick={() => {
-                              setChampionId(entry.championId);
-                              setMemberId(undefined);
-                              setAttackerQuery("");
-                            }}
-                            className="hover:bg-surface-2 aria-selected:bg-surface-2 text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
-                          >
-                            <GlobalAvatar
-                              champion={entry}
-                              isGlobal={hasGlobal(entry, attackGlobal)}
-                              icon={globalIcon}
-                              size="size-9"
-                            />
-                            <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-                            <span className="text-caption text-fg-muted shrink-0 text-right">
-                              {entry.stars}★ {championStats(entry)}
-                              <span className="block">
-                                {reachable(owners).length}{" "}
-                                {reachable(owners).length === 1 ? "player" : "players"}
-                              </span>
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                      {attackerMatches.length === 0 && (
-                        <li className="text-small text-fg-muted px-2 py-2">
-                          {candidates.length === 0
-                            ? "No member of this battlegroup has a champion left to attack with."
-                            : `Nobody can bring “${attackerQuery}”: not owned, on defense, banned or over the limit.`}
-                        </li>
-                      )}
-                    </ul>
-                  )}
-                </fieldset>
+                <ChampionSearch
+                  label="Search attacker"
+                  placeholder="Search the champion to attack with"
+                  listLabel="Attackers"
+                  query={attackerQuery}
+                  onQueryChange={setAttackerQuery}
+                  results={attackerMatches}
+                  resultKey={({ entry }) => entry.championId}
+                  row={({ entry, owners }) => {
+                    const count = reachable(owners).length;
+                    return {
+                      champion: entry,
+                      globalIcon: iconFor(entry),
+                      detail: `${entry.stars}★ ${championStats(entry)}`,
+                      subdetail: `${count} ${count === 1 ? "player" : "players"}`,
+                    };
+                  }}
+                  onPick={({ entry }) => chooseAttacker(entry.championId)}
+                  empty={
+                    candidates.length === 0
+                      ? "No member of this battlegroup has a champion left to attack with."
+                      : `Nobody can bring “${attackerQuery}”: not owned, on defense, banned or over the limit.`
+                  }
+                />
               )}
 
               {canEdit && selected && (
@@ -629,7 +537,7 @@ export function WarNodeSheet({
                 )}
               </section>
 
-              <Effects
+              <NodeEffects
                 node={node}
                 effects={nodeEffects}
                 global={defenseGlobal}
@@ -705,78 +613,62 @@ export function WarNodeSheet({
               )}
             </TabsContent>
           </Tabs>
+        </PanelBody>
 
-          {message && (
-            <p role="alert" className="text-small text-danger flex items-start gap-2">
-              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" /> {message}
-            </p>
-          )}
-
+        <PanelFooter
+          message={
+            message && (
+              <p role="alert" className="text-small text-danger flex items-start gap-2">
+                <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" /> {message}
+              </p>
+            )
+          }
+        >
           {canEdit ? (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="primary" loading={pending} disabled={!changed} onClick={save}>
-                Save node
+            <>
+              <Button
+                variant="primary"
+                className="flex-1"
+                loading={pending}
+                disabled={!changed}
+                onClick={save}
+              >
+                <Save aria-hidden /> Save node
               </Button>
               {current && (
-                <Button variant="danger" className="ml-auto" onClick={() => setClearing(true)}>
+                <Button variant="danger" onClick={() => setClearing(true)}>
                   <Trash2 aria-hidden /> Clear node
                 </Button>
               )}
-            </div>
+            </>
           ) : (
             <p className="text-small text-fg-muted">Only officers can change the war plan.</p>
           )}
-        </SheetContent>
-      </Sheet>
+        </PanelFooter>
+      </Panel>
 
-      <Dialog open={asking} onOpenChange={setAsking}>
-        <DialogContent className="md:w-[min(92vw,440px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Discard your changes?</DialogTitle>
-            <DialogDescription>What you changed on this node has not been saved.</DialogDescription>
-            <div className="flex gap-2">
-              <Button
-                variant="danger"
-                onClick={() => {
-                  setAsking(false);
-                  onClose();
-                }}
-              >
-                Discard
-              </Button>
-              <DialogClose asChild>
-                <Button>Keep editing</Button>
-              </DialogClose>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={clearing} onOpenChange={setClearing}>
-        <DialogContent className="md:w-[min(92vw,440px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Clear node {node}?</DialogTitle>
-            <DialogDescription>
-              The defender, the attacker, the notes and the deaths of this node are removed.
-            </DialogDescription>
-            <div className="flex gap-2">
-              <Button
-                variant="danger"
-                loading={pending}
-                onClick={() => {
-                  setClearing(false);
-                  run(clearWarNode, { warId, battlegroup, node });
-                }}
-              >
-                <Trash2 aria-hidden /> Clear
-              </Button>
-              <DialogClose asChild>
-                <Button>Cancel</Button>
-              </DialogClose>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Discard your changes?"
+        description="What you changed on this node has not been saved."
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        onConfirm={onClose}
+      />
+      <ConfirmDialog
+        open={clearing}
+        onOpenChange={setClearing}
+        title={`Clear node ${node}?`}
+        description="The defender, the attacker, the notes and the deaths of this node are removed."
+        confirmLabel={
+          <>
+            <Trash2 aria-hidden /> Clear
+          </>
+        }
+        pending={pending}
+        onConfirm={() => run(clearWarNode, { warId, battlegroup, node })}
+      />
     </>
   );
 }

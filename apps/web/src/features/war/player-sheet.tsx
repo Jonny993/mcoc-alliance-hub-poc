@@ -3,10 +3,10 @@
 import { Button } from "@mcoc/ui/button";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { matchesName } from "@mcoc/ui/champion-picker";
-import { SearchField } from "@mcoc/ui/input";
-import { Sheet, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
+import { ChampionSearch } from "@mcoc/ui/champion-search";
+import { Panel, PanelBody, PanelHeader } from "@mcoc/ui/panel";
 import { TriangleAlert, X } from "lucide-react";
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
 import { championStats, type DefenseMember } from "@/features/defense/types";
@@ -52,7 +52,6 @@ export function PlayerSheet({
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
-  const search = useRef<HTMLInputElement>(null);
 
   const brought = broughtChampionIds(nodes, member.id, undefined, teams);
   /** Champions that can still join: not the ones already in the team. */
@@ -97,9 +96,9 @@ export function PlayerSheet({
   };
 
   return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" className="w-[min(100vw,460px)] overflow-y-auto">
-        <SheetTitle>{member.name}</SheetTitle>
+    <Panel onClose={onClose}>
+      <PanelHeader title={member.name} />
+      <PanelBody>
         <p className="text-small text-fg-muted" aria-live="polite">
           {plan.path ? `Path ${plan.path} · ` : ""}
           {plan.champions.length}/{limit} champions{pending ? " · Saving…" : ""}
@@ -165,51 +164,29 @@ export function PlayerSheet({
           {full ? (
             <p className="text-small text-fg-muted">The team is complete.</p>
           ) : (
-            <>
-              <SearchField
-                ref={search}
-                aria-label={`Search a champion of ${member.name}`}
-                placeholder="Search one of their champions"
-                autoComplete="off"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-              <ul aria-label="Champions" className="flex flex-col gap-1">
-                {matches.map((entry) => (
-                  <li key={entry.championId}>
-                    <button
-                      type="button"
-                      disabled={pending}
-                      className="border-line bg-surface-2/40 hover:border-accent-ink text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md border px-2 text-left disabled:cursor-default disabled:opacity-50"
-                      // The search keeps the focus (and the phone keyboard) for the next one.
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => {
-                        setQuery("");
-                        search.current?.focus();
-                        run(addTeamChampion, {
-                          memberId: member.id,
-                          championId: entry.championId,
-                        });
-                      }}
-                    >
-                      <ChampionAvatar {...entry} className="size-9" />
-                      <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-                      <span className="text-caption text-fg-muted shrink-0">
-                        {entry.stars}★ {championStats(entry)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {query.trim() !== "" && matches.length === 0 && (
-                <p className="text-small text-fg-muted">
-                  Not available: not owned, already in the team, on defense or banned.
-                </p>
-              )}
-            </>
+            <ChampionSearch
+              label={`Search a champion of ${member.name}`}
+              placeholder="Search one of their champions"
+              listLabel="Champions"
+              // The search keeps the focus (and the phone keyboard) for the next one.
+              keepFocus
+              query={query}
+              onQueryChange={setQuery}
+              results={matches}
+              resultKey={(entry) => entry.championId}
+              row={(entry) => ({
+                champion: entry,
+                detail: `${entry.stars}★ ${championStats(entry)}`,
+              })}
+              busy={pending}
+              onPick={(entry) =>
+                run(addTeamChampion, { memberId: member.id, championId: entry.championId })
+              }
+              empty="Not available: not owned, already in the team, on defense or banned."
+            />
           )}
         </section>
-      </SheetContent>
-    </Sheet>
+      </PanelBody>
+    </Panel>
   );
 }

@@ -13,7 +13,7 @@ import { FormDialog } from "@mcoc/ui/form-dialog";
 import { Globe, Pencil, Plus, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useId, useState } from "react";
 
-import { useResultKeys } from "@/lib/use-result-keys";
+import { useResultKeys } from "@mcoc/ui/lib/use-result-keys";
 
 import {
   removeGlobal,

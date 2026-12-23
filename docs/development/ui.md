@@ -36,8 +36,10 @@ Each theme changes the colour tokens and, through `src/styles/theme.css`, the he
 | `ban-chip`        | `BanChip`: a banned champion, shown once for the whole war                                                         |
 | `map-node`        | `MapNode` (`default`, `mine`, `boss`, `fight`): 40px tap target, label with number and defender                    |
 | `war-map`         | `WarMap` (50-node classic layout, content through `renderNode`) and `WarMapSlot`: shared by war defense and attack |
-| `champion-avatar` | `ChampionAvatar`: round portrait with class ring, red when duplicate                                               |
+| `champion-avatar` | `ChampionAvatar`: round portrait with class ring, red when duplicate; `GlobalAvatar` adds the global's icon        |
 | `class-bar`       | `ClassBar` and `championClassOrder` (Cosmic, Tech, Mutant, Skill, Science, Mystic)                                 |
+| `champion-row`    | `ChampionRow`: a champion to tap in a list (portrait, name, note, details)                                         |
+| `champion-search` | `ChampionSearch`: search field with `ChampionRow` results, arrow keys and Enter; the caller filters                |
 | `champion-picker` | `ChampionPicker`: search by name plus class chips, filtering done locally on the list it is given                  |
 
 ## Tokens
@@ -99,11 +101,22 @@ The phone viewport (390px) is the default; tablet (834px) and desktop (1440px) a
 
 ## Overlays and data display
 
-| Entry           | Components                                                                                              |
-| --------------- | ------------------------------------------------------------------------------------------------------- |
-| `dialog`        | `Dialog` (full screen on phone, centred panel from tablet)                                              |
-| `sheet`         | `Sheet`: bottom sheet on phone and right panel from tablet; `side="left"` or `"right"` for a fixed edge |
-| `toast`         | `Toaster` (mount once) and `toast()` from sonner, styled with the tokens                                |
-| `table`         | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`               |
-| `tooltip`       | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent`: never the only place for information  |
-| `dropdown-menu` | `DropdownMenu` with items, checkbox items, labels and separators                                        |
+| Entry            | Components                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `dialog`         | `Dialog` (full screen on phone, centred panel from tablet)                                              |
+| `sheet`          | `Sheet`: bottom sheet on phone and right panel from tablet; `side="left"` or `"right"` for a fixed edge |
+| `panel`          | `Panel`, `PanelHeader`, `PanelBody`, `PanelFooter`: working side panel (node panels, quick fill)        |
+| `confirm-dialog` | `ConfirmDialog`: asks before something is discarded or deleted                                          |
+| `toast`          | `Toaster` (mount once) and `toast()` from sonner, styled with the tokens                                |
+| `table`          | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`               |
+| `tooltip`        | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent`: never the only place for information  |
+| `dropdown-menu`  | `DropdownMenu` with items, checkbox items, labels and separators                                        |
+
+### Working panels
+
+Every panel where the user edits something (defense node, war node, quick fill, player team) is a `Panel`. Do not rebuild one from `Sheet`:
+
+- `Panel` follows the visible part of the screen (notch, on-screen keyboard) and freezes the page behind it. It is open while mounted.
+- `PanelBody` is the only part that scrolls. `PanelFooter` holds the actions and stays in sight.
+- Pick champions with `ChampionSearch`. Set `autoFocus` only when typing is the obvious next step (an empty node); without it the panel itself takes the focus and a phone keeps its keyboard closed.
+- Ask with `ConfirmDialog` before discarding or deleting.

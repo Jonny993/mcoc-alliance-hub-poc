@@ -5,7 +5,7 @@ import { ClassIcon } from "@mcoc/ui/class-icon";
 import { SearchField } from "@mcoc/ui/input";
 import { useId, useMemo, useState } from "react";
 
-import { useResultKeys } from "@/lib/use-result-keys";
+import { useResultKeys } from "@mcoc/ui/lib/use-result-keys";
 
 import { searchChampions } from "./search";
 import type { ChampionOption } from "./types";

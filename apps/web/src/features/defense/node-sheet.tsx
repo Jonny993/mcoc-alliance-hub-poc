@@ -1,22 +1,18 @@
 "use client";
 
 import { Button } from "@mcoc/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@mcoc/ui/dialog";
 import { matchesName } from "@mcoc/ui/champion-picker";
-import { Sheet, SheetContent, SheetTitle } from "@mcoc/ui/sheet";
-import { Trash2, TriangleAlert } from "lucide-react";
+import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
+import { GlobalAvatar } from "@mcoc/ui/champion-avatar";
+import { ChampionSearch } from "@mcoc/ui/champion-search";
+import { NativeSelect } from "@mcoc/ui/input";
+import { Panel, PanelBody, PanelFooter, PanelHeader } from "@mcoc/ui/panel";
+import { Save, Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
+import { NodeEffects } from "@/features/shared/node-effects";
+
 import { placeDefender, removeDefender, type DefenseActionState } from "./actions";
-import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
-import { NativeSelect, SearchField } from "@mcoc/ui/input";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@mcoc/ui/accordion";
 import { GlobalMark } from "@mcoc/ui/global-mark";
 import {
   hasGlobal,
@@ -36,86 +32,6 @@ import {
 interface Owner {
   member: DefenseMember;
   entry: OwnedChampion;
-}
-
-/** The effects a node has, and those the season's global adds to a defender that carries its tag. */
-export function Effects({
-  node,
-  effects,
-  global,
-  applies,
-  icon,
-}: {
-  node: number;
-  icon: string;
-  effects: readonly { title: string; effect: string }[];
-  global: GlobalView | undefined;
-  applies: boolean;
-}) {
-  /** The node's own effects plus the global's card when it applies. */
-  const count = effects.length + (global && applies ? 1 : 0);
-  return (
-    <section aria-label={`Effects of node ${node}`} className="flex flex-col gap-2">
-      <h3 className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
-        Node effects
-        {count > 0 && <span className="text-fg ml-1 tabular-nums">({count})</span>}
-      </h3>
-      {effects.length === 0 && !(global && applies) ? (
-        <p className="text-small text-fg-muted">No effects entered for this node.</p>
-      ) : (
-        <Accordion type="multiple" className="flex flex-col gap-2">
-          {effects.map((effect) => (
-            <AccordionItem key={effect.title} value={effect.title}>
-              <AccordionTrigger>{effect.title}</AccordionTrigger>
-              <AccordionContent>{effect.effect}</AccordionContent>
-            </AccordionItem>
-          ))}
-          {global && applies && (
-            <AccordionItem
-              value="global"
-              data-global-effects
-              className="border-accent-ink/50 bg-accent-soft"
-            >
-              <AccordionTrigger>
-                <span className="flex items-center gap-2">
-                  <GlobalMark src={icon} className="size-5" /> Global: {global.name}
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="flex flex-col gap-1">
-                {global.lines.map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-              </AccordionContent>
-            </AccordionItem>
-          )}
-        </Accordion>
-      )}
-    </section>
-  );
-}
-
-/** The champion's portrait, with the global's icon on its corner when the global applies to it. */
-export function GlobalAvatar({
-  champion,
-  isGlobal,
-  icon,
-  size,
-  danger,
-}: {
-  champion: Parameters<typeof ChampionAvatar>[0];
-  isGlobal: boolean;
-  icon: string;
-  size: string;
-  danger?: boolean;
-}) {
-  return (
-    <span className="relative shrink-0">
-      <ChampionAvatar {...champion} danger={danger ?? false} className={size} />
-      {isGlobal && (
-        <GlobalMark src={icon} data-global className="absolute -bottom-1 -left-1 size-4" />
-      )}
-    </span>
-  );
 }
 
 /**
@@ -155,7 +71,8 @@ export function NodeSheet({
   const [memberId, setMemberId] = useState<number | undefined>(current?.memberId);
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState<string | undefined>();
-  const [confirm, setConfirm] = useState<{ message: string } | { discard: true } | undefined>();
+  const [duplicate, setDuplicate] = useState<string | undefined>();
+  const [discarding, setDiscarding] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -211,6 +128,10 @@ export function NodeSheet({
     [defenders, node],
   );
 
+  /** The global's icon, for the champions the defense global applies to. */
+  const iconFor = (champion: Parameters<typeof hasGlobal>[0]) =>
+    hasGlobal(champion, defenseGlobal) ? globalIcon : undefined;
+
   const changed =
     choice !== undefined &&
     (choice.championId !== current?.championId || memberId !== current?.memberId);
@@ -230,7 +151,7 @@ export function NodeSheet({
         setMessage(undefined);
         (after ?? onClose)();
       } else if (result.needsConfirmation) {
-        setConfirm({ message: result.message ?? "This champion is already on defense." });
+        setDuplicate(result.message ?? "This champion is already on defense.");
       } else {
         setMessage(result.message);
       }
@@ -251,29 +172,21 @@ export function NodeSheet({
   };
 
   const requestClose = () => {
-    if (changed && canEdit) setConfirm({ discard: true });
+    if (changed && canEdit) setDiscarding(true);
     else onClose();
   };
 
   return (
     <>
-      <Sheet open onOpenChange={(open) => !open && requestClose()}>
-        <SheetContent side="right" className="w-[min(100vw,440px)] overflow-y-auto">
-          <SheetTitle>
-            BG{battlegroup} · Node {node}
-          </SheetTitle>
-
+      <Panel onClose={requestClose}>
+        <PanelHeader title={`BG${battlegroup} · Node ${node}`} />
+        <PanelBody>
           {current && (
             <section
               aria-label="Current defender"
               className="border-line bg-bg flex items-center gap-3 rounded-md border p-3"
             >
-              <GlobalAvatar
-                champion={current}
-                isGlobal={hasGlobal(current, defenseGlobal)}
-                icon={globalIcon}
-                size="size-12"
-              />
+              <GlobalAvatar champion={current} globalIcon={iconFor(current)} className="size-12" />
               <div className="min-w-0 flex-1">
                 <p className="text-body-strong truncate">{current.name}</p>
                 <p className="text-small text-fg-muted truncate">
@@ -294,85 +207,66 @@ export function NodeSheet({
             </p>
           ) : (
             <fieldset disabled={!canEdit} className="flex shrink-0 flex-col gap-3">
-              <SearchField
-                aria-label="Search champion"
+              <ChampionSearch
+                label="Search champion"
                 placeholder="Search champion"
-                autoComplete="off"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                listLabel="Champions"
+                autoFocus={!current && canEdit}
+                disabled={!canEdit}
+                query={query}
+                onQueryChange={setQuery}
+                results={options}
+                resultKey={({ entry }) => entry.championId}
+                row={({ entry, owners }) => {
+                  const duplicateNode = elsewhere.get(entry.championId);
+                  const icon = iconFor(entry);
+                  return {
+                    champion: entry,
+                    globalIcon: icon,
+                    danger: duplicateNode !== undefined,
+                    note: (
+                      <>
+                        {icon !== undefined && (
+                          <span className="text-accent-ink text-caption flex items-center gap-1">
+                            <GlobalMark src={icon} className="size-4" /> Gets the global
+                          </span>
+                        )}
+                        {duplicateNode !== undefined && (
+                          <span className="text-danger text-caption block">
+                            Duplicate: already on node {duplicateNode}
+                          </span>
+                        )}
+                      </>
+                    ),
+                    detail: `${entry.stars}★ ${championStats(entry)}`,
+                    subdetail: `${owners.length} ${owners.length === 1 ? "player" : "players"}`,
+                  };
+                }}
+                onPick={({ entry, owners }) => {
+                  setChampionId(entry.championId);
+                  // Auto-select only when one player can place it (or it is the node's own
+                  // champion); with several owners the player stays to be chosen.
+                  setMemberId(
+                    owners.length === 1
+                      ? owners[0]!.member.id
+                      : entry.championId === current?.championId
+                        ? current.memberId
+                        : undefined,
+                  );
+                }}
+                empty={
+                  champions.length === 0
+                    ? "No member of this battlegroup has a champion left to place."
+                    : `No champion matches “${query}”.`
+                }
+                idle={
+                  selected && (
+                    <p className="text-small text-fg-muted">
+                      Selected: <span className="text-fg font-semibold">{selected.entry.name}</span>
+                    </p>
+                  )
+                }
               />
-
-              {selected && !searching && (
-                <p className="text-small text-fg-muted">
-                  Selected: <span className="text-fg font-semibold">{selected.entry.name}</span>
-                </p>
-              )}
-
-              {searching && (
-                <ul aria-label="Champions" className="flex max-h-[34dvh] flex-col overflow-y-auto">
-                  {options.map(({ entry, owners }) => {
-                    const isSelected = championId === entry.championId;
-                    const duplicateNode = elsewhere.get(entry.championId);
-                    return (
-                      <li key={entry.championId}>
-                        <button
-                          type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => {
-                            setChampionId(entry.championId);
-                            // The list closes on a pick, as in the attack: the choice stays below.
-                            setQuery("");
-                            // Auto-select only when one player can place it (or it is the node's own
-                            // champion); with several owners the player stays to be chosen.
-                            setMemberId(
-                              owners.length === 1
-                                ? owners[0]!.member.id
-                                : entry.championId === current?.championId
-                                  ? current.memberId
-                                  : undefined,
-                            );
-                          }}
-                          className="hover:bg-surface-2 aria-pressed:bg-accent-soft text-small flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left"
-                        >
-                          <GlobalAvatar
-                            champion={entry}
-                            isGlobal={hasGlobal(entry, defenseGlobal)}
-                            icon={globalIcon}
-                            size="size-9"
-                            danger={duplicateNode !== undefined}
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate">{entry.name}</span>
-                            {hasGlobal(entry, defenseGlobal) && (
-                              <span className="text-accent-ink text-caption flex items-center gap-1">
-                                <GlobalMark src={globalIcon} className="size-4" /> Gets the global
-                              </span>
-                            )}
-                            {duplicateNode !== undefined && (
-                              <span className="text-danger text-caption block">
-                                Duplicate: already on node {duplicateNode}
-                              </span>
-                            )}
-                          </span>
-                          <span className="text-caption text-fg-muted shrink-0 text-right">
-                            {entry.stars}★ {championStats(entry)}
-                            <span className="block">
-                              {owners.length} {owners.length === 1 ? "player" : "players"}
-                            </span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                  {searching && options.length === 0 && (
-                    <li className="text-small text-fg-muted px-2 py-2">
-                      {champions.length === 0
-                        ? "No member of this battlegroup has a champion left to place."
-                        : `No champion matches “${query}”.`}
-                    </li>
-                  )}
-                </ul>
-              )}
 
               {selected && (
                 <label className="text-small text-fg-muted flex flex-col gap-1">
@@ -397,7 +291,7 @@ export function NodeSheet({
             </fieldset>
           )}
 
-          <Effects
+          <NodeEffects
             node={node}
             effects={nodeEffects}
             global={defenseGlobal}
@@ -410,100 +304,64 @@ export function NodeSheet({
                   : false
             }
           />
+        </PanelBody>
 
-          {message && (
-            <p role="alert" className="text-small text-danger flex items-start gap-2">
-              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" /> {message}
-            </p>
-          )}
-
+        <PanelFooter
+          message={
+            message && (
+              <p role="alert" className="text-small text-danger flex items-start gap-2">
+                <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" /> {message}
+              </p>
+            )
+          }
+        >
           {canEdit ? (
             <Button
               variant="primary"
+              className="flex-1"
               loading={pending}
               disabled={!choice || !member}
               onClick={() => save(false)}
             >
-              Save placement
+              <Save aria-hidden /> Save placement
             </Button>
           ) : (
             <p className="text-small text-fg-muted">Only officers can change the defense.</p>
           )}
-        </SheetContent>
-      </Sheet>
+        </PanelFooter>
+      </Panel>
 
-      <Dialog open={confirm !== undefined} onOpenChange={(open) => !open && setConfirm(undefined)}>
-        <DialogContent className="md:w-[min(92vw,440px)]">
-          <div className="flex flex-col gap-4 p-5">
-            {confirm && "discard" in confirm ? (
-              <>
-                <DialogTitle>Discard this choice?</DialogTitle>
-                <DialogDescription>You picked a champion but did not save it.</DialogDescription>
-                <div className="flex gap-2">
-                  <Button
-                    variant="danger"
-                    onClick={() => {
-                      setConfirm(undefined);
-                      onClose();
-                    }}
-                  >
-                    Discard
-                  </Button>
-                  <DialogClose asChild>
-                    <Button>Keep editing</Button>
-                  </DialogClose>
-                </div>
-              </>
-            ) : (
-              <>
-                <DialogTitle className="text-danger">Save a duplicate?</DialogTitle>
-                <DialogDescription>{confirm?.message}</DialogDescription>
-                <div className="flex gap-2">
-                  <Button
-                    variant="danger"
-                    loading={pending}
-                    onClick={() => {
-                      setConfirm(undefined);
-                      save(true);
-                    }}
-                  >
-                    Save anyway
-                  </Button>
-                  <DialogClose asChild>
-                    <Button>Cancel</Button>
-                  </DialogClose>
-                </div>
-              </>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={removing} onOpenChange={setRemoving}>
-        <DialogContent className="md:w-[min(92vw,440px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Remove this defender?</DialogTitle>
-            <DialogDescription>
-              {current?.name} ({current?.memberName}) will be removed from node {node}.
-            </DialogDescription>
-            <div className="flex gap-2">
-              <Button
-                variant="danger"
-                loading={pending}
-                onClick={() => {
-                  setRemoving(false);
-                  run(removeDefender, { seasonId, battlegroup, node });
-                }}
-              >
-                <Trash2 aria-hidden /> Remove
-              </Button>
-              <DialogClose asChild>
-                <Button>Cancel</Button>
-              </DialogClose>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={discarding}
+        onOpenChange={setDiscarding}
+        title="Discard this choice?"
+        description="You picked a champion but did not save it."
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        onConfirm={onClose}
+      />
+      <ConfirmDialog
+        open={duplicate !== undefined}
+        onOpenChange={(open) => !open && setDuplicate(undefined)}
+        title="Save a duplicate?"
+        description={duplicate}
+        confirmLabel="Save anyway"
+        pending={pending}
+        onConfirm={() => save(true)}
+      />
+      <ConfirmDialog
+        open={removing}
+        onOpenChange={setRemoving}
+        title="Remove this defender?"
+        description={`${current?.name} (${current?.memberName}) will be removed from node ${node}.`}
+        confirmLabel={
+          <>
+            <Trash2 aria-hidden /> Remove
+          </>
+        }
+        pending={pending}
+        onConfirm={() => run(removeDefender, { seasonId, battlegroup, node })}
+      />
     </>
   );
 }
