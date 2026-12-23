@@ -20,6 +20,9 @@ const REFERENCE_PITCH = 25.2;
 const FIRST_STAR_CENTER_X = 10;
 const FIRST_STAR_CENTER_Y = 14;
 const MAX_STARS = 7;
+/** Star pitch divided by the screen height on the reference screenshots, and how far another screen may be from it. */
+const REFERENCE_PITCH_RATIO = REFERENCE_PITCH / 1179;
+const PITCH_TOLERANCE = 0.12;
 
 /** Light, neutral-to-cool pixels (silver stars) and gold ones (stars of champions that are not awakened). */
 export function isStarPixel(r: number, g: number, b: number): boolean {
@@ -224,24 +227,39 @@ function rect(row: StarRow, k: number, dx: number, dy: number, w: number, h: num
 }
 
 /** Offsets below are in reference-screenshot pixels, measured from the top-left corner of the star row. */
+function toCard(row: StarRow, image: RgbaImage): CardGeometry {
+  const k = row.pitch / REFERENCE_PITCH;
+  const portrait = rect(row, k, 2, -95, 168, 90);
+  const top = row.y - FIRST_STAR_CENTER_Y * k;
+  return {
+    layout: "battle-deck",
+    stars: row.stars,
+    portrait: clampRect(portrait, image),
+    rankLine: clampRect(rect(row, k, -2, 29, 180, 25), image),
+    classIcon: rect(row, k, 2, 55, 28, 28),
+    ascensionCrest: rect(row, k, 136, 52, 36, 32),
+    ascensionDigit: rect(row, k, 147, 59, 14, 17),
+    // Portrait or rating row falls off the screen.
+    clipped: portrait.y < 0 || top + 84 * k > image.height,
+  };
+}
+
+/**
+ * The Battle Deck at its usual proportions. The size of its stars tells it apart from the My Champions
+ * screen, whose stars are 1.5 times bigger, so it is safe to try first.
+ */
 export const battleDeckLayout: CardLayout = {
   id: "battle-deck",
   detect(image) {
-    return findStarRows(image).map((row): CardGeometry => {
-      const k = row.pitch / REFERENCE_PITCH;
-      const portrait = rect(row, k, 2, -95, 168, 90);
-      const top = row.y - FIRST_STAR_CENTER_Y * k;
-      return {
-        layout: "battle-deck",
-        stars: row.stars,
-        portrait: clampRect(portrait, image),
-        rankLine: clampRect(rect(row, k, -2, 29, 180, 25), image),
-        classIcon: rect(row, k, 2, 55, 28, 28),
-        ascensionCrest: rect(row, k, 136, 52, 36, 32),
-        ascensionDigit: rect(row, k, 147, 59, 14, 17),
-        // Portrait or rating row falls off the screen.
-        clipped: portrait.y < 0 || top + 84 * k > image.height,
-      };
-    });
+    const rows = findStarRows(image);
+    const ratio = (rows[0]?.pitch ?? 0) / image.height;
+    if (Math.abs(ratio / REFERENCE_PITCH_RATIO - 1) > PITCH_TOLERANCE) return [];
+    return rows.map((row) => toCard(row, image));
   },
+};
+
+/** The same screen with stars of any size (a tablet, a cropped screenshot): only for when nothing else fits. */
+export const battleDeckAnySizeLayout: CardLayout = {
+  id: "battle-deck-any-size",
+  detect: (image) => findStarRows(image).map((row) => toCard(row, image)),
 };

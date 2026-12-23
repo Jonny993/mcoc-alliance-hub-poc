@@ -186,7 +186,8 @@ export async function importFromScreenshots(
   onStatus: (status: ImportStatus) => void,
 ): Promise<{
   cards: ImportedCard[];
-  screenshotsWithCards: number;
+  /** Cards found in each screenshot, in the order given. 0 = nothing could be read from it. */
+  cardsPerScreenshot: number[];
   /** Champions whose portrait could not be loaded: they can never be recognised. */
   missingPortraits: string[];
   pictures: Map<ImportedCard, string>;
@@ -214,11 +215,16 @@ export async function importFromScreenshots(
   try {
     const readings = [];
     const pictures = new Map<unknown, string>();
-    let screenshotsWithCards = 0;
+    const cardsPerScreenshot: number[] = [];
     for (const [i, file] of files.entries()) {
       // Let the page repaint between screenshots.
       await pause();
-      const image = await fileToRgba(file);
+      // One picture the browser cannot open must not lose the others: it is reported with a count of 0.
+      const image = await fileToRgba(file).catch(() => null);
+      if (!image) {
+        cardsPerScreenshot.push(0);
+        continue;
+      }
       const found = await readScreenshot(image, {
         reader,
         portraits: index,
@@ -232,14 +238,14 @@ export async function importFromScreenshots(
         onProgress: (done, total) =>
           onStatus({ phase: "reading", file: i + 1, files: files.length, done, total }),
       });
-      if (found.length > 0) screenshotsWithCards++;
+      cardsPerScreenshot.push(found.length);
       for (const reading of found) pictures.set(reading, cropToDataUrl(image, reading.box));
       readings.push(...found);
     }
     const cards = mergeReadings(readings);
     return {
       cards,
-      screenshotsWithCards,
+      cardsPerScreenshot,
       missingPortraits: missing,
       pictures: new Map(cards.map((card) => [card, pictures.get(card.source) ?? ""])),
     };

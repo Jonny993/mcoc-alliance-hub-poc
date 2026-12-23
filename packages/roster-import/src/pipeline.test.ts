@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { readScreenshot } from "./pipeline";
+import { defaultLayouts, readScreenshot } from "./pipeline";
 import { PortraitIndex } from "./portrait-index";
-import { fakePortrait, solid } from "./test-images";
+import { fakePortrait, fillRect, solid } from "./test-images";
 import type { CardLayout, TextReader } from "./types";
 
 const stubLayout: CardLayout = {
@@ -93,5 +93,43 @@ describe("readScreenshot", () => {
     });
     expect(card).toMatchObject({ layout: "my-champions", stars: 7, rank: null, signature: null });
     expect(card!.candidates[0]?.id).toBe("hit-monkey");
+  });
+});
+
+describe("defaultLayouts", () => {
+  const SILVER: [number, number, number] = [200, 220, 235];
+  /** The first layout that finds cards, as `readScreenshot` picks it. */
+  const pick = (image: ReturnType<typeof solid>) => {
+    for (const layout of defaultLayouts) {
+      const cards = layout.detect(image);
+      if (cards.length > 0) return { id: layout.id, cards };
+    }
+    return undefined;
+  };
+  /** Rows of cards with stars `pitch` pixels apart, on a screen as tall as the reference. */
+  const screen = (columns: number, cardPitch: number, pitch: number, size: number) => {
+    const image = solid(2556, 1179, [40, 40, 40]);
+    for (const y of [380, 640]) {
+      for (let col = 0; col < columns; col++) {
+        for (let star = 0; star < 7; star++) {
+          fillRect(image, 300 + col * cardPitch + Math.round(star * pitch), y, size, size, SILVER);
+        }
+      }
+    }
+    return image;
+  };
+
+  it("reads small stars as the Battle Deck, before My Champions gets a say", () => {
+    expect(defaultLayouts[0]!.id).toBe("battle-deck");
+    expect(pick(screen(8, 204, 25, 22))).toMatchObject({ id: "battle-deck" });
+    expect(pick(screen(8, 204, 25, 22))!.cards).toHaveLength(16);
+  });
+
+  it("leaves the bigger stars of My Champions to its own layout", () => {
+    expect(pick(screen(6, 344, 37.2, 22))).toMatchObject({ id: "my-champions" });
+  });
+
+  it("still reads a Battle Deck of unusual proportions when nothing else fits", () => {
+    expect(pick(screen(8, 204, 18, 14))).toMatchObject({ id: "battle-deck-any-size" });
   });
 });

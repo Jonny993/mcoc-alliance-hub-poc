@@ -36,7 +36,9 @@ import {
   duplicateKeys,
   orderByAttention,
   rowProblem,
+  screenshotReport,
   summarize,
+  type ScreenshotReport,
   toReviewRows,
   type ReviewRow,
 } from "./review";
@@ -298,6 +300,7 @@ export function ImportDialog({
   const [step, setStep] = useState<Step>({ kind: "pick" });
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [notice, setNotice] = useState<string | undefined>();
+  const [report, setReport] = useState<ScreenshotReport>({});
   const [confirmingClose, setConfirmingClose] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -345,10 +348,11 @@ export function ImportDialog({
     if (files.length === 0) return;
     setStep({ kind: "reading", status: undefined });
     try {
-      const { cards, screenshotsWithCards, missingPortraits, pictures } =
-        await importFromScreenshots(files, champions, (status) =>
-          setStep({ kind: "reading", status }),
-        );
+      const { cards, cardsPerScreenshot, missingPortraits, pictures } = await importFromScreenshots(
+        files,
+        champions,
+        (status) => setStep({ kind: "reading", status }),
+      );
       if (cards.length === 0) {
         setStep({
           kind: "pick",
@@ -357,12 +361,13 @@ export function ImportDialog({
         });
         return;
       }
+      setReport(
+        screenshotReport(
+          files.map((file) => file.name),
+          cardsPerScreenshot,
+        ),
+      );
       const parts: string[] = [];
-      if (screenshotsWithCards < files.length) {
-        parts.push(
-          `${files.length - screenshotsWithCards} of ${files.length} screenshots had no readable cards and were skipped.`,
-        );
-      }
       if (missingPortraits.length > 0) {
         parts.push(
           `${missingPortraits.length} champions have no portrait and cannot be recognised, so check the cards for: ${missingPortraits.slice(0, 12).join(", ")}${missingPortraits.length > 12 ? ", …" : ""}.`,
@@ -486,6 +491,11 @@ export function ImportDialog({
                   })),
                 )}
               />
+              {report.missed && (
+                <p role="alert" className="text-small text-danger">
+                  {report.missed}
+                </p>
+              )}
               {notice && <p className="text-small text-fg-muted">{notice}</p>}
               {rows.some((row) => row.rankEstimated || row.signatureEstimated) && (
                 <p className="text-small text-fg-muted">
@@ -504,6 +514,7 @@ export function ImportDialog({
                 )}
                 .
               </p>
+              {report.counts && <p className="text-small text-fg-muted">{report.counts}</p>}
               <p className="text-caption text-fg-muted flex flex-wrap gap-x-4 gap-y-1">
                 <span className="flex items-center gap-1.5">
                   <span aria-hidden className="border-danger size-3 rounded-sm border-2" /> Red: to

@@ -1,7 +1,7 @@
 import { readAscension } from "./ascension";
 import { readClassIcon } from "./class-icon";
 import { prepareForOcr } from "./image";
-import { battleDeckLayout } from "./layouts/battle-deck";
+import { battleDeckAnySizeLayout, battleDeckLayout } from "./layouts/battle-deck";
 import { myChampionsLayout } from "./layouts/my-champions";
 import type { NamedChampion } from "./names";
 import { readMyChampionsCard } from "./read-my-champions";
@@ -23,8 +23,16 @@ export interface ReadOptions {
   onProgress?: (done: number, total: number) => void;
 }
 
-/** The My Champions layout refuses screens whose stars are not its size, so the order only matters for speed. */
-export const defaultLayouts: CardLayout[] = [myChampionsLayout, battleDeckLayout];
+/**
+ * The order matters. On a Battle Deck screenshot that is slightly brighter or smaller than usual (as a phone
+ * can deliver it) the My Champions layout may find a few cards that are not there, so the Battle Deck, which
+ * measures the stars reliably, goes first.
+ */
+export const defaultLayouts: CardLayout[] = [
+  battleDeckLayout,
+  myChampionsLayout,
+  battleDeckAnySizeLayout,
+];
 
 /** Puts the zeros back into the digits after "Sig." */
 function correctZeros(image: RgbaImage, card: CardGeometry, text: string): string {
