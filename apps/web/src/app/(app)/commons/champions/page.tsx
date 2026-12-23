@@ -72,7 +72,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
+    <div className="page-container">
       <div className="flex items-end justify-between gap-3">
         <PageTitle>Champions</PageTitle>
         {catalog && (

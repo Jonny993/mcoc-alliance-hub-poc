@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="page-container">
       <PageTitle>War season</PageTitle>
       {children}
     </div>

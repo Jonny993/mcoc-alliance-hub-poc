@@ -27,7 +27,7 @@ export function UserMenu({ playerName }: { playerName?: string | undefined }) {
   }
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="text-small text-fg max-w-32 truncate">
+      <span className="text-small text-fg max-w-24 truncate md:max-w-32">
         {playerName ?? session.user.name}
       </span>
       <Button

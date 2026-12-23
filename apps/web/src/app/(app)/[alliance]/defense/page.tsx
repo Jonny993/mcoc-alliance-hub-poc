@@ -41,7 +41,7 @@ export default async function DefensePage({
   const params = await searchParams;
   const data = await loadDefensePage(toNumber(params.season), toNumber(params.bg));
   const shell = (children: React.ReactNode) => (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
+    <div className="page-container">
       <PageTitle>Defense</PageTitle>
       {children}
     </div>

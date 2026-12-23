@@ -361,7 +361,7 @@ export function InvitesPanel({ invites }: { invites: InviteRow[] }) {
         For a player who is not in the list yet. To invite a listed player, use the link button on
         their row in Players.
       </p>
-      <div className="px-4">
+      <div className="px-4 pb-4">
         <Button variant="primary" onClick={() => setOpen(true)}>
           <Link2 aria-hidden /> Create invite link
         </Button>
@@ -507,7 +507,7 @@ export function AccountsPanel({
   lockedIds: number[];
 }) {
   if (accounts.length === 0) {
-    return <p className="text-small text-fg-muted px-4 py-3">Nobody is waiting to be linked.</p>;
+    return <p className="text-small text-fg-muted px-4 pb-4">Nobody is waiting to be linked.</p>;
   }
   const unlinkedMembers = members.filter(
     (member) => !member.userId && !lockedIds.includes(member.id),

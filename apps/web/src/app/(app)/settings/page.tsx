@@ -26,7 +26,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const { error } = await searchParams;
   const accounts = await signInAccounts();
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="page-container">
       <PageTitle>Settings</PageTitle>
       {accounts && (
         <SignInMethods

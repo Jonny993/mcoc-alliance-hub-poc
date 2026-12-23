@@ -78,7 +78,7 @@ export default async function RosterPage({
   } catch (error) {
     console.error("Alliance unavailable", error);
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <div className="page-container">
         <PageTitle>Roster</PageTitle>
         <Notice alert>The roster is not available right now. Try again in a moment.</Notice>
       </div>
@@ -93,7 +93,7 @@ export default async function RosterPage({
     : undefined;
   if (!members || !member) {
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <div className="page-container">
         <PageTitle>Roster</PageTitle>
         <Notice>
           A roster belongs to a member of the alliance. Enter one from{" "}
@@ -113,7 +113,7 @@ export default async function RosterPage({
   } catch (error) {
     console.error("Roster unavailable", error);
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <div className="page-container">
         <PageTitle>Roster</PageTitle>
         <Notice alert>The roster is not available right now. Try again in a moment.</Notice>
       </div>
@@ -175,7 +175,7 @@ export default async function RosterPage({
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
+    <div className="page-container">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle>Roster</PageTitle>
         {playerView ? (

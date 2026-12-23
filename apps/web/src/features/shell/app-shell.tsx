@@ -9,14 +9,24 @@ import type { ComponentProps, ReactNode } from "react";
 import { BottomNav, NavRail, Sidebar, type NavItem } from "@mcoc/ui/app-nav";
 import { Logo } from "@mcoc/ui/logo";
 
+import { PageLoading } from "@/features/shared/page-loading";
 import { appLogoVariant } from "@/lib/brand";
 
 import { bottomItems, isShown, moreIds, navGroups, sectionIdForPath } from "./navigation";
 import { sectionHref } from "@/features/alliance/slug";
 
 /** Next.js Link for the design-system navigation, which passes plain string hrefs. */
-function NavLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
-  return <Link href={href as Route} {...props} />;
+function NavLink({
+  href,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
+  return (
+    <Link href={href as Route} {...props}>
+      {children}
+      <PageLoading />
+    </Link>
+  );
 }
 
 function SettingsLink({ className }: { className?: string }) {
@@ -113,7 +123,7 @@ export function AppShell({
         <header className="border-line flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-2.5 md:border-b md:px-6 md:pt-3.5 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             {/* The sidebar has the logo from desktop up. */}
-            <Logo variant={appLogoVariant} size={36} className="lg:hidden" />
+            <Logo variant={appLogoVariant} size={32} className="shrink-0 lg:hidden" />
             <div className="flex min-w-0 flex-col">
               <span className="text-caption text-fg-muted">MCOC Alliance HUB</span>
               {canSwitch ? (
@@ -130,13 +140,13 @@ export function AppShell({
               )}
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 md:gap-3">
             {account}
             <SettingsLink className="hidden md:inline-flex lg:hidden" />
           </div>
         </header>
 
-        <main className="flex flex-1 flex-col px-4 pt-2 pb-[calc(var(--spacing-nav-bottom)+1.5rem)] md:px-6 md:pt-6 md:pb-8 lg:px-8">
+        <main className="flex flex-1 flex-col px-4 pt-2 pb-[calc(var(--spacing-nav-bottom)+env(safe-area-inset-bottom)/2+1.5rem)] md:px-6 md:pt-6 md:pb-8 lg:px-8">
           {children}
         </main>
       </div>

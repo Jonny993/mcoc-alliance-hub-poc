@@ -7,7 +7,7 @@ export function SectionPlaceholder({ id }: { id: keyof typeof sections }) {
   const section = sections[id];
   if (!section) return null;
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="page-container">
       <PageTitle>{section.title}</PageTitle>
       <section className="rounded-card border-line bg-surface flex flex-col gap-2 border p-4">
         <span className="text-overline text-fg-muted uppercase">Coming in {section.milestone}</span>
