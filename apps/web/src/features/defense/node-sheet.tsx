@@ -258,24 +258,7 @@ export function NodeSheet({
   return (
     <>
       <Sheet open onOpenChange={(open) => !open && requestClose()}>
-        <SheetContent
-          side="right"
-          className="w-[min(100vw,440px)] overflow-y-auto"
-          onOpenAutoFocus={(event) => {
-            // The search is the first thing to do on a node: open with it ready to type. Wait for
-            // the slide-in to finish and do not let the browser scroll: on iPhone, focusing while
-            // the panel moves makes it jump and hide the field behind the keyboard.
-            const field = document.getElementById("defense-node-search");
-            const panel = event.currentTarget as HTMLElement;
-            if (field) {
-              event.preventDefault();
-              window.setTimeout(() => {
-                field.focus({ preventScroll: true });
-                panel.scrollTop = 0;
-              }, 320);
-            }
-          }}
-        >
+        <SheetContent side="right" className="w-[min(100vw,440px)] overflow-y-auto">
           <SheetTitle>
             BG{battlegroup} · Node {node}
           </SheetTitle>
@@ -312,7 +295,8 @@ export function NodeSheet({
           ) : (
             <fieldset disabled={!canEdit} className="flex shrink-0 flex-col gap-3">
               <SearchField
-                id="defense-node-search"
+                // Same way the quick fill opens on its search: the browser focuses it as the panel mounts.
+                autoFocus
                 aria-label="Search champion"
                 placeholder="Search champion"
                 autoComplete="off"
