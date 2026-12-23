@@ -41,4 +41,11 @@ describe("PortraitIndex", () => {
     );
     expect(found.every((c) => Number(c.id.split("-")[1]) % 2 === 0)).toBe(true);
   });
+
+  it("builds the same index in slices, and stops when asked to", async () => {
+    expect((await PortraitIndex.buildAsync(refs)).size).toBe(refs.length);
+    const abort = new AbortController();
+    abort.abort();
+    await expect(PortraitIndex.buildAsync(refs, { signal: abort.signal })).rejects.toThrow();
+  });
 });

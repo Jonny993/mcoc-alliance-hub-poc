@@ -8,6 +8,7 @@ import {
   duplicateKeys,
   orderByAttention,
   rowProblem,
+  screenshotReport,
   summarize,
   toReviewRows,
   type ReviewRow,
@@ -220,5 +221,22 @@ describe("orderByAttention", () => {
     const ordered = orderByAttention(rows, 1, champions, limits);
     // Abomination is not available at 7 stars (red), Korg is doubtful (violet), Dust is fine.
     expect(ordered.map((r) => r.championId)).toEqual([3, 2, 1]);
+  });
+});
+
+describe("screenshotReport", () => {
+  it("names the screenshots that gave no cards", () => {
+    const report = screenshotReport(["a.png", "b.png", "c.png"], [9, 0, 19]);
+    expect(report.missed).toContain("screenshot 2 (b.png)");
+    expect(report.missed).not.toContain("a.png");
+    expect(report.counts).toContain("9, 0, 19");
+  });
+
+  it("does not warn when every screenshot was read", () => {
+    expect(screenshotReport(["a.png", "b.png"], [9, 24]).missed).toBeUndefined();
+  });
+
+  it("says nothing for a single screenshot", () => {
+    expect(screenshotReport(["a.png"], [9])).toEqual({});
   });
 });

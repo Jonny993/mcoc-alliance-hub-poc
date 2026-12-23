@@ -259,3 +259,28 @@ export function summarize(
   }
   return summary;
 }
+
+export interface ScreenshotReport {
+  /** Which screenshots gave no card at all: the list is not complete. */
+  missed?: string | undefined;
+  /** How many cards each screenshot gave, when there are several. */
+  counts?: string | undefined;
+}
+
+/** What to tell about the screenshots themselves, so a short list is never a surprise. */
+export function screenshotReport(
+  names: readonly string[],
+  cardsPerScreenshot: readonly number[],
+): ScreenshotReport {
+  if (names.length < 2) return {};
+  const missed = names.flatMap((name, i) =>
+    cardsPerScreenshot[i] ? [] : [`screenshot ${i + 1} (${name})`],
+  );
+  return {
+    missed:
+      missed.length > 0
+        ? `No cards could be read from ${missed.join(", ")}, so those champions are missing below.`
+        : undefined,
+    counts: `Cards per screenshot: ${cardsPerScreenshot.join(", ")}. Repeated cards are counted once.`,
+  };
+}

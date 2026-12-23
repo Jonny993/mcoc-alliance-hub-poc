@@ -31,12 +31,20 @@ import {
   starOptionsFor,
 } from "../schema";
 import type { ChampionOption } from "../types";
-import { ImportError, importFromScreenshots, prepareImport, type ImportStatus } from "./browser";
+import {
+  ImportError,
+  importFromScreenshots,
+  prepareImport,
+  releaseImport,
+  type ImportStatus,
+} from "./browser";
 import {
   duplicateKeys,
   orderByAttention,
   rowProblem,
+  screenshotReport,
   summarize,
+  type ScreenshotReport,
   toReviewRows,
   type ReviewRow,
 } from "./review";
@@ -298,19 +306,35 @@ export function ImportDialog({
   const [step, setStep] = useState<Step>({ kind: "pick" });
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [notice, setNotice] = useState<string | undefined>();
+  const [report, setReport] = useState<ScreenshotReport>({});
   const [confirmingClose, setConfirmingClose] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  // The portraits are the slow part: start loading them as soon as the window opens.
+  const reading = useRef<AbortController | undefined>(undefined);
+  const saved = step.kind === "done";
+
+  // The portraits are the slow part: start loading them as soon as the window opens. Once saved they are of
+  // no more use: free the memory then, not when the page is left.
   useEffect(() => {
-    if (open) prepareImport(champions).catch(() => undefined);
-  }, [open, champions]);
+    if (saved) releaseImport();
+    else if (open) prepareImport(champions).catch(() => undefined);
+  }, [open, champions, saved]);
+  // Closing the window stops whatever is still running and frees the memory.
+  useEffect(
+    () => () => {
+      reading.current?.abort();
+      releaseImport();
+    },
+    [],
+  );
 
   const [saveState, saveAction, saving] = useActionState(
     async (previous: ImportActionState, formData: FormData) => {
       const result = await importRosterEntries(previous, formData);
-      if (result.ok)
+      if (result.ok) {
         setStep({ kind: "done", created: result.created ?? 0, updated: result.updated ?? 0 });
+        setRows([]);
+      }
       return result;
     },
     { ok: false } as ImportActionState,
@@ -344,11 +368,15 @@ export function ImportDialog({
   async function start(files: File[]) {
     if (files.length === 0) return;
     setStep({ kind: "reading", status: undefined });
+    const controller = new AbortController();
+    reading.current = controller;
     try {
-      const { cards, screenshotsWithCards, missingPortraits, pictures } =
-        await importFromScreenshots(files, champions, (status) =>
-          setStep({ kind: "reading", status }),
-        );
+      const { cards, cardsPerScreenshot, missingPortraits, pictures } = await importFromScreenshots(
+        files,
+        champions,
+        (status) => setStep({ kind: "reading", status }),
+        controller.signal,
+      );
       if (cards.length === 0) {
         setStep({
           kind: "pick",
@@ -357,12 +385,13 @@ export function ImportDialog({
         });
         return;
       }
+      setReport(
+        screenshotReport(
+          files.map((file) => file.name),
+          cardsPerScreenshot,
+        ),
+      );
       const parts: string[] = [];
-      if (screenshotsWithCards < files.length) {
-        parts.push(
-          `${files.length - screenshotsWithCards} of ${files.length} screenshots had no readable cards and were skipped.`,
-        );
-      }
       if (missingPortraits.length > 0) {
         parts.push(
           `${missingPortraits.length} champions have no portrait and cannot be recognised, so check the cards for: ${missingPortraits.slice(0, 12).join(", ")}${missingPortraits.length > 12 ? ", …" : ""}.`,
@@ -373,6 +402,7 @@ export function ImportDialog({
       setRows(orderByAttention(read, memberId, champions, ascensionLimits));
       setStep({ kind: "review" });
     } catch (error) {
+      if (controller.signal.aborted) return;
       setStep({
         kind: "pick",
         error:
@@ -486,6 +516,11 @@ export function ImportDialog({
                   })),
                 )}
               />
+              {report.missed && (
+                <p role="alert" className="text-small text-danger">
+                  {report.missed}
+                </p>
+              )}
               {notice && <p className="text-small text-fg-muted">{notice}</p>}
               {rows.some((row) => row.rankEstimated || row.signatureEstimated) && (
                 <p className="text-small text-fg-muted">
@@ -504,6 +539,7 @@ export function ImportDialog({
                 )}
                 .
               </p>
+              {report.counts && <p className="text-small text-fg-muted">{report.counts}</p>}
               <p className="text-caption text-fg-muted flex flex-wrap gap-x-4 gap-y-1">
                 <span className="flex items-center gap-1.5">
                   <span aria-hidden className="border-danger size-3 rounded-sm border-2" /> Red: to

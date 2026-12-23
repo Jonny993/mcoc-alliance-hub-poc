@@ -40,7 +40,7 @@ Stars are 20 px blobs about 37 px apart at 2556x1179 and touch the portrait, so 
 2. finds the card grid by letting each cluster of stars vote for the card centres it could belong to, for 1 to 7 stars;
 3. counts the stars of a card from the star farthest from its centre, since stars are centred on the card.
 
-`detectLayout` picks the layout (Battle Deck or My Champions) that finds more cards in a screenshot.
+The two screens are told apart by the size of the stars. The Battle Deck layout goes first and only accepts its own star size, which it measures reliably (25 px, against 37 px here). The My Champions layout must not go first: on a Battle Deck screenshot that is slightly brighter or smaller, as a phone can deliver it, it may find a few cards that are not there ([#154](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/154)). A Battle Deck with stars of another size is the last thing tried.
 
 ## Accuracy
 
@@ -50,7 +50,7 @@ Measured by eye on one real screenshot (12 cards, all 7★): cards found 12/12, 
 
 ## How it is wired
 
-- `readScreenshot` tries the My Champions layout first (it refuses screens whose stars are not its size, so Battle Deck screenshots fall through to the Battle Deck layout) and reads each card with `readMyChampionsCard`. The names to match come from the `champions` option.
+- `readScreenshot` tries the layouts in the order of `defaultLayouts` (see [Layout detection](#layout-detection)) and reads each My Champions card with `readMyChampionsCard`. The names to match come from the `champions` option.
 - `mergeReadings` combines the sightings of one champion at one rarity: rank and signature come from the Battle Deck when it was seen, awakened and ascension from whichever screen showed them. Cards seen only on My Champions have `rank` and `signature` null.
 - The review screen turns missing rank and signature into the usual values flagged "to verify". Changing a value in the review confirms it.
 - On save, `resolveReviewedRow` keeps the numbers already in the roster when the review only guessed, so importing My Champions never overwrites a rank or signature that was typed or read.
