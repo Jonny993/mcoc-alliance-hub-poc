@@ -1,10 +1,9 @@
-import { Button } from "@mcoc/ui/button";
 import { championClassLabels } from "@mcoc/ui/champion-card";
 import { Chip, ChipCount } from "@mcoc/ui/chip";
 import { ClassIcon } from "@mcoc/ui/class-icon";
 import { cn } from "@mcoc/ui/lib/cn";
 import { PageTitle } from "@mcoc/ui/page-title";
-import { Eye } from "lucide-react";
+import { Eye, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import type { Metadata, Route } from "next";
 
@@ -29,7 +28,7 @@ import {
 } from "@/features/roster/filters";
 import { compareClasses } from "@/lib/class-order";
 import { ButtonLink } from "@/features/shared/button-link";
-import { LinkPending } from "@/features/shared/link-pending";
+import { ActionLink } from "@/features/shared/action-link";
 import { SortChips, SortReset } from "@/features/shared/sort-chips";
 import { MemberSelect } from "@/features/roster/member-select";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
@@ -57,9 +56,12 @@ function FilterRow({
   wrap?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
+    <div className="flex flex-col gap-1 md:flex-row md:items-start md:gap-3">
       <div className="flex items-center justify-between gap-2 md:contents">
-        <span className="text-small text-fg-muted shrink-0 md:w-24">{label}</span>
+        {/* As tall as one row of chips, so the name stays level with the first row. */}
+        <span className="text-small text-fg-muted flex shrink-0 items-center md:h-9 md:w-24">
+          {label}
+        </span>
         {action && <span className="md:order-last">{action}</span>}
       </div>
       <nav
@@ -253,12 +255,32 @@ export default async function RosterPage({
 
       {roster.length > 0 && (
         <section aria-labelledby="roster-filters" className="flex flex-col gap-2">
-          <h2
-            id="roster-filters"
-            className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase"
-          >
-            Filters
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2
+              id="roster-filters"
+              className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase"
+            >
+              Filters
+            </h2>
+            <div className="flex flex-wrap justify-end gap-2">
+              {hasChangedFilters(filters) && (
+                <ActionLink
+                  href={link({ filters: defaultRosterFilters })}
+                  icon={<RotateCcw aria-hidden size={16} />}
+                >
+                  Reset filters
+                </ActionLink>
+              )}
+              {hasActiveFilters(filters) && (
+                <ActionLink
+                  href={link({ filters: noRosterFilters })}
+                  icon={<X aria-hidden size={16} />}
+                >
+                  Show all
+                </ActionLink>
+              )}
+            </div>
+          </div>
           {rows
             .filter((row) => row.chips.length > 1 || row.chips.some((chip) => chip.on))
             .map((row) => (
@@ -317,24 +339,6 @@ export default async function RosterPage({
               hrefFor={(next) => link({ sort: next })}
             />
           </FilterRow>
-          <div className="flex flex-wrap gap-2 empty:hidden">
-            {hasChangedFilters(filters) && (
-              <Button asChild variant="secondary" size="sm">
-                <Link href={link({ filters: defaultRosterFilters })} scroll={false}>
-                  Reset filters
-                  <LinkPending size={12} />
-                </Link>
-              </Button>
-            )}
-            {hasActiveFilters(filters) && (
-              <Button asChild variant="secondary" size="sm">
-                <Link href={link({ filters: noRosterFilters })} scroll={false}>
-                  Show all
-                  <LinkPending size={12} />
-                </Link>
-              </Button>
-            )}
-          </div>
         </section>
       )}
 

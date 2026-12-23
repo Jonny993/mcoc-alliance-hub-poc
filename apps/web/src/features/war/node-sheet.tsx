@@ -1,6 +1,9 @@
 "use client";
 
 import { Button } from "@mcoc/ui/button";
+import { cn } from "@mcoc/ui/lib/cn";
+
+import { actionButtonClass } from "@/features/shared/action-link";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { matchesName } from "@mcoc/ui/champion-picker";
 import {
@@ -613,7 +616,12 @@ export function WarNodeSheet({
                   />
                 </label>
                 {/^https?:\/\/\S+$/i.test(videoUrl.trim()) && (
-                  <Button asChild variant="secondary" size="sm" className="self-start">
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="sm"
+                    className={cn(actionButtonClass, "self-start")}
+                  >
                     <a href={videoUrl.trim()} target="_blank" rel="noreferrer noopener">
                       Watch the fight <ExternalLink aria-hidden className="size-3.5" />
                     </a>

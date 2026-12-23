@@ -1,9 +1,9 @@
-import { Button } from "@mcoc/ui/button";
 import { Chip, ChipCount } from "@mcoc/ui/chip";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
+import { ActionLink } from "@/features/shared/action-link";
 import { LinkPending } from "@/features/shared/link-pending";
 import { cycleSort, type SortCriterion, type SortDirection } from "@/lib/multi-sort";
 
@@ -59,14 +59,11 @@ export function SortChips<K extends string>({
   );
 }
 
-/** Back to the default order. A small button, not a link: it changes the list in place. */
+/** Back to the default order. */
 export function SortReset({ href }: { href: ComponentProps<typeof Link>["href"] }) {
   return (
-    <Button asChild variant="secondary" size="sm">
-      <Link href={href} scroll={false}>
-        Reset order
-        <LinkPending size={12} />
-      </Link>
-    </Button>
+    <ActionLink href={href} icon={<RotateCcw aria-hidden size={16} />}>
+      Reset order
+    </ActionLink>
   );
 }
