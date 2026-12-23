@@ -21,6 +21,7 @@ import {
 } from "@/features/war/types";
 import { OpenWar, WarSettings } from "@/features/war/war-forms";
 import { WarBoard } from "@/features/war/war-board";
+import { WarPicker } from "@/features/war/war-picker";
 import { globalIconUrl } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "War plan" };
@@ -162,6 +163,7 @@ export default async function WarPage({
   const {
     season,
     allianceName,
+    allianceTag,
     wars,
     war,
     battlegroup,
@@ -194,19 +196,6 @@ export default async function WarPage({
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2 max-md:basis-full">
           <p className="text-small text-fg-muted">{seasonLabel(season)}</p>
-          {war && (
-            <p
-              className={cn(
-                "text-small rounded-full border px-3 py-0.5 font-semibold",
-                war.result === "won" && "border-success text-success",
-                war.result === "lost" && "border-danger text-danger",
-                war.result === "drawn" && "border-fg-muted text-fg",
-                !war.result && "border-line text-fg-muted",
-              )}
-            >
-              {label} · {war.result ? warResultLabels[war.result] : "No result yet"}
-            </p>
-          )}
         </div>
         <div className="flex flex-wrap gap-2 md:ml-auto">
           {war && <WarSettings war={war} label={label} catalog={champions} canEdit={canEdit} />}
@@ -223,22 +212,18 @@ export default async function WarPage({
       </div>
 
       {wars.length > 0 && (
-        <nav
-          aria-label="Wars"
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
-        >
-          {[...wars].reverse().map((w) => (
-            <Link
-              key={w.id}
-              href={href({ war: w.id })}
-              aria-current={w.id === war?.id ? "true" : undefined}
-              className="border-line text-small hover:border-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft rounded-full border px-3 py-1.5 whitespace-nowrap"
-            >
-              {warLabel(season, w, true, opponentName(w.opponentTag, w.opponent))} · T{w.tier}
-              <LinkPending />
-            </Link>
-          ))}
-        </nav>
+        <WarPicker
+          title={seasonLabel(season)}
+          currentId={war?.id}
+          wars={wars.map((w) => ({
+            id: w.id,
+            label: warLabel(season, w),
+            tier: w.tier,
+            opponent: opponentName(w.opponentTag, w.opponent),
+            result: w.result,
+            href: `/${slug}/war?war=${w.id}&bg=${battlegroup}`,
+          }))}
+        />
       )}
 
       {!war ? (
@@ -248,6 +233,40 @@ export default async function WarPage({
         </Notice>
       ) : (
         <>
+          <section
+            aria-label="Matchup"
+            className="rounded-card border-line bg-surface flex flex-col gap-1.5 border p-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-caption text-fg-muted font-bold tracking-[0.1em] uppercase">
+                {label} · tier {war.tier}
+              </span>
+              <span
+                className={cn(
+                  "text-small rounded-full border px-3 py-0.5 font-semibold",
+                  war.result === "won" && "border-success text-success",
+                  war.result === "lost" && "border-danger text-danger",
+                  war.result === "drawn" && "border-fg-muted text-fg",
+                  !war.result && "border-line text-fg-muted",
+                )}
+              >
+                {war.result ? warResultLabels[war.result] : "No result yet"}
+              </span>
+            </div>
+            <p className="heading text-[18px] leading-6 font-bold">
+              {allianceTag ? `[${allianceTag}]` : allianceName}
+              {war.opponentTag || war.opponent ? (
+                <>
+                  {" "}
+                  <span className="text-fg-muted font-medium">VS</span>{" "}
+                  {war.opponentTag ? `[${war.opponentTag}]` : war.opponent}
+                </>
+              ) : (
+                <span className="text-fg-muted text-small ml-2 font-normal">no opponent set</span>
+              )}
+            </p>
+          </section>
+
           <section
             aria-label="Bans"
             className="rounded-card border-line bg-surface flex flex-col gap-2 border p-3"
