@@ -20,6 +20,11 @@ test("navigation reaches a section and marks it as current", async ({ page, isMo
   }
 });
 
+test("settings show which build is running", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page.getByText(/^Build: .+ \d{2}:\d{2}/)).toBeVisible();
+});
+
 test("the chosen theme is applied and kept after a reload", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "cosmic-dark");

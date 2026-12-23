@@ -21,6 +21,8 @@ const serverEnvSchema = z.object({
   APP_VERSION: z.string().default("dev"),
   /** Git commit of the deployment; Vercel provides VERCEL_GIT_COMMIT_SHA. */
   VERCEL_GIT_COMMIT_SHA: z.string().optional(),
+  /** Git branch of the deployment; Vercel provides VERCEL_GIT_COMMIT_REF. */
+  VERCEL_GIT_COMMIT_REF: z.string().optional(),
   /** Vercel environment: production, preview or development. */
   VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
   /** Public address of the app (OAuth callbacks, invite links), e.g. https://example.vercel.app. */
