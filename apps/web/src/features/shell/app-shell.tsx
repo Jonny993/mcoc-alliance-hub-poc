@@ -34,7 +34,7 @@ function SettingsLink({ className }: { className?: string }) {
     <Link
       href="/settings"
       aria-label="Settings"
-      className={`rounded-pill border-line bg-surface-2 text-fg hover:border-accent-ink inline-flex size-10 items-center justify-center border ${className ?? ""}`}
+      className={`rounded-pill border-line bg-surface-2 text-fg hover:border-accent-ink size-10 items-center justify-center border ${className ?? ""}`}
     >
       <Settings aria-hidden className="size-5" />
     </Link>
