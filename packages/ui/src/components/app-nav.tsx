@@ -67,7 +67,7 @@ export function BottomNav({
       aria-label="Main"
       data-slot="bottom-nav"
       className={cn(
-        "border-line bg-surface grid border-t pb-[env(safe-area-inset-bottom)]",
+        "border-line bg-surface grid border-t pb-[calc(env(safe-area-inset-bottom)/2)]",
         className,
       )}
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
@@ -79,7 +79,7 @@ export function BottomNav({
           current={current}
           linkAs={linkAs}
           short
-          className="text-caption text-fg-muted aria-[current=page]:text-accent-ink flex h-[66px] flex-col items-center justify-center gap-1"
+          className="text-caption text-fg-muted aria-[current=page]:text-accent-ink flex h-14 flex-col items-center justify-center gap-0.5"
         />
       ))}
     </nav>
@@ -92,7 +92,8 @@ export function NavRail({
   current,
   linkAs,
   className,
-}: BaseNavProps & { groups: NavGroup[] }) {
+  footer,
+}: BaseNavProps & { groups: NavGroup[]; footer?: ReactNode }) {
   return (
     <nav
       aria-label="Main"
@@ -114,6 +115,7 @@ export function NavRail({
           />
         )),
       )}
+      {footer && <div className="mt-auto flex flex-col items-center gap-1 pt-2">{footer}</div>}
     </nav>
   );
 }

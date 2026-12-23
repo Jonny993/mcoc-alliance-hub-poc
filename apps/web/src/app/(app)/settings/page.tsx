@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 
 import { PageTitle } from "@mcoc/ui/page-title";
 
+import { AccountSummary } from "@/features/auth/account-summary";
 import { SignInMethods } from "@/features/auth/sign-in-methods";
 import { ThemePicker } from "@/features/settings/theme-picker";
 import { auth, authEnabled, enabledProviders } from "@/lib/auth";
@@ -26,8 +27,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const { error } = await searchParams;
   const accounts = await signInAccounts();
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="page-container">
       <PageTitle>Settings</PageTitle>
+      {/* Phone and tablet: sign-out lives here; the desktop sidebar has it. */}
+      <AccountSummary className="lg:hidden" />
       {accounts && (
         <SignInMethods
           providers={enabledProviders()}

@@ -45,7 +45,7 @@ export default async function MembersPage({
   } catch (error) {
     console.error("Members unavailable", error);
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <div className="page-container">
         <PageTitle>Members</PageTitle>
         <p
           role="alert"
@@ -71,7 +71,7 @@ export default async function MembersPage({
   const path = `/${slug}/members`;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="page-container">
       <div className="flex items-end justify-between gap-3">
         <PageTitle>Members</PageTitle>
         <p className="text-small text-fg-muted">

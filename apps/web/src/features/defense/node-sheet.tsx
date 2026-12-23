@@ -288,20 +288,6 @@ export function NodeSheet({
             </section>
           )}
 
-          <Effects
-            node={node}
-            effects={nodeEffects}
-            global={defenseGlobal}
-            icon={globalIcon}
-            applies={
-              owner
-                ? hasGlobal(owner.entry, defenseGlobal)
-                : current
-                  ? hasGlobal(current, defenseGlobal)
-                  : false
-            }
-          />
-
           {members.length === 0 ? (
             <p className="text-small text-fg-muted">
               This battlegroup has no members yet. Add them in Members.
@@ -334,6 +320,8 @@ export function NodeSheet({
                           aria-pressed={isSelected}
                           onClick={() => {
                             setChampionId(entry.championId);
+                            // The list closes on a pick, as in the attack: the choice stays below.
+                            setQuery("");
                             // Auto-select only when one player can place it (or it is the node's own
                             // champion); with several owners the player stays to be chosen.
                             setMemberId(
@@ -408,6 +396,20 @@ export function NodeSheet({
               )}
             </fieldset>
           )}
+
+          <Effects
+            node={node}
+            effects={nodeEffects}
+            global={defenseGlobal}
+            icon={globalIcon}
+            applies={
+              owner
+                ? hasGlobal(owner.entry, defenseGlobal)
+                : current
+                  ? hasGlobal(current, defenseGlobal)
+                  : false
+            }
+          />
 
           {message && (
             <p role="alert" className="text-small text-danger flex items-start gap-2">

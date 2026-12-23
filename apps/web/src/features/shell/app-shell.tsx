@@ -19,14 +19,15 @@ function NavLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "href"> &
   return <Link href={href as Route} {...props} />;
 }
 
-function SettingsLink({ className }: { className?: string }) {
+function RailSettingsLink({ active }: { active: boolean }) {
   return (
     <Link
       href="/settings"
-      aria-label="Settings"
-      className={`rounded-pill border-line bg-surface-2 text-fg hover:border-accent-ink inline-flex size-10 items-center justify-center border ${className ?? ""}`}
+      aria-current={active ? "page" : undefined}
+      className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex min-h-[58px] w-full flex-col items-center justify-center gap-1 rounded-md text-[11px] font-medium"
     >
-      <Settings aria-hidden className="size-5" />
+      <Settings aria-hidden className="size-[22px]" />
+      Settings
     </Link>
   );
 }
@@ -51,7 +52,7 @@ export function AppShell({
   showAdmin = false,
   showPlanning = false,
   canSwitch = false,
-  account,
+  sidebarAccount,
 }: {
   children: ReactNode;
   /** The alliance being looked at: MCOC Alliance HUB is the container, the alliance is inside it. */
@@ -64,8 +65,8 @@ export function AppShell({
   showAdmin?: boolean;
   /** Officers and the hub admin see the Admin group. */
   showPlanning?: boolean;
-  /** Sign-in state (a slot, so the shell stays free of server code). */
-  account?: ReactNode;
+  /** Signed-in person with sign-out, on desktop (slot, so the shell stays free of server code). */
+  sidebarAccount?: ReactNode;
 }) {
   const pathname = usePathname();
   const current = sectionIdForPath(pathname);
@@ -89,6 +90,7 @@ export function AppShell({
         groups={groups}
         current={current}
         linkAs={NavLink}
+        footer={<RailSettingsLink active={current === "settings"} />}
         className="sticky top-0 hidden h-dvh shrink-0 overflow-y-auto md:flex lg:hidden"
       />
       <Sidebar
@@ -97,14 +99,17 @@ export function AppShell({
         linkAs={NavLink}
         header={<Brand />}
         footer={
-          <Link
-            href="/settings"
-            aria-current={current === "settings" ? "page" : undefined}
-            className="text-fg hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px]"
-          >
-            <Settings aria-hidden className="text-fg-muted size-[18px]" />
-            Settings
-          </Link>
+          <div className="flex flex-col gap-2">
+            <Link
+              href="/settings"
+              aria-current={current === "settings" ? "page" : undefined}
+              className="text-fg hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px]"
+            >
+              <Settings aria-hidden className="text-fg-muted size-[18px]" />
+              Settings
+            </Link>
+            {sidebarAccount}
+          </div>
         }
         className="sticky top-0 hidden h-dvh shrink-0 overflow-y-auto lg:flex"
       />
@@ -113,7 +118,7 @@ export function AppShell({
         <header className="border-line flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-2.5 md:border-b md:px-6 md:pt-3.5 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             {/* The sidebar has the logo from desktop up. */}
-            <Logo variant={appLogoVariant} size={36} className="lg:hidden" />
+            <Logo variant={appLogoVariant} size={32} className="shrink-0 lg:hidden" />
             <div className="flex min-w-0 flex-col">
               <span className="text-caption text-fg-muted">MCOC Alliance HUB</span>
               {canSwitch ? (
@@ -130,13 +135,9 @@ export function AppShell({
               )}
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            {account}
-            <SettingsLink className="hidden md:inline-flex lg:hidden" />
-          </div>
         </header>
 
-        <main className="flex flex-1 flex-col px-4 pt-2 pb-[calc(var(--spacing-nav-bottom)+1.5rem)] md:px-6 md:pt-6 md:pb-8 lg:px-8">
+        <main className="flex flex-1 flex-col px-4 pt-2 pb-[calc(var(--spacing-nav-bottom)+env(safe-area-inset-bottom)/2+1.5rem)] md:px-6 md:pt-6 md:pb-8 lg:px-8">
           {children}
         </main>
       </div>

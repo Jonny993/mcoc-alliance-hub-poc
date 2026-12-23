@@ -22,7 +22,7 @@ export default async function AdminPage() {
 
   if (failed) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <div className="page-container">
         <PageTitle>Alliance settings</PageTitle>
         <p
           role="alert"
@@ -40,7 +40,7 @@ export default async function AdminPage() {
   const { alliance, members } = overview;
   if (!(await isHubAdmin())) redirect("/dashboard");
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="page-container">
       <PageTitle>Alliance settings</PageTitle>
       <AllianceHeader
         allianceId={alliance.id}

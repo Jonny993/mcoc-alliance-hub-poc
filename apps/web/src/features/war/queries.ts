@@ -308,6 +308,7 @@ export type WarPageData =
       season: SeasonView;
       seasons: SeasonView[];
       allianceName: string;
+      allianceTag: string;
       wars: WarView[];
       /** The war on screen; undefined before the first one is opened. */
       war: WarView | undefined;
@@ -358,6 +359,7 @@ export async function loadWarPage(
       season,
       seasons,
       allianceName: overview.alliance.name,
+      allianceTag: overview.alliance.tag,
       wars: seasonWars,
       war,
       battlegroup,

@@ -1,8 +1,6 @@
-import { Loader } from "@mcoc/ui/loader";
+import { RouteLoading } from "@/features/shared/route-loading";
 
-import { appLoaderVariant } from "@/lib/brand";
-
-/** Shown inside the shell while a page of the app loads. */
+/** Fallback for anything below the shell that has no loading screen of its own. */
 export default function Loading() {
-  return <Loader variant={appLoaderVariant} size={120} />;
+  return <RouteLoading />;
 }

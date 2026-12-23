@@ -510,7 +510,8 @@ export function WarBoard({
         </section>
       </div>
 
-      {members.length > 0 && (
+      {/* Rosters are for planning: a read-only viewer has none to show. */}
+      {canEdit && members.length > 0 && (
         <section aria-labelledby="usable-title" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2

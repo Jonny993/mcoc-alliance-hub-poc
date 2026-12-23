@@ -1,8 +1,9 @@
 import { championClassLabels } from "@mcoc/ui/champion-card";
 import { Chip, ChipCount } from "@mcoc/ui/chip";
 import { ClassIcon } from "@mcoc/ui/class-icon";
+import { cn } from "@mcoc/ui/lib/cn";
 import { PageTitle } from "@mcoc/ui/page-title";
-import { Eye } from "lucide-react";
+import { Eye, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import type { Metadata, Route } from "next";
 
@@ -27,7 +28,8 @@ import {
 } from "@/features/roster/filters";
 import { compareClasses } from "@/lib/class-order";
 import { ButtonLink } from "@/features/shared/button-link";
-import { SortChips } from "@/features/shared/sort-chips";
+import { ActionLink } from "@/features/shared/action-link";
+import { SortChips, SortReset } from "@/features/shared/sort-chips";
 import { MemberSelect } from "@/features/roster/member-select";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
 import { getChampionOptions, getRoster } from "@/features/roster/queries";
@@ -40,13 +42,34 @@ export const metadata: Metadata = { title: "Roster" };
 export const dynamic = "force-dynamic";
 
 /** One row of filter chips with its name: stacked on a phone, side by side from the tablet up. */
-function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
+function FilterRow({
+  label,
+  children,
+  action,
+  wrap = false,
+}: {
+  label: string;
+  children: React.ReactNode;
+  /** A button at the end of the label (on a phone, at the right of its row). */
+  action?: React.ReactNode;
+  /** Chips go on to the next line instead of scrolling sideways. */
+  wrap?: boolean;
+}) {
   return (
-    <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
-      <span className="text-small text-fg-muted shrink-0 md:w-24">{label}</span>
+    <div className="flex flex-col gap-1 md:flex-row md:items-start md:gap-3">
+      <div className="flex items-center justify-between gap-2 md:contents">
+        {/* As tall as one row of chips, so the name stays level with the first row. */}
+        <span className="text-small text-fg-muted flex shrink-0 items-center md:h-9 md:w-24">
+          {label}
+        </span>
+        {action && <span className="md:order-last">{action}</span>}
+      </div>
       <nav
         aria-label={`Filter by ${label.toLowerCase()}`}
-        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0"
+        className={cn(
+          "flex gap-2 md:mx-0 md:flex-wrap md:px-0 md:pb-0",
+          wrap ? "flex-wrap" : "no-scrollbar -mx-4 overflow-x-auto px-4 pb-1",
+        )}
       >
         {children}
       </nav>
@@ -78,22 +101,27 @@ export default async function RosterPage({
   } catch (error) {
     console.error("Alliance unavailable", error);
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <div className="page-container">
         <PageTitle>Roster</PageTitle>
         <Notice alert>The roster is not available right now. Try again in a moment.</Notice>
       </div>
     );
   }
 
+  const access = await getAccess();
+  // A plain member sees only their own roster: no choice of member, no preview.
+  const ownOnly = access?.role === "member" && access.memberId !== null;
   const member = members
     ? resolveRosterMember(
         members.members,
-        params.member ?? (await getAccess())?.memberId ?? undefined,
+        ownOnly
+          ? (access?.memberId ?? undefined)
+          : (params.member ?? access?.memberId ?? undefined),
       )
     : undefined;
   if (!members || !member) {
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <div className="page-container">
         <PageTitle>Roster</PageTitle>
         <Notice>
           A roster belongs to a member of the alliance. Enter one from{" "}
@@ -113,14 +141,15 @@ export default async function RosterPage({
   } catch (error) {
     console.error("Roster unavailable", error);
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <div className="page-container">
         <PageTitle>Roster</PageTitle>
         <Notice alert>The roster is not available right now. Try again in a moment.</Notice>
       </div>
     );
   }
 
-  const { filters, sort, playerView } = params;
+  const { filters, sort } = params;
+  const playerView = ownOnly ? false : params.playerView;
   const facets = rosterFacets(roster);
   const shown = sortRoster(applyRosterFilters(roster, filters), sort);
   const canEdit = await canEditRoster(member.id);
@@ -175,10 +204,10 @@ export default async function RosterPage({
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
+    <div className="page-container">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle>Roster</PageTitle>
-        {playerView ? (
+        {ownOnly ? null : playerView ? (
           <ButtonLink
             size="sm"
             href={{
@@ -226,12 +255,32 @@ export default async function RosterPage({
 
       {roster.length > 0 && (
         <section aria-labelledby="roster-filters" className="flex flex-col gap-2">
-          <h2
-            id="roster-filters"
-            className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase"
-          >
-            Filters
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2
+              id="roster-filters"
+              className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase"
+            >
+              Filters
+            </h2>
+            <div className="flex flex-wrap justify-end gap-2">
+              {hasChangedFilters(filters) && (
+                <ActionLink
+                  href={link({ filters: defaultRosterFilters })}
+                  icon={<RotateCcw aria-hidden size={16} />}
+                >
+                  Reset filters
+                </ActionLink>
+              )}
+              {hasActiveFilters(filters) && (
+                <ActionLink
+                  href={link({ filters: noRosterFilters })}
+                  icon={<X aria-hidden size={16} />}
+                >
+                  Show all
+                </ActionLink>
+              )}
+            </div>
+          </div>
           {rows
             .filter((row) => row.chips.length > 1 || row.chips.some((chip) => chip.on))
             .map((row) => (
@@ -281,7 +330,7 @@ export default async function RosterPage({
               </Chip>
             </FilterRow>
           )}
-          <FilterRow label="Sort">
+          <FilterRow label="Sort" wrap action={<SortReset href={link({ sort: undefined })} />}>
             <SortChips
               keys={rosterSortKeys}
               labels={rosterSortLabels}
@@ -290,26 +339,6 @@ export default async function RosterPage({
               hrefFor={(next) => link({ sort: next })}
             />
           </FilterRow>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            {hasChangedFilters(filters) && (
-              <Link
-                href={link({ filters: defaultRosterFilters })}
-                scroll={false}
-                className="text-small text-accent-ink underline"
-              >
-                Reset filters
-              </Link>
-            )}
-            {hasActiveFilters(filters) && (
-              <Link
-                href={link({ filters: noRosterFilters })}
-                scroll={false}
-                className="text-small text-accent-ink underline"
-              >
-                Show all
-              </Link>
-            )}
-          </div>
         </section>
       )}
 

@@ -41,7 +41,7 @@ export default async function DefensePage({
   const params = await searchParams;
   const data = await loadDefensePage(toNumber(params.season), toNumber(params.bg));
   const shell = (children: React.ReactNode) => (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
+    <div className="page-container">
       <PageTitle>Defense</PageTitle>
       {children}
     </div>
@@ -197,12 +197,15 @@ export default async function DefensePage({
         />
       )}
 
-      <PlayersPanel
-        members={members}
-        defenders={here}
-        defenseGlobal={globals.defense}
-        globalIcon={globalIconUrl()}
-      />
+      {/* Rosters are for planning: a read-only viewer has none to show. */}
+      {canEdit && (
+        <PlayersPanel
+          members={members}
+          defenders={here}
+          defenseGlobal={globals.defense}
+          globalIcon={globalIconUrl()}
+        />
+      )}
 
       <footer className="text-caption text-fg-muted mt-auto pt-6">
         Champion portraits © Kabam and Marvel, as published by the Marvel Contest of Champions Wiki

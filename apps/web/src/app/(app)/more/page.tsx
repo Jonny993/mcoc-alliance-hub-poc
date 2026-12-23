@@ -23,7 +23,7 @@ export default async function MorePage() {
     .filter((group) => group.items.length > 0);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="page-container">
       <PageTitle>More</PageTitle>
       {groups.map((group) => (
         <section key={group.label} className="flex flex-col gap-2">
