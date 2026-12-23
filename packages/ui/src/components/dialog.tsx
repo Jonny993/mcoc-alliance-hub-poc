@@ -27,8 +27,8 @@ export function DialogContent({
   /**
    * Do not move focus to the first field when the dialog opens, with a mouse either. On touch
    * screens this is always so: focusing a field there opens the keyboard, or the list of a select,
-   * straight away. Focus stays on the dialog itself, so keyboard users lose nothing. A field with
-   * its own `autoFocus` still takes it.
+   * straight away. Focus stays on the dialog itself, so keyboard users lose nothing. A field
+   * marked `data-autofocus` still takes it: use it when typing is the obvious next step.
    */
   keepFocusOnDialog?: boolean;
 }) {

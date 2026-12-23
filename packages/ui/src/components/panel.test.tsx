@@ -182,6 +182,19 @@ describe("DialogContent", () => {
     expect(screen.getByRole("dialog")).toHaveFocus();
   });
 
+  it("focuses the field that asks for it on a touch screen", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Add member</DialogTitle>
+          <input aria-label="Name" data-autofocus />
+        </DialogContent>
+      </Dialog>,
+    );
+    expect(screen.getByLabelText("Name")).toHaveFocus();
+  });
+
   it("focuses the first field with a mouse", () => {
     render(dialog);
     expect(screen.getByLabelText("Rarity")).toHaveFocus();

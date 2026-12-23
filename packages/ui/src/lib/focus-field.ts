@@ -35,13 +35,14 @@ export function focusTappedField(event: { target: EventTarget; preventDefault: (
 
 /**
  * Radix's `onOpenAutoFocus` without its default, the first field: a phone would open the keyboard, or
- * the list of a select. Focus goes to the search that asks for it (`data-autofocus`), which may have
- * lost it to a menu that was still closing, and otherwise to the dialog itself.
+ * the list of a select. Focus goes to the field that asks for it (`data-autofocus`, on the field or on a
+ * `ChampionSearch`), which may have lost it to a menu that was still closing, and otherwise to the
+ * dialog itself.
  */
 export function focusOnOpen(event: Event) {
   event.preventDefault();
   const dialog = event.currentTarget as HTMLElement;
-  const field = dialog.querySelector<HTMLElement>("[data-autofocus] input");
+  const field = dialog.querySelector<HTMLElement>("input[data-autofocus], [data-autofocus] input");
   if (field) focusField(field);
   else dialog.focus({ preventScroll: true });
 }

@@ -125,7 +125,12 @@ export function AddMemberDialog({
             <DialogTitle>Add to battlegroup {battlegroup}</DialogTitle>
             <DialogDescription>The new member joins battlegroup {battlegroup}.</DialogDescription>
             <input type="hidden" name="allianceId" value={allianceId} />
-            <MemberFields defaultBattlegroup={battlegroup} lockBattlegroup disabled={false} />
+            <MemberFields
+              defaultBattlegroup={battlegroup}
+              lockBattlegroup
+              focusName
+              disabled={false}
+            />
             {!state.ok && <Feedback state={state} />}
             <div className="flex gap-2">
               <Button type="submit" variant="primary" loading={pending}>
