@@ -7,7 +7,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
-import { LinkPending } from "@/features/shared/link-pending";
+import { PageLoading } from "@/features/shared/page-loading";
 
 export interface WarPickerItem {
   id: number;
@@ -43,6 +43,12 @@ export function WarPicker({
   planned: number;
 }) {
   const [open, setOpen] = useState(false);
+  // The list stays open (with the loader over it) until the chosen war is on screen.
+  const [shownId, setShownId] = useState(currentId);
+  if (shownId !== currentId) {
+    setShownId(currentId);
+    setOpen(false);
+  }
   const index = wars.findIndex((w) => w.id === currentId);
   const current = wars[index];
   const older = index >= 0 ? wars[index + 1] : undefined;
@@ -56,6 +62,7 @@ export function WarPicker({
         className={cn(stepClass, "hover:border-accent-ink")}
       >
         {icon}
+        <PageLoading />
       </Link>
     ) : (
       <span aria-hidden className={cn(stepClass, "opacity-40")}>
@@ -82,7 +89,6 @@ export function WarPicker({
               <li key={w.id}>
                 <Link
                   href={w.href as Route}
-                  onClick={() => setOpen(false)}
                   aria-current={w.id === currentId ? "true" : undefined}
                   className={cn(
                     "rounded-card flex min-h-14 items-center justify-between gap-3 border border-transparent px-3 py-2",
@@ -97,6 +103,7 @@ export function WarPicker({
                       <span className="text-small text-fg-muted truncate">{w.opponent}</span>
                     )}
                   </span>
+                  <PageLoading />
                   <span
                     className={cn(
                       "text-small flex shrink-0 items-center gap-1.5 font-semibold",
@@ -105,7 +112,6 @@ export function WarPicker({
                       !w.result && "text-fg-muted font-normal",
                     )}
                   >
-                    <LinkPending size={12} />
                     {w.result ? resultText[w.result] : "No result yet"}
                   </span>
                 </Link>
