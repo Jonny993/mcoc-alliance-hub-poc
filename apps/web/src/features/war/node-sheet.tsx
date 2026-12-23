@@ -613,14 +613,11 @@ export function WarNodeSheet({
                   />
                 </label>
                 {/^https?:\/\/\S+$/i.test(videoUrl.trim()) && (
-                  <a
-                    href={videoUrl.trim()}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="text-accent-ink text-small inline-flex items-center gap-1 underline"
-                  >
-                    Watch the fight <ExternalLink aria-hidden className="size-3.5" />
-                  </a>
+                  <Button asChild variant="secondary" size="sm" className="self-start">
+                    <a href={videoUrl.trim()} target="_blank" rel="noreferrer noopener">
+                      Watch the fight <ExternalLink aria-hidden className="size-3.5" />
+                    </a>
+                  </Button>
                 )}
               </section>
 

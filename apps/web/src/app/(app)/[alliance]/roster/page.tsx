@@ -1,6 +1,8 @@
+import { Button } from "@mcoc/ui/button";
 import { championClassLabels } from "@mcoc/ui/champion-card";
 import { Chip, ChipCount } from "@mcoc/ui/chip";
 import { ClassIcon } from "@mcoc/ui/class-icon";
+import { cn } from "@mcoc/ui/lib/cn";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { Eye } from "lucide-react";
 import Link from "next/link";
@@ -27,7 +29,8 @@ import {
 } from "@/features/roster/filters";
 import { compareClasses } from "@/lib/class-order";
 import { ButtonLink } from "@/features/shared/button-link";
-import { SortChips } from "@/features/shared/sort-chips";
+import { LinkPending } from "@/features/shared/link-pending";
+import { SortChips, SortReset } from "@/features/shared/sort-chips";
 import { MemberSelect } from "@/features/roster/member-select";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
 import { getChampionOptions, getRoster } from "@/features/roster/queries";
@@ -40,13 +43,31 @@ export const metadata: Metadata = { title: "Roster" };
 export const dynamic = "force-dynamic";
 
 /** One row of filter chips with its name: stacked on a phone, side by side from the tablet up. */
-function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
+function FilterRow({
+  label,
+  children,
+  action,
+  wrap = false,
+}: {
+  label: string;
+  children: React.ReactNode;
+  /** A button at the end of the label (on a phone, at the right of its row). */
+  action?: React.ReactNode;
+  /** Chips go on to the next line instead of scrolling sideways. */
+  wrap?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
-      <span className="text-small text-fg-muted shrink-0 md:w-24">{label}</span>
+      <div className="flex items-center justify-between gap-2 md:contents">
+        <span className="text-small text-fg-muted shrink-0 md:w-24">{label}</span>
+        {action && <span className="md:order-last">{action}</span>}
+      </div>
       <nav
         aria-label={`Filter by ${label.toLowerCase()}`}
-        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 md:pb-0"
+        className={cn(
+          "flex gap-2 md:mx-0 md:flex-wrap md:px-0 md:pb-0",
+          wrap ? "flex-wrap" : "no-scrollbar -mx-4 overflow-x-auto px-4 pb-1",
+        )}
       >
         {children}
       </nav>
@@ -287,7 +308,7 @@ export default async function RosterPage({
               </Chip>
             </FilterRow>
           )}
-          <FilterRow label="Sort">
+          <FilterRow label="Sort" wrap action={<SortReset href={link({ sort: undefined })} />}>
             <SortChips
               keys={rosterSortKeys}
               labels={rosterSortLabels}
@@ -296,24 +317,22 @@ export default async function RosterPage({
               hrefFor={(next) => link({ sort: next })}
             />
           </FilterRow>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <div className="flex flex-wrap gap-2 empty:hidden">
             {hasChangedFilters(filters) && (
-              <Link
-                href={link({ filters: defaultRosterFilters })}
-                scroll={false}
-                className="text-small text-accent-ink underline"
-              >
-                Reset filters
-              </Link>
+              <Button asChild variant="secondary" size="sm">
+                <Link href={link({ filters: defaultRosterFilters })} scroll={false}>
+                  Reset filters
+                  <LinkPending size={12} />
+                </Link>
+              </Button>
             )}
             {hasActiveFilters(filters) && (
-              <Link
-                href={link({ filters: noRosterFilters })}
-                scroll={false}
-                className="text-small text-accent-ink underline"
-              >
-                Show all
-              </Link>
+              <Button asChild variant="secondary" size="sm">
+                <Link href={link({ filters: noRosterFilters })} scroll={false}>
+                  Show all
+                  <LinkPending size={12} />
+                </Link>
+              </Button>
             )}
           </div>
         </section>

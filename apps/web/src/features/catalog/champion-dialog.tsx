@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@mcoc/ui/button";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -104,15 +105,12 @@ export function ChampionDialog({
                 className="absolute inset-0 size-full object-contain"
               />
             </div>
-            <a
-              href={champion.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-small text-accent-ink inline-flex items-center gap-1.5 self-start underline"
-            >
-              Abilities and stats on the MCOC Wiki
-              <ExternalLink aria-hidden className="size-3.5" />
-            </a>
+            <Button asChild variant="secondary" size="sm" className="self-start">
+              <a href={champion.sourceUrl} target="_blank" rel="noopener noreferrer">
+                Abilities and stats on the MCOC Wiki
+                <ExternalLink aria-hidden className="size-3.5" />
+              </a>
+            </Button>
           </div>
 
           <div className="flex flex-col gap-5">

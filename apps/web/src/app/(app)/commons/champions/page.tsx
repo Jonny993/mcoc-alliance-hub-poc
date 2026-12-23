@@ -18,7 +18,7 @@ import {
   sortCatalog,
 } from "@/features/catalog/filters";
 import { LinkPending } from "@/features/shared/link-pending";
-import { SortChips } from "@/features/shared/sort-chips";
+import { SortChips, SortReset } from "@/features/shared/sort-chips";
 import { SearchBox } from "@/features/catalog/search-box";
 import { championPortraitUrl } from "@/lib/assets";
 import { classDisplayOrder } from "@/lib/class-order";
@@ -127,24 +127,31 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
         ))}
       </nav>
 
-      <nav
-        aria-label="Sort"
-        className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0"
-      >
-        <span className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
-          Sort
-        </span>
-        <SortChips
-          keys={catalogSorts}
-          labels={catalogSortLabels}
-          sort={filters.sort ?? defaultCatalogSort}
-          natural={catalogNaturalDirection}
-          hrefFor={(next) => ({
-            pathname: "/commons/champions",
-            query: catalogQuery({ ...listFilters, sort: next }),
-          })}
-        />
-      </nav>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
+            Sort
+          </span>
+          <SortReset
+            href={{
+              pathname: "/commons/champions",
+              query: catalogQuery({ ...listFilters, sort: undefined }),
+            }}
+          />
+        </div>
+        <nav aria-label="Sort" className="flex flex-wrap gap-2">
+          <SortChips
+            keys={catalogSorts}
+            labels={catalogSortLabels}
+            sort={filters.sort ?? defaultCatalogSort}
+            natural={catalogNaturalDirection}
+            hrefFor={(next) => ({
+              pathname: "/commons/champions",
+              query: catalogQuery({ ...listFilters, sort: next }),
+            })}
+          />
+        </nav>
+      </div>
 
       {!catalog ? (
         <p

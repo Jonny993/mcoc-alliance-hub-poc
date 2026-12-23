@@ -1,3 +1,4 @@
+import { Button } from "@mcoc/ui/button";
 import { Chip, ChipCount } from "@mcoc/ui/chip";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
@@ -54,13 +55,18 @@ export function SortChips<K extends string>({
           </Chip>
         );
       })}
-      <Link
-        href={hrefFor(undefined)}
-        scroll={false}
-        className="text-small text-accent-ink self-center whitespace-nowrap underline"
-      >
-        Reset order
-      </Link>
     </>
+  );
+}
+
+/** Back to the default order. A small button, not a link: it changes the list in place. */
+export function SortReset({ href }: { href: ComponentProps<typeof Link>["href"] }) {
+  return (
+    <Button asChild variant="secondary" size="sm">
+      <Link href={href} scroll={false}>
+        Reset order
+        <LinkPending size={12} />
+      </Link>
+    </Button>
   );
 }
