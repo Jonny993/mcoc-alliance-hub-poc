@@ -29,14 +29,15 @@ function NavLink({
   );
 }
 
-function SettingsLink({ className }: { className?: string }) {
+function RailSettingsLink({ active }: { active: boolean }) {
   return (
     <Link
       href="/settings"
       aria-label="Settings"
-      className={`rounded-pill border-line bg-surface-2 text-fg hover:border-accent-ink size-10 items-center justify-center border ${className ?? ""}`}
+      aria-current={active ? "page" : undefined}
+      className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex size-10 items-center justify-center rounded-md"
     >
-      <Settings aria-hidden className="size-5" />
+      <Settings aria-hidden className="size-[22px]" />
     </Link>
   );
 }
@@ -61,7 +62,8 @@ export function AppShell({
   showAdmin = false,
   showPlanning = false,
   canSwitch = false,
-  account,
+  sidebarAccount,
+  railAccount,
 }: {
   children: ReactNode;
   /** The alliance being looked at: MCOC Alliance HUB is the container, the alliance is inside it. */
@@ -74,8 +76,10 @@ export function AppShell({
   showAdmin?: boolean;
   /** Officers and the hub admin see the Admin group. */
   showPlanning?: boolean;
-  /** Sign-in state (a slot, so the shell stays free of server code). */
-  account?: ReactNode;
+  /** Signed-in person with sign-out, on desktop (slot, so the shell stays free of server code). */
+  sidebarAccount?: ReactNode;
+  /** Same, compact, for the tablet rail. */
+  railAccount?: ReactNode;
 }) {
   const pathname = usePathname();
   const current = sectionIdForPath(pathname);
@@ -99,6 +103,12 @@ export function AppShell({
         groups={groups}
         current={current}
         linkAs={NavLink}
+        footer={
+          <>
+            <RailSettingsLink active={current === "settings"} />
+            {railAccount}
+          </>
+        }
         className="sticky top-0 hidden h-dvh shrink-0 overflow-y-auto md:flex lg:hidden"
       />
       <Sidebar
@@ -107,14 +117,17 @@ export function AppShell({
         linkAs={NavLink}
         header={<Brand />}
         footer={
-          <Link
-            href="/settings"
-            aria-current={current === "settings" ? "page" : undefined}
-            className="text-fg hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px]"
-          >
-            <Settings aria-hidden className="text-fg-muted size-[18px]" />
-            Settings
-          </Link>
+          <div className="flex flex-col gap-2">
+            <Link
+              href="/settings"
+              aria-current={current === "settings" ? "page" : undefined}
+              className="text-fg hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px]"
+            >
+              <Settings aria-hidden className="text-fg-muted size-[18px]" />
+              Settings
+            </Link>
+            {sidebarAccount}
+          </div>
         }
         className="sticky top-0 hidden h-dvh shrink-0 overflow-y-auto lg:flex"
       />
@@ -139,10 +152,6 @@ export function AppShell({
                 <span className="text-small text-fg truncate font-semibold">{allianceName}</span>
               )}
             </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2 md:gap-3">
-            {account}
-            <SettingsLink className="hidden md:inline-flex lg:hidden" />
           </div>
         </header>
 

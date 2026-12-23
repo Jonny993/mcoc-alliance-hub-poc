@@ -92,7 +92,8 @@ export function NavRail({
   current,
   linkAs,
   className,
-}: BaseNavProps & { groups: NavGroup[] }) {
+  footer,
+}: BaseNavProps & { groups: NavGroup[]; footer?: ReactNode }) {
   return (
     <nav
       aria-label="Main"
@@ -114,6 +115,7 @@ export function NavRail({
           />
         )),
       )}
+      {footer && <div className="mt-auto flex flex-col items-center gap-2 pt-2">{footer}</div>}
     </nav>
   );
 }
