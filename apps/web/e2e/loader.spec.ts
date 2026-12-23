@@ -5,30 +5,83 @@ import { allianceUrl } from "./alliance-url";
 /** Slows the page data of every client-side navigation, so the loader has time to be seen. */
 async function slowNavigations(page: Page) {
   await page.route(/_rsc=/, async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    // Prefetches (the shell with its loading screen) are fast; the page's own data is slow.
+    if (!route.request().headers()["next-router-prefetch"]) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
     await route.continue();
   });
 }
 
-test("the page loader shows, at full size, when a menu link is followed", async ({
+interface Frame {
+  x: number;
+  y: number;
+  w: number;
+  loaders: number;
+}
+
+/** Records the logo of the loader on every animation frame until `stop` is called. */
+async function recordLogo(page: Page) {
+  await page.evaluate(() => {
+    const frames: Frame[] = [];
+    const w = window as unknown as { __frames: typeof frames; __run: boolean };
+    w.__frames = frames;
+    w.__run = true;
+    const tick = () => {
+      const logo = document.querySelector("[data-slot=loader] svg");
+      if (logo) {
+        const box = logo.getBoundingClientRect();
+        frames.push({
+          x: Math.round(box.x),
+          y: Math.round(box.y),
+          w: Math.round(box.width),
+          loaders: document.querySelectorAll("[data-slot=loader]").length,
+        });
+      }
+      if (w.__run) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  return async () => {
+    await page.evaluate(() => {
+      (window as unknown as { __run: boolean }).__run = false;
+    });
+    return page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
+  };
+}
+
+test("one loader, always in the same place and size, from the click to the finished page", async ({
   page,
   isMobile,
 }) => {
   await page.goto(await allianceUrl(page, "roster"));
+  await page.waitForLoadState("networkidle");
   await slowNavigations(page);
 
-  const nav = page.getByRole("navigation", { name: "Main" }).locator("visible=true");
-  if (isMobile) await nav.getByRole("link", { name: "Defense" }).click();
-  else await nav.getByRole("link", { name: "War plan" }).click();
+  const nav = () => page.getByRole("navigation", { name: "Main" }).locator("visible=true");
+  const targets = isMobile ? ["Defense", "War", "Roster"] : ["War plan", "Defense", "Roster"];
+  const seen: Frame[] = [];
 
-  const loader = page.locator("[data-slot=loader]");
-  await expect(loader).toBeVisible();
-  // The menu's icon rules once shrank the logo to 18px; it must stay the size of a loader.
-  const logo = loader.locator("svg").first();
-  await expect.poll(async () => (await logo.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(100);
-  // It is drawn over the whole page, not inside the menu.
-  const box = await loader.boundingBox();
+  for (const name of targets) {
+    const stop = await recordLogo(page);
+    await nav().getByRole("link", { name, exact: true }).click();
+    const loader = page.locator("[data-slot=loader]");
+    await expect(loader.first()).toBeVisible();
+    await expect(loader).toHaveCount(0, { timeout: 15_000 });
+    const frames = await stop();
+    expect(frames.length).toBeGreaterThan(5);
+    seen.push(...frames);
+  }
+
+  // Not inside the menu: the full-size logo, drawn over the whole window.
+  expect(Math.min(...seen.map((f) => f.w))).toBeGreaterThanOrEqual(100);
+  // Same spot in every frame, including the hand-over between the two screens and between routes.
+  const [first] = seen;
+  if (!first) throw new Error("no loader frame recorded");
+  for (const frame of seen) expect({ ...frame, loaders: 1 }).toEqual({ ...first, loaders: 1 });
+  // One loader at a time, never two on top of each other.
+  expect(Math.max(...seen.map((f) => f.loaders))).toBe(1);
+  // And that spot is the middle of the window.
   const viewport = page.viewportSize();
-  expect(box?.width).toBeGreaterThanOrEqual((viewport?.width ?? 0) - 1);
-  await expect(loader).toBeHidden({ timeout: 15_000 });
+  expect(Math.abs(first.x + first.w / 2 - (viewport?.width ?? 0) / 2)).toBeLessThanOrEqual(2);
 });

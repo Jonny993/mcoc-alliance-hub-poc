@@ -9,24 +9,14 @@ import type { ComponentProps, ReactNode } from "react";
 import { BottomNav, NavRail, Sidebar, type NavItem } from "@mcoc/ui/app-nav";
 import { Logo } from "@mcoc/ui/logo";
 
-import { PageLoading } from "@/features/shared/page-loading";
 import { appLogoVariant } from "@/lib/brand";
 
 import { bottomItems, isShown, moreIds, navGroups, sectionIdForPath } from "./navigation";
 import { sectionHref } from "@/features/alliance/slug";
 
 /** Next.js Link for the design-system navigation, which passes plain string hrefs. */
-function NavLink({
-  href,
-  children,
-  ...props
-}: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
-  return (
-    <Link href={href as Route} {...props}>
-      {children}
-      <PageLoading />
-    </Link>
-  );
+function NavLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
+  return <Link href={href as Route} {...props} />;
 }
 
 function RailSettingsLink({ active }: { active: boolean }) {
