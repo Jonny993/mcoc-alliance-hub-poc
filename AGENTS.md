@@ -28,6 +28,12 @@ Rules for AI agents working on this repository. Read this file and [`docs/README
 8. Before every commit, review `git status` and the staged diff; stage only files that belong to the change.
 9. Update documentation in the same pull request as the change. A new significant decision requires a new ADR.
 
+## UI components
+
+- **Reuse first.** Build every page and feature from the existing components in `packages/ui` ([UI package](docs/development/ui.md)). Before writing any UI, look for the component, or the screen, that already does the job.
+- **Something new starts in the library.** If nothing fits, add the component to `packages/ui` first (with its story, test and docs entry), then use it from the feature.
+- **Extend, do not copy.** If a component almost fits, widen that component so it serves every case. Never create a second version of it in a feature folder.
+
 ## Safety
 
 - Never write secrets in code, issues, pull requests, logs or chat. Reference them by name.
