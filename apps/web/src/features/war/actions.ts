@@ -29,7 +29,7 @@ import {
   openWarSchema,
   saveWarDefendersSchema,
   saveWarNodeSchema,
-  teamChampionSchema,
+  saveWarTeamSchema,
   tierSettingsSchema,
   updateWarSchema,
 } from "./schema";
@@ -181,27 +181,19 @@ async function dropEmptyNodes(warId: number) {
     );
 }
 
-/** Champions added to a member's team in a war. */
-async function teamChampionIds(warId: number, memberId: number): Promise<number[]> {
-  const rows = await db()
-    .select({ championId: warTeamChampions.championId })
-    .from(warTeamChampions)
-    .where(and(eq(warTeamChampions.warId, warId), eq(warTeamChampions.memberId, memberId)));
-  return rows.map((row) => row.championId);
-}
-
 /**
- * Adds a champion to the team a member brings to a war, without a node: it must be theirs, not on
- * defense, not banned, and within the champions allowed per member.
+ * Saves the team one member brings to a war in one go: champions that join it without a node (they
+ * must be theirs, not on defense, not banned, and within the champions allowed per member),
+ * champions that leave it, and nodes the member no longer fights on (the counter stays planned).
  */
-export async function addTeamChampion(
+export async function saveWarTeam(
   _previous: DefenseActionState,
   formData: FormData,
 ): Promise<DefenseActionState> {
-  const parsed = teamChampionSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return BAD_INPUT;
+  const parsed = saveWarTeamSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return firstIssue(parsed.error);
   if (!(await canPlanDefense())) return READ_ONLY;
-  const { warId, battlegroup, memberId, championId } = parsed.data;
+  const { warId, battlegroup, memberId, add, remove, leave } = parsed.data;
   const found = await findWar(warId);
   if (!found) return { ok: false, message: "That war no longer exists." };
   if (found.season.closedAt) return CLOSED;
@@ -218,83 +210,108 @@ export async function addTeamChampion(
   ) {
     return { ok: false, message: `That member is not in battlegroup ${battlegroup}.` };
   }
-  const [owned] = await db()
-    .select({ id: rosterEntries.id })
-    .from(rosterEntries)
-    .where(and(eq(rosterEntries.memberId, memberId), eq(rosterEntries.championId, championId)))
-    .limit(1);
-  if (!owned) return { ok: false, message: "That member does not have that champion." };
-  const [onDefense] = await db()
-    .select({ id: seasonDefenders.id })
-    .from(seasonDefenders)
-    .where(
-      and(
-        eq(seasonDefenders.seasonId, found.season.id),
-        eq(seasonDefenders.memberId, memberId),
-        eq(seasonDefenders.championId, championId),
-      ),
-    )
-    .limit(1);
-  if (onDefense) return { ok: false, message: "That champion is on the member's defense." };
-  const [settings] = await db()
-    .select()
-    .from(seasonTierSettings)
-    .where(
-      and(
-        eq(seasonTierSettings.seasonId, found.season.id),
-        eq(seasonTierSettings.tier, found.war.tier),
-      ),
-    )
-    .limit(1);
-  const banned = bannedSet(
-    settings?.fixedBanIds ?? [],
-    found.war.bannedIds,
-    settings?.immuneIds ?? [],
-  );
-  if (banned.has(championId)) return { ok: false, message: "That champion is banned in this war." };
 
-  const assigned = await db()
-    .select({ championId: warNodes.attackerChampionId })
-    .from(warNodes)
-    .where(and(eq(warNodes.warId, warId), eq(warNodes.attackerMemberId, memberId)));
-  const distinct = new Set([
-    ...assigned.map((row) => row.championId),
-    ...(await teamChampionIds(warId, memberId)),
-  ]);
-  if (!distinct.has(championId) && distinct.size >= found.season.attackersPerMember) {
-    return {
-      ok: false,
-      message: `That member already brings ${found.season.attackersPerMember} different champions.`,
-    };
+  if (add.length > 0) {
+    const owned = await db()
+      .selectDistinct({ id: rosterEntries.championId })
+      .from(rosterEntries)
+      .where(and(eq(rosterEntries.memberId, memberId), inArray(rosterEntries.championId, add)));
+    if (owned.length !== new Set(add).size) {
+      return { ok: false, message: "That member does not have one of those champions." };
+    }
+    const [onDefense] = await db()
+      .select({ id: seasonDefenders.id })
+      .from(seasonDefenders)
+      .where(
+        and(
+          eq(seasonDefenders.seasonId, found.season.id),
+          eq(seasonDefenders.memberId, memberId),
+          inArray(seasonDefenders.championId, add),
+        ),
+      )
+      .limit(1);
+    if (onDefense) {
+      return { ok: false, message: "One of those champions is on the member's defense." };
+    }
+    const [settings] = await db()
+      .select()
+      .from(seasonTierSettings)
+      .where(
+        and(
+          eq(seasonTierSettings.seasonId, found.season.id),
+          eq(seasonTierSettings.tier, found.war.tier),
+        ),
+      )
+      .limit(1);
+    const banned = bannedSet(
+      settings?.fixedBanIds ?? [],
+      found.war.bannedIds,
+      settings?.immuneIds ?? [],
+    );
+    if (add.some((championId) => banned.has(championId))) {
+      return { ok: false, message: "One of those champions is banned in this war." };
+    }
+
+    const assigned = await db()
+      .select({ node: warNodes.node, championId: warNodes.attackerChampionId })
+      .from(warNodes)
+      .where(and(eq(warNodes.warId, warId), eq(warNodes.attackerMemberId, memberId)));
+    const team = await teamChampionIds(warId, memberId);
+    const brought = new Set([
+      ...assigned.filter((row) => !leave.includes(row.node)).map((row) => row.championId),
+      ...team.filter((championId) => !remove.includes(championId)),
+      ...add,
+    ]);
+    if (brought.size > found.season.attackersPerMember) {
+      return {
+        ok: false,
+        message: `A member brings at most ${found.season.attackersPerMember} different champions.`,
+      };
+    }
   }
-  await db().insert(warTeamChampions).values({ warId, memberId, championId }).onConflictDoNothing();
+
+  const ofMember = and(eq(warTeamChampions.warId, warId), eq(warTeamChampions.memberId, memberId));
+  // One transaction: the team is saved whole or not at all.
+  await db().batch([
+    db()
+      .delete(warTeamChampions)
+      .where(and(ofMember, inArray(warTeamChampions.championId, remove))),
+    db()
+      .update(warNodes)
+      .set({
+        attackerMemberId: null,
+        // Without stars the champion was only known through its player: there is no counter to keep.
+        attackerChampionId: sql`case when ${warNodes.attackerStars} is null then null else ${warNodes.attackerChampionId} end`,
+      })
+      .where(
+        and(
+          eq(warNodes.warId, warId),
+          eq(warNodes.battlegroup, battlegroup),
+          eq(warNodes.attackerMemberId, memberId),
+          inArray(warNodes.node, leave),
+        ),
+      ),
+    ...(add.length > 0
+      ? [
+          db()
+            .insert(warTeamChampions)
+            .values(add.map((championId) => ({ warId, memberId, championId })))
+            .onConflictDoNothing(),
+        ]
+      : []),
+  ]);
+  await dropEmptyNodes(warId);
   refresh();
-  return { ok: true, message: "Champion added." };
+  return { ok: true, message: "Team saved." };
 }
 
-/** Takes a champion out of a member's team. Node assignments are not touched. */
-export async function removeTeamChampion(
-  _previous: DefenseActionState,
-  formData: FormData,
-): Promise<DefenseActionState> {
-  const parsed = teamChampionSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return BAD_INPUT;
-  if (!(await canPlanDefense())) return READ_ONLY;
-  const { warId, memberId, championId } = parsed.data;
-  const found = await findWar(warId);
-  if (!found) return { ok: false, message: "That war no longer exists." };
-  if (found.season.closedAt) return CLOSED;
-  await db()
-    .delete(warTeamChampions)
-    .where(
-      and(
-        eq(warTeamChampions.warId, warId),
-        eq(warTeamChampions.memberId, memberId),
-        eq(warTeamChampions.championId, championId),
-      ),
-    );
-  refresh();
-  return { ok: true, message: "Champion removed." };
+/** Champions added to a member's team in a war. */
+async function teamChampionIds(warId: number, memberId: number): Promise<number[]> {
+  const rows = await db()
+    .select({ championId: warTeamChampions.championId })
+    .from(warTeamChampions)
+    .where(and(eq(warTeamChampions.warId, warId), eq(warTeamChampions.memberId, memberId)));
+  return rows.map((row) => row.championId);
 }
 
 /**

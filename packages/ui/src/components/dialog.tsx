@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
+import { focusOnOpen, isTouch } from "../lib/focus-field";
 
 /** Modal dialog (Radix): focus trap, Escape to close, scroll lock, labelled by its title. */
 export const Dialog = DialogPrimitive.Root;
@@ -24,9 +25,10 @@ export function DialogContent({
 }: ComponentProps<typeof DialogPrimitive.Content> & {
   closeLabel?: string;
   /**
-   * Do not move focus to the first field when the dialog opens: on a phone that opens the keyboard
-   * (or a picker) straight away. Focus stays on the dialog itself, so keyboard users lose nothing.
-   * Use it where the user rarely types first (editing, a confirmation, a choice with defaults).
+   * Do not move focus to the first field when the dialog opens, with a mouse either. On touch
+   * screens this is always so: focusing a field there opens the keyboard, or the list of a select,
+   * straight away. Focus stays on the dialog itself, so keyboard users lose nothing. A field
+   * marked `data-autofocus` still takes it: use it when typing is the obvious next step.
    */
   keepFocusOnDialog?: boolean;
 }) {
@@ -44,14 +46,9 @@ export function DialogContent({
           "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 md:data-[state=open]:zoom-in-95 md:data-[state=open]:slide-in-from-bottom-0",
           className,
         )}
-        onOpenAutoFocus={
-          keepFocusOnDialog
-            ? (event) => {
-                event.preventDefault();
-                (event.currentTarget as HTMLElement).focus({ preventScroll: true });
-              }
-            : undefined
-        }
+        onOpenAutoFocus={(event) => {
+          if (keepFocusOnDialog || isTouch()) focusOnOpen(event);
+        }}
         {...props}
       >
         {children}

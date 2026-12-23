@@ -19,6 +19,7 @@ export function MemberFields({
   defaultBattlegroup,
   defaultName,
   disabled,
+  focusName = false,
   lockBattlegroup = false,
   lockRole = false,
   onBattlegroupChange,
@@ -28,6 +29,8 @@ export function MemberFields({
   /** Suggested in-game name of a new member. */
   defaultName?: string | undefined;
   disabled: boolean;
+  /** Start on the in-game name when the dialog opens, with the keyboard open on a phone. */
+  focusName?: boolean;
   /** Show the battlegroup as fixed text instead of a choice (it is still submitted). */
   lockBattlegroup?: boolean;
   /** Show the role as fixed text instead of a choice (it is still submitted). */
@@ -39,6 +42,7 @@ export function MemberFields({
       <Field label="In-game name">
         <Input
           name="inGameName"
+          data-autofocus={focusName || undefined}
           required
           maxLength={40}
           defaultValue={member?.inGameName ?? defaultName}

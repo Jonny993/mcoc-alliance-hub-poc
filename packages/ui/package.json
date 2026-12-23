@@ -7,8 +7,13 @@
   "exports": {
     "./styles.css": "./src/styles/styles.css",
     "./lib/cn": "./src/lib/cn.ts",
+    "./lib/use-result-keys": "./src/lib/use-result-keys.ts",
     "./themes": "./src/tokens/themes.ts",
     "./sheet": "./src/components/sheet.tsx",
+    "./panel": "./src/components/panel.tsx",
+    "./confirm-dialog": "./src/components/confirm-dialog.tsx",
+    "./champion-row": "./src/components/champion-row.tsx",
+    "./champion-search": "./src/components/champion-search.tsx",
     "./toast": "./src/components/toast.tsx",
     "./table": "./src/components/table.tsx",
     "./tooltip": "./src/components/tooltip.tsx",

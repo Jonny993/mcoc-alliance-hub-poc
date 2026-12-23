@@ -4,13 +4,7 @@ import { Button } from "@mcoc/ui/button";
 import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { ClassIcon } from "@mcoc/ui/class-icon";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@mcoc/ui/dialog";
+import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -130,7 +124,11 @@ export function WarBoard({
   /** The nodes as they were when a save started: until new ones arrive the map is stale. */
   const [savedFrom, setSavedFrom] = useState<readonly WarNodeView[] | undefined>();
   const updating =
-    (pending || savedFrom === nodes) && node === undefined && !quickFill && !confirmClear;
+    (pending || savedFrom === nodes) &&
+    node === undefined &&
+    editing === undefined &&
+    !quickFill &&
+    !confirmClear;
 
   const banned = useMemo(
     () => bannedSet(fixedBanIds, warBanIds, immuneIds),
@@ -258,7 +256,6 @@ export function WarBoard({
   const withDefender = nodes.filter((n) => n.defender).length;
   const unassigned = 50 - nodes.filter((n) => n.attacker?.memberId != null).length;
   const editedMember = members.find((m) => m.id === editing);
-  const editedPlan = plans.find((plan) => plan.memberId === editing);
   // With every node taken the toggle goes away, so the whole map lights up again.
   if (onlyFree && unassigned === 0) setOnlyFree(false);
   const deathsHere = nodes.reduce((total, n) => total + totalDeaths(n.deaths), 0);
@@ -599,13 +596,12 @@ export function WarBoard({
         />
       )}
 
-      {editedMember && editedPlan && (
+      {editedMember && (
         <PlayerSheet
           key={editedMember.id}
           warId={warId}
           battlegroup={battlegroup}
           member={editedMember}
-          plan={editedPlan}
           nodes={nodes}
           teams={teams}
           onDefense={onDefense[editedMember.id] ?? []}
@@ -613,6 +609,7 @@ export function WarBoard({
           immune={immune}
           limit={limit}
           onClose={() => setEditing(undefined)}
+          onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
         />
       )}
 
@@ -627,40 +624,28 @@ export function WarBoard({
         />
       )}
 
-      <Dialog open={confirmClear} onOpenChange={setConfirmClear}>
-        <DialogContent className="md:w-[min(92vw,440px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Clear battlegroup {battlegroup}?</DialogTitle>
-            <DialogDescription>
-              The opposing defenders, attackers, teams and notes of its {nodes.length} nodes are
-              removed. The other groups are not touched.
-            </DialogDescription>
-            <div className="flex gap-2">
-              <Button
-                variant="danger"
-                loading={pending}
-                onClick={() => {
-                  const data = new FormData();
-                  data.set("warId", String(warId));
-                  data.set("battlegroup", String(battlegroup));
-                  startTransition(async () => {
-                    const result: DefenseActionState = await clearWarBattlegroup(
-                      { ok: false },
-                      data,
-                    );
-                    if (result.ok) setConfirmClear(false);
-                  });
-                }}
-              >
-                <Trash2 aria-hidden /> Clear
-              </Button>
-              <DialogClose asChild>
-                <Button>Cancel</Button>
-              </DialogClose>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmClear}
+        onOpenChange={setConfirmClear}
+        title={`Clear battlegroup ${battlegroup}?`}
+        description={`The opposing defenders, attackers, teams and notes of its ${nodes.length} nodes are removed. The other groups are not touched.`}
+        confirmLabel={
+          <>
+            <Trash2 aria-hidden /> Clear
+          </>
+        }
+        pending={pending}
+        closeOnConfirm={false}
+        onConfirm={() => {
+          const data = new FormData();
+          data.set("warId", String(warId));
+          data.set("battlegroup", String(battlegroup));
+          startTransition(async () => {
+            const result: DefenseActionState = await clearWarBattlegroup({ ok: false }, data);
+            if (result.ok) setConfirmClear(false);
+          });
+        }}
+      />
     </div>
   );
 }

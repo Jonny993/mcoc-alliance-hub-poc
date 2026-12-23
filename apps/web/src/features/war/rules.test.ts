@@ -3,6 +3,7 @@ import { exportTitle } from "./types";
 import { describe, expect, it } from "vitest";
 
 import type { OwnedChampion } from "@/features/defense/types";
+import { saveWarTeamSchema } from "./schema";
 
 import {
   attackerOptions,
@@ -18,6 +19,7 @@ import {
   playerPlans,
   routeConflicts,
   teamFirst,
+  withTeamDraft,
 } from "./rules";
 import type { ChampionLite, WarNodeView } from "./types";
 
@@ -303,5 +305,65 @@ describe("countingDeaths", () => {
       deaths: deaths.map((count, index) => ({ championId: index, deaths: count })),
     });
     expect(countingDeaths([node(18), node(1, 1), node(2, 2), node()])).toBe(3 + 2 + 3);
+  });
+});
+
+describe("withTeamDraft", () => {
+  const lite = (id: number) => ({
+    id,
+    name: `C${id}`,
+    championClass: "tech" as const,
+    portraitUrl: "",
+    imageUrl: null,
+    tags: [],
+  });
+  const fight = (node: number, memberId: number, championId: number): WarNodeView => ({
+    battlegroup: 1,
+    node,
+    defender: undefined,
+    attacker: {
+      memberId,
+      memberName: "",
+      telegramName: null,
+      champion: lite(championId),
+      stars: 7,
+      rank: 5,
+      signature: 0,
+      ascension: 0,
+    },
+    strategy: "",
+    videoUrl: "",
+    deaths: [],
+  });
+
+  it("shows the team as it will be saved and leaves other players alone", () => {
+    const nodes = [fight(1, 1, 10), fight(2, 2, 10)];
+    const teams = { 1: [lite(20)], 2: [lite(30)] };
+    const next = withTeamDraft(nodes, teams, 1, { add: [lite(40)], remove: [20], leave: [1, 2] });
+    expect(next.nodes.map((n) => n.attacker?.memberId)).toEqual([undefined, 2]);
+    expect(next.teams[1]!.map((c) => c.id)).toEqual([40]);
+    expect(next.teams[2]).toBe(teams[2]);
+  });
+});
+
+describe("saveWarTeamSchema", () => {
+  const base = {
+    warId: "1",
+    battlegroup: "2",
+    memberId: "3",
+    add: "[]",
+    remove: "[]",
+    leave: "[]",
+  };
+
+  it("reads the changes and refuses an empty or broken one", () => {
+    expect(saveWarTeamSchema.parse({ ...base, add: "[4,5]", leave: "[12]" })).toMatchObject({
+      add: [4, 5],
+      remove: [],
+      leave: [12],
+    });
+    expect(saveWarTeamSchema.safeParse(base).success).toBe(false);
+    expect(saveWarTeamSchema.safeParse({ ...base, add: "nope" }).success).toBe(false);
+    expect(saveWarTeamSchema.safeParse({ ...base, leave: "[51]" }).success).toBe(false);
   });
 });

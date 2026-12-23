@@ -1,7 +1,8 @@
 "use client";
 
 import { Button } from "./button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "./dialog";
+import { ConfirmDialog } from "./confirm-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog";
 import { useState, type FormEvent, type ReactNode } from "react";
 
 /**
@@ -63,28 +64,15 @@ function OpenFormDialog({
           </form>
         </DialogContent>
       </Dialog>
-      <Dialog open={asking} onOpenChange={setAsking}>
-        <DialogContent className="md:w-[min(92vw,440px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Discard your changes?</DialogTitle>
-            <DialogDescription>What you typed has not been saved.</DialogDescription>
-            <div className="flex gap-2">
-              <Button
-                variant="danger"
-                onClick={() => {
-                  setAsking(false);
-                  onClose();
-                }}
-              >
-                Discard
-              </Button>
-              <DialogClose asChild>
-                <Button>Keep editing</Button>
-              </DialogClose>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Discard your changes?"
+        description="What you typed has not been saved."
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        onConfirm={onClose}
+      />
     </>
   );
 }
