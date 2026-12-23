@@ -18,8 +18,11 @@ export const MIN_STARS = 1;
 export const MAX_STARS = 7;
 export const MIN_RANK = 1;
 export const MAX_RANK = 6;
-/** Ascension level 0 means "not ascended". */
-export const MAX_ASCENSION = 4;
+/**
+ * Ascension level 0 means "not ascended". This is only the widest value the database accepts, with
+ * room for levels the game has not added yet; the current limit per rarity is set in Game settings.
+ */
+export const MAX_ASCENSION = 9;
 export const MAX_SIGNATURE = 200;
 
 /**

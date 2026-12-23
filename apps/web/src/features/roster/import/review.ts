@@ -1,5 +1,7 @@
 import type { ImportedCard } from "@mcoc/roster-import";
 
+import type { AscensionLimits } from "@/features/game/limits";
+
 import {
   defaultRankFor,
   maxAscensionFor,
@@ -53,6 +55,7 @@ export function championIdOf(id: string | null | undefined): number | null {
 export function toReviewRows(
   cards: readonly ImportedCard[],
   champions: readonly ChampionOption[],
+  limits: AscensionLimits,
   pictures?: ReadonlyMap<ImportedCard, string>,
 ): ReviewRow[] {
   const byId = new Map(champions.map((c) => [c.id, c]));
@@ -71,7 +74,7 @@ export function toReviewRows(
     const clamped = {
       rank: Math.min(rank, maxRankFor(card.stars)),
       signature: Math.min(signature, maxSignatureFor(card.stars)),
-      ascension: Math.min(ascension, maxAscensionFor(card.stars)),
+      ascension: Math.min(ascension, maxAscensionFor(card.stars, limits)),
     };
     if (
       clamped.rank !== rank ||
@@ -149,11 +152,12 @@ export function orderByAttention(
   rows: readonly ReviewRow[],
   memberId: number,
   champions: readonly ChampionOption[],
+  limits: AscensionLimits,
 ): ReviewRow[] {
   const dupes = duplicateKeys(rows);
   const bandOf = (row: ReviewRow): number => {
     const key = `${row.championId}|${row.stars}`;
-    if (rowProblem(row, memberId, champions) || (row.championId !== null && dupes.has(key)))
+    if (rowProblem(row, memberId, champions, limits) || (row.championId !== null && dupes.has(key)))
       return 0;
     return row.notes.length > 0 ? 1 : 2;
   };
@@ -189,6 +193,7 @@ export function rowProblem(
   row: ReviewRow,
   memberId: number,
   champions: readonly ChampionOption[],
+  limits: AscensionLimits,
 ): string | undefined {
   if (row.championId === null) return "Pick the champion.";
   const champion = champions.find((c) => c.id === row.championId);
@@ -196,7 +201,7 @@ export function rowProblem(
   if (!starsAllowed(row.stars, champion.maxRarity)) {
     return `${champion.name} is not available at ${row.stars}★ (maximum ${champion.maxRarity}★).`;
   }
-  const parsed = rosterInputSchema.safeParse({
+  const parsed = rosterInputSchema(limits).safeParse({
     memberId,
     championId: row.championId,
     stars: row.stars,
@@ -232,12 +237,13 @@ export function summarize(
   existing: readonly { championId: number; stars: number }[],
   memberId: number,
   champions: readonly ChampionOption[],
+  limits: AscensionLimits,
 ): ImportSummary {
   const have = new Set(existing.map((e) => `${e.championId}|${e.stars}`));
   const summary: ImportSummary = { create: 0, update: 0, invalid: 0 };
   const counted = new Set<string>();
   for (const row of rows) {
-    if (rowProblem(row, memberId, champions)) {
+    if (rowProblem(row, memberId, champions, limits)) {
       summary.invalid++;
       continue;
     }

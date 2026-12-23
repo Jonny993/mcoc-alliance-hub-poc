@@ -11,6 +11,8 @@ import {
 import { ChevronDown, ImagePlus, ListChecks, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 
+import type { AscensionLimits } from "@/features/game/limits";
+
 import { ConfirmRemoveDialog, EntryDialog } from "./entry-dialog";
 import { ImportDialog } from "./import/import-dialog";
 import { needsVerification } from "./import-merge";
@@ -27,7 +29,9 @@ export function RosterBoard({
   champions,
   existing,
   canEdit,
+  ascensionLimits,
 }: {
+  ascensionLimits: AscensionLimits;
   memberId: number;
   /** Entries to show (after filters), already sorted. */
   entries: RosterCardData[];
@@ -95,11 +99,7 @@ export function RosterBoard({
                 championClass={entry.championClass}
                 rarity={`${entry.stars}★`}
                 rank={`R${entry.rank}${entry.rankEstimated ? "?" : ""}`}
-                ascension={
-                  entry.ascension > 0
-                    ? (`A${entry.ascension}` as "A1" | "A2" | "A3" | "A4")
-                    : undefined
-                }
+                ascension={entry.ascension > 0 ? (`A${entry.ascension}` as const) : undefined}
                 subtitle={`Sig ${entry.signature}${entry.signatureEstimated ? "?" : ""}`}
                 imageUrl={entry.portraitUrl}
                 fallbackImageUrl={entry.imageUrl}
@@ -132,6 +132,7 @@ export function RosterBoard({
           key={editing.kind === "edit" ? `edit-${editing.entry.id}` : "add"}
           memberId={memberId}
           champions={champions}
+          ascensionLimits={ascensionLimits}
           entry={editing.kind === "edit" ? editing.entry : undefined}
           open
           onOpenChange={(open) => !open && setEditing(undefined)}
@@ -152,6 +153,7 @@ export function RosterBoard({
           memberId={memberId}
           champions={champions}
           existing={existing}
+          ascensionLimits={ascensionLimits}
           open
           onOpenChange={(open) => !open && setImporting(false)}
         />

@@ -38,7 +38,7 @@ export interface ChampionCardProps extends Omit<ComponentProps<"article">, "chil
   rarity?: string | undefined;
   /** Top-right tag, for example "R5". */
   rank?: string | undefined;
-  ascension?: "A1" | "A2" | "A3" | "A4" | undefined;
+  ascension?: `A${number}` | undefined;
   /** Second line; defaults to the class name. */
   subtitle?: string | undefined;
   /** Portrait URL. Without it (or if it fails to load) the initials are shown. */

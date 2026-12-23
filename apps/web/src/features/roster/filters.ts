@@ -1,4 +1,4 @@
-import { championClasses, type ChampionClass } from "@mcoc/db/schema";
+import { championClasses, MAX_ASCENSION, type ChampionClass } from "@mcoc/db/schema";
 import { z } from "zod";
 
 import { compareClasses } from "@/lib/class-order";
@@ -137,7 +137,7 @@ export function parseRosterParams(
     filters: {
       stars: parseNumbers(first(params.stars), 1, 7, defaultRosterFilters.stars),
       rank: parseNumbers(first(params.rank), 1, 6, defaultRosterFilters.rank),
-      ascension: parseNumbers(first(params.asc), 0, 4, defaultRosterFilters.ascension),
+      ascension: parseNumbers(first(params.asc), 0, MAX_ASCENSION, defaultRosterFilters.ascension),
       championClasses: parseClasses(first(params.class), defaultRosterFilters.championClasses),
       toVerify: first(params.verify) === "1",
     },

@@ -8,6 +8,7 @@ import {
   Shield,
   ShieldCheck,
   Settings,
+  SlidersHorizontal,
   Star,
   Target,
   Users,
@@ -64,6 +65,14 @@ export const navGroups: NavGroup[] = [
         shortLabel: "Alliance",
         icon: ShieldCheck,
       },
+      // Rules of the game, shared by every alliance.
+      {
+        id: "game-settings",
+        href: "/commons/game-settings",
+        label: "Game settings",
+        shortLabel: "Game",
+        icon: SlidersHorizontal,
+      },
     ],
   },
   {
@@ -94,7 +103,7 @@ export const bottomItems: NavItem[] = [
 
 /** The entries somebody without that right does not see. */
 export function isShown(id: string, rights: { admin: boolean; planner: boolean }): boolean {
-  if (id === "admin") return rights.admin;
+  if (id === "admin" || id === "game-settings") return rights.admin;
   if (["members", "season", "stats"].includes(id)) return rights.planner;
   return true;
 }
@@ -107,6 +116,7 @@ export const moreIds = [
   "members",
   "stats",
   "admin",
+  "game-settings",
   "champions",
   "relics",
 ];

@@ -14,6 +14,7 @@ import {
   starOptionsFor,
   starsAllowed,
 } from "./schema";
+import { defaultAscensionLimits as limits } from "../game/limits";
 
 const valid = {
   memberId: "1",
@@ -26,7 +27,7 @@ const valid = {
 
 describe("rosterInputSchema", () => {
   it("accepts form values and converts them to numbers", () => {
-    expect(rosterInputSchema.parse(valid)).toEqual({
+    expect(rosterInputSchema(limits).parse(valid)).toEqual({
       memberId: 1,
       championId: 2,
       stars: 7,
@@ -37,7 +38,7 @@ describe("rosterInputSchema", () => {
   });
 
   it("treats an empty signature as 0", () => {
-    expect(rosterInputSchema.parse({ ...valid, signature: "" }).signature).toBe(0);
+    expect(rosterInputSchema(limits).parse({ ...valid, signature: "" }).signature).toBe(0);
   });
 
   it.each([
@@ -47,15 +48,15 @@ describe("rosterInputSchema", () => {
     ["signature", "201"],
     ["signature", "-1"],
     ["signature", "1.5"],
-    ["ascension", "5"],
+    ["ascension", "10"],
     ["memberId", "0"],
     ["championId", "abc"],
   ])("rejects %s = %s", (field, value) => {
-    expect(rosterInputSchema.safeParse({ ...valid, [field]: value }).success).toBe(false);
+    expect(rosterInputSchema(limits).safeParse({ ...valid, [field]: value }).success).toBe(false);
   });
 
   it("explains the first problem in plain words", () => {
-    const result = rosterInputSchema.safeParse({ ...valid, rank: "9" });
+    const result = rosterInputSchema(limits).safeParse({ ...valid, rank: "9" });
     expect(result.success ? "" : result.error.issues[0]?.message).toBe(
       "Rank must be between 1 and 6",
     );
@@ -94,8 +95,8 @@ describe("starOptionsFor", () => {
 
 describe("rosterInputSchema entryId", () => {
   it("is optional", () => {
-    expect(rosterInputSchema.parse({ ...valid, entryId: "9" }).entryId).toBe(9);
-    expect(rosterInputSchema.parse(valid).entryId).toBeUndefined();
+    expect(rosterInputSchema(limits).parse({ ...valid, entryId: "9" }).entryId).toBe(9);
+    expect(rosterInputSchema(limits).parse(valid).entryId).toBeUndefined();
   });
 });
 
@@ -115,23 +116,32 @@ describe("normalizeSignature", () => {
 });
 
 describe("ascension by rarity", () => {
-  it("allows A3 at 7★, A1 at 4★ to 6★ and none below", () => {
-    expect([7, 6, 5, 4, 3, 2, 1].map(maxAscensionFor)).toEqual([3, 1, 1, 1, 0, 0, 0]);
-    expect(ascensionOptionsFor(7)).toEqual([0, 1, 2, 3]);
-    expect(ascensionOptionsFor(3)).toEqual([0]);
+  it("follows the configured levels at 4★ and above and none below", () => {
+    expect([7, 6, 5, 4, 3, 2, 1].map((stars) => maxAscensionFor(stars, limits))).toEqual([
+      4, 1, 1, 1, 0, 0, 0,
+    ]);
+    expect(ascensionOptionsFor(7, limits)).toEqual([0, 1, 2, 3, 4]);
+    expect(ascensionOptionsFor(3, limits)).toEqual([0]);
+  });
+
+  it("accepts a level the hub admin has added", () => {
+    const raised = { sevenStar: 5, fourToSix: 2 };
+    const input = { ...valid, stars: "7", ascension: "5" };
+    expect(rosterInputSchema(raised).safeParse(input).success).toBe(true);
+    expect(rosterInputSchema(limits).safeParse(input).success).toBe(false);
   });
 
   it("rejects an ascension the rarity cannot have", () => {
-    expect(rosterInputSchema.safeParse({ ...valid, stars: "6", ascension: "2" }).success).toBe(
-      false,
-    );
-    expect(rosterInputSchema.safeParse({ ...valid, stars: "3", ascension: "1" }).success).toBe(
-      false,
-    );
-    expect(rosterInputSchema.safeParse({ ...valid, stars: "7", ascension: "2" }).success).toBe(
-      true,
-    );
-    const result = rosterInputSchema.safeParse({ ...valid, stars: "5", ascension: "2" });
+    expect(
+      rosterInputSchema(limits).safeParse({ ...valid, stars: "6", ascension: "2" }).success,
+    ).toBe(false);
+    expect(
+      rosterInputSchema(limits).safeParse({ ...valid, stars: "3", ascension: "1" }).success,
+    ).toBe(false);
+    expect(
+      rosterInputSchema(limits).safeParse({ ...valid, stars: "7", ascension: "2" }).success,
+    ).toBe(true);
+    const result = rosterInputSchema(limits).safeParse({ ...valid, stars: "5", ascension: "2" });
     expect(result.success ? "" : result.error.issues[0]?.message).toBe(
       "5★ champions can only be ascended up to A1",
     );
@@ -145,7 +155,7 @@ describe("signature by rarity", () => {
 
   it("rejects a signature above the rarity's maximum", () => {
     expect(
-      rosterInputSchema.safeParse({
+      rosterInputSchema(limits).safeParse({
         ...valid,
         stars: "4",
         rank: "3",
@@ -154,7 +164,7 @@ describe("signature by rarity", () => {
       }).success,
     ).toBe(false);
     expect(
-      rosterInputSchema.safeParse({
+      rosterInputSchema(limits).safeParse({
         ...valid,
         stars: "4",
         rank: "3",
@@ -162,7 +172,7 @@ describe("signature by rarity", () => {
         ascension: "0",
       }).success,
     ).toBe(true);
-    const result = rosterInputSchema.safeParse({
+    const result = rosterInputSchema(limits).safeParse({
       ...valid,
       stars: "2",
       rank: "2",
@@ -189,9 +199,11 @@ describe("rank by rarity", () => {
   });
 
   it("rejects a rank above the rarity's maximum", () => {
-    expect(rosterInputSchema.safeParse({ ...valid, stars: "7", rank: "6" }).success).toBe(true);
+    expect(rosterInputSchema(limits).safeParse({ ...valid, stars: "7", rank: "6" }).success).toBe(
+      true,
+    );
     expect(
-      rosterInputSchema.safeParse({
+      rosterInputSchema(limits).safeParse({
         ...valid,
         stars: "3",
         rank: "5",
@@ -199,7 +211,12 @@ describe("rank by rarity", () => {
         signature: "9",
       }).success,
     ).toBe(false);
-    const result = rosterInputSchema.safeParse({ ...valid, stars: "6", rank: "6", ascension: "0" });
+    const result = rosterInputSchema(limits).safeParse({
+      ...valid,
+      stars: "6",
+      rank: "6",
+      ascension: "0",
+    });
     expect(result.success ? "" : result.error.issues[0]?.message).toBe(
       "Rank must be between 1 and 5 for 6★ champions",
     );

@@ -15,6 +15,8 @@ import { Input, NativeSelect } from "@mcoc/ui/input";
 import { Plus, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 
+import type { AscensionLimits } from "@/features/game/limits";
+
 import { removeRosterEntry, saveRosterEntry, type RosterActionState } from "./actions";
 import { ChampionPicker } from "./champion-picker";
 import {
@@ -82,10 +84,12 @@ export function EntryDialog({
   memberId,
   champions,
   entry,
+  ascensionLimits,
   open,
   onOpenChange,
   onRemove,
 }: {
+  ascensionLimits: AscensionLimits;
   memberId: number;
   champions: readonly ChampionOption[];
   /** The entry being edited; empty when adding. */
@@ -123,7 +127,7 @@ export function EntryDialog({
   const starChoices = starOptionsFor(champion?.maxRarity ?? null);
   const shownStars = starChoices.includes(stars) ? stars : (starChoices[0] ?? stars);
   // Ascension depends on the rarity: lower rarities have fewer levels, or none.
-  const ascensionChoices = ascensionOptionsFor(shownStars);
+  const ascensionChoices = ascensionOptionsFor(shownStars, ascensionLimits);
   const shownRank =
     rank === undefined ? defaultRankFor(shownStars) : Math.min(rank, maxRankFor(shownStars));
   const signatureMax = maxSignatureFor(shownStars);
