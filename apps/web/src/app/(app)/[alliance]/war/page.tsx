@@ -214,6 +214,7 @@ export default async function WarPage({
       {wars.length > 0 && (
         <WarPicker
           title={seasonLabel(season)}
+          planned={season.plannedWars}
           currentId={war?.id}
           wars={wars.map((w) => ({
             id: w.id,

@@ -34,10 +34,13 @@ export function WarPicker({
   wars,
   currentId,
   title,
+  planned,
 }: {
   wars: WarPickerItem[];
   currentId: number | undefined;
   title: string;
+  /** The wars the season plans (set in the admin), at least the ones already opened. */
+  planned: number;
 }) {
   const [open, setOpen] = useState(false);
   const index = wars.findIndex((w) => w.id === currentId);
@@ -67,7 +70,7 @@ export function WarPicker({
         <SheetTrigger className="border-line rounded-card hover:border-accent-ink flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 border px-4 font-semibold">
           <span className="truncate">{current?.label ?? "Wars"}</span>
           <span className="text-small text-fg-muted flex shrink-0 items-center gap-1.5 font-normal">
-            of {wars.length}
+            of {Math.max(planned, wars.length)}
             <ChevronDown aria-hidden className="size-4" />
           </span>
         </SheetTrigger>
