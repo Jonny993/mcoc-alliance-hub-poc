@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { KnownLines } from "./known-lines";
 import { defaultLayouts, readScreenshot } from "./pipeline";
 import { PortraitIndex } from "./portrait-index";
 import { fakePortrait, fillRect, solid } from "./test-images";
@@ -53,6 +54,50 @@ describe("readScreenshot", () => {
       layouts: [stubLayout],
     });
     expect(card).toMatchObject({ rank: 5, signature: 200 });
+  });
+
+  it("reads the same line once, and other text again", async () => {
+    let reads = 0;
+    const reader: TextReader = {
+      read: async () => {
+        reads++;
+        return "Rank 5 Sig. 200";
+      },
+    };
+    const image = solid(400, 100, [20, 20, 20]);
+    const line = (y: number, bars: number[]) => {
+      for (const x of bars) fillRect(image, x, y + 6, 4, 14, [230, 230, 230]);
+      return { ...stubLayout.detect(image)[0]!, rankLine: { x: 0, y, width: 180, height: 25 } };
+    };
+    const cards = [line(0, [20, 40, 120]), line(30, [21, 41, 121]), line(60, [20, 40, 128])];
+    const read = (layout: CardLayout["detect"], knownLines: KnownLines) =>
+      readScreenshot(image, {
+        reader,
+        portraits: PortraitIndex.build([]),
+        layouts: [{ id: "stub", detect: layout }],
+        knownLines,
+      });
+    const knownLines = new KnownLines();
+    const [, second] = await read(() => cards.slice(0, 2), knownLines);
+    expect(second).toMatchObject({ rank: 5, signature: 200 });
+    expect(reads).toBe(2);
+    // The next screenshot of the same import still knows it; a line with a digit elsewhere is read.
+    await read(() => cards.slice(0, 1), knownLines);
+    expect(reads).toBe(2);
+    await read(() => cards.slice(2), knownLines);
+    expect(reads).toBe(4);
+  });
+
+  it("gives up on a faded line after two reads and takes no number from its noise", async () => {
+    const answers = ["", "3", "Rank 5 Sig. 200", "Rank 5 Sig. 200"];
+    const reader: TextReader = { read: async () => answers.shift() ?? "" };
+    const [card] = await readScreenshot(solid(100, 100, [10, 10, 10]), {
+      reader,
+      portraits: PortraitIndex.build([]),
+      layouts: [stubLayout],
+    });
+    expect(card).toMatchObject({ rank: null, signature: null, ascension: null });
+    expect(answers).toHaveLength(2);
   });
 
   it("returns nothing when no layout recognises the screen", async () => {

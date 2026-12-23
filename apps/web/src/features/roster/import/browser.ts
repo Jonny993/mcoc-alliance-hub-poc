@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  KnownLines,
   PortraitIndex,
   mergeReadings,
   readScreenshot,
@@ -94,6 +95,18 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
   });
 }
 
+/** `next dev` copies the browser's messages to the terminal, so a slow import on a phone shows where its time goes. */
+function stopwatch() {
+  let last = performance.now();
+  return (step: string) => {
+    const now = performance.now();
+    if (process.env.NODE_ENV === "development") {
+      console.warn(`[roster import] ${step}: ${((now - last) / 1000).toFixed(1)} s`);
+    }
+    last = now;
+  };
+}
+
 const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /**
@@ -137,6 +150,7 @@ function loadIndex(
   const abort = new AbortController();
   const { signal } = abort;
   const promise = (async () => {
+    const lap = stopwatch();
     const references: ReferencePortrait[] = [];
     const missing: string[] = [];
     let done = 0;
@@ -162,8 +176,10 @@ function loadIndex(
     // A phone has less memory and fewer cores to spare.
     const phone = window.matchMedia("(pointer: coarse)").matches;
     await Promise.all(Array.from({ length: phone ? 3 : 6 }, worker));
+    lap("portraits loaded");
     // Built in small slices: in one go it freezes a phone for many seconds.
     const index = await PortraitIndex.buildAsync(references, { signal });
+    lap("portrait index built");
     return { index, loaded: references.length, missing };
   })();
   // A failed attempt must not stick.
@@ -234,6 +250,7 @@ export async function importFromScreenshots(
     );
   }
   onStatus({ phase: "engine" });
+  const lap = stopwatch();
   const origin = window.location.origin;
   const reader = await withTimeout(
     createTesseractReader({
@@ -245,10 +262,12 @@ export async function importFromScreenshots(
     60_000,
     "The text reader could not start. Check the connection and try again.",
   );
+  lap("text reader started");
   try {
     const readings = [];
     const pictures = new Map<unknown, string>();
     const cardsPerScreenshot: number[] = [];
+    const knownLines = new KnownLines();
     for (const [i, file] of files.entries()) {
       // Let the page repaint between screenshots.
       await pause();
@@ -262,6 +281,7 @@ export async function importFromScreenshots(
       const found = await readScreenshot(image, {
         reader,
         portraits: index,
+        knownLines,
         // The My Champions screen prints the champion's name.
         champions: champions.map((c) => ({
           id: String(c.id),
@@ -277,6 +297,7 @@ export async function importFromScreenshots(
       cardsPerScreenshot.push(found.length);
       for (const reading of found) pictures.set(reading, cropToDataUrl(image, reading.box));
       readings.push(...found);
+      lap(`screenshot ${i + 1} read, ${found.length} cards`);
     }
     const cards = mergeReadings(readings);
     return {
