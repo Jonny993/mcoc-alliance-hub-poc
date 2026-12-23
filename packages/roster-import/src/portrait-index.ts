@@ -149,16 +149,22 @@ export class PortraitIndex {
   /**
    * The same index, built in small slices with a pause between them, so a page stays responsive while
    * hundreds of portraits are cut into windows (on a phone the plain build can freeze it for many seconds).
+   * Aborting `signal` stops it at the next pause.
    */
   static async buildAsync(
     references: ReferencePortrait[],
-    layout: IndexLayout = BATTLE_DECK_INDEX,
-    sliceSize = 6,
+    {
+      layout = BATTLE_DECK_INDEX,
+      sliceSize = 6,
+      signal,
+    }: { layout?: IndexLayout; sliceSize?: number; signal?: AbortSignal } = {},
   ): Promise<PortraitIndex> {
     const entries: Entry[] = [];
     for (const [i, ref] of references.entries()) {
       entries.push(buildEntry(ref, layout));
-      if ((i + 1) % sliceSize === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+      if ((i + 1) % sliceSize !== 0) continue;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      signal?.throwIfAborted();
     }
     return new PortraitIndex(entries, layout);
   }

@@ -19,6 +19,12 @@ export type ImportStatus =
   | { phase: "engine" }
   | { phase: "reading"; file: number; files: number; done: number; total: number };
 
+/** Safari keeps the pixels of a dropped canvas for a long time; an empty canvas has none to keep. */
+function freeCanvas(canvas: HTMLCanvasElement) {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
 function toRgba(bitmap: ImageBitmap): RgbaImage {
   const canvas = document.createElement("canvas");
   canvas.width = bitmap.width;
@@ -27,6 +33,7 @@ function toRgba(bitmap: ImageBitmap): RgbaImage {
   if (!context) throw new Error("This browser cannot read images.");
   context.drawImage(bitmap, 0, 0);
   const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+  freeCanvas(canvas);
   return { width: bitmap.width, height: bitmap.height, data };
 }
 
@@ -39,9 +46,9 @@ export async function fileToRgba(file: File): Promise<RgbaImage> {
   }
 }
 
-async function portraitToRgba(url: string): Promise<RgbaImage | null> {
+async function portraitToRgba(url: string, signal: AbortSignal): Promise<RgbaImage | null> {
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal });
     if (!response.ok) return null;
     const bitmap = await createImageBitmap(await response.blob(), {
       resizeWidth: 128,
@@ -58,9 +65,15 @@ async function portraitToRgba(url: string): Promise<RgbaImage | null> {
   }
 }
 
-// Building the index loads a few hundred portraits: do it once per page visit.
-let indexPromise: Promise<{ index: PortraitIndex; loaded: number; missing: string[] }> | undefined;
-let indexedFor: readonly ChampionOption[] | undefined;
+interface LoadedIndex {
+  index: PortraitIndex;
+  loaded: number;
+  missing: string[];
+}
+
+// Building the index loads a few hundred portraits and takes about 40 MB, so there is one at a time, kept only
+// while the import window needs it (see `releaseImport`).
+let current: { key: string; promise: Promise<LoadedIndex>; abort: AbortController } | undefined;
 let loadProgress = { done: 0, total: 0 };
 const progressListeners = new Set<(done: number, total: number) => void>();
 
@@ -106,22 +119,33 @@ export function prepareImport(
   return result;
 }
 
-async function loadIndex(
+/** Stops what is being prepared and frees the portrait index. The next import builds it again. */
+export function releaseImport() {
+  current?.abort.abort();
+  current = undefined;
+  loadProgress = { done: 0, total: 0 };
+}
+
+function loadIndex(
   champions: readonly ChampionOption[],
   onProgress: (done: number, total: number) => void,
-) {
-  if (indexPromise && indexedFor === champions) return indexPromise;
-  indexedFor = champions;
-  loadProgress = { done: 0, total: 0 };
-  indexPromise = (async () => {
+): Promise<LoadedIndex> {
+  // By content: every save sends the page a new list with the same champions, which must not start it all over.
+  const key = champions.map((c) => `${c.id}:${c.portraitUrl}`).join("|");
+  if (current?.key === key) return current.promise;
+  releaseImport();
+  const abort = new AbortController();
+  const { signal } = abort;
+  const promise = (async () => {
     const references: ReferencePortrait[] = [];
     const missing: string[] = [];
     let done = 0;
     let next = 0;
     const worker = async () => {
       while (next < champions.length) {
+        signal.throwIfAborted();
         const champion = champions[next++]!;
-        const image = await portraitToRgba(champion.portraitUrl);
+        const image = await portraitToRgba(champion.portraitUrl, signal);
         if (image) {
           references.push({
             id: String(champion.id),
@@ -131,6 +155,7 @@ async function loadIndex(
         } else {
           missing.push(champion.name);
         }
+        signal.throwIfAborted();
         onProgress(++done, champions.length);
       }
     };
@@ -138,14 +163,15 @@ async function loadIndex(
     const phone = window.matchMedia("(pointer: coarse)").matches;
     await Promise.all(Array.from({ length: phone ? 3 : 6 }, worker));
     // Built in small slices: in one go it freezes a phone for many seconds.
-    const index = await PortraitIndex.buildAsync(references);
+    const index = await PortraitIndex.buildAsync(references, { signal });
     return { index, loaded: references.length, missing };
   })();
   // A failed attempt must not stick.
-  indexPromise.catch(() => {
-    indexPromise = undefined;
+  promise.catch(() => {
+    if (current?.promise === promise) current = undefined;
   });
-  return indexPromise;
+  current = { key, promise, abort };
+  return promise;
 }
 
 /** A small picture of the card's portrait as it looked in the screenshot, so a guess can be checked by eye. */
@@ -174,16 +200,23 @@ function cropToDataUrl(
   source.height = crop.height;
   sourceContext.putImageData(crop, 0, 0);
   outContext.drawImage(source, 0, 0, out.width, out.height);
-  return out.toDataURL("image/jpeg", 0.8);
+  const url = out.toDataURL("image/jpeg", 0.8);
+  freeCanvas(source);
+  freeCanvas(out);
+  return url;
 }
 
 export class ImportError extends Error {}
 
-/** Reads Battle Deck and My Champions screenshots and returns the distinct cards found, ready for review. */
+/**
+ * Reads Battle Deck and My Champions screenshots and returns the distinct cards found, ready for review.
+ * Aborting `signal` stops it at the next card.
+ */
 export async function importFromScreenshots(
   files: readonly File[],
   champions: readonly ChampionOption[],
   onStatus: (status: ImportStatus) => void,
+  signal: AbortSignal,
 ): Promise<{
   cards: ImportedCard[];
   /** Cards found in each screenshot, in the order given. 0 = nothing could be read from it. */
@@ -219,6 +252,7 @@ export async function importFromScreenshots(
     for (const [i, file] of files.entries()) {
       // Let the page repaint between screenshots.
       await pause();
+      signal.throwIfAborted();
       // One picture the browser cannot open must not lose the others: it is reported with a count of 0.
       const image = await fileToRgba(file).catch(() => null);
       if (!image) {
@@ -235,8 +269,10 @@ export async function importFromScreenshots(
           championClass: c.championClass,
         })),
         sourceIndex: i,
-        onProgress: (done, total) =>
-          onStatus({ phase: "reading", file: i + 1, files: files.length, done, total }),
+        onProgress: (done, total) => {
+          signal.throwIfAborted();
+          onStatus({ phase: "reading", file: i + 1, files: files.length, done, total });
+        },
       });
       cardsPerScreenshot.push(found.length);
       for (const reading of found) pictures.set(reading, cropToDataUrl(image, reading.box));

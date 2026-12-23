@@ -31,7 +31,13 @@ import {
   starOptionsFor,
 } from "../schema";
 import type { ChampionOption } from "../types";
-import { ImportError, importFromScreenshots, prepareImport, type ImportStatus } from "./browser";
+import {
+  ImportError,
+  importFromScreenshots,
+  prepareImport,
+  releaseImport,
+  type ImportStatus,
+} from "./browser";
 import {
   duplicateKeys,
   orderByAttention,
@@ -304,16 +310,31 @@ export function ImportDialog({
   const [confirmingClose, setConfirmingClose] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  // The portraits are the slow part: start loading them as soon as the window opens.
+  const reading = useRef<AbortController | undefined>(undefined);
+  const saved = step.kind === "done";
+
+  // The portraits are the slow part: start loading them as soon as the window opens. Once saved they are of
+  // no more use: free the memory then, not when the page is left.
   useEffect(() => {
-    if (open) prepareImport(champions).catch(() => undefined);
-  }, [open, champions]);
+    if (saved) releaseImport();
+    else if (open) prepareImport(champions).catch(() => undefined);
+  }, [open, champions, saved]);
+  // Closing the window stops whatever is still running and frees the memory.
+  useEffect(
+    () => () => {
+      reading.current?.abort();
+      releaseImport();
+    },
+    [],
+  );
 
   const [saveState, saveAction, saving] = useActionState(
     async (previous: ImportActionState, formData: FormData) => {
       const result = await importRosterEntries(previous, formData);
-      if (result.ok)
+      if (result.ok) {
         setStep({ kind: "done", created: result.created ?? 0, updated: result.updated ?? 0 });
+        setRows([]);
+      }
       return result;
     },
     { ok: false } as ImportActionState,
@@ -347,11 +368,14 @@ export function ImportDialog({
   async function start(files: File[]) {
     if (files.length === 0) return;
     setStep({ kind: "reading", status: undefined });
+    const controller = new AbortController();
+    reading.current = controller;
     try {
       const { cards, cardsPerScreenshot, missingPortraits, pictures } = await importFromScreenshots(
         files,
         champions,
         (status) => setStep({ kind: "reading", status }),
+        controller.signal,
       );
       if (cards.length === 0) {
         setStep({
@@ -378,6 +402,7 @@ export function ImportDialog({
       setRows(orderByAttention(read, memberId, champions, ascensionLimits));
       setStep({ kind: "review" });
     } catch (error) {
+      if (controller.signal.aborted) return;
       setStep({
         kind: "pick",
         error:
