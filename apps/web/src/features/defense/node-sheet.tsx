@@ -295,8 +295,6 @@ export function NodeSheet({
           ) : (
             <fieldset disabled={!canEdit} className="flex shrink-0 flex-col gap-3">
               <SearchField
-                // Same way the quick fill opens on its search: the browser focuses it as the panel mounts.
-                autoFocus
                 aria-label="Search champion"
                 placeholder="Search champion"
                 autoComplete="off"
