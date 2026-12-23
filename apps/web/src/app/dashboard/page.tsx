@@ -3,7 +3,6 @@ import { Button } from "@mcoc/ui/button";
 import { Logo } from "@mcoc/ui/logo";
 import { ArrowRight, Users } from "lucide-react";
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getMyAlliances, getViewer, type MyAlliance } from "@/features/auth/access";
@@ -103,9 +102,11 @@ export default async function DashboardPage() {
                   <Users aria-hidden className="size-4" /> {alliance.memberCount} members
                 </span>
                 <Button asChild variant="primary">
-                  <Link href={`/${alliance.slug}/war` as Route}>
+                  {/* A full load on purpose: client navigation keeps the layout around the
+                      sections, with the header and menu of the alliance visited before. */}
+                  <a href={`/${alliance.slug}/war`}>
                     Enter alliance <ArrowRight aria-hidden />
-                  </Link>
+                  </a>
                 </Button>
               </div>
             </li>
