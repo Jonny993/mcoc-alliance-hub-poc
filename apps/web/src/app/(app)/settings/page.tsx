@@ -29,8 +29,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   return (
     <div className="page-container">
       <PageTitle>Settings</PageTitle>
-      {/* Phone: sign-out lives here; tablet and desktop have it in the navigation. */}
-      <AccountSummary className="md:hidden" />
+      {/* Phone and tablet: sign-out lives here; the desktop sidebar has it. */}
+      <AccountSummary className="lg:hidden" />
       {accounts && (
         <SignInMethods
           providers={enabledProviders()}

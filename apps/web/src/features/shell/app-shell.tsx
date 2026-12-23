@@ -33,11 +33,11 @@ function RailSettingsLink({ active }: { active: boolean }) {
   return (
     <Link
       href="/settings"
-      aria-label="Settings"
       aria-current={active ? "page" : undefined}
-      className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex size-10 items-center justify-center rounded-md"
+      className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex min-h-[58px] w-full flex-col items-center justify-center gap-1 rounded-md text-[11px] font-medium"
     >
       <Settings aria-hidden className="size-[22px]" />
+      Settings
     </Link>
   );
 }
@@ -63,7 +63,6 @@ export function AppShell({
   showPlanning = false,
   canSwitch = false,
   sidebarAccount,
-  railAccount,
 }: {
   children: ReactNode;
   /** The alliance being looked at: MCOC Alliance HUB is the container, the alliance is inside it. */
@@ -78,8 +77,6 @@ export function AppShell({
   showPlanning?: boolean;
   /** Signed-in person with sign-out, on desktop (slot, so the shell stays free of server code). */
   sidebarAccount?: ReactNode;
-  /** Same, compact, for the tablet rail. */
-  railAccount?: ReactNode;
 }) {
   const pathname = usePathname();
   const current = sectionIdForPath(pathname);
@@ -103,12 +100,7 @@ export function AppShell({
         groups={groups}
         current={current}
         linkAs={NavLink}
-        footer={
-          <>
-            <RailSettingsLink active={current === "settings"} />
-            {railAccount}
-          </>
-        }
+        footer={<RailSettingsLink active={current === "settings"} />}
         className="sticky top-0 hidden h-dvh shrink-0 overflow-y-auto md:flex lg:hidden"
       />
       <Sidebar

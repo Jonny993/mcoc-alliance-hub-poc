@@ -85,10 +85,15 @@ export default async function RosterPage({
     );
   }
 
+  const access = await getAccess();
+  // A plain member sees only their own roster: no choice of member, no preview.
+  const ownOnly = access?.role === "member" && access.memberId !== null;
   const member = members
     ? resolveRosterMember(
         members.members,
-        params.member ?? (await getAccess())?.memberId ?? undefined,
+        ownOnly
+          ? (access?.memberId ?? undefined)
+          : (params.member ?? access?.memberId ?? undefined),
       )
     : undefined;
   if (!members || !member) {
@@ -120,7 +125,8 @@ export default async function RosterPage({
     );
   }
 
-  const { filters, sort, playerView } = params;
+  const { filters, sort } = params;
+  const playerView = ownOnly ? false : params.playerView;
   const facets = rosterFacets(roster);
   const shown = sortRoster(applyRosterFilters(roster, filters), sort);
   const canEdit = await canEditRoster(member.id);
@@ -178,7 +184,7 @@ export default async function RosterPage({
     <div className="page-container">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle>Roster</PageTitle>
-        {playerView ? (
+        {ownOnly ? null : playerView ? (
           <ButtonLink
             size="sm"
             href={{
