@@ -3,6 +3,8 @@ import { cn } from "@mcoc/ui/lib/cn";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
+import { rememberedValue } from "@/features/alliance/default-battlegroup";
+import { RememberBattlegroup } from "@/features/alliance/remember-battlegroup";
 import { LinkPending } from "@/features/shared/link-pending";
 
 import { DefenseBoard } from "@/features/defense/defense-board";
@@ -83,6 +85,7 @@ export default async function DefensePage({
     season,
     allianceName,
     battlegroup,
+    memberId,
     defenders,
     globals,
     members,
@@ -102,6 +105,10 @@ export default async function DefensePage({
 
   return shell(
     <>
+      {/* Only a battlegroup asked for in the address is a choice worth keeping. */}
+      {params.bg !== undefined && (
+        <RememberBattlegroup value={rememberedValue(memberId, battlegroup)} />
+      )}
       {!(await canPlanDefense()) && <Notice>Only officers can change the defense.</Notice>}
       {season.closed && (
         <Notice>

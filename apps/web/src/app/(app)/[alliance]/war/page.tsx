@@ -7,6 +7,8 @@ import { Ban } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
+import { rememberedValue } from "@/features/alliance/default-battlegroup";
+import { RememberBattlegroup } from "@/features/alliance/remember-battlegroup";
 import { LinkPending } from "@/features/shared/link-pending";
 
 import { canPlanDefense } from "@/features/defense/permissions";
@@ -167,6 +169,7 @@ export default async function WarPage({
     wars,
     war,
     battlegroup,
+    memberId,
     nodes,
     cleanCounters,
     teams,
@@ -191,6 +194,10 @@ export default async function WarPage({
 
   return shell(
     <>
+      {/* Only a battlegroup asked for in the address is a choice worth keeping. */}
+      {params.bg !== undefined && (
+        <RememberBattlegroup value={rememberedValue(memberId, battlegroup)} />
+      )}
       {!(await canPlanDefense()) && <Notice>Only officers can change the war plan.</Notice>}
 
       <div className="flex flex-wrap items-center gap-2">

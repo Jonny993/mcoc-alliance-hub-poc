@@ -14,9 +14,12 @@ import {
 } from "@mcoc/db/schema";
 import type { WarNodeAbility } from "@mcoc/game-data/war";
 import { and, asc, desc, eq, inArray, isNotNull, lt } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { alias } from "drizzle-orm/pg-core";
 
+import { BATTLEGROUP_COOKIE, pickBattlegroup } from "@/features/alliance/default-battlegroup";
 import { getAlliance } from "@/features/alliance/queries";
+import { getAccess } from "@/features/auth/access";
 import {
   getDefenseMembers,
   getSeasonGlobals,
@@ -313,6 +316,8 @@ export type WarPageData =
       /** The war on screen; undefined before the first one is opened. */
       war: WarView | undefined;
       battlegroup: number;
+      /** The viewer's player in this alliance, if any. */
+      memberId: number | null;
       nodes: WarNodeView[];
       cleanCounters: CleanCounter[];
       teams: WarTeams;
@@ -338,10 +343,13 @@ export async function loadWarPage(
     if (!season) return { kind: "no-season" };
     const seasonWars = await getSeasonWars(season.id);
     const war = seasonWars.find((w) => w.id === requestedWar) ?? seasonWars[0];
-    const battlegroup =
-      requestedBattlegroup !== undefined && [1, 2, 3].includes(requestedBattlegroup)
-        ? requestedBattlegroup
-        : 1;
+    const memberId = (await getAccess())?.memberId ?? null;
+    const battlegroup = pickBattlegroup({
+      requested: requestedBattlegroup,
+      remembered: (await cookies()).get(BATTLEGROUP_COOKIE)?.value,
+      members: overview.members,
+      memberId,
+    });
     const [nodes, assigned, members, onDefense, globals, tierSettings, allChampions] =
       await Promise.all([
         war ? getWarNodeViews(war.id, battlegroup) : Promise.resolve([]),
@@ -363,6 +371,7 @@ export async function loadWarPage(
       wars: seasonWars,
       war,
       battlegroup,
+      memberId,
       nodes,
       cleanCounters: counters,
       teams,
