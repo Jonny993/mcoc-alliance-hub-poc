@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChampionSearch } from "./champion-search";
 import { focusField } from "../lib/focus-field";
 import { ConfirmDialog } from "./confirm-dialog";
+import { Dialog, DialogContent, DialogTitle } from "./dialog";
 import { Panel, PanelBody, PanelFooter, PanelHeader } from "./panel";
 
 const champions = ["Abomination", "Absorbing Man", "Hercules"].map((name, id) => ({
@@ -161,6 +162,29 @@ describe("Panel with an on-screen keyboard", () => {
     second.unmount();
     expect(document.body.style.position).toBe("");
     expect(window.scrollTo).toHaveBeenCalledOnce();
+  });
+});
+
+describe("DialogContent", () => {
+  const dialog = (
+    <Dialog open>
+      <DialogContent>
+        <DialogTitle>Edit champion</DialogTitle>
+        <select aria-label="Rarity" />
+      </DialogContent>
+    </Dialog>
+  );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("does not open the first select or the keyboard on a touch screen", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    render(dialog);
+    expect(screen.getByRole("dialog")).toHaveFocus();
+  });
+
+  it("focuses the first field with a mouse", () => {
+    render(dialog);
+    expect(screen.getByLabelText("Rarity")).toHaveFocus();
   });
 });
 

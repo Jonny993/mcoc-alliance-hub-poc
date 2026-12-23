@@ -92,7 +92,12 @@ export function ChampionSearch<T>({
   }, [query, searching]);
 
   return (
-    <div ref={root} data-slot="champion-search" className="flex flex-col gap-2">
+    <div
+      ref={root}
+      data-slot="champion-search"
+      data-autofocus={autoFocus || undefined}
+      className="flex flex-col gap-2"
+    >
       <div className="bg-surface sticky top-0 z-10">
         <SearchField
           ref={input}

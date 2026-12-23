@@ -1,7 +1,8 @@
 const TEXT_FIELD =
   "textarea, input:not([type=checkbox], [type=radio], [type=button], [type=submit], [type=range], [type=file], [type=color])";
 
-const isTouch = () => window.matchMedia?.("(pointer: coarse)").matches ?? false;
+/** A phone or tablet: focusing a field opens the keyboard, and focusing a select opens its list. */
+export const isTouch = () => window.matchMedia?.("(pointer: coarse)").matches ?? false;
 
 /**
  * Focuses a field without letting iOS move the page. iOS scrolls the visual viewport to centre the
@@ -30,4 +31,17 @@ export function focusTappedField(event: { target: EventTarget; preventDefault: (
   if (document.activeElement === target || target.matches(":disabled")) return;
   event.preventDefault();
   focusField(target);
+}
+
+/**
+ * Radix's `onOpenAutoFocus` without its default, the first field: a phone would open the keyboard, or
+ * the list of a select. Focus goes to the search that asks for it (`data-autofocus`), which may have
+ * lost it to a menu that was still closing, and otherwise to the dialog itself.
+ */
+export function focusOnOpen(event: Event) {
+  event.preventDefault();
+  const dialog = event.currentTarget as HTMLElement;
+  const field = dialog.querySelector<HTMLElement>("[data-autofocus] input");
+  if (field) focusField(field);
+  else dialog.focus({ preventScroll: true });
 }

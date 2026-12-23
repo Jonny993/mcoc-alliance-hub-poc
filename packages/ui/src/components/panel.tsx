@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
-import { focusTappedField } from "../lib/focus-field";
+import { focusOnOpen, focusTappedField } from "../lib/focus-field";
 import { useFrozenPage, useVisibleArea } from "../lib/use-panel-viewport";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "./sheet";
 
@@ -49,10 +49,7 @@ export function Panel({ onClose, children }: PanelProps) {
         // off screen, and iOS moves the page to reach it.
         className="pointer-coarse:data-[state=open]:fade-in-0 w-full gap-2 overscroll-none p-0 md:w-[480px] pointer-coarse:data-[state=open]:[--tw-enter-translate-x:0]"
         style={area ? { top: area.top, bottom: "auto", height: area.height } : undefined}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          (event.currentTarget as HTMLElement).focus({ preventScroll: true });
-        }}
+        onOpenAutoFocus={focusOnOpen}
       >
         {children}
       </SheetContent>
