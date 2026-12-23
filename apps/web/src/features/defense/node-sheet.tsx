@@ -258,7 +258,18 @@ export function NodeSheet({
   return (
     <>
       <Sheet open onOpenChange={(open) => !open && requestClose()}>
-        <SheetContent side="right" className="w-[min(100vw,440px)] overflow-y-auto">
+        <SheetContent
+          side="right"
+          className="w-[min(100vw,440px)] overflow-y-auto"
+          onOpenAutoFocus={(event) => {
+            // The search is the first thing to do on a node: open with it ready to type.
+            const field = document.getElementById("defense-node-search");
+            if (field) {
+              event.preventDefault();
+              field.focus();
+            }
+          }}
+        >
           <SheetTitle>
             BG{battlegroup} · Node {node}
           </SheetTitle>
@@ -288,20 +299,6 @@ export function NodeSheet({
             </section>
           )}
 
-          <Effects
-            node={node}
-            effects={nodeEffects}
-            global={defenseGlobal}
-            icon={globalIcon}
-            applies={
-              owner
-                ? hasGlobal(owner.entry, defenseGlobal)
-                : current
-                  ? hasGlobal(current, defenseGlobal)
-                  : false
-            }
-          />
-
           {members.length === 0 ? (
             <p className="text-small text-fg-muted">
               This battlegroup has no members yet. Add them in Members.
@@ -309,6 +306,7 @@ export function NodeSheet({
           ) : (
             <fieldset disabled={!canEdit} className="flex shrink-0 flex-col gap-3">
               <SearchField
+                id="defense-node-search"
                 aria-label="Search champion"
                 placeholder="Search champion"
                 autoComplete="off"
@@ -334,6 +332,8 @@ export function NodeSheet({
                           aria-pressed={isSelected}
                           onClick={() => {
                             setChampionId(entry.championId);
+                            // The list closes on a pick, as in the attack: the choice stays below.
+                            setQuery("");
                             // Auto-select only when one player can place it (or it is the node's own
                             // champion); with several owners the player stays to be chosen.
                             setMemberId(
@@ -408,6 +408,20 @@ export function NodeSheet({
               )}
             </fieldset>
           )}
+
+          <Effects
+            node={node}
+            effects={nodeEffects}
+            global={defenseGlobal}
+            icon={globalIcon}
+            applies={
+              owner
+                ? hasGlobal(owner.entry, defenseGlobal)
+                : current
+                  ? hasGlobal(current, defenseGlobal)
+                  : false
+            }
+          />
 
           {message && (
             <p role="alert" className="text-small text-danger flex items-start gap-2">
