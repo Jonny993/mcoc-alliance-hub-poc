@@ -1,7 +1,7 @@
 import { readAscension } from "./ascension";
 import { readClassIcon } from "./class-icon";
 import { prepareForOcr } from "./image";
-import { KnownLines } from "./known-lines";
+import { readLineNumbers } from "./digits";
 import { battleDeckAnySizeLayout, battleDeckLayout } from "./layouts/battle-deck";
 import { myChampionsLayout } from "./layouts/my-champions";
 import type { NamedChampion } from "./names";
@@ -20,8 +20,6 @@ export interface ReadOptions {
   layouts?: CardLayout[];
   /** Index of this screenshot in the batch; lets the merge tell two screenshots apart. */
   sourceIndex?: number;
-  /** Pass the same one for every screenshot of an import: a line read once is recognised in the next ones. */
-  knownLines?: KnownLines;
   /** Called after each card, for a progress bar. */
   onProgress?: (done: number, total: number) => void;
 }
@@ -50,24 +48,26 @@ function correctZeros(image: RgbaImage, card: CardGeometry, text: string): strin
  * line the others miss.
  */
 const OCR_SCALES = [1.25, 1.5, 1, 1.75, 2, 3];
+/** Below this width of the line the OCR is not to be trusted. */
+const MIN_OCR_WIDTH = 130;
 /** "Rank 5 Sig. 0" has 13 characters. A read far shorter than that saw no line at all. */
 const SHORTEST_LINE = 6;
 /** Width of the line on the reference screenshots (2556x1179). */
 const RANK_LINE_WIDTH = 180;
 
 /**
+ * The shapes of the digits say it all, except on the odd line that is partly covered: that one goes to the OCR.
  * The game draws zeros with a slash, which the OCR sometimes takes for an 8 or a 9.
  * Read the line at a few sizes and keep the answer most readings agree on;
  * impossible values (a signature above 200) are thrown away first.
  */
-async function readRankLine(
-  image: RgbaImage,
-  card: CardGeometry,
-  reader: TextReader,
-  knownLines: KnownLines,
-) {
-  const known = knownLines.find(image, card.rankLine);
-  if (known) return { rankLineText: known.text, rank: known.rank, signature: known.signature };
+async function readRankLine(image: RgbaImage, card: CardGeometry, reader: TextReader) {
+  const numbers = readLineNumbers(image, card.rankLine);
+  if (numbers) {
+    return { rankLineText: `Rank ${numbers.rank} Sig. ${numbers.signature}`, ...numbers };
+  }
+  // On a small screenshot the OCR reads 209 for 200 and 68 for 60, time and again: better to have the user check.
+  if (card.rankLine.width < MIN_OCR_WIDTH) return { rankLineText: "", rank: null, signature: null };
   const votes = new Map<string, { count: number; text: string; rank: number; signature: number }>();
   const fit = RANK_LINE_WIDTH / Math.max(1, card.rankLine.width);
   let firstText = "";
@@ -97,10 +97,7 @@ async function readRankLine(
     entry.count++;
     votes.set(key, entry);
     // Two agreeing reads are enough.
-    if (entry.count >= 2) {
-      knownLines.add(image, card.rankLine, entry);
-      break;
-    }
+    if (entry.count >= 2) break;
   }
   // A number seen once counts only in a line that reads like one, not in the noise of a faded card.
   const best = [...votes.values()]
@@ -114,7 +111,6 @@ async function readCard(
   image: RgbaImage,
   card: CardGeometry,
   options: ReadOptions,
-  knownLines: KnownLines,
 ): Promise<CardReading> {
   const { reader, portraits } = options;
   if (card.layout === "my-champions") {
@@ -125,7 +121,7 @@ async function readCard(
       ...(options.champions ? { champions: options.champions } : {}),
     });
   }
-  const { rankLineText, rank, signature } = await readRankLine(image, card, reader, knownLines);
+  const { rankLineText, rank, signature } = await readRankLine(image, card, reader);
   const championClass =
     card.classIcon && !card.clipped ? readClassIcon(image, card.classIcon) : null;
   let ascension: number | null = 0;
@@ -157,13 +153,12 @@ export async function readScreenshot(
   image: RgbaImage,
   options: ReadOptions,
 ): Promise<CardReading[]> {
-  const knownLines = options.knownLines ?? new KnownLines();
   for (const layout of options.layouts ?? defaultLayouts) {
     const cards = layout.detect(image);
     if (cards.length === 0) continue;
     const readings: CardReading[] = [];
     for (const card of cards) {
-      readings.push(await readCard(image, card, options, knownLines));
+      readings.push(await readCard(image, card, options));
       options.onProgress?.(readings.length, cards.length);
     }
     return readings;

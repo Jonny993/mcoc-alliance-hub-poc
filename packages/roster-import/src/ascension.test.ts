@@ -9,8 +9,8 @@ const GOLD: [number, number, number] = [220, 150, 60];
 describe("hasAscensionCrest", () => {
   it("sees a crest with little gold, as on a small or dark screenshot", () => {
     const image = solid(60, 60, [40, 40, 40]);
-    // 45 of 1152 pixels, about 4%: the least seen on full-size screenshots.
-    fillRect(image, 12, 14, 15, 3, GOLD);
+    // 60 of 1152 pixels, about 5%: less than any real one.
+    fillRect(image, 12, 14, 15, 4, GOLD);
     expect(hasAscensionCrest(image, crest)).toBe(true);
   });
 
@@ -30,7 +30,7 @@ describe("readAscension", () => {
   /** A crest whose digit is a box of the given width, in a white of the given strength. */
   const withDigit = (width: number, white: number) => {
     const image = solid(60, 60, [40, 40, 40]);
-    fillRect(image, 12, 12, 15, 3, GOLD);
+    fillRect(image, 12, 12, 15, 4, GOLD);
     fillRect(image, 28 - Math.floor(width / 2), 20, width, 11, [white, white, white]);
     return image;
   };
@@ -38,7 +38,7 @@ describe("readAscension", () => {
   it("knows a 1 by its shape, however bright the screenshot is", async () => {
     for (const white of [150, 200, 255]) {
       // The text reader would get it wrong: it must not be asked.
-      expect(await readAscension(withDigit(4, white), crest, digit, reader("4"))).toBe(1);
+      expect(await readAscension(withDigit(3, white), crest, digit, reader("4"))).toBe(1);
     }
   });
 
@@ -46,6 +46,17 @@ describe("readAscension", () => {
     const asked: string[] = [];
     expect(await readAscension(withDigit(9, 220), crest, digit, reader("2", asked))).toBe(2);
     expect(asked).toEqual(["234"]);
+  });
+
+  it("only tells a 1 on a small screenshot", async () => {
+    const image = solid(60, 60, [40, 40, 40]);
+    fillRect(image, 10, 10, 9, 3, GOLD);
+    const smallCrest = { x: 8, y: 8, width: 19, height: 17 };
+    const box = { x: 14, y: 12, width: 7, height: 9 };
+    fillRect(image, 17, 15, 1, 4, [220, 220, 220]);
+    expect(await readAscension(image, smallCrest, box, reader("4"))).toBe(1);
+    fillRect(image, 15, 15, 5, 4, [220, 220, 220]);
+    expect(await readAscension(image, smallCrest, box, reader("4"))).toBeNull();
   });
 
   it("returns null when there is a crest but no readable digit", async () => {
