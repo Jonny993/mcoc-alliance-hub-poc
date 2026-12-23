@@ -10,12 +10,13 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@mcoc/ui/dialog";
-import { Copy, Link2, Unlink, UserMinus, UserPlus, Plus, X } from "lucide-react";
+import { Copy, Link2, Unlink, UserCheck, UserMinus, UserPlus, Plus, X } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import { inviteLifetimesInDays, inviteStatus } from "@/features/auth/invite-token";
 
 import {
+  claimPlayer,
   createInvite,
   linkAccount,
   removeAccount,
@@ -57,6 +58,7 @@ function ConfirmDialog({
   pending,
   state,
   fields,
+  confirmVariant = "danger",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -67,6 +69,7 @@ function ConfirmDialog({
   pending: boolean;
   state: ActionState;
   fields: Record<string, string | number>;
+  confirmVariant?: "danger" | "primary";
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -79,7 +82,7 @@ function ConfirmDialog({
           ))}
           <Feedback state={state} />
           <div className="flex gap-2">
-            <Button type="submit" variant="danger" disabled={pending}>
+            <Button type="submit" variant={confirmVariant} loading={pending}>
               {confirmLabel}
             </Button>
             <DialogClose asChild>
@@ -234,6 +237,39 @@ function InviteForm({
         </DialogClose>
       </div>
     </form>
+  );
+}
+
+/** For the hub admin who plays but is linked to no player yet: links their own account. */
+export function PlayerClaim({ memberId, name }: { memberId: number; name: string }) {
+  const [open, setOpen] = useState(false);
+  const [state, action, pending] = useActionState(
+    async (previous: ActionState, formData: FormData) => {
+      const result = await claimPlayer(previous, formData);
+      if (result.ok) setOpen(false);
+      return result;
+    },
+    initial,
+  );
+  return (
+    <>
+      <Button aria-label="This is me" title="This is me" onClick={() => setOpen(true)}>
+        <UserCheck aria-hidden />
+        <span className="hidden md:inline">This is me</span>
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Are you ${name}?`}
+        description="Your account is linked to this player, and you are shown by the in-game name."
+        confirmLabel="This is me"
+        confirmVariant="primary"
+        action={action}
+        pending={pending}
+        state={state}
+        fields={{ memberId }}
+      />
+    </>
   );
 }
 

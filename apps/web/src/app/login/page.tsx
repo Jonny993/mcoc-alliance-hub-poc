@@ -24,7 +24,13 @@ export default async function LoginPage({
         </p>
       </div>
       {providers.length > 0 ? (
-        <LoginOptions providers={providers} next={next} />
+        <div className="flex flex-col gap-3">
+          <LoginOptions providers={providers} next={next} />
+          <p className="text-small text-fg-muted text-center">
+            Already signed in before? Use the same one. You can connect the others later in
+            Settings.
+          </p>
+        </div>
       ) : (
         <p className="rounded-card border-line bg-surface text-small text-fg-muted border p-3">
           Sign-in is not set up on this deployment yet.

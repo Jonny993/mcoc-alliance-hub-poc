@@ -61,6 +61,8 @@ export default async function MembersPage({
   const { alliance, members } = overview;
   const counts = countByBattlegroup(members);
   const linked = new Set(members.map((member) => member.userId));
+  // A hub admin enters without a player: offer to say which one they are.
+  const canClaim = viewer.hubAdmin && viewer.userId !== null && !linked.has(viewer.userId);
   const waiting = access.accounts.filter((account) => !linked.has(account.userId));
   const tab = canEdit && query.tab === "invites" ? "invites" : "players";
   const battlegroup = BATTLEGROUPS.find((bg) => String(bg) === query.bg) ?? 1;
@@ -147,6 +149,7 @@ export default async function MembersPage({
                     member={member}
                     members={members}
                     canEdit={canEdit}
+                    canClaim={canClaim}
                     locked={!mayDemote(viewer, member)}
                   />
                 ))}
