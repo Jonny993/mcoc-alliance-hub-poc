@@ -32,7 +32,7 @@ The players panel lists each member with their **path** (the paths of their firs
 
 ## Node panel
 
-Opposing defender (search the catalog), attacker (search a champion, then choose which member that owns it brings it; the list holds only champions someone can bring: not on their defense, not banned, not over the champions-per-member limit), the **fight strategy** text and a **YouTube link**, and the node effects of the war's tier plus the global of the defender or attacker. One attacker per node. Closing the panel with unsaved input asks before discarding it.
+Opposing defender (search the catalog), attacker (search a champion, then choose which member that owns it brings it; the list holds only champions someone can bring: not on their defense, not banned, not over the champions-per-member limit), the **fight strategy** text and a **YouTube link**, and the node effects of the war's tier plus the global of the defender or attacker. One attacker per node. Closing the panel with unsaved input asks before discarding it. It is the shared [working panel](ui.md#working-panels), like quick fill, the player team and the defense node: the save button stays in sight, an empty node opens on the search and a filled one does not open the phone keyboard.
 
 The top of the page shows the result of the selected war (won, lost, drawn or not set yet).
 

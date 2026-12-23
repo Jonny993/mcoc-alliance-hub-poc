@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@mcoc/ui/button";
+import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import {
   Dialog,
   DialogClose,
@@ -295,68 +296,43 @@ export function DefenseBoard({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={confirmClear} onOpenChange={setConfirmClear}>
-        <DialogContent className="md:w-[min(92vw,440px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Clear battlegroup {battlegroup}?</DialogTitle>
-            <DialogDescription>
-              All {defenders.length} defenders of battlegroup {battlegroup} will be removed from the
-              map. The other groups are not touched.
-            </DialogDescription>
-            <div className="flex gap-2">
-              <Button
-                variant="danger"
-                loading={pending}
-                onClick={() => {
-                  const data = new FormData();
-                  data.set("seasonId", String(seasonId));
-                  data.set("battlegroup", String(battlegroup));
-                  startTransition(async () => {
-                    await clearBattlegroup({ ok: false }, data);
-                    setConfirmClear(false);
-                  });
-                }}
-              >
-                <Trash2 aria-hidden /> Clear
-              </Button>
-              <DialogClose asChild>
-                <Button>Cancel</Button>
-              </DialogClose>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmClear}
+        onOpenChange={setConfirmClear}
+        title={`Clear battlegroup ${battlegroup}?`}
+        description={`All ${defenders.length} defenders of battlegroup ${battlegroup} will be removed from the map. The other groups are not touched.`}
+        confirmLabel={
+          <>
+            <Trash2 aria-hidden /> Clear
+          </>
+        }
+        pending={pending}
+        closeOnConfirm={false}
+        onConfirm={() => {
+          const data = new FormData();
+          data.set("seasonId", String(seasonId));
+          data.set("battlegroup", String(battlegroup));
+          startTransition(async () => {
+            await clearBattlegroup({ ok: false }, data);
+            setConfirmClear(false);
+          });
+        }}
+      />
 
-      <Dialog
+      <ConfirmDialog
         open={confirmExport !== undefined}
         onOpenChange={(open) => !open && setConfirmExport(undefined)}
-      >
-        <DialogContent className="md:w-[min(92vw,440px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle className="text-danger">Export with duplicates?</DialogTitle>
-            <DialogDescription>
-              Battlegroup {battlegroup} has {duplicates.size} duplicated{" "}
-              {duplicates.size === 1 ? "champion" : "champions"}, shown with a red ring. Fifty
-              unique defenders earn full participation points.
-            </DialogDescription>
-            <div className="flex gap-2">
-              <Button
-                variant="danger"
-                onClick={() => {
-                  const kind = confirmExport;
-                  setConfirmExport(undefined);
-                  if (kind) void exportImage(kind);
-                }}
-              >
-                <Check aria-hidden /> Export anyway
-              </Button>
-              <DialogClose asChild>
-                <Button>Cancel</Button>
-              </DialogClose>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+        title="Export with duplicates?"
+        description={`Battlegroup ${battlegroup} has ${duplicates.size} duplicated ${duplicates.size === 1 ? "champion" : "champions"}, shown with a red ring. Fifty unique defenders earn full participation points.`}
+        confirmLabel={
+          <>
+            <Check aria-hidden /> Export anyway
+          </>
+        }
+        onConfirm={() => {
+          if (confirmExport) void exportImage(confirmExport);
+        }}
+      />
     </div>
   );
 }

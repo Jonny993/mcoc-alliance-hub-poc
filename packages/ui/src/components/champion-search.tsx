@@ -67,9 +67,15 @@ export function ChampionSearch<T>({
     if (busy) return;
     onQueryChange("");
     onPick(result);
-    if (keepFocus) input.current?.focus();
-    // On a phone, closing the keyboard gives the room back to what comes next.
-    else input.current?.blur();
+    if (keepFocus) {
+      input.current?.focus();
+      return;
+    }
+    // Done searching: a phone closes its keyboard, and the panel goes back to its top, where the
+    // choice shows.
+    input.current?.blur();
+    const body = root.current?.closest("[data-slot=panel-body]");
+    if (body) body.scrollTop = 0;
   };
   const keys = useResultKeys(shown, pick, listId);
 

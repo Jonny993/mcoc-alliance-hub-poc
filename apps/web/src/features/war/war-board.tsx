@@ -4,13 +4,7 @@ import { Button } from "@mcoc/ui/button";
 import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { ClassIcon } from "@mcoc/ui/class-icon";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@mcoc/ui/dialog";
+import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -627,40 +621,28 @@ export function WarBoard({
         />
       )}
 
-      <Dialog open={confirmClear} onOpenChange={setConfirmClear}>
-        <DialogContent className="md:w-[min(92vw,440px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Clear battlegroup {battlegroup}?</DialogTitle>
-            <DialogDescription>
-              The opposing defenders, attackers, teams and notes of its {nodes.length} nodes are
-              removed. The other groups are not touched.
-            </DialogDescription>
-            <div className="flex gap-2">
-              <Button
-                variant="danger"
-                loading={pending}
-                onClick={() => {
-                  const data = new FormData();
-                  data.set("warId", String(warId));
-                  data.set("battlegroup", String(battlegroup));
-                  startTransition(async () => {
-                    const result: DefenseActionState = await clearWarBattlegroup(
-                      { ok: false },
-                      data,
-                    );
-                    if (result.ok) setConfirmClear(false);
-                  });
-                }}
-              >
-                <Trash2 aria-hidden /> Clear
-              </Button>
-              <DialogClose asChild>
-                <Button>Cancel</Button>
-              </DialogClose>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmClear}
+        onOpenChange={setConfirmClear}
+        title={`Clear battlegroup ${battlegroup}?`}
+        description={`The opposing defenders, attackers, teams and notes of its ${nodes.length} nodes are removed. The other groups are not touched.`}
+        confirmLabel={
+          <>
+            <Trash2 aria-hidden /> Clear
+          </>
+        }
+        pending={pending}
+        closeOnConfirm={false}
+        onConfirm={() => {
+          const data = new FormData();
+          data.set("warId", String(warId));
+          data.set("battlegroup", String(battlegroup));
+          startTransition(async () => {
+            const result: DefenseActionState = await clearWarBattlegroup({ ok: false }, data);
+            if (result.ok) setConfirmClear(false);
+          });
+        }}
+      />
     </div>
   );
 }

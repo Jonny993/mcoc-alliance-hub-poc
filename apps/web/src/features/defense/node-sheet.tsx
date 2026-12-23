@@ -233,7 +233,7 @@ export function NodeSheet({
                         )}
                         {duplicateNode !== undefined && (
                           <span className="text-danger text-caption block">
-                            Duplicate: already on node {duplicateNode}
+                            Duplicate: on node {duplicateNode}
                           </span>
                         )}
                       </>
@@ -320,7 +320,7 @@ export function NodeSheet({
               variant="primary"
               className="flex-1"
               loading={pending}
-              disabled={!choice || !member}
+              disabled={!changed}
               onClick={() => save(false)}
             >
               <Save aria-hidden /> Save placement

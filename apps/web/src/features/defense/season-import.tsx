@@ -1,13 +1,7 @@
 "use client";
 
 import { Button } from "@mcoc/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@mcoc/ui/dialog";
+import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import { NativeSelect } from "@mcoc/ui/input";
 import { Download } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -115,25 +109,19 @@ export function SeasonImport({
         </p>
       )}
 
-      <Dialog open={confirm !== undefined} onOpenChange={(open) => !open && setConfirm(undefined)}>
-        <DialogContent className="md:w-[min(92vw,440px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Replace the current defense?</DialogTitle>
-            <DialogDescription>
-              {confirm &&
-                `${replaced(confirm)} defenders already placed in ${confirm === "all" ? "this season" : `BG${confirm}`} will be replaced by the defense of ${seasonLabel(source)}.`}
-            </DialogDescription>
-            <div className="flex gap-2">
-              <Button variant="danger" loading={pending} onClick={() => confirm && run(confirm)}>
-                Replace
-              </Button>
-              <DialogClose asChild>
-                <Button>Cancel</Button>
-              </DialogClose>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirm !== undefined}
+        onOpenChange={(open) => !open && setConfirm(undefined)}
+        title="Replace the current defense?"
+        description={
+          confirm &&
+          `${replaced(confirm)} defenders already placed in ${confirm === "all" ? "this season" : `BG${confirm}`} will be replaced by the defense of ${seasonLabel(source)}.`
+        }
+        confirmLabel="Replace"
+        pending={pending}
+        closeOnConfirm={false}
+        onConfirm={() => confirm && run(confirm)}
+      />
     </section>
   );
 }

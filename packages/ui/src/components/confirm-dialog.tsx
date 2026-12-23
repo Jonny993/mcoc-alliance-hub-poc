@@ -13,8 +13,9 @@ export interface ConfirmDialogProps {
   /** The button that goes ahead, for example "Remove" (an icon may come before the text). */
   confirmLabel: ReactNode;
   cancelLabel?: string;
-  /** Called after the dialog has been told to close. */
   onConfirm: () => void;
+  /** Set to false to keep it open, with `pending`, until the caller closes it when done. */
+  closeOnConfirm?: boolean;
   pending?: boolean;
 }
 
@@ -27,6 +28,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = "Cancel",
   onConfirm,
+  closeOnConfirm = true,
   pending = false,
 }: ConfirmDialogProps) {
   return (
@@ -40,7 +42,7 @@ export function ConfirmDialog({
               variant="danger"
               loading={pending}
               onClick={() => {
-                onOpenChange(false);
+                if (closeOnConfirm) onOpenChange(false);
                 onConfirm();
               }}
             >
