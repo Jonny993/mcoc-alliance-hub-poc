@@ -107,9 +107,7 @@ export function ChampionHint({
               Sig {signature}
             </span>
           )}
-          {ascension !== null && ascension >= 1 && ascension <= 4 && (
-            <AscensionBadge ascension={ascension as 1 | 2 | 3 | 4} />
-          )}
+          {ascension !== null && ascension >= 1 && <AscensionBadge ascension={ascension} />}
         </div>
         {note && <p className="text-small text-fg-muted mt-2">{note}</p>}
       </PopoverContent>

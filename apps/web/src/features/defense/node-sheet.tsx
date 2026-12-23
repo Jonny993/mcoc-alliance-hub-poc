@@ -201,18 +201,19 @@ export function NodeSheet({
             </section>
           )}
 
-          {members.length === 0 ? (
+          {!canEdit ? (
+            !current && <p className="text-small text-fg-muted">No defender on this node yet.</p>
+          ) : members.length === 0 ? (
             <p className="text-small text-fg-muted">
               This battlegroup has no members yet. Add them in Members.
             </p>
           ) : (
-            <fieldset disabled={!canEdit} className="flex shrink-0 flex-col gap-3">
+            <div className="flex shrink-0 flex-col gap-3">
               <ChampionSearch
                 label="Search champion"
                 placeholder="Search champion"
                 listLabel="Champions"
-                autoFocus={!current && canEdit}
-                disabled={!canEdit}
+                autoFocus={!current}
                 query={query}
                 onQueryChange={setQuery}
                 results={options}
@@ -288,7 +289,7 @@ export function NodeSheet({
                   </NativeSelect>
                 </label>
               )}
-            </fieldset>
+            </div>
           )}
 
           <NodeEffects

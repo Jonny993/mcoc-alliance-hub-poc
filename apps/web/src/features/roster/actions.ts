@@ -5,12 +5,19 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
+import { getAscensionLimits } from "@/features/game/queries";
 import { db } from "@/lib/db";
 
 import { canEditRoster } from "./permissions";
 import { planBulkVerify } from "./bulk-verify";
 import { resolveReviewedRow, type RosterValues } from "./import-merge";
-import { rosterBulkSchema, rosterInputSchema, rosterRemoveSchema, starsAllowed } from "./schema";
+import {
+  rosterBulkSchema,
+  rosterInputSchema,
+  rosterRemoveSchema,
+  starsAllowed,
+  type RosterInput,
+} from "./schema";
 
 export interface RosterActionState {
   ok: boolean;
@@ -39,7 +46,9 @@ export async function saveRosterEntry(
   _previous: RosterActionState,
   formData: FormData,
 ): Promise<RosterActionState> {
-  const parsed = rosterInputSchema.safeParse(Object.fromEntries(formData));
+  const parsed = rosterInputSchema(await getAscensionLimits()).safeParse(
+    Object.fromEntries(formData),
+  );
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the fields." };
   }
@@ -175,12 +184,11 @@ export async function importRosterEntries(
 
   const memberId = Number(formData.get("memberId"));
   // Same champion and stars twice: the later row wins, as it would in the review screen.
-  const unique = new Map<
-    string,
-    { input: z.infer<typeof rosterInputSchema>; row: (typeof rows.data)[number] }
-  >();
+  const unique = new Map<string, { input: RosterInput; row: (typeof rows.data)[number] }>();
+  const limits = await getAscensionLimits();
+  const schema = rosterInputSchema(limits);
   for (const [index, row] of rows.data.entries()) {
-    const parsed = rosterInputSchema.safeParse({ ...row, memberId });
+    const parsed = schema.safeParse({ ...row, memberId });
     if (!parsed.success) {
       return {
         ok: false,
@@ -235,7 +243,7 @@ export async function importRosterEntries(
     memberId,
     championId: input.championId,
     stars: input.stars,
-    ...resolveReviewedRow(have.get(`${input.championId}|${input.stars}`) ?? null, row),
+    ...resolveReviewedRow(have.get(`${input.championId}|${input.stars}`) ?? null, row, limits),
   }));
 
   try {

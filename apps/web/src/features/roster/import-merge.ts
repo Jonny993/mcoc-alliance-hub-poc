@@ -1,3 +1,5 @@
+import type { AscensionLimits } from "@/features/game/limits";
+
 import { defaultRankFor, maxAscensionFor, maxSignatureFor } from "./schema";
 
 /** The two in-game screens a roster can be imported from. */
@@ -39,9 +41,13 @@ export interface RosterValues {
  *   Silver stars mean the signature is above 0: a stored 0 is then wrong and is estimated again.
  * - Ascension is read on both screens and always replaces the stored value when it was read.
  */
-export function mergeImportedCard(existing: RosterValues | null, card: ImportedCard): RosterValues {
+export function mergeImportedCard(
+  existing: RosterValues | null,
+  card: ImportedCard,
+  limits: AscensionLimits,
+): RosterValues {
   const ascension = Math.min(
-    maxAscensionFor(card.stars),
+    maxAscensionFor(card.stars, limits),
     card.ascension ?? existing?.ascension ?? 0,
   );
   const maxSignature = maxSignatureFor(card.stars);
@@ -119,8 +125,12 @@ export interface ReviewedRow {
  * a number already in the roster (typed, read, or even an earlier guess); a number that was read or
  * that the user changed in the review does.
  */
-export function resolveReviewedRow(existing: RosterValues | null, row: ReviewedRow): RosterValues {
-  return mergeImportedCard(existing, {
+export function resolveReviewedRow(
+  existing: RosterValues | null,
+  row: ReviewedRow,
+  limits: AscensionLimits,
+): RosterValues {
+  const card: ImportedCard = {
     source: row.rankEstimated || row.signatureEstimated ? "my-champions" : "battle-deck",
     championId: 0,
     stars: row.stars,
@@ -128,5 +138,6 @@ export function resolveReviewedRow(existing: RosterValues | null, row: ReviewedR
     signature: row.signatureEstimated ? null : row.signature,
     ascension: row.ascension,
     awakened: row.signatureEstimated ? row.awakened : null,
-  });
+  };
+  return mergeImportedCard(existing, card, limits);
 }

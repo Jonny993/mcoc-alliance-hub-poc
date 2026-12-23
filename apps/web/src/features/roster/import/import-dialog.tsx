@@ -16,6 +16,8 @@ import { Input, NativeSelect } from "@mcoc/ui/input";
 import { Eye, ImagePlus, TriangleAlert, X } from "lucide-react";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 
+import type { AscensionLimits } from "@/features/game/limits";
+
 import { importRosterEntries, type ImportActionState } from "../actions";
 import { ChampionPicker } from "../champion-picker";
 import {
@@ -76,9 +78,11 @@ function ReviewRowView({
   champions,
   problem,
   existing,
+  ascensionLimits,
   onChange,
   onDrop,
 }: {
+  ascensionLimits: AscensionLimits;
   row: ReviewRow;
   champions: readonly ChampionOption[];
   /** Something that stops this card from being imported: shown in red. */
@@ -93,7 +97,7 @@ function ReviewRowView({
     .map((id) => champions.find((c) => c.id === id))
     .filter((c): c is ChampionOption => Boolean(c));
   const starChoices = starOptionsFor(champion?.maxRarity ?? null);
-  const ascensionChoices = ascensionOptionsFor(row.stars);
+  const ascensionChoices = ascensionOptionsFor(row.stars, ascensionLimits);
   const signatureMax = maxSignatureFor(row.stars);
 
   const setStars = (stars: number) =>
@@ -101,7 +105,7 @@ function ReviewRowView({
       stars,
       rank: Math.min(row.rank, maxRankFor(stars)),
       signature: Math.min(row.signature, maxSignatureFor(stars)),
-      ascension: Math.min(row.ascension, maxAscensionFor(stars)),
+      ascension: Math.min(row.ascension, maxAscensionFor(stars, ascensionLimits)),
     });
 
   // Red: must be fixed (or dropped) before importing. Violet: read with some doubt, worth a look.
@@ -279,9 +283,11 @@ export function ImportDialog({
   memberId,
   champions,
   existing,
+  ascensionLimits,
   open,
   onOpenChange,
 }: {
+  ascensionLimits: AscensionLimits;
   memberId: number;
   champions: readonly ChampionOption[];
   /** What the member already has, to tell new entries from updates. */
@@ -314,7 +320,7 @@ export function ImportDialog({
     const dupes = duplicateKeys(rows);
     return new Map(
       rows.map((row) => {
-        const own = rowProblem(row, memberId, champions);
+        const own = rowProblem(row, memberId, champions, ascensionLimits);
         if (own) return [row.key, own] as const;
         if (row.championId !== null && dupes.has(`${row.championId}|${row.stars}`)) {
           return [
@@ -325,14 +331,14 @@ export function ImportDialog({
         return [row.key, undefined] as const;
       }),
     );
-  }, [rows, memberId, champions]);
+  }, [rows, memberId, champions, ascensionLimits]);
   const have = useMemo(
     () => new Set(existing.map((e) => `${e.championId}|${e.stars}`)),
     [existing],
   );
   const summary = useMemo(
-    () => summarize(rows, existing, memberId, champions),
-    [rows, existing, memberId, champions],
+    () => summarize(rows, existing, memberId, champions, ascensionLimits),
+    [rows, existing, memberId, champions, ascensionLimits],
   );
 
   async function start(files: File[]) {
@@ -363,7 +369,8 @@ export function ImportDialog({
         );
       }
       setNotice(parts.length > 0 ? parts.join(" ") : undefined);
-      setRows(orderByAttention(toReviewRows(cards, champions, pictures), memberId, champions));
+      const read = toReviewRows(cards, champions, ascensionLimits, pictures);
+      setRows(orderByAttention(read, memberId, champions, ascensionLimits));
       setStep({ kind: "review" });
     } catch (error) {
       setStep({
@@ -512,6 +519,7 @@ export function ImportDialog({
                   <ReviewRowView
                     key={row.key}
                     row={row}
+                    ascensionLimits={ascensionLimits}
                     champions={champions}
                     problem={problems.get(row.key)}
                     existing={row.championId !== null && have.has(`${row.championId}|${row.stars}`)}

@@ -57,12 +57,12 @@ export function RankBadge({
   );
 }
 
-/** Champion ascension, "A2". Accepts 1 to 4 (A1 and A2 exist in the game now, up to A4 later). */
+/** Champion ascension, "A2". The highest level grows with the game, so any level is accepted. */
 export function AscensionBadge({
   ascension,
   className,
   ...props
-}: { ascension: 1 | 2 | 3 | 4 } & ComponentProps<"span">) {
+}: { ascension: number } & ComponentProps<"span">) {
   return (
     <span
       data-slot="ascension-badge"

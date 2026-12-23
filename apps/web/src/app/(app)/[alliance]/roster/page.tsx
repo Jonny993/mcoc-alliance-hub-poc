@@ -30,6 +30,8 @@ import { compareClasses } from "@/lib/class-order";
 import { ButtonLink } from "@/features/shared/button-link";
 import { ActionLink } from "@/features/shared/action-link";
 import { SortChips, SortReset } from "@/features/shared/sort-chips";
+import { defaultAscensionLimits } from "@/features/game/limits";
+import { getAscensionLimits } from "@/features/game/queries";
 import { MemberSelect } from "@/features/roster/member-select";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
 import { getChampionOptions, getRoster } from "@/features/roster/queries";
@@ -136,8 +138,13 @@ export default async function RosterPage({
 
   let roster: RosterCardData[] = [];
   let champions: ChampionOption[] = [];
+  let ascensionLimits = defaultAscensionLimits;
   try {
-    [roster, champions] = await Promise.all([getRoster(member.id), getChampionOptions()]);
+    [roster, champions, ascensionLimits] = await Promise.all([
+      getRoster(member.id),
+      getChampionOptions(),
+      getAscensionLimits(),
+    ]);
   } catch (error) {
     console.error("Roster unavailable", error);
     return (
@@ -351,6 +358,7 @@ export default async function RosterPage({
         champions={champions}
         existing={roster.map((e) => ({ championId: e.championId, stars: e.stars }))}
         canEdit={canEdit}
+        ascensionLimits={ascensionLimits}
       />
 
       <footer className="text-caption text-fg-muted mt-auto pt-6">

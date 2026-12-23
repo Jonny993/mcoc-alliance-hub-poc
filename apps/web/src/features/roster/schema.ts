@@ -8,6 +8,8 @@ import {
 } from "@mcoc/db/schema";
 import { z } from "zod";
 
+import type { AscensionLimits } from "@/features/game/limits";
+
 const id = z.coerce.number().int().positive();
 
 const integerInRange = (label: string, min: number, max: number) =>
@@ -17,8 +19,7 @@ const integerInRange = (label: string, min: number, max: number) =>
     .min(min, `${label} must be between ${min} and ${max}`)
     .max(max, `${label} must be between ${min} and ${max}`);
 
-/** What the add / edit form sends. An empty signature field counts as 0. */
-export const rosterInputSchema = z
+const rosterFields = z
   .object({
     /** Set when editing: the entry to change (its stars may change too). */
     entryId: id.optional(),
@@ -42,19 +43,23 @@ export const rosterInputSchema = z
       const stars = (issue.input as { stars: number }).stars;
       return `Signature must be between 0 and ${maxSignatureFor(stars)} for ${stars}★ champions`;
     },
-  })
-  .refine((input) => input.ascension <= maxAscensionFor(input.stars), {
+  });
+
+/** What the add / edit form sends, checked against the configured ascension limits. */
+export function rosterInputSchema(limits: AscensionLimits) {
+  return rosterFields.refine((input) => input.ascension <= maxAscensionFor(input.stars, limits), {
     path: ["ascension"],
     error: (issue) => {
       const stars = (issue.input as { stars: number }).stars;
-      const max = maxAscensionFor(stars);
+      const max = maxAscensionFor(stars, limits);
       return max === 0
         ? `${stars}★ champions cannot be ascended`
         : `${stars}★ champions can only be ascended up to A${max}`;
     },
   });
+}
 
-export type RosterInput = z.infer<typeof rosterInputSchema>;
+export type RosterInput = z.infer<typeof rosterFields>;
 
 /** What the "verify" dialog sends: the entries to change and the values to set (blank = leave). */
 export const rosterBulkSchema = z
@@ -96,19 +101,19 @@ export function rankOptionsFor(stars: number): number[] {
   return Array.from({ length: max - MIN_RANK + 1 }, (_, i) => max - i);
 }
 /**
- * Highest ascension a champion can have at a star level: 7★ up to A3 (A4 is planned), 4★ to 6★
- * only A1, lower rarities cannot be ascended. Raise it here when the game adds levels.
- * Whether a given champion can be ascended at all is not in our data yet.
+ * Highest ascension a champion can have at a star level. The levels for 4★ and above are set in Game
+ * settings; lower rarities cannot be ascended. Whether a given champion can be ascended at all is
+ * not in our data yet.
  */
-export function maxAscensionFor(stars: number): number {
-  if (stars >= 7) return 3;
-  if (stars >= 4) return 1;
+export function maxAscensionFor(stars: number, limits: AscensionLimits): number {
+  if (stars >= 7) return limits.sevenStar;
+  if (stars >= 4) return limits.fourToSix;
   return 0;
 }
 
 /** Ascension levels offered at a star level, from 0 (none). */
-export function ascensionOptionsFor(stars: number): number[] {
-  return Array.from({ length: maxAscensionFor(stars) + 1 }, (_, i) => i);
+export function ascensionOptionsFor(stars: number, limits: AscensionLimits): number[] {
+  return Array.from({ length: maxAscensionFor(stars, limits) + 1 }, (_, i) => i);
 }
 
 export function ascensionLabel(ascension: number): string {

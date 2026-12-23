@@ -1,6 +1,8 @@
 import type { ImportedCard } from "@mcoc/roster-import";
 import { describe, expect, it } from "vitest";
 
+import { defaultAscensionLimits as limits } from "../../game/limits";
+
 import type { ChampionOption } from "../types";
 import {
   duplicateKeys,
@@ -37,7 +39,7 @@ const card = (extra: Partial<ImportedCard> = {}): ImportedCard => ({
 
 describe("toReviewRows", () => {
   it("maps what was read to a row", () => {
-    const [row] = toReviewRows([card()], champions);
+    const [row] = toReviewRows([card()], champions, limits);
     expect(row).toMatchObject({
       championId: 1,
       alternatives: [2],
@@ -53,6 +55,7 @@ describe("toReviewRows", () => {
     const [row] = toReviewRows(
       [card({ rank: null, signature: null, ascension: null, issues: ["unreadable"] })],
       champions,
+      limits,
     );
     expect(row).toMatchObject({ rank: 4, signature: 200, ascension: 0 });
     expect(row!.notes).toHaveLength(1);
@@ -62,6 +65,7 @@ describe("toReviewRows", () => {
     const [row] = toReviewRows(
       [card({ stars: 6, rank: 6, signature: 200, ascension: 2 })],
       champions,
+      limits,
     );
     expect(row).toMatchObject({ rank: 5, ascension: 1 });
     expect(row!.notes.join(" ")).toMatch(/adjusted/);
@@ -71,6 +75,7 @@ describe("toReviewRows", () => {
     const rows = toReviewRows(
       [card(), card({ championId: "999", issues: ["low-confidence"] })],
       champions,
+      limits,
     );
     expect(rows[0]!.championId).toBeNull();
     expect(rows[1]!.championId).toBe(1);
@@ -79,12 +84,16 @@ describe("toReviewRows", () => {
 
 describe("toReviewRows: estimated values", () => {
   it("reads values from a Battle Deck card as read", () => {
-    const [row] = toReviewRows([card()], champions);
+    const [row] = toReviewRows([card()], champions, limits);
     expect(row).toMatchObject({ rankEstimated: false, signatureEstimated: false });
   });
 
   it("marks rank and signature as estimated for a My Champions card with silver stars", () => {
-    const [row] = toReviewRows([card({ rank: null, signature: null, awakened: true })], champions);
+    const [row] = toReviewRows(
+      [card({ rank: null, signature: null, awakened: true })],
+      champions,
+      limits,
+    );
     expect(row).toMatchObject({
       rank: 4,
       signature: 200,
@@ -96,7 +105,11 @@ describe("toReviewRows: estimated values", () => {
   });
 
   it("reads gold stars as a signature of 0, not as a guess", () => {
-    const [row] = toReviewRows([card({ rank: null, signature: null, awakened: false })], champions);
+    const [row] = toReviewRows(
+      [card({ rank: null, signature: null, awakened: false })],
+      champions,
+      limits,
+    );
     expect(row).toMatchObject({ signature: 0, signatureEstimated: false, rankEstimated: true });
   });
 });
@@ -117,7 +130,7 @@ describe("rowProblem", () => {
     notes: [],
   };
   it("accepts a good row", () => {
-    expect(rowProblem(base, 10, champions)).toBeUndefined();
+    expect(rowProblem(base, 10, champions, limits)).toBeUndefined();
   });
   it.each([
     [{ championId: null }, /Pick the champion/],
@@ -125,7 +138,7 @@ describe("rowProblem", () => {
     [{ rank: 7 }, /Rank/],
     [{ stars: 3, rank: 4, signature: 50, ascension: 1 }, /cannot be ascended/],
   ])("rejects %j", (change, message) => {
-    expect(rowProblem({ ...base, ...change }, 10, champions)).toMatch(message);
+    expect(rowProblem({ ...base, ...change }, 10, champions, limits)).toMatch(message);
   });
 });
 
@@ -146,13 +159,13 @@ describe("summarize", () => {
   });
   it("counts new, updated and invalid rows, and the same champion at another rarity is new", () => {
     const rows = [row(1, 7), row(1, 6), row(2, 7), { ...row(2, 6), championId: null }];
-    expect(summarize(rows, [{ championId: 1, stars: 7 }], 10, champions)).toEqual({
+    expect(summarize(rows, [{ championId: 1, stars: 7 }], 10, champions, limits)).toEqual({
       create: 2,
       update: 1,
       invalid: 1,
     });
     // The same champion and rarity twice: the second one has to be fixed or dropped.
-    expect(summarize([row(1, 7), row(1, 7)], [], 10, champions)).toEqual({
+    expect(summarize([row(1, 7), row(1, 7)], [], 10, champions, limits)).toEqual({
       create: 1,
       update: 0,
       invalid: 1,
@@ -173,6 +186,7 @@ describe("toReviewRows order", () => {
         card({ championId: "1" }),
       ],
       champions,
+      limits,
     );
     expect(rows.map((r) => `${r.championId}|${r.stars}`).join(" ")).toMatch(/1\|7 1\|7/);
   });
@@ -185,6 +199,7 @@ describe("toReviewRows order", () => {
         card({ championId: "1" }),
       ],
       champions,
+      limits,
     );
     expect(rows.map((r) => r.championId)).toEqual([2, 1, 3]);
     expect(rows[0]!.notes.join(" ")).toMatch(/Dust just below/);
@@ -200,8 +215,9 @@ describe("orderByAttention", () => {
         card({ championId: "3", stars: 7 }),
       ],
       champions,
+      limits,
     );
-    const ordered = orderByAttention(rows, 1, champions);
+    const ordered = orderByAttention(rows, 1, champions, limits);
     // Abomination is not available at 7 stars (red), Korg is doubtful (violet), Dust is fine.
     expect(ordered.map((r) => r.championId)).toEqual([3, 2, 1]);
   });
