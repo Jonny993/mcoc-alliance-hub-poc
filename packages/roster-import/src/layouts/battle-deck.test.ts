@@ -49,6 +49,18 @@ describe("battleDeckLayout", () => {
     expect(battleDeckLayout.detect(image)).toHaveLength(4);
   });
 
+  it("does not take the buttons above a short deck for cards", () => {
+    const image = deck([
+      { col: 0, row: 0, stars: 7 },
+      { col: 1, row: 0, stars: 7 },
+      { col: 2, row: 0, stars: 7 },
+    ]);
+    // Two light spots of a button, in line with a column of cards.
+    fillRect(image, 736 + 7 * 204, 155, 23, 23, SILVER);
+    fillRect(image, 736 + 7 * 204 + 25, 155, 23, 23, SILVER);
+    expect(battleDeckLayout.detect(image)).toHaveLength(3);
+  });
+
   it("also finds dimmed cards (champions already in the battle deck) and ignores the list on the left", () => {
     const image = deck([
       { col: 0, row: 0, stars: 7 },

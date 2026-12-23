@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { KnownLines } from "./known-lines";
 import { defaultLayouts, readScreenshot } from "./pipeline";
 import { PortraitIndex } from "./portrait-index";
 import { fakePortrait, fillRect, solid } from "./test-images";
@@ -12,7 +11,7 @@ const stubLayout: CardLayout = {
       layout: "stub",
       stars: 6,
       portrait: { x: 0, y: 0, width: 60, height: 30 },
-      rankLine: { x: 0, y: 40, width: 60, height: 10 },
+      rankLine: { x: 0, y: 40, width: 180, height: 25 },
       classIcon: null,
       ascensionCrest: null,
       ascensionDigit: null,
@@ -56,36 +55,23 @@ describe("readScreenshot", () => {
     expect(card).toMatchObject({ rank: 5, signature: 200 });
   });
 
-  it("reads the same line once, and other text again", async () => {
-    let reads = 0;
+  it("does not ask the reader on a small screenshot: it mistakes the slashed zeros", async () => {
+    let asked = 0;
     const reader: TextReader = {
       read: async () => {
-        reads++;
-        return "Rank 5 Sig. 200";
+        asked++;
+        return "Rank 5 Sig. 20";
       },
     };
-    const image = solid(400, 100, [20, 20, 20]);
-    const line = (y: number, bars: number[]) => {
-      for (const x of bars) fillRect(image, x, y + 6, 4, 14, [230, 230, 230]);
-      return { ...stubLayout.detect(image)[0]!, rankLine: { x: 0, y, width: 180, height: 25 } };
-    };
-    const cards = [line(0, [20, 40, 120]), line(30, [21, 41, 121]), line(60, [20, 40, 128])];
-    const read = (layout: CardLayout["detect"], knownLines: KnownLines) =>
-      readScreenshot(image, {
-        reader,
-        portraits: PortraitIndex.build([]),
-        layouts: [{ id: "stub", detect: layout }],
-        knownLines,
-      });
-    const knownLines = new KnownLines();
-    const [, second] = await read(() => cards.slice(0, 2), knownLines);
-    expect(second).toMatchObject({ rank: 5, signature: 200 });
-    expect(reads).toBe(2);
-    // The next screenshot of the same import still knows it; a line with a digit elsewhere is read.
-    await read(() => cards.slice(0, 1), knownLines);
-    expect(reads).toBe(2);
-    await read(() => cards.slice(2), knownLines);
-    expect(reads).toBe(4);
+    const card = stubLayout.detect(solid(1, 1, [0, 0, 0]))[0]!;
+    const small = { ...card, rankLine: { x: 0, y: 40, width: 93, height: 13 } };
+    const [reading] = await readScreenshot(solid(100, 100, [10, 10, 10]), {
+      reader,
+      portraits: PortraitIndex.build([]),
+      layouts: [{ id: "stub", detect: () => [small] }],
+    });
+    expect(reading).toMatchObject({ rank: null, signature: null });
+    expect(asked).toBe(0);
   });
 
   it("gives up on a faded line after two reads and takes no number from its noise", async () => {

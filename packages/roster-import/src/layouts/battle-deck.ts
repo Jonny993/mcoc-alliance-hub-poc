@@ -24,6 +24,10 @@ const MAX_STARS = 7;
 const REFERENCE_PITCH_RATIO = REFERENCE_PITCH / 1179;
 const PITCH_TOLERANCE = 0.12;
 
+/** Distance between two cards of a row, and between two rows of cards, in star pitches. Always the same grid. */
+const CARD_PITCHES = 204 / 25;
+const ROW_PITCHES = 258 / 25;
+
 /** Light, neutral-to-cool pixels (silver stars) and gold ones (stars of champions that are not awakened). */
 export function isStarPixel(r: number, g: number, b: number): boolean {
   const max = Math.max(r, g, b);
@@ -108,7 +112,11 @@ function findStarRowsWith(
   }
   gaps.sort((a, b) => a - b);
   const smallest = gaps[Math.floor(gaps.length * 0.1)] ?? size;
-  const pitch = median(gaps.filter((g) => g <= smallest * 1.3));
+  // The average of all of them: on a small screenshot half a pixel per star moves the ascension digit out of its box.
+  const starGaps = gaps.filter((g) => g <= smallest * 1.3 && g >= smallest * 0.7);
+  const middle = median(starGaps);
+  const close = starGaps.filter((g) => Math.abs(g - middle) <= Math.max(1.5, middle * 0.08));
+  const pitch = close.reduce((a, b) => a + b, 0) / close.length;
 
   const rows: StarRow[] = [];
   for (const line of lines) {
@@ -203,16 +211,17 @@ function keepGridAligned(rows: StarRow[]): StarRow[] {
   for (let i = 1; i < xs.length; i++) {
     if (xs[i]! - xs[i - 1]! > 20) xGaps.push(xs[i]! - xs[i - 1]!);
   }
-  const cardPitch = xGaps.length > 0 ? Math.min(...xGaps) : 0;
+  // A short deck has one row of cards: the stars tell how far away another one would be.
+  const cardPitch = xGaps.length > 0 ? Math.min(...xGaps) : strong[0]!.pitch * CARD_PITCHES;
   const ys = [...new Set(strong.map((r) => Math.round(r.y)))].sort((a, b) => a - b);
   const yGaps: number[] = [];
   for (let i = 1; i < ys.length; i++) {
     if (ys[i]! - ys[i - 1]! > 20) yGaps.push(ys[i]! - ys[i - 1]!);
   }
-  const rowPitch = yGaps.length > 0 ? Math.min(...yGaps) : 0;
+  const rowPitch = yGaps.length > 0 ? Math.min(...yGaps) : strong[0]!.pitch * ROW_PITCHES;
   return rows.filter((r) => {
-    const xOk = cardPitch === 0 || onGrid(r.x, xs[0]!, cardPitch, cardPitch * 0.12);
-    const yOk = rowPitch === 0 || onGrid(r.y, ys[0]!, rowPitch, rowPitch * 0.08);
+    const xOk = onGrid(r.x, xs[0]!, cardPitch, cardPitch * 0.12);
+    const yOk = onGrid(r.y, ys[0]!, rowPitch, rowPitch * 0.08);
     return xOk && yOk;
   });
 }

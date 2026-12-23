@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  KnownLines,
   PortraitIndex,
   mergeReadings,
   readScreenshot,
@@ -267,7 +266,6 @@ export async function importFromScreenshots(
     const readings = [];
     const pictures = new Map<unknown, string>();
     const cardsPerScreenshot: number[] = [];
-    const knownLines = new KnownLines();
     for (const [i, file] of files.entries()) {
       // Let the page repaint between screenshots.
       await pause();
@@ -281,7 +279,6 @@ export async function importFromScreenshots(
       const found = await readScreenshot(image, {
         reader,
         portraits: index,
-        knownLines,
         // The My Champions screen prints the champion's name.
         champions: champions.map((c) => ({
           id: String(c.id),
