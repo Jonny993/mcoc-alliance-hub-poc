@@ -108,12 +108,36 @@ export const saveWarNodeSchema = z.object({
   deaths,
 });
 
-export const teamChampionSchema = z.object({
-  warId: id,
-  battlegroup,
-  memberId: id,
-  championId: id,
-});
+/** A list sent as JSON in a form field. */
+const jsonList = <T extends z.ZodType>(item: T) =>
+  z
+    .string()
+    .transform((text, ctx) => {
+      try {
+        return JSON.parse(text) as unknown;
+      } catch {
+        ctx.addIssue({ code: "custom", message: "Check the fields and try again." });
+        return z.NEVER;
+      }
+    })
+    .pipe(z.array(item).max(WAR_NODE_COUNT));
+
+/**
+ * What changed in the team of one player: champions added and removed, and the nodes they no longer
+ * fight on. Whatever is not listed is left as it is.
+ */
+export const saveWarTeamSchema = z
+  .object({
+    warId: id,
+    battlegroup,
+    memberId: id,
+    add: jsonList(z.number().int().positive()),
+    remove: jsonList(z.number().int().positive()),
+    leave: jsonList(node),
+  })
+  .refine((team) => team.add.length + team.remove.length + team.leave.length > 0, {
+    error: "Nothing to save.",
+  });
 
 export const clearWarNodeSchema = z.object({ warId: id, battlegroup, node });
 export const clearWarBattlegroupSchema = z.object({ warId: id, battlegroup });

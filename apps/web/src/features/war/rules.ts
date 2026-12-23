@@ -171,6 +171,39 @@ export function playerPlans(
   });
 }
 
+/** Unsaved changes to the team of one player. */
+export interface TeamDraft {
+  /** Champions that join the team, without a node. */
+  add: readonly ChampionLite[];
+  /** Champions of the saved team that leave it. */
+  remove: readonly number[];
+  /** Nodes the player no longer fights on. */
+  leave: readonly number[];
+}
+
+/** The nodes and teams as they would be once the draft is saved. */
+export function withTeamDraft(
+  nodes: readonly WarNodeView[],
+  teams: WarTeams,
+  memberId: number,
+  draft: TeamDraft,
+): { nodes: WarNodeView[]; teams: WarTeams } {
+  return {
+    nodes: nodes.map((n) =>
+      n.attacker?.memberId === memberId && draft.leave.includes(n.node)
+        ? { ...n, attacker: undefined }
+        : n,
+    ),
+    teams: {
+      ...teams,
+      [memberId]: [
+        ...(teams[memberId] ?? []).filter((champion) => !draft.remove.includes(champion.id)),
+        ...draft.add,
+      ],
+    },
+  };
+}
+
 /** Text for the alliance chat: what every player attacks, or one player's fights. */
 export function chatMessage(input: {
   title: string;

@@ -26,7 +26,7 @@ The players panel, under the plan status, counts the deaths of the battlegroup: 
 
 **Show nodes without player** dims every node that has a player, so the open ones (with or without a counter) stand out. When choosing the player of a counter, members who already bring that champion are listed first, and those whose other fights rule the node out (same row of the paths, same island, other diamond column) are not listed.
 
-The **pencil** on a player card (or an empty champion slot) opens that player's **team**: add the champions they bring, with no node needed (one may come only for its synergy), and remove them. A champion assigned to a node is in the team automatically; from the panel the player can be taken off a node (the counter stays). Nodes are assigned from the map. The champions-per-member limit counts both.
+The **pencil** on a player card (or an empty champion slot) opens that player's **team**: add the champions they bring, with no node needed (one may come only for its synergy), and remove them. A champion assigned to a node is in the team automatically; from the panel the player can be taken off a node (the counter stays). Nodes are assigned from the map. The champions-per-member limit counts both. Changes are a draft until **Save team** (`saveWarTeam` writes them in one transaction); closing with unsaved changes asks first.
 
 The players panel lists each member with their **path** (the paths of their first two path nodes, such as "1/1" or "4/7"), fights and the champions to bring. Selecting a player dims the other nodes and offers "Copy fights"; "Chat message" copies the plan of the battlegroup as text.
 

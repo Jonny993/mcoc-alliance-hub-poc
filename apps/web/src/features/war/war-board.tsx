@@ -124,7 +124,11 @@ export function WarBoard({
   /** The nodes as they were when a save started: until new ones arrive the map is stale. */
   const [savedFrom, setSavedFrom] = useState<readonly WarNodeView[] | undefined>();
   const updating =
-    (pending || savedFrom === nodes) && node === undefined && !quickFill && !confirmClear;
+    (pending || savedFrom === nodes) &&
+    node === undefined &&
+    editing === undefined &&
+    !quickFill &&
+    !confirmClear;
 
   const banned = useMemo(
     () => bannedSet(fixedBanIds, warBanIds, immuneIds),
@@ -252,7 +256,6 @@ export function WarBoard({
   const withDefender = nodes.filter((n) => n.defender).length;
   const unassigned = 50 - nodes.filter((n) => n.attacker?.memberId != null).length;
   const editedMember = members.find((m) => m.id === editing);
-  const editedPlan = plans.find((plan) => plan.memberId === editing);
   // With every node taken the toggle goes away, so the whole map lights up again.
   if (onlyFree && unassigned === 0) setOnlyFree(false);
   const deathsHere = nodes.reduce((total, n) => total + totalDeaths(n.deaths), 0);
@@ -593,13 +596,12 @@ export function WarBoard({
         />
       )}
 
-      {editedMember && editedPlan && (
+      {editedMember && (
         <PlayerSheet
           key={editedMember.id}
           warId={warId}
           battlegroup={battlegroup}
           member={editedMember}
-          plan={editedPlan}
           nodes={nodes}
           teams={teams}
           onDefense={onDefense[editedMember.id] ?? []}
@@ -607,6 +609,7 @@ export function WarBoard({
           immune={immune}
           limit={limit}
           onClose={() => setEditing(undefined)}
+          onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
         />
       )}
 
