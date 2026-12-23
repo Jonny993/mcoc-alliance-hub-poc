@@ -1,0 +1,107 @@
+# Authentication
+
+Sign-in uses [Better Auth](https://www.better-auth.com), hosted in `apps/web` (decision: [ADR 0012](../adr/0012-better-auth-with-social-login.md)). Methods: Google, Discord, Telegram and LINE. There is no email sign-in.
+
+## How it works
+
+- `apps/web/src/lib/auth.ts` builds the server instance. A provider is on only when its variables are set; `/login` shows one button per enabled provider.
+- The Better Auth routes live at `/api/auth/*`.
+- **Invite only.** Every page of the app needs a signed-in account that belongs to an alliance. Anyone else is sent to `/login`, or, once signed in, to `/welcome`, which only asks them to check their invite. No data is shown.
+- The home is `/dashboard`: the alliances the account can enter. The hub admin always sees it; an officer or member with a single alliance goes straight into it.
+- The sections of an alliance have its tag in the address (`/xmnd/war` for the tag `XMN·D`: lower case, symbols dropped). `apps/web/src/proxy.ts` passes that part to the server, and access is checked on every request.
+- Opening `/` (also the installed app, and after signing in) reopens the last alliance page seen on the device.
+
+## Roles
+
+| Role      | Who                                                      | Can do                                                                                                  |
+| --------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Hub admin | An account whose verified email is in `HUB_ADMIN_EMAILS` | Everything, in every alliance; creates, renames and deletes alliances (**Alliance settings**, `/admin`) |
+| Officer   | A linked account whose member entry has role `officer`   | War seasons, defense, war plan, rosters, players, invites and accounts of theirs                        |
+| Member    | A linked account whose member entry has role `member`    | Their own roster; war, defense and other rosters read-only, no Admin group                              |
+
+An officer cannot demote, remove or unlink themselves, nor an officer somebody else appointed (`alliance_members.officer_appointed_by`). Officers appointed before this was recorded can only be demoted by the hub admin.
+
+Telegram gives no email and LINE is not asked for one, so the hub admin must sign in with Google or Discord.
+
+## Several methods, one profile
+
+A second method made with the same verified email (Google and Discord) opens the same profile. Telegram and LINE share no email, so signing in with them first creates another profile. To avoid that:
+
+- **Settings → Sign-in methods** connects and disconnects methods while signed in (never the last one). Disconnecting asks a recent sign-in.
+- A profile that is already a double and belongs to no alliance can be deleted from the welcome page ("Delete this profile"), then its method connected to the real one.
+- The profile keeps the email it was created with: the hub admin must have signed up with Google or Discord.
+
+## Invites
+
+- An officer or the hub admin creates an **invite link** in **Members & invites** (Invites tab) and sends it by hand, for example on Telegram. The link is `…/invite/<token>`, shown once, valid for 1, 7 or 30 days and revocable.
+- Someone who opens the link signs in and presses **Join the alliance**. The account then appears under **Waiting to be linked** in the Invites tab, where it is linked to the player's member entry (or removed).
+- **Player link**: the invite button on a player's row (Players tab) makes a link for that player only. Whoever accepts it is linked to the member at once. It works once, and a new one replaces the previous.
+- For a general link, **Waiting to be linked** links the joined account to a member, or **New player** creates the member already linked.
+- **This is me**: the hub admin enters without a player entry. While their account is linked to no player of the alliance, every free row shows this button, which links them without an invite.
+- Local development with no provider configured opens the whole app as the hub admin (never on Vercel). A local production build (`pnpm start`, e2e) also needs `LOCAL_OPEN_ACCESS=true`.
+- **From a phone on the same network** (`http://<pc-ip>:3000`, `pnpm dev` only): sign-in and invite links follow the address used, when `BETTER_AUTH_URL` is unset or on `localhost`. Add `http://<pc-ip>:3000/api/auth/callback/discord` to the redirects of the Discord app. Google does not accept IP addresses and Telegram needs HTTPS, so neither works this way.
+
+## Environment variables
+
+Names only, never values in chat, issues or logs. Set them in Vercel (Project → Settings → Environment Variables) per environment and in `.env` locally.
+
+| Variable                                       | Needed for                                                                             |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                           | Signing sessions. At least 32 characters: `openssl rand -base64 32`                    |
+| `BETTER_AUTH_URL`                              | Public address of the deployment, e.g. `https://<domain>` (callbacks and invite links) |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`   | Discord sign-in                                                                        |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`     | Google sign-in                                                                         |
+| `LINE_CLIENT_ID`, `LINE_CLIENT_SECRET`         | LINE sign-in (Channel ID and Channel secret)                                           |
+| `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET` | Telegram sign-in (Log In With Telegram, OpenID Connect)                                |
+| `HUB_ADMIN_EMAILS`                             | Comma separated emails of the hub admins                                               |
+
+Sign-in is on when `BETTER_AUTH_SECRET` and at least one provider are set.
+
+## Create the sign-in apps
+
+Replace `<domain>` with the deployment's address, for example the production domain on Vercel.
+
+### Discord
+
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications) → **New Application**.
+2. **OAuth2** → copy the **Client ID**; **Reset Secret** → copy the **Client Secret**.
+3. **OAuth2 → Redirects** → add `https://<domain>/api/auth/callback/discord` (and `http://localhost:3000/api/auth/callback/discord` for local work). Save.
+4. Set `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`.
+
+### Google
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/) → create a project → **APIs & Services → OAuth consent screen** (External, app name, your email; add the players as test users while it stays in "Testing", or publish it).
+2. **Credentials → Create credentials → OAuth client ID** → type **Web application**.
+3. **Authorized redirect URIs** → `https://<domain>/api/auth/callback/google` (and `http://localhost:3000/api/auth/callback/google`).
+4. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+### Telegram
+
+Telegram sign-in is **Log In With Telegram** (OpenID Connect), a redirect like the other providers.
+
+1. In Telegram open [@BotFather](https://t.me/botfather) → `/newbot` → name the bot after the app.
+2. Open BotFather's Mini App → the bot → **Login Widget** → **Switch to OpenID Connect Login**. This permanently turns off the old widget for that bot.
+3. **Redirect URIs** → `https://<domain>/api/auth/callback/telegram-oidc`.
+4. Copy the **Client ID** and **Client Secret** into `TELEGRAM_CLIENT_ID` and `TELEGRAM_CLIENT_SECRET`. The secret is not the bot token.
+5. Telegram needs a public HTTPS address: it cannot be tried on `localhost`.
+
+### LINE
+
+1. Open the [LINE Developers Console](https://developers.line.biz/console/) and sign in with a LINE account → create a **provider** → **Create a LINE Login channel** (app type **Web app**).
+2. **LINE Login** tab → **Callback URL**: `https://<domain>/api/auth/callback/line` and `http://localhost:3000/api/auth/callback/line`, one per line.
+3. **Basic settings** → set `LINE_CLIENT_ID` to the Channel ID and `LINE_CLIENT_SECRET` to the Channel secret.
+4. A new channel is **Developing**: only its admins and testers can sign in. Switch it to **Published** for everyone (it cannot be switched back).
+
+The email permission is not needed: the account gets a placeholder address.
+
+## First start in production
+
+1. Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://mcoc-alliance-hub-poc.vercel.app`, at least one provider and `HUB_ADMIN_EMAILS` on Vercel, then redeploy.
+2. Open `/login` and sign in with Google or Discord using one of the admin emails.
+3. On `/dashboard` add the alliance (or enter an existing one), add its players in `/members` and invite them from their row.
+
+Until step 1 is done nothing is accessible on Vercel: `/login` says sign-in is not set up.
+
+## Database
+
+Migration `0014_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, the alliance `tag`, the war `opponent_tag`, and makes `alliance_members.user_id` a reference to `users`. `alliances.owner_user_id` is not used. Migration `0016_player_invites` adds `alliance_invites.member_id`. Migration `0017_officer_appointed_by` adds `alliance_members.officer_appointed_by`. Migration `0015_alliance_slug` adds `alliances.slug` (unique) and gives existing alliances without a tag one made from the initials of their name. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.

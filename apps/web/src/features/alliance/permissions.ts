@@ -1,0 +1,72 @@
+import "server-only";
+
+import { allianceAccounts, allianceInvites, allianceMembers } from "@mcoc/db/schema";
+import { and, eq } from "drizzle-orm";
+
+import { getAccess, getViewer } from "@/features/auth/access";
+import { mayDemote, mayManage } from "@/features/auth/access-rules";
+import { db } from "@/lib/db";
+
+/** Only the admin of the hub creates, renames and deletes alliances. */
+export async function isHubAdmin(): Promise<boolean> {
+  return (await getViewer()).hubAdmin;
+}
+
+/** Officers and the hub admin manage an alliance: the given one, else the one of the address. */
+export async function canManageAlliance(allianceId?: number): Promise<boolean> {
+  const viewer = await getViewer();
+  if (viewer.hubAdmin) return true;
+  const id = allianceId ?? (await getAccess())?.allianceId;
+  return id !== undefined && mayManage(viewer, id);
+}
+
+const owned = { member: allianceMembers, account: allianceAccounts, invite: allianceInvites };
+
+/**
+ * The same for something named by id in a request: what counts is the alliance it belongs to,
+ * never the one the request claims.
+ */
+export async function canManageRow(kind: keyof typeof owned, id: number): Promise<boolean> {
+  const viewer = await getViewer();
+  if (viewer.hubAdmin) return true;
+  const table = owned[kind];
+  const [row] = await db()
+    .select({ allianceId: table.allianceId })
+    .from(table)
+    .where(eq(table.id, id))
+    .limit(1);
+  return row !== undefined && mayManage(viewer, row.allianceId);
+}
+
+/** Whether the viewer may take away the rights of this player (see `mayDemote`). */
+export async function canDemote(memberId: number): Promise<boolean> {
+  const viewer = await getViewer();
+  if (viewer.hubAdmin) return true;
+  const [member] = await db()
+    .select({
+      role: allianceMembers.role,
+      userId: allianceMembers.userId,
+      officerAppointedBy: allianceMembers.officerAppointedBy,
+    })
+    .from(allianceMembers)
+    .where(eq(allianceMembers.id, memberId))
+    .limit(1);
+  return member !== undefined && mayDemote(viewer, member);
+}
+
+/** The same for the player an account is linked to, if any. */
+export async function canRemoveAccount(accountId: number): Promise<boolean> {
+  const [member] = await db()
+    .select({ id: allianceMembers.id })
+    .from(allianceAccounts)
+    .innerJoin(
+      allianceMembers,
+      and(
+        eq(allianceMembers.allianceId, allianceAccounts.allianceId),
+        eq(allianceMembers.userId, allianceAccounts.userId),
+      ),
+    )
+    .where(eq(allianceAccounts.id, accountId))
+    .limit(1);
+  return member === undefined || canDemote(member.id);
+}

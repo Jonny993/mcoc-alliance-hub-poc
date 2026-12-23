@@ -1,0 +1,2 @@
+ALTER TABLE "roster_entries" DROP CONSTRAINT "roster_entries_ascension_range";--> statement-breakpoint
+ALTER TABLE "roster_entries" ADD CONSTRAINT "roster_entries_ascension_range" CHECK ("roster_entries"."ascension" between 0 and 9);

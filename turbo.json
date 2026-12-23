@@ -5,7 +5,14 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
-      "env": ["DATABASE_URL", "APP_VERSION", "VERCEL_ENV", "VERCEL_GIT_COMMIT_SHA", "NEXT_PUBLIC_*"]
+      "env": [
+        "DATABASE_URL",
+        "APP_VERSION",
+        "VERCEL_ENV",
+        "VERCEL_GIT_COMMIT_SHA",
+        "VERCEL_GIT_COMMIT_REF",
+        "NEXT_PUBLIC_*"
+      ]
     },
     "dev": {
       "cache": false,
@@ -30,6 +37,14 @@
       "env": ["DATABASE_URL", "APP_VERSION", "E2E_*", "CI"],
       "passThroughEnv": ["PLAYWRIGHT_*"],
       "outputs": ["playwright-report/**", "test-results/**"]
+    },
+    "build-storybook": {
+      "dependsOn": ["^build"],
+      "outputs": ["storybook-static/**"]
+    },
+    "storybook": {
+      "cache": false,
+      "persistent": true
     }
   },
   "globalPassThroughEnv": ["NEXT_TELEMETRY_DISABLED", "TURBO_TELEMETRY_DISABLED"]

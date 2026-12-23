@@ -8,12 +8,41 @@ const serverEnvSchema = z.object({
     .string({ error: "is required" })
     .url("must be a valid URL")
     .refine((value) => /^postgres(ql)?:\/\//.test(value), "must be a PostgreSQL connection string"),
+  /**
+   * Base URL of the champion portraits and class icons (`<base>/champions/<slug>.webp`,
+   * `<base>/classes/<class>.svg`). Defaults to the local `/assets` route.
+   */
+  ASSET_BASE_URL: z
+    .string()
+    .url("must be a valid URL")
+    .or(z.literal("").transform(() => undefined))
+    .optional(),
   /** Release version, set by the deployment (falls back to "dev"). */
   APP_VERSION: z.string().default("dev"),
   /** Git commit of the deployment; Vercel provides VERCEL_GIT_COMMIT_SHA. */
   VERCEL_GIT_COMMIT_SHA: z.string().optional(),
+  /** Git branch of the deployment; Vercel provides VERCEL_GIT_COMMIT_REF. */
+  VERCEL_GIT_COMMIT_REF: z.string().optional(),
   /** Vercel environment: production, preview or development. */
   VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
+  /** Public address of the app (OAuth callbacks, invite links), e.g. https://example.vercel.app. */
+  BETTER_AUTH_URL: z.string().url("must be a valid URL").optional(),
+  /** Signs sessions. At least 32 characters; generate with `openssl rand -base64 32`. */
+  BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters").optional(),
+  DISCORD_CLIENT_ID: z.string().min(1).optional(),
+  DISCORD_CLIENT_SECRET: z.string().min(1).optional(),
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  /** Channel ID and secret of a LINE Login channel. */
+  LINE_CLIENT_ID: z.string().min(1).optional(),
+  LINE_CLIENT_SECRET: z.string().min(1).optional(),
+  /** Client ID and secret of the bot's "Log In With Telegram" (OpenID Connect) page in BotFather. */
+  TELEGRAM_CLIENT_ID: z.string().min(1).optional(),
+  TELEGRAM_CLIENT_SECRET: z.string().min(1).optional(),
+  /** Comma-separated verified emails of the hub admins (Google or Discord accounts). */
+  HUB_ADMIN_EMAILS: z.string().optional(),
+  /** Lets a production build outside Vercel run without sign-in (end-to-end tests). */
+  LOCAL_OPEN_ACCESS: z.enum(["true", "false"]).optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -25,7 +54,9 @@ export function formatEnvIssues(error: z.ZodError): string {
 
 /** Parse and validate environment variables. Throws a readable error. */
 export function parseServerEnv(source: Record<string, string | undefined>): ServerEnv {
-  const result = serverEnvSchema.safeParse(source);
+  // Variables left empty (for example unset on Vercel) count as missing.
+  const present = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ""));
+  const result = serverEnvSchema.safeParse(present);
   if (!result.success) {
     throw new Error(`Invalid environment variables:\n${formatEnvIssues(result.error)}`);
   }

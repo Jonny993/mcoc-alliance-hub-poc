@@ -1,15 +1,20 @@
 import { expect, test } from "@playwright/test";
 
-test("home page shows the app name", async ({ page }) => {
+import { allianceUrl } from "./alliance-url";
+
+test("home is the list of alliances", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle(/MCOC Alliance Hub/);
-  await expect(page.getByRole("heading", { level: 1, name: "MCOC Alliance Hub" })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveTitle(/My alliances · MCOC Alliance HUB/);
+  await expect(page.getByText("Choose the alliance to enter.")).toBeVisible();
 });
 
-test("home page fits the viewport without horizontal scroll", async ({ page }) => {
-  await page.goto("/");
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-});
+for (const path of ["/dashboard", "/commons/champions", "/more", "/settings", "war", "roster"]) {
+  test(`${path} fits the viewport without horizontal scroll`, async ({ page }) => {
+    await page.goto(path.startsWith("/") ? path : await allianceUrl(page, path));
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}

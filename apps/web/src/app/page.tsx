@@ -1,13 +1,14 @@
-export default function HomePage() {
-  return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-6 py-12">
-      <p className="text-sm font-medium tracking-widest text-neutral-400 uppercase">
-        Proof of concept
-      </p>
-      <h1 className="text-4xl font-bold">MCOC Alliance Hub</h1>
-      <p className="text-neutral-300">
-        Alliance War planning for Marvel Contest of Champions. The app is under construction.
-      </p>
-    </main>
-  );
+import type { Route } from "next";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
+import { LAST_PAGE_COOKIE, lastPage } from "@/features/alliance/last-page";
+
+/**
+ * Where the app opens (also the installed one, and after signing in): the last alliance page seen
+ * on this device, else the dashboard. Access to that page is checked there as on any visit.
+ */
+export default async function HomePage() {
+  const page = lastPage((await cookies()).get(LAST_PAGE_COOKIE)?.value);
+  redirect((page ?? "/dashboard") as Route);
 }

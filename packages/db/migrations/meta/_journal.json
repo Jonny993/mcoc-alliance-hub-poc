@@ -8,6 +8,132 @@
       "when": 1797526105573,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797539918825,
+      "tag": "0001_champions",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797540748229,
+      "tag": "0002_champion_portraits",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797541460770,
+      "tag": "0003_champion_tags",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797601680021,
+      "tag": "0004_alliance_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797629326473,
+      "tag": "0005_admin_outside_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797631832521,
+      "tag": "0006_roster_entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797641821920,
+      "tag": "0007_roster_estimated_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797711794182,
+      "tag": "0008_war_defense",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797714472395,
+      "tag": "0009_global_champions",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797803121722,
+      "tag": "0010_champion_ascendable",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797804290235,
+      "tag": "0011_war_attack",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797960020698,
+      "tag": "0012_war_results_deaths",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797962348374,
+      "tag": "0013_war_team",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797971958539,
+      "tag": "0014_auth_and_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797972806581,
+      "tag": "0015_alliance_slug",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797975442455,
+      "tag": "0016_player_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797976524788,
+      "tag": "0017_officer_appointed_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798041354678,
+      "tag": "0018_ascension_ceiling",
+      "breakpoints": true
     }
   ]
 }

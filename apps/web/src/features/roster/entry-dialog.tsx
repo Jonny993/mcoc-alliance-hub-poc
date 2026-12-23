@@ -1,0 +1,338 @@
+"use client";
+
+import { Button } from "@mcoc/ui/button";
+import { championClassLabels, championInitials } from "@mcoc/ui/champion-card";
+import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
+import { ClassIcon } from "@mcoc/ui/class-icon";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@mcoc/ui/dialog";
+import { Input, NativeSelect } from "@mcoc/ui/input";
+import { Plus, Trash2 } from "lucide-react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
+
+import type { AscensionLimits } from "@/features/game/limits";
+
+import { removeRosterEntry, saveRosterEntry, type RosterActionState } from "./actions";
+import { ChampionPicker } from "./champion-picker";
+import {
+  ascensionLabel,
+  ascensionOptionsFor,
+  defaultRankFor,
+  maxSignatureFor,
+  normalizeSignature,
+  maxRankFor,
+  rankOptionsFor,
+  starOptionsFor,
+} from "./schema";
+import type { ChampionOption, RosterCardData } from "./types";
+
+/** A new entry starts maxed: most champions in a roster are (clamped to the rarity chosen). */
+const MAX_DEFAULT = 200;
+
+const initial: RosterActionState = { ok: false };
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="text-small text-fg-muted flex min-w-0 flex-col gap-1">
+      {label}
+      {children}
+    </label>
+  );
+}
+
+function Feedback({ state }: { state: RosterActionState }) {
+  if (!state.message) return null;
+  return (
+    <p
+      role={state.ok ? "status" : "alert"}
+      className={state.ok ? "text-small text-fg-muted" : "text-small text-danger"}
+    >
+      {state.message}
+    </p>
+  );
+}
+
+/**
+ * Sends the form to the action without letting React reset it afterwards: a reset puts every select back
+ * on its first option (R6, 7★), whatever the user had chosen, when the save is refused.
+ */
+function submitWithoutReset(
+  event: FormEvent<HTMLFormElement>,
+  action: (formData: FormData) => void,
+) {
+  event.preventDefault();
+  const submitter = (event.nativeEvent as SubmitEvent).submitter;
+  const data = new FormData(
+    event.currentTarget,
+    submitter instanceof HTMLElement ? submitter : null,
+  );
+  startTransition(() => action(data));
+}
+
+/**
+ * Add a champion (search, then stars / rank / signature / ascension) or edit an entry. When
+ * editing, the champion and star level identify the entry and cannot change: to move an entry to
+ * another star level, remove it and add it again. "Save and add another" keeps the dialog open
+ * with the same stars, rank and ascension for quick bulk entry.
+ */
+export function EntryDialog({
+  memberId,
+  champions,
+  entry,
+  ascensionLimits,
+  open,
+  onOpenChange,
+  onRemove,
+}: {
+  ascensionLimits: AscensionLimits;
+  memberId: number;
+  champions: readonly ChampionOption[];
+  /** The entry being edited; empty when adding. */
+  entry: RosterCardData | undefined;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRemove: (entry: RosterCardData) => void;
+}) {
+  const [picked, setPicked] = useState<ChampionOption | undefined>();
+  const [stars, setStars] = useState(entry?.stars ?? 7);
+  // Empty until the user picks one: then the default follows the rarity.
+  const [rank, setRank] = useState<number | undefined>(entry?.rank);
+  const [ascension, setAscension] = useState(entry?.ascension ?? 0);
+  const [signature, setSignature] = useState(String(entry?.signature ?? MAX_DEFAULT));
+  const [signatureKey, setSignatureKey] = useState(0);
+
+  const champion: ChampionOption | undefined = entry ?? picked;
+  const [state, action, pending] = useActionState(
+    async (previous: RosterActionState, formData: FormData) => {
+      const result = await saveRosterEntry(previous, formData);
+      if (result.ok) {
+        if (formData.get("intent") === "another") {
+          setPicked(undefined);
+          setSignature(String(MAX_DEFAULT));
+          setSignatureKey((key) => key + 1);
+        } else {
+          onOpenChange(false);
+        }
+      }
+      return result;
+    },
+    initial,
+  );
+  // Only the star levels the champion has; a leftover choice above its maximum falls back to it.
+  const starChoices = starOptionsFor(champion?.maxRarity ?? null);
+  const shownStars = starChoices.includes(stars) ? stars : (starChoices[0] ?? stars);
+  // Ascension depends on the rarity: lower rarities have fewer levels, or none.
+  const ascensionChoices = ascensionOptionsFor(shownStars, ascensionLimits);
+  const shownRank =
+    rank === undefined ? defaultRankFor(shownStars) : Math.min(rank, maxRankFor(shownStars));
+  const signatureMax = maxSignatureFor(shownStars);
+  const shownSignature = normalizeSignature(signature, signatureMax);
+  const shownAscension = Math.min(ascension, ascensionChoices.length - 1);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="md:w-[min(92vw,560px)]">
+        <form
+          onSubmit={(event) => submitWithoutReset(event, action)}
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5"
+        >
+          <DialogTitle>{entry ? "Edit champion" : "Add to roster"}</DialogTitle>
+          <DialogDescription>
+            {entry
+              ? "Change stars, rank, signature or ascension."
+              : "Adding a champion you already have at the same stars updates it."}
+          </DialogDescription>
+          <input type="hidden" name="memberId" value={memberId} />
+          {champion && (
+            // An entry's own id is the roster entry; the champion is what it points to.
+            <input type="hidden" name="championId" value={entry ? entry.championId : champion.id} />
+          )}
+          {entry && <input type="hidden" name="entryId" value={entry.id} />}
+
+          {champion ? (
+            <div className="border-line bg-bg flex items-center gap-3 rounded-md border p-3">
+              <div
+                className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-md border-2 border-[var(--cls)]"
+                style={
+                  {
+                    "--cls": `var(--class-${champion.championClass})`,
+                    background:
+                      "linear-gradient(180deg, color-mix(in srgb, var(--cls) 26%, var(--surface)) 0%, var(--surface) 100%)",
+                  } as React.CSSProperties
+                }
+              >
+                <span aria-hidden className="heading text-[26px] text-[var(--cls)] normal-case">
+                  {championInitials(champion.name)}
+                </span>
+                <ChampionPortrait
+                  src={champion.portraitUrl}
+                  fallbackSrc={champion.imageUrl}
+                  className="absolute inset-0 size-full object-contain"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-body-strong truncate">{champion.name}</p>
+                <p className="text-small text-fg-muted flex items-center gap-1.5">
+                  <ClassIcon championClass={champion.championClass} size={12} />
+                  {championClassLabels[champion.championClass]}
+                </p>
+              </div>
+              {!entry && (
+                <Button size="sm" onClick={() => setPicked(undefined)}>
+                  Change
+                </Button>
+              )}
+            </div>
+          ) : (
+            <ChampionPicker champions={champions} onPick={setPicked} />
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Rarity">
+              <NativeSelect
+                name="stars"
+                value={shownStars}
+                onChange={(event) => setStars(Number(event.target.value))}
+              >
+                {starChoices.map((value) => (
+                  <option key={value} value={value}>
+                    {value}★
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field label="Rank">
+              <NativeSelect
+                name="rank"
+                value={shownRank}
+                onChange={(event) => setRank(Number(event.target.value))}
+              >
+                {rankOptionsFor(shownStars).map((value) => (
+                  <option key={value} value={value}>
+                    R{value}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field label={`Signature (0–${signatureMax})`}>
+              <Input
+                key={signatureKey}
+                name="signature"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                onFocus={(event) => event.currentTarget.select()}
+                value={shownSignature}
+                onChange={(event) =>
+                  setSignature(normalizeSignature(event.target.value, signatureMax))
+                }
+              />
+            </Field>
+            <Field label="Ascension">
+              {ascensionChoices.length === 1 && <input type="hidden" name="ascension" value={0} />}
+              <NativeSelect
+                name={ascensionChoices.length > 1 ? "ascension" : undefined}
+                value={shownAscension}
+                disabled={ascensionChoices.length === 1}
+                onChange={(event) => setAscension(Number(event.target.value))}
+              >
+                {ascensionChoices.map((value) => (
+                  <option key={value} value={value}>
+                    {ascensionLabel(value)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+          </div>
+
+          <Feedback state={state} />
+
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" variant="primary" loading={pending} disabled={!champion}>
+              Save
+            </Button>
+            {!entry && (
+              <Button
+                type="submit"
+                name="intent"
+                value="another"
+                aria-label="Save and add another"
+                loading={pending}
+                disabled={!champion}
+              >
+                <Plus aria-hidden /> Add another
+              </Button>
+            )}
+            <DialogClose asChild>
+              <Button>{entry ? "Cancel" : "Close"}</Button>
+            </DialogClose>
+            {entry && (
+              <Button
+                variant="danger"
+                className="ml-auto"
+                onClick={() => {
+                  onOpenChange(false);
+                  onRemove(entry);
+                }}
+              >
+                <Trash2 aria-hidden /> Remove
+              </Button>
+            )}
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Asks before removing an entry. */
+export function ConfirmRemoveDialog({
+  memberId,
+  entry,
+  onClose,
+}: {
+  memberId: number;
+  entry: RosterCardData | undefined;
+  onClose: () => void;
+}) {
+  const [state, action, pending] = useActionState(
+    async (previous: RosterActionState, formData: FormData) => {
+      const result = await removeRosterEntry(previous, formData);
+      if (result.ok) onClose();
+      return result;
+    },
+    initial,
+  );
+  return (
+    <Dialog open={Boolean(entry)} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="md:w-[min(92vw,440px)]">
+        {entry && (
+          <form action={action} className="flex flex-col gap-4 p-5">
+            <DialogTitle>Remove from roster?</DialogTitle>
+            <DialogDescription>
+              {entry.name} {entry.stars}★ R{entry.rank} will be removed from this roster. You can
+              add it again later.
+            </DialogDescription>
+            <input type="hidden" name="memberId" value={memberId} />
+            <input type="hidden" name="entryId" value={entry.id} />
+            {!state.ok && <Feedback state={state} />}
+            <div className="flex gap-2">
+              <Button type="submit" variant="danger" loading={pending}>
+                <Trash2 aria-hidden /> Remove
+              </Button>
+              <DialogClose asChild>
+                <Button>Cancel</Button>
+              </DialogClose>
+            </div>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

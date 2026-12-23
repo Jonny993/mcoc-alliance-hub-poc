@@ -1,10 +1,21 @@
-@import "tailwindcss";
+@import "@mcoc/ui/styles.css";
 
-/* Design tokens arrive with the design system (M2). */
-:root {
-  color-scheme: dark;
+/* The app's own sources are scanned automatically; @mcoc/ui adds its components. */
+
+/* Installed on a phone's home screen the app behaves like a native one: no pinch zoom, no text resizing, no grey tap flash. */
+html {
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
-body {
-  @apply bg-neutral-950 text-neutral-100 antialiased;
+/* Every page of the app sits in this container, so width and spacing never differ between pages. */
+@utility page-container {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
 }

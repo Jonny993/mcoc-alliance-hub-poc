@@ -1,0 +1,92 @@
+/*
+ * Theme-level switches that tokens cannot carry: each theme has its own heading face,
+ * heading case and tracking, and card radius. Components read these, never a theme name.
+ */
+:root,
+[data-theme^="cosmic"] {
+  --heading-family: var(--font-display);
+  --heading-case: uppercase;
+  --heading-tracking: 0.04em;
+  --card-radius: var(--radius-lg);
+}
+
+[data-theme^="command"] {
+  --heading-family: var(--font-display-command);
+  --heading-case: none;
+  --heading-tracking: -0.01em;
+  --card-radius: var(--radius-md);
+}
+
+[data-theme^="clean"] {
+  --heading-family: var(--font-display-clean);
+  --heading-case: none;
+  --heading-tracking: -0.02em;
+  --card-radius: 12px;
+}
+
+/* Tokens exposed as Tailwind utilities: bg-surface, text-fg-muted, border-line, bg-accent, text-class-cosmic, rounded-card… */
+/* Breakpoints of the designs: phone < 768px (md) ≤ tablet < 1200px (lg) ≤ desktop. */
+@theme {
+  --breakpoint-lg: 75rem;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--text);
+  --color-fg-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-class-cosmic: var(--class-cosmic);
+  --color-class-tech: var(--class-tech);
+  --color-class-mutant: var(--class-mutant);
+  --color-class-skill: var(--class-skill);
+  --color-class-science: var(--class-science);
+  --color-class-mystic: var(--class-mystic);
+
+  --font-sans: var(--font-body);
+  --font-heading: var(--heading-family);
+  --radius-card: var(--card-radius);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    background-color: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Slim, quiet scrollbars: the page and the panels scroll, the bar must not shout. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-muted) 40%, transparent) transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Heading face with the theme's case and tracking: uppercase in Cosmic Arena. */
+@utility heading {
+  font-family: var(--heading-family);
+  text-transform: var(--heading-case);
+  letter-spacing: var(--heading-tracking);
+}
+
+/* Rows that scroll sideways on a phone (chips, tabs): swipe, no bar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

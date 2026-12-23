@@ -27,10 +27,18 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // When this build was made, shown in Settings.
+  env: { BUILD_TIME: new Date().toISOString() },
   poweredByHeader: false,
   typedRoutes: true,
+  // Hide the round Next.js dev-tools badge in `next dev` (it covers the bottom bar on a phone).
+  devIndicators: false,
+  // Open the dev server from a phone on the same network (http://<pc-ip>:3000): without this Next
+  // blocks its scripts from other hosts, the page never becomes interactive and only plain links work.
+  // Private network ranges only, and only used by `next dev`.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],
   // Workspace packages are consumed as TypeScript source.
-  transpilePackages: ["@mcoc/db"],
+  transpilePackages: ["@mcoc/db", "@mcoc/game-data", "@mcoc/ui", "@mcoc/roster-import"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

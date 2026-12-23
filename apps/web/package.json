@@ -13,10 +13,20 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "predev": "node scripts/copy-tesseract-assets.mjs",
+    "prebuild": "node scripts/copy-tesseract-assets.mjs"
   },
   "dependencies": {
     "@mcoc/db": "workspace:*",
+    "@mcoc/game-data": "workspace:*",
+    "@mcoc/roster-import": "workspace:*",
+    "@mcoc/ui": "workspace:*",
+    "@vercel/blob": "2.9.0",
+    "better-auth": "1.7.30",
+    "better-auth-telegram": "3.2.2",
+    "drizzle-orm": "0.45.4",
+    "lucide-react": "1.93.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

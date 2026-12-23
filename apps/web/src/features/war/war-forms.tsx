@@ -1,0 +1,349 @@
+"use client";
+
+import { MAX_WAR_BANS, WAR_RESULTS, type WarResult } from "@mcoc/db/schema";
+import { Button } from "@mcoc/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@mcoc/ui/dialog";
+import { FormDialog } from "@mcoc/ui/form-dialog";
+import { Input, NativeSelect } from "@mcoc/ui/input";
+import { Pencil, Plus, Settings2, Trash2 } from "lucide-react";
+import { useActionState, useState } from "react";
+
+import type { DefenseActionState } from "@/features/defense/actions";
+import {
+  ChampionSetField,
+  Feedback,
+  Field,
+  initial,
+  submit,
+} from "@/features/defense/season-forms";
+
+import { deleteWar, openWar, saveTierSettings, updateWar } from "./actions";
+import { warResultLabels, type TierSettingsView, type WarView } from "./types";
+
+const TIERS = [1, 2, 3] as const;
+
+/** How a war ended: one of three, or nothing (pressing the chosen one again clears it). */
+function ResultField({
+  name,
+  label,
+  defaultValue,
+}: {
+  name: string;
+  label: string;
+  defaultValue: WarResult | null;
+}) {
+  const [value, setValue] = useState(defaultValue);
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="text-small text-fg-muted mb-1">{label}</legend>
+      <input type="hidden" name={name} value={value ?? ""} />
+      <div className="grid grid-cols-3 gap-2">
+        {WAR_RESULTS.map((result) => (
+          <Button
+            key={result}
+            type="button"
+            size="sm"
+            variant={value === result ? "primary" : "secondary"}
+            aria-pressed={value === result}
+            onClick={() => setValue(value === result ? null : result)}
+          >
+            {warResultLabels[result]}
+          </Button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Opens the next war of the season: its tier (the previous war's, to change) and the opponent. */
+export function OpenWar({
+  seasonId,
+  defaultTier,
+  nextLabel,
+  previous: last,
+  canEdit,
+}: {
+  seasonId: number;
+  defaultTier: number;
+  /** "War 3" or "Prep 3". */
+  nextLabel: string;
+  /** The latest war of the season, whose result is asked here. */
+  previous?: { label: string; result: WarResult | null };
+  canEdit: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [state, action, pending] = useActionState(
+    async (previous: DefenseActionState, data: FormData) => {
+      const result = await openWar(previous, data);
+      if (result.ok) setOpen(false);
+      return result;
+    },
+    initial,
+  );
+  if (!canEdit) return null;
+  return (
+    <>
+      <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
+        <Plus aria-hidden /> Open {nextLabel}
+      </Button>
+      <FormDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`Open ${nextLabel}`}
+        description="The tier is the one of the previous war: change it if the alliance moved up or down. It applies to the three battlegroups."
+        submitLabel="Open war"
+        pending={pending}
+        feedback={<Feedback state={state} />}
+        onSubmit={(event) => submit(event, action)}
+      >
+        <input type="hidden" name="seasonId" value={seasonId} />
+        {last && (
+          <ResultField
+            name="previousResult"
+            label={`How did ${last.label} end? (optional)`}
+            defaultValue={last.result}
+          />
+        )}
+        <Field label="Tier">
+          <NativeSelect name="tier" defaultValue={defaultTier}>
+            {TIERS.map((tier) => (
+              <option key={tier} value={tier}>
+                Tier {tier}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field label="Opposing tag (optional)">
+          <Input name="opponentTag" maxLength={10} placeholder="Tag" autoComplete="off" />
+        </Field>
+        <Field label="Opposing alliance (optional)">
+          <Input name="opponent" maxLength={60} placeholder="Alliance name" autoComplete="off" />
+        </Field>
+      </FormDialog>
+    </>
+  );
+}
+
+/** Edits the tier, opponent and opposing bans of a war, and deletes it (after a confirmation). */
+export function WarSettings({
+  war,
+  label,
+  catalog,
+  canEdit,
+}: {
+  war: WarView;
+  label: string;
+  catalog: readonly { id: number; name: string }[];
+  canEdit: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [state, action, pending] = useActionState(
+    async (previous: DefenseActionState, data: FormData) => {
+      const result = await updateWar(previous, data);
+      if (result.ok) setEditing(false);
+      return result;
+    },
+    initial,
+  );
+  const [deleteState, remove, deletePending] = useActionState(
+    async (previous: DefenseActionState, data: FormData) => {
+      const result = await deleteWar(previous, data);
+      if (result.ok) setDeleting(false);
+      return result;
+    },
+    initial,
+  );
+  if (!canEdit) return null;
+  return (
+    <>
+      <Button size="sm" onClick={() => setEditing(true)}>
+        <Settings2 aria-hidden /> Settings
+      </Button>
+      <FormDialog
+        open={editing}
+        onClose={() => setEditing(false)}
+        title={`${label} settings`}
+        description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are set in War season."
+        pending={pending}
+        feedback={<Feedback state={state} />}
+        onSubmit={(event) => submit(event, action)}
+      >
+        <input type="hidden" name="warId" value={war.id} />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Tier">
+            <NativeSelect name="tier" defaultValue={war.tier}>
+              {TIERS.map((tier) => (
+                <option key={tier} value={tier}>
+                  Tier {tier}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Field label="Opposing tag (optional)">
+            <Input
+              name="opponentTag"
+              maxLength={10}
+              defaultValue={war.opponentTag}
+              autoComplete="off"
+            />
+          </Field>
+          <Field label="Opposing alliance">
+            <Input name="opponent" maxLength={60} defaultValue={war.opponent} autoComplete="off" />
+          </Field>
+        </div>
+        <ResultField name="result" label="Result" defaultValue={war.result} />
+        <ChampionSetField
+          catalog={catalog}
+          defaultIds={war.bannedIds}
+          name="bannedIds"
+          label="Banned by the opponent"
+          max={MAX_WAR_BANS}
+        />
+        <Button
+          type="button"
+          variant="danger"
+          size="sm"
+          className="self-start"
+          onClick={() => setDeleting(true)}
+        >
+          <Trash2 aria-hidden /> Delete {label}
+        </Button>
+      </FormDialog>
+
+      <Dialog open={deleting} onOpenChange={setDeleting}>
+        <DialogContent className="md:w-[min(92vw,460px)]">
+          <form action={remove} className="flex flex-col gap-4 p-5">
+            <DialogTitle className="text-danger">Delete {label}?</DialogTitle>
+            <DialogDescription>
+              The whole plan of the three battlegroups (opposing defenders, attackers and notes) is
+              deleted with it. This cannot be undone.
+            </DialogDescription>
+            <input type="hidden" name="warId" value={war.id} />
+            {!deleteState.ok && <Feedback state={deleteState} />}
+            <div className="flex gap-2">
+              <Button type="submit" variant="danger" loading={deletePending}>
+                <Trash2 aria-hidden /> Delete
+              </Button>
+              <DialogClose asChild>
+                <Button>Cancel</Button>
+              </DialogClose>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** Fixed bans and ban-immune champions of one tier, in War season. */
+function TierCard({
+  seasonId,
+  settings,
+  catalog,
+  canEdit,
+}: {
+  seasonId: number;
+  settings: TierSettingsView;
+  catalog: readonly { id: number; name: string }[];
+  canEdit: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [state, action, pending] = useActionState(
+    async (previous: DefenseActionState, data: FormData) => {
+      const result = await saveTierSettings(previous, data);
+      if (result.ok) setEditing(false);
+      return result;
+    },
+    initial,
+  );
+  const names = (ids: readonly number[]) =>
+    ids.length === 0
+      ? "none"
+      : ids.map((id) => catalog.find((c) => c.id === id)?.name ?? `#${id}`).join(", ");
+  return (
+    <div className="border-line flex flex-col gap-1 rounded-md border p-3">
+      <div className="flex items-center gap-2">
+        <h4 className="heading text-[14px] font-bold">Tier {settings.tier}</h4>
+        <span className="text-small text-fg-muted">
+          {settings.fixedBanIds.length} fixed + up to {MAX_WAR_BANS} bans per war
+        </span>
+        {canEdit && (
+          <Button size="sm" className="ml-auto" onClick={() => setEditing(true)}>
+            <Pencil aria-hidden /> Edit
+          </Button>
+        )}
+      </div>
+      <p className="text-small text-fg-muted">
+        Fixed bans: <span className="text-fg">{names(settings.fixedBanIds)}</span>
+      </p>
+      <p className="text-small text-fg-muted">
+        Immune to bans: <span className="text-fg">{names(settings.immuneIds)}</span>
+      </p>
+      <FormDialog
+        open={editing}
+        onClose={() => setEditing(false)}
+        title={`Tier ${settings.tier}`}
+        description="Champions nobody can attack with in any war of this tier, and the champions that bans never affect."
+        pending={pending}
+        feedback={<Feedback state={state} />}
+        onSubmit={(event) => submit(event, action)}
+      >
+        <input type="hidden" name="seasonId" value={seasonId} />
+        <input type="hidden" name="tier" value={settings.tier} />
+        <ChampionSetField
+          catalog={catalog}
+          defaultIds={settings.fixedBanIds}
+          name="fixedBanIds"
+          label="Fixed bans"
+        />
+        <ChampionSetField
+          catalog={catalog}
+          defaultIds={settings.immuneIds}
+          name="immuneIds"
+          label="Immune to bans"
+        />
+      </FormDialog>
+    </div>
+  );
+}
+
+export function TierSettingsEditor({
+  seasonId,
+  tiers,
+  catalog,
+  canEdit,
+}: {
+  seasonId: number;
+  tiers: readonly TierSettingsView[];
+  catalog: readonly { id: number; name: string }[];
+  canEdit: boolean;
+}) {
+  return (
+    <section
+      aria-label="Bans per tier"
+      className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4"
+    >
+      <h3 className="heading text-[15px] font-bold">Bans per tier</h3>
+      <p className="text-small text-fg-muted">
+        Fixed bans and ban-immune champions of each tier. A war takes them from its tier; the next
+        season starts with a copy.
+      </p>
+      {tiers.map((settings) => (
+        <TierCard
+          key={`${seasonId}-${settings.tier}`}
+          seasonId={seasonId}
+          settings={settings}
+          catalog={catalog}
+          canEdit={canEdit}
+        />
+      ))}
+    </section>
+  );
+}

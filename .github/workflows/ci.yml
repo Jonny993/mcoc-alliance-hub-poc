@@ -51,7 +51,7 @@ jobs:
         run: pnpm build
 
   migrate:
-    name: Database migrations
+    name: Database migrations and game data
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -71,6 +71,13 @@ jobs:
 
       - name: Apply migrations
         run: pnpm --filter @mcoc/db db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      # Refreshes the champion catalog from the MCOC Wiki. It never deletes rows and
+      # stops without writing if the source looks incomplete.
+      - name: Import champions
+        run: pnpm --filter @mcoc/game-data import:champions
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
@@ -109,6 +116,25 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report/
           retention-days: 14
+
+  deployment:
+    name: Vercel deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    if: github.ref_name == 'develop' || github.ref_name == 'main'
+    environment: ${{ github.ref_name == 'main' && 'production' || 'develop' }}
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v7
+
+      # Runs beside the other jobs: a missed deployment is replaced even if they fail.
+      - name: Ensure Vercel deployed this commit
+        run: bash .github/scripts/ensure-deployment.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
 
   release:
     name: Release

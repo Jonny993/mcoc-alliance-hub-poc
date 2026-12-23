@@ -10,7 +10,14 @@ import tseslint from "typescript-eslint";
  */
 export const base = tseslint.config(
   {
-    ignores: ["**/dist/**", "**/.next/**", "**/.turbo/**", "**/coverage/**", "**/node_modules/**"],
+    ignores: [
+      "**/public/tesseract/**",
+      "**/dist/**",
+      "**/.next/**",
+      "**/.turbo/**",
+      "**/coverage/**",
+      "**/node_modules/**",
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

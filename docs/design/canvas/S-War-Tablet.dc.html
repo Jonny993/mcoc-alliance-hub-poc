@@ -1,0 +1,1733 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>War plan</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;700&family=Inter:wght@400;500;600&display=swap"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          a {
+            color: #a89cff;
+          }
+          a:hover {
+            color: #eef0ff;
+          }
+          button,
+          input,
+          select {
+            font: inherit;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          position: relative;
+          width: 834px;
+          height: 1194px;
+          overflow: hidden;
+          background: #0a0e24;
+          color: #eef0ff;
+          font-family: &quot;Inter&quot;, sans-serif;
+          display: flex;
+        "
+      >
+        <aside
+          aria-label="Main"
+          style="
+            width: 96px;
+            flex: none;
+            box-sizing: border-box;
+            border-right: 1px solid #2c356b;
+            background: #121838;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 16px 8px;
+          "
+        >
+          <a
+            href="#"
+            aria-current="page"
+            style="
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 3px;
+              min-height: 58px;
+              justify-content: center;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 11px;
+              font-weight: 600;
+              color: #a89cff;
+              background: rgba(139, 123, 255, 0.18);
+            "
+            ><svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#A89CFF"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z" />
+              <path d="M9 4v14M15 6v14" /></svg
+            >War</a
+          ><a
+            href="#"
+            aria-current="false"
+            style="
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 3px;
+              min-height: 58px;
+              justify-content: center;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 11px;
+              font-weight: 500;
+              color: #a9b0d6;
+              background: transparent;
+            "
+            ><svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#A9B0D6"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg
+            >Defense</a
+          ><a
+            href="#"
+            aria-current="false"
+            style="
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 3px;
+              min-height: 58px;
+              justify-content: center;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 11px;
+              font-weight: 500;
+              color: #a9b0d6;
+              background: transparent;
+            "
+            ><svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#A9B0D6"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="3" /></svg
+            >Counters</a
+          ><a
+            href="#"
+            aria-current="false"
+            style="
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 3px;
+              min-height: 58px;
+              justify-content: center;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 11px;
+              font-weight: 500;
+              color: #a9b0d6;
+              background: transparent;
+            "
+            ><svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#A9B0D6"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3" y="6" width="13" height="12" rx="2" />
+              <path d="M16 10l5-3v10l-5-3z" /></svg
+            >Videos</a
+          ><a
+            href="#"
+            aria-current="false"
+            style="
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 3px;
+              min-height: 58px;
+              justify-content: center;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 11px;
+              font-weight: 500;
+              color: #a9b0d6;
+              background: transparent;
+            "
+            ><svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#A9B0D6"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3" y="4" width="7" height="7" rx="1.5" />
+              <rect x="14" y="4" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" /></svg
+            >Roster</a
+          ><a
+            href="#"
+            aria-current="false"
+            style="
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 3px;
+              min-height: 58px;
+              justify-content: center;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 11px;
+              font-weight: 500;
+              color: #a9b0d6;
+              background: transparent;
+            "
+            ><svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#A9B0D6"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="9" cy="8" r="3.5" />
+              <path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5" />
+              <path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.5 3.6 5.2" /></svg
+            >Members</a
+          ><a
+            href="#"
+            aria-current="false"
+            style="
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 3px;
+              min-height: 58px;
+              justify-content: center;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 11px;
+              font-weight: 500;
+              color: #a9b0d6;
+              background: transparent;
+            "
+            ><svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#A9B0D6"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg
+            >Stats</a
+          ><a
+            href="#"
+            aria-current="false"
+            style="
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 3px;
+              min-height: 58px;
+              justify-content: center;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 11px;
+              font-weight: 500;
+              color: #a9b0d6;
+              background: transparent;
+            "
+            ><svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#A9B0D6"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"
+              /></svg
+            >Champions</a
+          ><a
+            href="#"
+            aria-current="false"
+            style="
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 3px;
+              min-height: 58px;
+              justify-content: center;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 11px;
+              font-weight: 500;
+              color: #a9b0d6;
+              background: transparent;
+            "
+            ><svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#A9B0D6"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M6 3h12l4 6-10 12L2 9z" />
+              <path d="M2 9h20M9 3l3 18 3-18" /></svg
+            >Relics</a
+          >
+        </aside>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+          <header
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 16px;
+              padding: 14px 24px;
+              border-bottom: 1px solid #2c356b;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+                font-size: 13px;
+              "
+            >
+              <span
+                style="
+                  padding: 4px 10px;
+                  border-radius: 999px;
+                  background: rgba(139, 123, 255, 0.18);
+                  color: #a89cff;
+                  font-weight: 700;
+                  font-size: 11px;
+                  letter-spacing: 0.05em;
+                  text-transform: uppercase;
+                "
+                >Off season</span
+              ><b>Season 72</b><span style="color: #a9b0d6">War 1 · Classic map</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <button
+                aria-label="Profile menu"
+                style="
+                  width: 40px;
+                  height: 40px;
+                  border-radius: 999px;
+                  border: 1px solid #2c356b;
+                  background: #1a2150;
+                  color: #eef0ff;
+                  font-weight: 600;
+                  font-size: 13px;
+                "
+              >
+                IJ
+              </button>
+            </div>
+          </header>
+          <main
+            style="
+              padding: 20px 24px;
+              display: flex;
+              flex-direction: column;
+              gap: 18px;
+              overflow: hidden;
+            "
+          >
+            <div
+              style="display: flex; align-items: center; justify-content: space-between; gap: 12px"
+            >
+              <h1
+                style="
+                  margin: 0;
+                  font-family: &quot;Oxanium&quot;, sans-serif;
+                  font-size: 28px;
+                  font-weight: 700;
+                  letter-spacing: 0.04em;
+                  text-transform: uppercase;
+                  color: #eef0ff;
+                "
+              >
+                War plan
+              </h1>
+              <button
+                aria-label="Choose war, current War 1"
+                style="
+                  min-height: 44px;
+                  padding: 0 14px;
+                  border-radius: 14px;
+                  border: 1px solid #2c356b;
+                  background: #121838;
+                  color: #eef0ff;
+                  font-size: 14px;
+                  font-weight: 600;
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                "
+              >
+                War 1
+                <svg
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#A9B0D6"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <div style="display: flex; justify-content: space-between">
+                <span
+                  style="
+                    font-size: 12px;
+                    font-weight: 700;
+                    letter-spacing: 0.06em;
+                    text-transform: uppercase;
+                    color: #a9b0d6;
+                  "
+                  >Bans</span
+                ><span style="font-size: 11px; color: #a9b0d6">All battlegroups</span>
+              </div>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                <span
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    min-height: 32px;
+                    padding: 0 10px 0 8px;
+                    border-radius: 999px;
+                    border: 1px solid #2c356b;
+                    background: #121838;
+                    font-size: 13px;
+                    font-weight: 600;
+                  "
+                  ><svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#E5484D"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M6 6l12 12" /></svg
+                  ><i
+                    style="
+                      width: 8px;
+                      height: 8px;
+                      border-radius: 2px;
+                      background: #22b8cf;
+                      display: inline-block;
+                    "
+                  ></i
+                  >Hercules</span
+                ><span
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    min-height: 32px;
+                    padding: 0 10px 0 8px;
+                    border-radius: 999px;
+                    border: 1px solid #2c356b;
+                    background: #121838;
+                    font-size: 13px;
+                    font-weight: 600;
+                  "
+                  ><svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#E5484D"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M6 6l12 12" /></svg
+                  ><i
+                    style="
+                      width: 8px;
+                      height: 8px;
+                      border-radius: 2px;
+                      background: #e5484d;
+                      display: inline-block;
+                    "
+                  ></i
+                  >Kate Bishop</span
+                ><span
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    min-height: 32px;
+                    padding: 0 10px 0 8px;
+                    border-radius: 999px;
+                    border: 1px solid #2c356b;
+                    background: #121838;
+                    font-size: 13px;
+                    font-weight: 600;
+                  "
+                  ><svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#E5484D"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M6 6l12 12" /></svg
+                  ><i
+                    style="
+                      width: 8px;
+                      height: 8px;
+                      border-radius: 2px;
+                      background: #f2c230;
+                      display: inline-block;
+                    "
+                  ></i
+                  >Onslaught</span
+                >
+              </div>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Battlegroup"
+              style="
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 6px;
+                padding: 4px;
+                border-radius: 14px;
+                background: #121838;
+                border: 1px solid #2c356b;
+              "
+            >
+              <button
+                role="tab"
+                aria-selected="true"
+                style="
+                  min-height: 44px;
+                  border: 0;
+                  border-radius: 10px;
+                  background: #8b7bff;
+                  color: #0a0e24;
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  justify-content: center;
+                "
+              >
+                <span style="font-size: 14px; font-weight: 700">BG1</span
+                ><span style="font-size: 11px; opacity: 0.8">50/50</span></button
+              ><button
+                role="tab"
+                aria-selected="false"
+                style="
+                  min-height: 44px;
+                  border: 0;
+                  border-radius: 10px;
+                  background: transparent;
+                  color: #eef0ff;
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  justify-content: center;
+                "
+              >
+                <span style="font-size: 14px; font-weight: 700">BG2</span
+                ><span style="font-size: 11px; opacity: 0.8">50/50</span></button
+              ><button
+                role="tab"
+                aria-selected="false"
+                style="
+                  min-height: 44px;
+                  border: 0;
+                  border-radius: 10px;
+                  background: transparent;
+                  color: #eef0ff;
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  justify-content: center;
+                "
+              >
+                <span style="font-size: 14px; font-weight: 700">BG3</span
+                ><span style="font-size: 11px; opacity: 0.8">0/50</span>
+              </button>
+            </div>
+            <section
+              style="
+                border-radius: 14px;
+                background: #121838;
+                border: 1px solid #2c356b;
+                padding: 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                min-width: 0;
+              "
+            >
+              <div style="display: flex; justify-content: space-between">
+                <b style="font-size: 14px">My fights · Path 7/5</b
+                ><span style="font-size: 12px; color: #a9b0d6">4 nodes</span>
+              </div>
+              <div
+                style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"
+              >
+                <div
+                  style="
+                    border-radius: 9px;
+                    background: rgba(139, 123, 255, 0.18);
+                    border: 1px solid #8b7bff;
+                    padding: 6px 4px;
+                    text-align: center;
+                  "
+                >
+                  <div style="font-size: 15px; font-weight: 700; color: #a89cff">N7</div>
+                  <div style="font-size: 11px">Attuma</div>
+                </div>
+                <div
+                  style="
+                    border-radius: 9px;
+                    background: rgba(139, 123, 255, 0.18);
+                    border: 1px solid #8b7bff;
+                    padding: 6px 4px;
+                    text-align: center;
+                  "
+                >
+                  <div style="font-size: 15px; font-weight: 700; color: #a89cff">N16</div>
+                  <div style="font-size: 11px">Lizard</div>
+                </div>
+                <div
+                  style="
+                    border-radius: 9px;
+                    background: rgba(139, 123, 255, 0.18);
+                    border: 1px solid #8b7bff;
+                    padding: 6px 4px;
+                    text-align: center;
+                  "
+                >
+                  <div style="font-size: 15px; font-weight: 700; color: #a89cff">N23</div>
+                  <div style="font-size: 11px">Dust</div>
+                </div>
+                <div
+                  style="
+                    border-radius: 9px;
+                    background: rgba(139, 123, 255, 0.18);
+                    border: 1px solid #8b7bff;
+                    padding: 6px 4px;
+                    text-align: center;
+                  "
+                >
+                  <div style="font-size: 15px; font-weight: 700; color: #a89cff">N32</div>
+                  <div style="font-size: 11px">Rhino</div>
+                </div>
+              </div>
+            </section>
+            <section
+              style="
+                border-radius: 14px;
+                background: #121838;
+                border: 1px solid #2c356b;
+                padding: 18px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                min-width: 0;
+              "
+            >
+              <div style="display: flex; flex-direction: column; gap: 12px">
+                <div style="display: flex; gap: 12px; align-items: flex-start">
+                  <span
+                    style="
+                      width: 84px;
+                      flex: none;
+                      font-size: 11px;
+                      font-weight: 700;
+                      letter-spacing: 0.06em;
+                      text-transform: uppercase;
+                      color: #a9b0d6;
+                      padding-top: 14px;
+                    "
+                    >Boss</span
+                  >
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px; flex: 1">
+                    <button
+                      aria-label="Node 50"
+                      style="
+                        width: 90px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      50
+                    </button>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 12px; align-items: flex-start">
+                  <span
+                    style="
+                      width: 84px;
+                      flex: none;
+                      font-size: 11px;
+                      font-weight: 700;
+                      letter-spacing: 0.06em;
+                      text-transform: uppercase;
+                      color: #a9b0d6;
+                      padding-top: 14px;
+                    "
+                    >Diamonds</span
+                  >
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px; flex: 1">
+                    <button
+                      aria-label="Node 48"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      48</button
+                    ><button
+                      aria-label="Node 49"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      49</button
+                    ><button
+                      aria-label="Node 46"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      46</button
+                    ><button
+                      aria-label="Node 47"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      47
+                    </button>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 12px; align-items: flex-start">
+                  <span
+                    style="
+                      width: 84px;
+                      flex: none;
+                      font-size: 11px;
+                      font-weight: 700;
+                      letter-spacing: 0.06em;
+                      text-transform: uppercase;
+                      color: #a9b0d6;
+                      padding-top: 14px;
+                    "
+                    >Islands</span
+                  >
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px; flex: 1">
+                    <button
+                      aria-label="Node 43"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      43</button
+                    ><button
+                      aria-label="Node 44"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      44</button
+                    ><button
+                      aria-label="Node 45"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      45</button
+                    ><button
+                      aria-label="Node 40"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      40</button
+                    ><button
+                      aria-label="Node 41"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      41</button
+                    ><button
+                      aria-label="Node 42"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      42</button
+                    ><button
+                      aria-label="Node 37"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      37</button
+                    ><button
+                      aria-label="Node 38"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      38</button
+                    ><button
+                      aria-label="Node 39"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      39
+                    </button>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 12px; align-items: flex-start">
+                  <span
+                    style="
+                      width: 84px;
+                      flex: none;
+                      font-size: 11px;
+                      font-weight: 700;
+                      letter-spacing: 0.06em;
+                      text-transform: uppercase;
+                      color: #a9b0d6;
+                      padding-top: 14px;
+                    "
+                    >Step 2</span
+                  >
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px; flex: 1">
+                    <button
+                      aria-label="Node 19"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      19</button
+                    ><button
+                      aria-label="Node 20"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      20</button
+                    ><button
+                      aria-label="Node 21"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      21</button
+                    ><button
+                      aria-label="Node 22"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      22</button
+                    ><button
+                      aria-label="Node 23 (yours)"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #8b7bff;
+                        background: #8b7bff;
+                        color: #0a0e24;
+                        font-size: 13px;
+                        font-weight: 700;
+                        padding: 0;
+                      "
+                    >
+                      23</button
+                    ><button
+                      aria-label="Node 24"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      24</button
+                    ><button
+                      aria-label="Node 25"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      25</button
+                    ><button
+                      aria-label="Node 26"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      26</button
+                    ><button
+                      aria-label="Node 27"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      27</button
+                    ><button
+                      aria-label="Node 28"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      28</button
+                    ><button
+                      aria-label="Node 29"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      29</button
+                    ><button
+                      aria-label="Node 30"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      30</button
+                    ><button
+                      aria-label="Node 31"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      31</button
+                    ><button
+                      aria-label="Node 32 (yours)"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #8b7bff;
+                        background: #8b7bff;
+                        color: #0a0e24;
+                        font-size: 13px;
+                        font-weight: 700;
+                        padding: 0;
+                      "
+                    >
+                      32</button
+                    ><button
+                      aria-label="Node 33"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      33</button
+                    ><button
+                      aria-label="Node 34"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      34</button
+                    ><button
+                      aria-label="Node 35"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      35</button
+                    ><button
+                      aria-label="Node 36"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      36
+                    </button>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 12px; align-items: flex-start">
+                  <span
+                    style="
+                      width: 84px;
+                      flex: none;
+                      font-size: 11px;
+                      font-weight: 700;
+                      letter-spacing: 0.06em;
+                      text-transform: uppercase;
+                      color: #a9b0d6;
+                      padding-top: 14px;
+                    "
+                    >Step 1</span
+                  >
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px; flex: 1">
+                    <button
+                      aria-label="Node 1"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      1</button
+                    ><button
+                      aria-label="Node 2"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      2</button
+                    ><button
+                      aria-label="Node 3"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      3</button
+                    ><button
+                      aria-label="Node 4"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      4</button
+                    ><button
+                      aria-label="Node 5"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      5</button
+                    ><button
+                      aria-label="Node 6"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      6</button
+                    ><button
+                      aria-label="Node 7 (yours)"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #8b7bff;
+                        background: #8b7bff;
+                        color: #0a0e24;
+                        font-size: 13px;
+                        font-weight: 700;
+                        padding: 0;
+                      "
+                    >
+                      7</button
+                    ><button
+                      aria-label="Node 8"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      8</button
+                    ><button
+                      aria-label="Node 9"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      9</button
+                    ><button
+                      aria-label="Node 10"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      10</button
+                    ><button
+                      aria-label="Node 11"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      11</button
+                    ><button
+                      aria-label="Node 12"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      12</button
+                    ><button
+                      aria-label="Node 13"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      13</button
+                    ><button
+                      aria-label="Node 14"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      14</button
+                    ><button
+                      aria-label="Node 15"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      15</button
+                    ><button
+                      aria-label="Node 16 (yours)"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #8b7bff;
+                        background: #8b7bff;
+                        color: #0a0e24;
+                        font-size: 13px;
+                        font-weight: 700;
+                        padding: 0;
+                      "
+                    >
+                      16</button
+                    ><button
+                      aria-label="Node 17"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      17</button
+                    ><button
+                      aria-label="Node 18"
+                      style="
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 9px;
+                        border: 1px solid #2c356b;
+                        background: #1a2150;
+                        color: #eef0ff;
+                        font-size: 13px;
+                        font-weight: 500;
+                        padding: 0;
+                      "
+                    >
+                      18
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section
+              style="
+                border-radius: 14px;
+                background: #121838;
+                border: 1px solid #2c356b;
+                padding: 14px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                min-width: 0;
+              "
+            >
+              <h2
+                style="
+                  margin: 0;
+                  font-family: &quot;Oxanium&quot;, sans-serif;
+                  font-size: 15px;
+                  font-weight: 700;
+                  letter-spacing: 0.05em;
+                  text-transform: uppercase;
+                  color: #eef0ff;
+                "
+              >
+                BG1 players
+              </h2>
+              <span style="font-size: 12px; color: #a9b0d6">2 to assign</span>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  min-height: 40px;
+                  border-bottom: 1px solid #2c356b;
+                  font-size: 13px;
+                "
+              >
+                <span style="font-weight: 600">Betabrain</span
+                ><span style="color: #a9b0d6">Path 9/8 · 8 fights</span>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  min-height: 40px;
+                  border-bottom: 1px solid #2c356b;
+                  font-size: 13px;
+                "
+              >
+                <span style="font-weight: 600">Coachouse Sugar</span
+                ><span style="color: #a9b0d6">Path 3/3 · 5 fights</span>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  min-height: 40px;
+                  border-bottom: 1px solid #2c356b;
+                  font-size: 13px;
+                "
+              >
+                <span style="font-weight: 600">EasyAsdrubale</span
+                ><span style="color: #a9b0d6">Path 6/7 · 5 fights</span>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  min-height: 40px;
+                  border-bottom: 1px solid #2c356b;
+                  font-size: 13px;
+                "
+              >
+                <span style="font-weight: 600">IlJoo</span
+                ><span style="color: #a9b0d6">Path 7/5 · 4 fights</span>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  min-height: 40px;
+                  border-bottom: 1px solid #2c356b;
+                  font-size: 13px;
+                "
+              >
+                <span style="font-weight: 600">Leobread</span
+                ><span style="color: #a9b0d6">Path 1/9 · 6 fights</span>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  min-height: 40px;
+                  border-bottom: 1px solid #2c356b;
+                  font-size: 13px;
+                "
+              >
+                <span style="font-weight: 600">PowerKrys</span
+                ><span style="color: #a9b0d6">Path 2/2 · 5 fights</span>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  min-height: 40px;
+                  border-bottom: 1px solid #2c356b;
+                  font-size: 13px;
+                "
+              >
+                <span style="font-weight: 600">Urapro</span
+                ><span style="color: #a9b0d6">Path 4/4 · 5 fights</span>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  min-height: 40px;
+                  border-bottom: 1px solid #2c356b;
+                  font-size: 13px;
+                "
+              >
+                <span style="font-weight: 600">Xawhi</span
+                ><span style="color: #a9b0d6">Path 5/6 · 6 fights</span>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  min-height: 40px;
+                  border-bottom: 1px solid #2c356b;
+                  font-size: 13px;
+                "
+              >
+                <span style="font-weight: 600">Bryanfury</span
+                ><span style="color: #a9b0d6">Path 8/J · 3 fights</span>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  min-height: 40px;
+                  border-bottom: 1px solid #2c356b;
+                  font-size: 13px;
+                "
+              >
+                <span style="font-weight: 600">Marcopomp</span
+                ><span style="color: #a9b0d6">Path J/1 · 3 fights</span>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div></x-dc
+    >
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"$preview": {"width": 834, "height": 1194}}'
+    >
+      class Component extends DCLogic {
+        renderVals() { return {}; }
+      }
+    </script>
+  </body>
+</html>

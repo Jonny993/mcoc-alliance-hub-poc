@@ -1,0 +1,4 @@
+/* Storybook only: the package styles plus the classes used by stories. */
+@import "../src/styles/styles.css";
+
+@source "../src/**/*.stories.tsx";

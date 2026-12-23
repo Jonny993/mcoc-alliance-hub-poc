@@ -16,3 +16,12 @@ next-env.d.ts
 test-results/
 playwright-report/
 blob-report/
+
+# Storybook
+storybook-static/
+
+# Private local data (game art backups): never commit
+/.data/
+
+# OCR engine copied from node_modules for the roster import (apps/web/scripts/copy-tesseract-assets.mjs)
+/apps/web/public/tesseract/
