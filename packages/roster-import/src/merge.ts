@@ -1,5 +1,5 @@
 import { similarity } from "./portrait-index";
-import type { CardReading } from "./types";
+import type { Candidate, CardReading } from "./types";
 
 export type CardIssue =
   "unreadable" | "clipped" | "low-confidence" | "conflict" | "ascension-unknown";
@@ -25,6 +25,18 @@ export interface ImportedCard {
 /** A card the review screen should double check when the top guess is not clearly ahead. */
 export const MIN_SCORE = 0.7;
 export const MIN_MARGIN = 0.08;
+/**
+ * Dimmed or partly covered art scores lower, but the right champion is still far ahead of the others. Without it in the
+ * list, no other champion scored this high with this lead on more than 400 real cards (0.13 ahead at most).
+ */
+const CLEAR_SCORE = 0.55;
+const CLEAR_MARGIN = 0.2;
+
+function isClear(first: Candidate, second: Candidate | undefined): boolean {
+  const margin = second ? first.score - second.score : Infinity;
+  if (first.score >= MIN_SCORE) return margin >= MIN_MARGIN;
+  return first.score >= CLEAR_SCORE && margin >= CLEAR_MARGIN;
+}
 
 /** The My Champions screen has no rank or signature; every other screen does. */
 function showsRank(r: CardReading): boolean {
@@ -130,9 +142,7 @@ export function mergeReadings(readings: CardReading[]): ImportedCard[] {
     if (ascension === null && usable(best)) issues.push("ascension-unknown");
     const candidates = identity?.candidates ?? [];
     const [first, second] = candidates;
-    if (first && (first.score < MIN_SCORE || (second && first.score - second.score < MIN_MARGIN))) {
-      issues.push("low-confidence");
-    }
+    if (first && !isClear(first, second)) issues.push("low-confidence");
     cards.push({
       championId: first?.id ?? null,
       alternatives: candidates.slice(1).map((c) => c.id),

@@ -60,6 +60,21 @@ interface Entry {
   id: string;
   championClass: ChampionClass | null;
   variants: Float32Array[];
+  /** Length of each variant without its colours, filled in when a grey card is first compared. */
+  greyLengths?: number[];
+}
+
+/** Share of the art that is colour, not light and dark, below which a card counts as drawn in grey. */
+const GREY_CARD = 0.02;
+
+/** Average of the three channels of a pixel described at `i`. */
+const greyAt = (v: Float32Array, i: number) => (v[i]! + v[i + 1]! + v[i + 2]!) / 3;
+
+/** What is left of a description (its length is 1) once the colours are taken out, squared. */
+function greyShare(v: Float32Array): number {
+  let share = 0;
+  for (let i = 0; i < v.length; i += 3) share += 3 * greyAt(v, i) ** 2;
+  return share;
 }
 
 /**
@@ -182,6 +197,8 @@ export class PortraitIndex {
       this.layout.descHeight,
       this.layout.grayscale,
     );
+    // The game draws a champion that is already drafted in grey: the colours of the reference do not count then.
+    const grey = !this.layout.grayscale && 1 - greyShare(query) < GREY_CARD;
     const pool = options.championClass
       ? this.entries.filter(
           (e) => e.championClass === null || e.championClass === options.championClass,
@@ -190,9 +207,11 @@ export class PortraitIndex {
     const scored: Candidate[] = [];
     for (const entry of pool) {
       let best = -1;
-      for (const variant of entry.variants) {
+      if (grey) entry.greyLengths ??= entry.variants.map((v) => Math.sqrt(greyShare(v)) || 1);
+      for (const [n, variant] of entry.variants.entries()) {
         let dot = 0;
         for (let i = 0; i < query.length; i++) dot += query[i]! * variant[i]!;
+        if (grey) dot /= entry.greyLengths![n]!;
         if (dot > best) best = dot;
       }
       scored.push({ id: entry.id, score: best });

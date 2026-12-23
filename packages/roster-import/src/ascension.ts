@@ -11,6 +11,9 @@ const MIN_GOLD = 0.04;
 /** The digit takes 14 pixels on the reference screenshots (2556x1179). */
 const MIN_DIGIT_WIDTH = 11;
 
+/** On real screenshots a "1" is up to 4.0 wide (3.7 or less in most cases) and a "3" 4.2 or more: see `inkWidth`. */
+const MAX_ONE_WIDTH = 3.85;
+
 /** The crest has gold wings: orange-gold pixels mean it is there. */
 export function hasAscensionCrest(image: RgbaImage, crest: Rect): boolean {
   const r = clampRect(crest, image);
@@ -99,6 +102,35 @@ function isOne(image: RgbaImage, digit: Rect): boolean | null {
   }
   if (ink === 0) return null;
   const spread = Math.sqrt(Math.max(0, squares / ink - (centre / ink) ** 2));
-  if (spread < 1) return true;
+  if (spread < 1) return inkWidth(image, digit) < MAX_ONE_WIDTH ? true : null;
   return spread > 1.1 ? false : null;
+}
+
+/**
+ * Width of the digit where its columns are at least half as bright as the brightest one, on a box 14 wide. On a small
+ * screenshot the ink of a "3" is as gathered as that of a "1", but the "3" stays wider.
+ */
+function inkWidth(image: RgbaImage, digit: Rect): number {
+  const width = 28;
+  const height = 34;
+  const box = resample(image, digit, width, height);
+  const columns: number[] = [];
+  for (let x = 3; x < width - 3; x++) {
+    let sum = 0;
+    for (let y = 8; y < 26; y++) sum += lightness(box, x, y);
+    columns.push(sum);
+  }
+  const peak = Math.max(...columns);
+  const dark = [...columns].sort((a, b) => a - b)[4]!;
+  const half = (peak + dark) / 2;
+  /** Distance from the brightest column to where the ink is half as bright, going one way. */
+  const reach = (step: 1 | -1) => {
+    const start = columns.indexOf(peak);
+    let x = start;
+    while (columns[x + step] !== undefined && columns[x + step]! > half) x += step;
+    const next = columns[x + step];
+    const rest = next === undefined ? 0 : (columns[x]! - half) / (columns[x]! - next);
+    return Math.abs(x - start) + rest;
+  };
+  return (reach(1) + reach(-1)) / 2;
 }

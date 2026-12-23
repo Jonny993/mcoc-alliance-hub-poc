@@ -59,6 +59,17 @@ describe("readAscension", () => {
     expect(await readAscension(image, smallCrest, box, reader("4"))).toBeNull();
   });
 
+  it("does not take a blurred 3 for a 1 on a small screenshot", async () => {
+    const image = solid(60, 60, [40, 40, 40]);
+    fillRect(image, 10, 10, 9, 3, GOLD);
+    // The ink fades to the sides: gathered like that of a "1", but wider.
+    fillRect(image, 16, 15, 3, 4, [190, 190, 190]);
+    fillRect(image, 17, 15, 1, 4, [220, 220, 220]);
+    const smallCrest = { x: 8, y: 8, width: 19, height: 17 };
+    const box = { x: 14, y: 12, width: 7, height: 9 };
+    expect(await readAscension(image, smallCrest, box, reader("4"))).toBeNull();
+  });
+
   it("returns null when there is a crest but no readable digit", async () => {
     expect(await readAscension(withDigit(9, 220), crest, digit, reader(""))).toBeNull();
   });

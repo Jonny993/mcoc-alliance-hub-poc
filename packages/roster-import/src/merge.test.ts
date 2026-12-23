@@ -60,6 +60,21 @@ describe("mergeReadings", () => {
     expect(b?.issues).toEqual([]);
   });
 
+  it("trusts a low score only when it is far ahead of the others", () => {
+    const issues = (first: number, second: number) =>
+      mergeReadings([
+        reading("dust", 7, {
+          candidates: [
+            { id: "dust", score: first },
+            { id: "korg", score: second },
+          ],
+        }),
+      ])[0]?.issues;
+    expect(issues(0.58, 0.31)).toEqual([]);
+    expect(issues(0.58, 0.45)).toContain("low-confidence");
+    expect(issues(0.44, 0.1)).toContain("low-confidence");
+  });
+
   it("flags a portrait match that is not clearly ahead", () => {
     const [card] = mergeReadings([
       reading("dust", 7, {

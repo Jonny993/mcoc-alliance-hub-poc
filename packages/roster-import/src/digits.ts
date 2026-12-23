@@ -25,8 +25,13 @@ const CLEAR = 0.1;
 const DEFAULT_TOP = 3.5;
 const DEFAULT_HEIGHT = 15;
 
+/** Background and digits are this close only on a dimmed card (a champion already drafted). */
+const DIMMED_CONTRAST = 0.25;
+
 /** Below this a shape is no digit at all. */
 const MIN_FIT = 0.55;
+/** In front of a number, already this much makes a digit that was missed. */
+const MISSED_FIT = 0.45;
 /** From here on a number can be trusted. */
 const SURE_FIT = 0.6;
 const SURE_MARGIN = 0.01;
@@ -236,6 +241,8 @@ class DigitRow {
   readonly width: number;
   private readonly height: number;
   private readonly cells = new Map<number, Cell>();
+  /** Grey of the empty card. */
+  private readonly background: number;
 
   constructor(
     private readonly grey: Float32Array,
@@ -244,6 +251,7 @@ class DigitRow {
   ) {
     this.width = templates[0]!.width;
     this.height = templates[0]!.height;
+    this.background = [...grey].sort((a, b) => a - b)[Math.floor(grey.length * 0.2)]!;
   }
 
   private rowStart(j: number): number {
@@ -259,11 +267,14 @@ class DigitRow {
     return cell;
   }
 
-  /** Whether anything between two columns is brighter than `level`. */
-  hasInk(from: number, to: number, level: number): boolean {
+  /** Whether anything between two columns has at least `share` of the brightness of the digits, which is `level`. */
+  hasInk(from: number, to: number, level: number, share: number): boolean {
+    // On a dimmed card the background alone has a third of it: count from there.
+    const floor = this.background > level * DIMMED_CONTRAST ? this.background : 0;
+    const limit = floor + (level - floor) * share;
     for (let j = Math.round(this.height * 0.1); j < this.height * 0.9; j++) {
       const row = this.rowStart(j);
-      for (let x = from; x < to; x++) if (this.grey[row + x]! > level) return true;
+      for (let x = from; x < to; x++) if (this.grey[row + x]! > limit) return true;
     }
     return false;
   }
@@ -271,9 +282,9 @@ class DigitRow {
   /** A number stands between spaces. With ink right next to it, one of its digits is still missing. */
   standsAlone(from: number, to: number, level: number): boolean {
     return (
-      !this.hasInk(from - 3, from, level * 0.45) &&
-      !this.hasInk(from - 6, from, level * 0.85) &&
-      (to >= BORDER || !this.hasInk(to, to + 3, level * 0.6))
+      !this.hasInk(from - 3, from, level, 0.45) &&
+      !this.hasInk(from - 6, from, level, 0.85) &&
+      (to >= BORDER || !this.hasInk(to, to + 3, level, 0.6))
     );
   }
 }
@@ -386,6 +397,11 @@ function readNumbersIn(image: RgbaImage, line: Rect): LineNumbers | null {
   if (!best) return null;
 
   const { row, places, height } = best;
+  // A blurred digit can go unseen: 140 must not become 40. Where one would stand there has to be nothing like it.
+  if (places.length < 3) {
+    const before = Math.round(places[0]! - ADVANCE * height);
+    for (let x = before - 2; x <= before + 2; x++) if (row.at(x).fit >= MISSED_FIT) return null;
+  }
   const level = Math.min(...best.digits.map((d) => d.level));
   let rank: { fit: number; x: number } | undefined;
   for (let x = RANK_START; x + row.width < places[0]!; x++) {
@@ -407,6 +423,8 @@ function readNumbersIn(image: RgbaImage, line: Rect): LineNumbers | null {
 
 /** The digit in the ascension crest is bolder and wider than those of the line. */
 const CREST_LOOK: Look = { pen: 0.19, stretch: 1.15 };
+/** On real screenshots the right digit fits 0.8 or more; a blurred 3 can look like a 4, at 0.65. */
+const SURE_CREST_FIT = 0.75;
 const CREST_DENSITY = 2;
 const CREST_BOX = { width: 14, height: 17 };
 const crestTemplates = new Map<string, Template[]>();
@@ -436,5 +454,5 @@ export function readCrestDigit(image: RgbaImage, box: Rect, digits: string): num
       }
     }
   }
-  return best && best.fit >= SURE_FIT && best.margin >= 0.05 ? Number(best.digit) : null;
+  return best && best.fit >= SURE_CREST_FIT && best.margin >= 0.05 ? Number(best.digit) : null;
 }
