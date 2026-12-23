@@ -1,9 +1,10 @@
 "use client";
 
 import { X } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
+import { focusTappedField } from "../lib/focus-field";
 import { useFrozenPage, useVisibleArea } from "../lib/use-panel-viewport";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "./sheet";
 
@@ -19,16 +20,29 @@ export interface PanelProps {
  * Mount it to open it. Inside: `PanelHeader`, anything that must not scroll, `PanelBody`,
  * `PanelFooter`.
  *
- * Focus goes to the field with `autoFocus`; without one it stays on the panel, so a phone does not
+ * Focus goes to the `ChampionSearch` with `autoFocus`; without one it stays on the panel, so a phone does not
  * open the keyboard.
  */
 export function Panel({ onClose, children }: PanelProps) {
   const area = useVisibleArea();
+  const content = useRef<HTMLDivElement>(null);
+  const height = area?.height;
+  // The keyboard has just taken its room: keep the field in sight, a search with room for results.
+  useEffect(() => {
+    const field = document.activeElement;
+    if (height === undefined || !field || !content.current?.contains(field)) return;
+    if (!field.matches("input, textarea")) return;
+    const search = field.closest("[data-slot=champion-search]");
+    if (search) search.scrollIntoView({ block: "start" });
+    else field.scrollIntoView({ block: "nearest" });
+  }, [height]);
   if (!useFrozenPage()) return null;
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent
+        ref={content}
         side="right"
+        onMouseDown={focusTappedField}
         showClose={false}
         aria-describedby={undefined}
         // On touch screens it fades in where it stays. Sliding in would focus a field that is still

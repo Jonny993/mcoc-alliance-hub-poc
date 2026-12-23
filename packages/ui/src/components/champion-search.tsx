@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 
+import { focusField } from "../lib/focus-field";
 import { useResultKeys } from "../lib/use-result-keys";
 import { ChampionRow, type ChampionRowContent } from "./champion-row";
 import { SearchField } from "./input";
@@ -79,6 +80,12 @@ export function ChampionSearch<T>({
   };
   const keys = useResultKeys(shown, pick, listId);
 
+  // Not the `autoFocus` attribute: the browser's own focus makes iOS move the panel.
+  useLayoutEffect(() => {
+    if (autoFocus && input.current) focusField(input.current);
+    // Only when the search appears.
+  }, []);
+
   // Typing brings the field to the top of the panel, so the first results are in sight.
   useEffect(() => {
     if (searching) root.current?.scrollIntoView({ block: "start" });
@@ -89,7 +96,6 @@ export function ChampionSearch<T>({
       <div className="bg-surface sticky top-0 z-10">
         <SearchField
           ref={input}
-          autoFocus={autoFocus}
           aria-label={label}
           placeholder={placeholder}
           autoComplete="off"

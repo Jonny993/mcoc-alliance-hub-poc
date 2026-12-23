@@ -116,7 +116,7 @@ The phone viewport (390px) is the default; tablet (834px) and desktop (1440px) a
 
 Every panel where the user edits something (defense node, war node, quick fill, player team) is a `Panel`. Do not rebuild one from `Sheet`:
 
-- `Panel` follows the visible part of the screen (notch, on-screen keyboard) and freezes the page behind it. It is open while mounted. The page is frozen before the content renders, and on touch screens the panel fades in where it stays: a field that takes the focus while the page or the panel is moving makes the iPhone view jump.
+- `Panel` follows the visible part of the screen (notch, on-screen keyboard) and freezes the page behind it. It is open while mounted. The page is frozen before the content renders, and on touch screens the panel fades in where it stays: a field that takes the focus while the page or the panel is moving makes the iPhone view jump. For the same reason the page is released only once the keyboard has closed. Fields inside a panel are focused by `focusField`, because iOS otherwise scrolls the view to centre them; use `autoFocus` of `ChampionSearch`, not the HTML attribute.
 - Changes are a draft until the save button in the footer; the panel then closes and the page shows its loader. No saving on every tap.
 - `PanelBody` is the only part that scrolls. `PanelFooter` holds the actions and stays in sight.
 - Pick champions with `ChampionSearch`. Set `autoFocus` only when typing is the obvious next step (an empty node); without it the panel itself takes the focus and a phone keeps its keyboard closed.

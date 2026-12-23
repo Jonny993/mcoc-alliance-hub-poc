@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ChampionSearch } from "./champion-search";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -80,6 +80,86 @@ describe("Panel", () => {
     expect(document.body.style.position).toBe("fixed");
     unmount();
     expect(document.body.style.position).toBe("");
+  });
+});
+
+describe("Panel with an on-screen keyboard", () => {
+  /** jsdom has no visual viewport: this one shrinks and grows back like the iPhone's. */
+  const viewport = Object.assign(new EventTarget(), { height: 768, offsetTop: 0 });
+  const resize = (height: number, offsetTop = 0) =>
+    act(() => {
+      Object.assign(viewport, { height, offsetTop });
+      viewport.dispatchEvent(new Event("resize"));
+    });
+  const panel = (
+    <Panel onClose={() => undefined}>
+      <PanelHeader title="Node 12" />
+      <PanelBody>
+        <Search autoFocus />
+      </PanelBody>
+    </Panel>
+  );
+
+  beforeEach(() => {
+    Object.assign(viewport, { height: 768, offsetTop: 0 });
+    vi.stubGlobal("visualViewport", viewport);
+    window.scrollTo = vi.fn() as typeof window.scrollTo;
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("fits above the keyboard and ignores the offset iOS leaves once it is closed", () => {
+    render(panel);
+    resize(400, 10);
+    expect(screen.getByRole("dialog")).toHaveStyle({ top: "10px", height: "400px" });
+    resize(744, 24);
+    expect(screen.getByRole("dialog").style.top).toBe("");
+  });
+
+  it("releases the page only when the keyboard has gone", () => {
+    const { unmount } = render(panel);
+    resize(400);
+    const field = screen.getByRole("combobox");
+    const blurred = vi.fn();
+    field.addEventListener("blur", blurred);
+    unmount();
+    expect(blurred).toHaveBeenCalled();
+    expect(document.body.style.position).toBe("fixed");
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    resize(768);
+    expect(document.body.style.position).toBe("");
+    expect(window.scrollTo).toHaveBeenCalledOnce();
+  });
+
+  it("focuses a tapped field itself, so iOS does not scroll to it", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    render(
+      <Panel onClose={() => undefined}>
+        <PanelHeader title="Node 12" />
+        <PanelBody>
+          <Search />
+        </PanelBody>
+      </Panel>,
+    );
+    const field = screen.getByRole("combobox");
+    await userEvent.click(field);
+    expect(field).toHaveFocus();
+    expect(focus.mock.instances.at(-1)).toBe(field);
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    await vi.waitFor(() => expect(field.style.transform).toBe(""));
+    focus.mockRestore();
+  });
+
+  it("keeps the page frozen for a panel opened while the keyboard is closing", () => {
+    const first = render(panel);
+    resize(400);
+    first.unmount();
+    const second = render(panel);
+    resize(768);
+    expect(document.body.style.position).toBe("fixed");
+    second.unmount();
+    expect(document.body.style.position).toBe("");
+    expect(window.scrollTo).toHaveBeenCalledOnce();
   });
 });
 

@@ -183,6 +183,7 @@ export function PlayerSheet({
               <p className="text-small text-fg-muted">The team is complete.</p>
             ) : (
               <ChampionSearch
+                autoFocus={!changed}
                 label={`Search a champion of ${member.name}`}
                 placeholder="Search one of their champions"
                 listLabel="Champions"
