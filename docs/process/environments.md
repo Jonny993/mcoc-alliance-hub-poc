@@ -54,4 +54,6 @@ Secrets never appear in issues, pull requests, chat or logs.
 | `APP_VERSION`        | Vercel (per environment, optional)               | Version reported by `/api/health` |
 | `TELEGRAM_BOT_TOKEN` | Vercel, GitHub Actions secrets (M7)              | Telegram bot                      |
 
+The end of the **Settings** page shows the running build (branch, short commit and build date), so after a merge you can check that the new deployment is live. It reads Vercel's `VERCEL_GIT_COMMIT_*` variables and says `local` elsewhere.
+
 Further variables are documented here as they are introduced; the app validates them at startup.

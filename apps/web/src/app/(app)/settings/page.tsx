@@ -5,8 +5,10 @@ import { PageTitle } from "@mcoc/ui/page-title";
 
 import { AccountSummary } from "@/features/auth/account-summary";
 import { SignInMethods } from "@/features/auth/sign-in-methods";
+import { formatBuildInfo } from "@/features/settings/build-info";
 import { ThemePicker } from "@/features/settings/theme-picker";
 import { auth, authEnabled, enabledProviders } from "@/lib/auth";
+import { serverEnv } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -26,6 +28,13 @@ async function signInAccounts() {
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const { error } = await searchParams;
   const accounts = await signInAccounts();
+  const env = serverEnv();
+  const build = formatBuildInfo({
+    ref: env.VERCEL_GIT_COMMIT_REF,
+    commit: env.VERCEL_GIT_COMMIT_SHA,
+    // Written into the bundle by next.config.ts.
+    builtAt: process.env.BUILD_TIME,
+  });
   return (
     <div className="page-container">
       <PageTitle>Settings</PageTitle>
@@ -40,6 +49,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       )}
       <ThemePicker />
       <p className="text-small text-fg-muted">The theme is saved on this device.</p>
+      <p className="text-small text-fg-muted">Build: {build}</p>
     </div>
   );
 }
