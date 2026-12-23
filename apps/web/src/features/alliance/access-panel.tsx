@@ -197,7 +197,7 @@ export function PlayerInvite({ memberId, name }: { memberId: number; name: strin
         <Link2 aria-hidden />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="md:w-[min(92vw,480px)]">
+        <DialogContent keepFocusOnDialog className="md:w-[min(92vw,480px)]">
           <InviteForm
             title={`Invite ${name}`}
             description={`Send this link only to ${name}: whoever accepts it becomes that player. It works once, and a new link replaces the previous one. It is shown only once.`}
@@ -367,7 +367,7 @@ export function InvitesPanel({ invites }: { invites: InviteRow[] }) {
         </Button>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="md:w-[min(92vw,480px)]">
+        <DialogContent keepFocusOnDialog className="md:w-[min(92vw,480px)]">
           <InviteForm
             title="Invite link"
             description="Whoever opens it signs in and joins the waiting list: you then link them to a player. It is shown only once."

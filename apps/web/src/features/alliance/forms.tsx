@@ -284,7 +284,7 @@ export function MemberRow({
           if (!open) setTargetGroup(member.battlegroup);
         }}
       >
-        <DialogContent className="md:w-[min(92vw,560px)]">
+        <DialogContent keepFocusOnDialog className="md:w-[min(92vw,560px)]">
           <form action={save} className="flex flex-col gap-4 p-5">
             <DialogTitle>Edit {member.inGameName}</DialogTitle>
             <DialogDescription>

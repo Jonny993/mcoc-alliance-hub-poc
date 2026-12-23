@@ -56,7 +56,7 @@ export function AllianceHeader({
                 <Pencil aria-hidden />
               </Button>
             </DialogTrigger>
-            <DialogContent className="md:w-[min(92vw,480px)]">
+            <DialogContent keepFocusOnDialog className="md:w-[min(92vw,480px)]">
               <form action={rename} className="flex flex-col gap-4 p-5">
                 <DialogTitle>Rename the alliance</DialogTitle>
                 <DialogDescription>Change the name and the tag of {name}.</DialogDescription>
