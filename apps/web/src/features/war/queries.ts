@@ -16,7 +16,9 @@ import type { WarNodeAbility } from "@mcoc/game-data/war";
 import { and, asc, desc, eq, inArray, isNotNull, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
+import { pickBattlegroup } from "@/features/alliance/default-battlegroup";
 import { getAlliance } from "@/features/alliance/queries";
+import { getAccess } from "@/features/auth/access";
 import {
   getDefenseMembers,
   getSeasonGlobals,
@@ -338,10 +340,11 @@ export async function loadWarPage(
     if (!season) return { kind: "no-season" };
     const seasonWars = await getSeasonWars(season.id);
     const war = seasonWars.find((w) => w.id === requestedWar) ?? seasonWars[0];
-    const battlegroup =
-      requestedBattlegroup !== undefined && [1, 2, 3].includes(requestedBattlegroup)
-        ? requestedBattlegroup
-        : 1;
+    const battlegroup = pickBattlegroup(
+      requestedBattlegroup,
+      overview.members,
+      (await getAccess())?.memberId,
+    );
     const [nodes, assigned, members, onDefense, globals, tierSettings, allChampions] =
       await Promise.all([
         war ? getWarNodeViews(war.id, battlegroup) : Promise.resolve([]),
