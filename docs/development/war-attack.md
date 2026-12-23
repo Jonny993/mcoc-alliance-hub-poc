@@ -18,7 +18,7 @@
 
 ## Map and routes
 
-Each battlegroup has its own 50-node map (`WarMap`). The page opens on the battlegroup of the signed-in player (BG1 without one). The map shows the opposing defender on each node (with the defender global badge, as in the defense) and a small badge with our planned attacker.
+Each battlegroup has its own 50-node map (`WarMap`). The page opens on the battlegroup of the signed-in player (BG1 without one), then on the tab last picked, as in the defense. The map shows the opposing defender on each node (with the defender global badge, as in the defense) and a small badge with our planned attacker.
 
 A player moves only **up**. The nodes 1 to 36 are nine vertical paths (path 1 = nodes 1, 10, 19, 28; path 2 = 2, 11, 20, 29; ...); a player may switch path going up (10 → 20). Islands (37-45) take one node per island; the diamonds climb vertically (46 → 48 → 50, 47 → 49 → 50) and never sideways. Islands, diamonds and the boss are not paths. A route that breaks these rules is shown in red (node, player card), never blocked: it is a plan.
 

@@ -11,8 +11,9 @@ import {
 } from "@mcoc/db/schema";
 import { getWarNodes, type WarNodeAbility, type WarTier } from "@mcoc/game-data/war";
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { cookies } from "next/headers";
 
-import { pickBattlegroup } from "@/features/alliance/default-battlegroup";
+import { BATTLEGROUP_COOKIE, pickBattlegroup } from "@/features/alliance/default-battlegroup";
 import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
@@ -202,6 +203,8 @@ export type DefensePageData =
       season: SeasonView;
       allianceName: string;
       battlegroup: number;
+      /** The viewer's player in this alliance, if any. */
+      memberId: number | null;
       defenders: DefenderView[];
       globals: SeasonGlobals;
       members: DefenseMember[];
@@ -222,11 +225,13 @@ export async function loadDefensePage(
     const season =
       all.find((s) => s.id === requestedSeason) ?? all.find((s) => !s.closed) ?? all[0];
     if (!season) return { kind: "no-season" };
-    const battlegroup = pickBattlegroup(
-      requestedBattlegroup,
-      overview.members,
-      (await getAccess())?.memberId,
-    );
+    const memberId = (await getAccess())?.memberId ?? null;
+    const battlegroup = pickBattlegroup({
+      requested: requestedBattlegroup,
+      remembered: (await cookies()).get(BATTLEGROUP_COOKIE)?.value,
+      members: overview.members,
+      memberId,
+    });
     const [defenders, globals, members, counts] = await Promise.all([
       getSeasonDefenders(season.id),
       getSeasonGlobals(season.id),
@@ -239,6 +244,7 @@ export async function loadDefensePage(
       season,
       allianceName: overview.alliance.name,
       battlegroup,
+      memberId,
       defenders,
       globals,
       members,

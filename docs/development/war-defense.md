@@ -8,7 +8,7 @@
 - Fields: number, kind, optional start and end dates and planned wars (default 12, changed by admin or officer when Kabam shortens it). Starting a season opens no war. The season also keeps the **current tier**, which decides which node list the defense shows: it is carried over from the previous season (tier 1 for the first) until opening a war, which will set the tier, exists.
 - **Start a season** closes the open one and opens the next with the **defense and the globals of the previous season copied in**, ready to change. Defenders that no longer fit (the player moved or left, no longer owns the champion, has more than five) are left out and counted.
 - **Edit the current season** in `/<slug>/season`: type, number, planned wars and dates. Saving asks for a confirmation that lists what changes (for example "Planned wars: 12 → 10"). **Delete season** removes it with its defense and globals after a confirmation; if it was the open season, the newest remaining one is reopened.
-- The page opens on the battlegroup of the signed-in player (BG1 without one); the tab picked stays in the address.
+- The page opens on the battlegroup of the signed-in player (BG1 without one). Once another tab is picked, the page comes back to it on that device (a cookie per page and player).
 - Closed seasons stay available in `/defense` and `/<slug>/season`, read-only.
 
 ## Defense
