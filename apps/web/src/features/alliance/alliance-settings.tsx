@@ -73,7 +73,13 @@ export function AllianceHeader({
                 </label>
                 <label className="text-small text-fg-muted flex flex-col gap-1">
                   Alliance name
-                  <input name="name" defaultValue={name} required maxLength={40} />
+                  <input
+                    name="name"
+                    defaultValue={name}
+                    required
+                    maxLength={40}
+                    className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none"
+                  />
                 </label>
                 {!renameState.ok && renameState.message && (
                   <p role="alert" className="text-small text-danger">
