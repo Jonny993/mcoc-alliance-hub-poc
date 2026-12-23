@@ -24,14 +24,16 @@ export interface PanelProps {
  */
 export function Panel({ onClose, children }: PanelProps) {
   const area = useVisibleArea();
-  useFrozenPage();
+  if (!useFrozenPage()) return null;
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         side="right"
         showClose={false}
         aria-describedby={undefined}
-        className="w-full gap-2 overscroll-none p-0 md:w-[480px]"
+        // On touch screens it fades in where it stays. Sliding in would focus a field that is still
+        // off screen, and iOS moves the page to reach it.
+        className="pointer-coarse:data-[state=open]:fade-in-0 w-full gap-2 overscroll-none p-0 md:w-[480px] pointer-coarse:data-[state=open]:[--tw-enter-translate-x:0]"
         style={area ? { top: area.top, bottom: "auto", height: area.height } : undefined}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
