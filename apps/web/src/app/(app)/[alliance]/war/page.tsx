@@ -255,12 +255,17 @@ export default async function WarPage({
               </span>
             </div>
             <p className="heading text-[18px] leading-6 font-bold">
-              {allianceTag ? `[${allianceTag}]` : allianceName}
+              {/* Tags only on a phone, tag and name from the tablet up. */}
+              <span>{allianceTag ? `[${allianceTag}]` : allianceName}</span>
+              {allianceTag && <span className="max-md:hidden"> {allianceName}</span>}
               {war.opponentTag || war.opponent ? (
                 <>
                   {" "}
                   <span className="text-fg-muted font-medium">VS</span>{" "}
-                  {war.opponentTag ? `[${war.opponentTag}]` : war.opponent}
+                  <span>{war.opponentTag ? `[${war.opponentTag}]` : war.opponent}</span>
+                  {war.opponentTag && war.opponent && (
+                    <span className="max-md:hidden"> {war.opponent}</span>
+                  )}
                 </>
               ) : (
                 <span className="text-fg-muted text-small ml-2 font-normal">no opponent set</span>
