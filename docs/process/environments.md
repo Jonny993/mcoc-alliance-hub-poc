@@ -18,6 +18,10 @@ Neon project: `blue-queen-34785208` (region `aws-eu-central-1`, PostgreSQL 18).
 - `main` is the Vercel **production branch**; `develop` deploys as a preview with a stable branch URL.
 - Database migrations, then the champion import, run in GitHub Actions after the merge, in parallel with the Vercel build. A schema change that the new code needs can therefore be live a few seconds after the code. Acceptable for the POC; moving deployments into the CI after `migrate` is a future improvement.
 
+## Deployment guarantee
+
+Vercel deploys on push, but it can miss one without reporting anything. The `Vercel deployment` job of the CI workflow waits for the `Vercel` commit status of the pushed commit. If none appears within 4 minutes it calls the branch deploy hook. The job fails when no successful deployment is reported; create it by hand with **Deployments → … → Create Deployment**.
+
 ## Vercel setup (maintainer, once)
 
 1. **Add New → Project → Import** `Jonny993/mcoc-alliance-hub-poc` (grant the Vercel GitHub App access to this repository only).
@@ -27,6 +31,8 @@ Neon project: `blue-queen-34785208` (region `aws-eu-central-1`, PostgreSQL 18).
    - `DATABASE_URL` for **Preview**, limited to the branch `develop`: connection string of the Neon branch `develop`.
 4. **Deploy**, then **Settings → Environments → Production → Branch Tracking**: set the production branch to `main`.
 5. Redeploy `develop` and open `https://<develop-branch-url>/api/health`: it must answer `"status":"ok"`.
+
+6. **Settings → Git → Deploy Hooks**: create one hook for `develop` and one for `main`. Save each URL in GitHub as the secret `VERCEL_DEPLOY_HOOK` of the matching environment (below). A hook URL can start deployments, so treat it as a secret.
 
 ## GitHub Actions environments
 
@@ -44,6 +50,7 @@ Secrets never appear in issues, pull requests, chat or logs.
 | Name                 | Where                                            | Purpose                           |
 | -------------------- | ------------------------------------------------ | --------------------------------- |
 | `DATABASE_URL`       | Vercel (per environment), GitHub Actions secrets | PostgreSQL connection string      |
+| `VERCEL_DEPLOY_HOOK` | GitHub Actions secrets (per environment)         | Starts a deployment Vercel missed |
 | `APP_VERSION`        | Vercel (per environment, optional)               | Version reported by `/api/health` |
 | `TELEGRAM_BOT_TOKEN` | Vercel, GitHub Actions secrets (M7)              | Telegram bot                      |
 
