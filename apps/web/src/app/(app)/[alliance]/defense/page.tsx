@@ -197,12 +197,15 @@ export default async function DefensePage({
         />
       )}
 
-      <PlayersPanel
-        members={members}
-        defenders={here}
-        defenseGlobal={globals.defense}
-        globalIcon={globalIconUrl()}
-      />
+      {/* Rosters are for planning: a read-only viewer has none to show. */}
+      {canEdit && (
+        <PlayersPanel
+          members={members}
+          defenders={here}
+          defenseGlobal={globals.defense}
+          globalIcon={globalIconUrl()}
+        />
+      )}
 
       <footer className="text-caption text-fg-muted mt-auto pt-6">
         Champion portraits © Kabam and Marvel, as published by the Marvel Contest of Champions Wiki
