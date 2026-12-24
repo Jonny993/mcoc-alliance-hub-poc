@@ -47,7 +47,7 @@ Invite links are often opened inside the browser of a chat app, which does not k
 
 - Invite links carry `openExternalBrowser=1`, which makes LINE open them in the phone's browser.
 - `/login` and `/invite/<token>` detect other in-app browsers (`features/install/browser.ts`) and offer **Open in browser** (tried at once on Android) and **Copy link**. Not every app can be detected, so phones always see a small **Copy link**.
-- The first time someone is inside an alliance the app offers to install itself: the browser's own prompt in Chrome and Edge, illustrated steps elsewhere. Afterwards the header keeps an install icon until it is installed, and **Settings** always has the entry. The "already asked" and "installed" marks live in the device's local storage.
+- The first time someone is inside an alliance the app offers to install itself: the browser's own prompt in Chrome and Edge, illustrated steps elsewhere. **Remind me later** and the close button do the same. In a browser the header always keeps an install icon (the installed app does not show it), and **Settings** has the entry. The "already asked" mark lives in the device's local storage.
 
 ## Environment variables
 

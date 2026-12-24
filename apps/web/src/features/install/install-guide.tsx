@@ -5,7 +5,7 @@ import { StepGuide, type GuideStep } from "@mcoc/ui/step-guide";
 import { Check, Download, EllipsisVertical, Share, Smartphone, SquarePlus } from "lucide-react";
 
 import type { Platform } from "./browser";
-import { markInstalled, promptInstall, type InstallState } from "./install-store";
+import { promptInstall, type InstallState } from "./install-store";
 import { OpenInBrowser } from "./open-in-browser";
 
 const openIt: GuideStep = {
@@ -62,32 +62,24 @@ export function InstallGuide({ state, onDone }: { state: InstallState; onDone: (
       </div>
     );
   }
-  if (state.native) {
-    return (
-      <Button
-        variant="primary"
-        size="lg"
-        onClick={async () => {
-          await promptInstall();
-          onDone();
-        }}
-      >
-        <Download aria-hidden /> Install app
-      </Button>
-    );
-  }
   return (
     <div className="flex flex-col gap-4">
-      <StepGuide steps={manualSteps[state.platform]} />
-      {/* A browser tab cannot see what is on the Home Screen: the person says so. */}
-      <Button
-        variant="ghost"
-        onClick={() => {
-          markInstalled(true);
-          onDone();
-        }}
-      >
-        I already installed it
+      {state.native ? (
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={async () => {
+            await promptInstall();
+            onDone();
+          }}
+        >
+          <Download aria-hidden /> Install app
+        </Button>
+      ) : (
+        <StepGuide steps={manualSteps[state.platform]} />
+      )}
+      <Button variant="ghost" onClick={onDone}>
+        Remind me later
       </Button>
     </div>
   );

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { InstallSheet } from "./install-sheet";
 import { canOfferInstall, useInstallState } from "./install-store";
 
-/** Header icon, there until the app is installed. */
+/** Header icon, there as long as the app runs in a browser. */
 export function InstallButton() {
   const state = useInstallState();
   const [open, setOpen] = useState(false);
