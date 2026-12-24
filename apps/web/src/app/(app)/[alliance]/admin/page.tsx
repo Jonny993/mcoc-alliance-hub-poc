@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { AllianceHeader } from "@/features/alliance/alliance-settings";
 import { isHubAdmin } from "@/features/alliance/permissions";
-import { getAlliance, type AllianceOverview } from "@/features/alliance/queries";
+import { countAllMembers, getAlliance, type AllianceOverview } from "@/features/alliance/queries";
 
 export const metadata: Metadata = { title: "Alliance settings" };
 export const dynamic = "force-dynamic";
@@ -37,7 +37,7 @@ export default async function AdminPage() {
   // No alliance entered: they are chosen and created in the hub.
   if (!overview) redirect("/dashboard");
 
-  const { alliance, members } = overview;
+  const { alliance } = overview;
   if (!(await isHubAdmin())) redirect("/dashboard");
   return (
     <div className="page-container">
@@ -46,7 +46,7 @@ export default async function AdminPage() {
         allianceId={alliance.id}
         name={alliance.name}
         tag={alliance.tag}
-        memberCount={members.length}
+        memberCount={await countAllMembers(alliance.id)}
         canEdit
       />
 

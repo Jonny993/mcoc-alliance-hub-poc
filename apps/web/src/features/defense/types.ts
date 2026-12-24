@@ -41,6 +41,8 @@ export interface DefenseMember {
   name: string;
   telegramName: string | null;
   battlegroup: number;
+  /** Removed from the alliance: still shown where they already had a part, never chosen again. */
+  disabled?: boolean;
   /** Everything the member owns, one entry per champion and star level. */
   roster: OwnedChampion[];
 }

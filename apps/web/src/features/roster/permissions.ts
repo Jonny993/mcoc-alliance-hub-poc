@@ -1,7 +1,7 @@
 import "server-only";
 
 import { allianceMembers } from "@mcoc/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { getAccess } from "@/features/auth/access";
 import { mayEditRoster } from "@/features/auth/access-rules";
@@ -18,7 +18,13 @@ export async function canEditRoster(memberId: number): Promise<boolean> {
   const [member] = await db()
     .select({ id: allianceMembers.id })
     .from(allianceMembers)
-    .where(and(eq(allianceMembers.id, memberId), eq(allianceMembers.allianceId, access.allianceId)))
+    .where(
+      and(
+        eq(allianceMembers.id, memberId),
+        eq(allianceMembers.allianceId, access.allianceId),
+        isNull(allianceMembers.disabledAt),
+      ),
+    )
     .limit(1);
   return Boolean(member);
 }

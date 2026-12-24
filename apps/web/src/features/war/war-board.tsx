@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
@@ -259,7 +260,12 @@ export function WarBoard({
   // With every node taken the toggle goes away, so the whole map lights up again.
   if (onlyFree && unassigned === 0) setOnlyFree(false);
   const deathsHere = nodes.reduce((total, n) => total + totalDeaths(n.deaths), 0);
-  const incomplete = plans.filter((plan) => plan.missingSteps.length > 0).length;
+  const disabledIds = new Set(members.filter((m) => m.disabled).map((m) => m.id));
+  // Removed players have nothing left to complete: they cannot be given more.
+  const incomplete = plans.filter(
+    (plan) => plan.missingSteps.length > 0 && !disabledIds.has(plan.memberId),
+  ).length;
+  const active = members.filter((m) => !m.disabled);
 
   return (
     <div className="flex flex-col gap-3">
@@ -388,14 +394,17 @@ export function WarBoard({
           <ul className="grid grid-cols-2 gap-2">
             {plans.map((plan) => {
               const problem = plan.overLimit || plan.conflicts.size > 0;
-              const missing = plan.missingSteps.length > 0;
-              const slots = Math.max(limit, plan.champions.length);
+              const disabled = disabledIds.has(plan.memberId);
+              const missing = !disabled && plan.missingSteps.length > 0;
+              const slots = disabled
+                ? plan.champions.length
+                : Math.max(limit, plan.champions.length);
               return (
                 <li key={plan.memberId}>
                   <div
                     className={cn(
                       "border-line bg-surface-2/40 flex h-full flex-col gap-1.5 rounded-md border border-l-4 p-2",
-                      missing || problem ? "border-l-danger" : "border-l-success",
+                      missing || problem || disabled ? "border-l-danger" : "border-l-success",
                       focus === plan.memberId && "border-accent-ink bg-accent-soft",
                     )}
                   >
@@ -411,6 +420,7 @@ export function WarBoard({
                       <span className="text-body-strong w-full truncate">
                         {exportName({ telegramName: plan.telegramName, memberName: plan.name })}
                       </span>
+                      {disabled && <Badge tone="danger">Removed</Badge>}
                     </button>
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-caption text-fg-muted min-w-0 truncate tabular-nums">
@@ -420,7 +430,7 @@ export function WarBoard({
                             ? `Path ${plan.path}`
                             : "No path"}
                       </span>
-                      {canEdit && (
+                      {canEdit && !disabled && (
                         <button
                           type="button"
                           aria-label={`Edit the team of ${plan.name}`}
@@ -508,7 +518,7 @@ export function WarBoard({
       </div>
 
       {/* Rosters are for planning: a read-only viewer has none to show. */}
-      {canEdit && members.length > 0 && (
+      {canEdit && active.length > 0 && (
         <section aria-labelledby="usable-title" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
@@ -539,7 +549,7 @@ export function WarBoard({
             </div>
           </div>
           <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {members.map((member) => {
+            {active.map((member) => {
               const brought = broughtChampionIds(nodes, member.id, undefined, teams);
               return (
                 <MemberCard

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { allianceMembers, alliances } from "@mcoc/db/schema";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 
@@ -37,7 +37,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
       role: allianceMembers.role,
     })
     .from(allianceMembers)
-    .where(eq(allianceMembers.userId, user.id));
+    .where(and(eq(allianceMembers.userId, user.id), isNull(allianceMembers.disabledAt)));
   return {
     signedIn: true,
     userId: user.id,
@@ -71,7 +71,10 @@ export const getMyAlliances = cache(async (): Promise<MyAlliance[]> => {
       memberCount: sql<number>`count(${allianceMembers.id})::int`,
     })
     .from(alliances)
-    .leftJoin(allianceMembers, eq(allianceMembers.allianceId, alliances.id))
+    .leftJoin(
+      allianceMembers,
+      and(eq(allianceMembers.allianceId, alliances.id), isNull(allianceMembers.disabledAt)),
+    )
     .groupBy(alliances.id)
     .orderBy(asc(alliances.id));
   const mine = new Map(viewer.memberships.map((row) => [row.allianceId, row]));

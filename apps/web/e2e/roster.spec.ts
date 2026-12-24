@@ -41,3 +41,16 @@ test("the roster offers to import champions from screenshots", async ({ page }) 
   await expect(dialog.getByText("not uploaded and not stored")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Choose screenshots" })).toBeVisible();
 });
+
+test("choosing a member stays in the alliance of the address", async ({ page, context }) => {
+  const address = await allianceUrl(page, "roster");
+  await page.goto(address);
+  const select = page.getByRole("combobox", { name: "Member" });
+  // Only shown with a database that has an alliance with members.
+  if (!(await select.isVisible())) return;
+  const last = await select.locator("option").last().getAttribute("value");
+  // Nothing remembered: the address alone must say which alliance it is.
+  await context.clearCookies({ name: "alliance" });
+  await select.selectOption(last!);
+  await expect(page).toHaveURL(`${address}?member=${last}`);
+});

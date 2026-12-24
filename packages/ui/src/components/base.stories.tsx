@@ -139,6 +139,7 @@ export const MemberRows: Story = {
             <Badge tone="outline">Leader</Badge>
             <Badge>BG1</Badge>
             <Badge tone="accent">Planner BG1–3</Badge>
+            <Badge tone="danger">Disabled</Badge>
             <span>79 champions</span>
           </>
         }

@@ -6,11 +6,14 @@ import {
   allianceInvites,
   allianceMembers,
   alliances,
+  rosterEntries,
   users,
   type Alliance,
   type AllianceMember,
+  type MemberRole,
 } from "@mcoc/db/schema";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { getAccess } from "@/features/auth/access";
 import { db } from "@/lib/db";
@@ -33,7 +36,7 @@ export async function getAlliance(): Promise<AllianceOverview | null> {
   const members = await db()
     .select()
     .from(allianceMembers)
-    .where(eq(allianceMembers.allianceId, alliance.id))
+    .where(and(eq(allianceMembers.allianceId, alliance.id), isNull(allianceMembers.disabledAt)))
     .orderBy(
       asc(allianceMembers.battlegroup),
       // officers first, then members; then by name, ignoring case
@@ -108,7 +111,15 @@ export async function getAccessOverview(allianceId: number): Promise<AccessOverv
     .from(allianceAccounts)
     .innerJoin(users, eq(users.id, allianceAccounts.userId))
     .leftJoin(accounts, eq(accounts.userId, users.id))
-    .where(eq(allianceAccounts.allianceId, allianceId))
+    .where(
+      and(
+        eq(allianceAccounts.allianceId, allianceId),
+        // The account of a disabled member is not waiting for a player: it has one.
+        sql`not exists (select 1 from ${allianceMembers} m
+          where m.alliance_id = ${allianceAccounts.allianceId}
+            and m.user_id = ${allianceAccounts.userId} and m.disabled_at is not null)`,
+      ),
+    )
     .orderBy(asc(users.name));
   const byAccount = new Map<number, AccountRow>();
   for (const row of rows) {
@@ -124,4 +135,47 @@ export async function getAccessOverview(allianceId: number): Promise<AccessOverv
     byAccount.set(row.id, entry);
   }
   return { invites, accounts: [...byAccount.values()] };
+}
+
+export interface DisabledMemberRow {
+  id: number;
+  inGameName: string;
+  telegramName: string | null;
+  /** The battlegroup they were in. */
+  battlegroup: number;
+  role: MemberRole;
+  disabledAt: Date;
+  disabledByName: string | null;
+  /** Name of the linked account; null when they never had one. */
+  accountName: string | null;
+  rosterSize: number;
+}
+
+/** The removed players of an alliance, latest first. For the hub admin only. */
+export async function getDisabledMembers(allianceId: number): Promise<DisabledMemberRow[]> {
+  const remover = alias(users, "remover");
+  const rows = await db()
+    .select({
+      id: allianceMembers.id,
+      inGameName: allianceMembers.inGameName,
+      telegramName: allianceMembers.telegramName,
+      battlegroup: allianceMembers.battlegroup,
+      role: allianceMembers.role,
+      disabledAt: allianceMembers.disabledAt,
+      disabledByName: remover.name,
+      accountName: users.name,
+      rosterSize: sql<number>`(select count(*)::int from ${rosterEntries}
+        where ${rosterEntries.memberId} = ${allianceMembers.id})`,
+    })
+    .from(allianceMembers)
+    .leftJoin(users, eq(users.id, allianceMembers.userId))
+    .leftJoin(remover, eq(remover.id, allianceMembers.disabledBy))
+    .where(and(eq(allianceMembers.allianceId, allianceId), isNotNull(allianceMembers.disabledAt)))
+    .orderBy(desc(allianceMembers.disabledAt));
+  return rows.map((row) => ({ ...row, disabledAt: row.disabledAt! }));
+}
+
+/** Every member row an alliance has, disabled ones included: an alliance with any is kept. */
+export async function countAllMembers(allianceId: number): Promise<number> {
+  return db().$count(allianceMembers, eq(allianceMembers.allianceId, allianceId));
 }

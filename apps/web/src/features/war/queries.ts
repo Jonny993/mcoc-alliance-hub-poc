@@ -22,6 +22,7 @@ import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
 import {
   getDefenseMembers,
+  getDisabledPlayers,
   getSeasonGlobals,
   getSeasons,
   nodeEffectsOf,
@@ -376,7 +377,16 @@ export async function loadWarPage(
       cleanCounters: counters,
       teams,
       assigned,
-      members,
+      members: [
+        ...members,
+        // Removed players who already had a part in this war stay visible in it.
+        ...(await getDisabledPlayers([
+          ...new Set([
+            ...nodes.flatMap((n) => (n.attacker?.memberId ? [n.attacker.memberId] : [])),
+            ...Object.keys(teams).map(Number),
+          ]),
+        ])),
+      ],
       onDefense,
       globals,
       tierSettings,

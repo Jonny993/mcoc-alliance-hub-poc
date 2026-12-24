@@ -6,7 +6,10 @@ name: Weekly champion refresh
 
 on:
   schedule:
-    - cron: "0 6 * * 4" # Thursday 06:00 UTC = 07:00 in Rome in winter, 08:00 in summer
+    # Off the hour: GitHub drops or delays scheduled runs at 06:00 (see issue 168).
+    - cron: "17 5 * * 4" # Thursday 05:17 UTC = 06:17 in Rome in winter, 07:17 in summer
+    # Backup run. It does nothing if a run already succeeded today.
+    - cron: "47 9 * * 4" # Thursday 09:47 UTC
   workflow_dispatch:
 
 concurrency:
@@ -20,8 +23,32 @@ env:
   TURBO_TELEMETRY_DISABLED: "1"
 
 jobs:
+  check-today:
+    name: Check whether today's refresh already succeeded
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          skip=false
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$EVENT_SCHEDULE" = "47 9 * * 4" ]; then
+            today=$(date -u +%Y-%m-%d)
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/weekly-refresh.yml/runs?status=success&per_page=10" --jq "[.workflow_runs[] | select(.created_at | startswith(\"$today\"))] | length")
+            if [ "$count" -gt 0 ]; then skip=true; fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
   refresh:
     name: Refresh ${{ matrix.environment }}
+    needs: check-today
+    if: ${{ needs.check-today.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: ${{ matrix.environment }}
