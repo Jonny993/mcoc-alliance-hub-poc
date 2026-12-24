@@ -108,6 +108,7 @@ The phone viewport (390px) is the default; tablet (834px) and desktop (1440px) a
 | `panel`          | `Panel`, `PanelHeader`, `PanelBody`, `PanelFooter`: working side panel (node panels, quick fill)                                        |
 | `confirm-dialog` | `ConfirmDialog`: asks before something is discarded or deleted                                                                          |
 | `toast`          | `Toaster` (mount once) and `toast()` from sonner, styled with the tokens                                                                |
+| `step-guide`     | `StepGuide`: illustrated instructions, all steps at once (`list`) or one per page with Back and Next (`pages`)                          |
 | `table`          | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`                                               |
 | `tooltip`        | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent`: never the only place for information                                  |
 | `dropdown-menu`  | `DropdownMenu` with items, checkbox items, labels and separators                                                                        |
