@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { isDisabledIn } from "@/features/alliance/disable";
 import { AcceptInviteButton } from "@/features/auth/accept-invite-button";
 import { hashInviteToken, inviteStatus, isInviteTokenShape } from "@/features/auth/invite-token";
 import { getSessionUser } from "@/features/auth/session";
@@ -17,6 +18,7 @@ async function findInvite(token: string) {
   if (!isInviteTokenShape(token)) return null;
   const [row] = await db()
     .select({
+      allianceId: alliances.id,
       allianceName: alliances.name,
       allianceTag: alliances.tag,
       expiresAt: allianceInvites.expiresAt,
@@ -44,6 +46,20 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const { token } = await params;
   const invite = await findInvite(token);
   const status = invite ? inviteStatus(invite) : null;
+  const user = await getSessionUser();
+
+  // Said before anything else about the link: another one would not work either.
+  if (invite && user && (await isDisabledIn(invite.allianceId, user.id))) {
+    return (
+      <Shell>
+        <h1 className="heading text-fg text-[24px] font-bold">You cannot rejoin yet</h1>
+        <p className="text-body text-fg-muted">
+          You were removed from [{invite.allianceTag}] {invite.allianceName}, so an invite cannot
+          bring you back. Only the hub admin can re-enable you: wait for them to do it.
+        </p>
+      </Shell>
+    );
+  }
 
   if (!invite || status !== "valid") {
     return (
@@ -61,7 +77,6 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
     );
   }
 
-  const user = await getSessionUser();
   // The link of one player works once.
   if (invite.memberUserId && invite.memberUserId !== user?.id) {
     return (

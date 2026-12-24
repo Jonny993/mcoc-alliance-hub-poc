@@ -199,7 +199,11 @@ export async function saveWarTeam(
   if (found.season.closedAt) return CLOSED;
 
   const [member] = await db()
-    .select({ battlegroup: allianceMembers.battlegroup, allianceId: allianceMembers.allianceId })
+    .select({
+      battlegroup: allianceMembers.battlegroup,
+      allianceId: allianceMembers.allianceId,
+      disabledAt: allianceMembers.disabledAt,
+    })
     .from(allianceMembers)
     .where(eq(allianceMembers.id, memberId))
     .limit(1);
@@ -209,6 +213,10 @@ export async function saveWarTeam(
     member.battlegroup !== battlegroup
   ) {
     return { ok: false, message: `That member is not in battlegroup ${battlegroup}.` };
+  }
+
+  if (add.length > 0 && member.disabledAt) {
+    return { ok: false, message: "That member is disabled: they cannot be given new champions." };
   }
 
   if (add.length > 0) {
@@ -359,14 +367,45 @@ export async function saveWarNode(
     }
   }
 
-  if (hasAttacker && attackerMemberId !== undefined) {
+  // What was planned before stays, even if it could not be chosen today (a player since disabled).
+  const [planned] = await db()
+    .select({
+      memberId: warNodes.attackerMemberId,
+      championId: warNodes.attackerChampionId,
+      stars: warNodes.attackerStars,
+      disabledAt: allianceMembers.disabledAt,
+    })
+    .from(warNodes)
+    .leftJoin(allianceMembers, eq(allianceMembers.id, warNodes.attackerMemberId))
+    .where(
+      and(
+        eq(warNodes.warId, input.warId),
+        eq(warNodes.battlegroup, input.battlegroup),
+        eq(warNodes.node, input.node),
+      ),
+    )
+    .limit(1);
+  const keptAsPlanned =
+    Boolean(planned?.disabledAt) &&
+    planned?.memberId === attackerMemberId &&
+    planned?.championId === attackerChampionId &&
+    planned?.stars === attackerStars;
+
+  if (hasAttacker && attackerMemberId !== undefined && !keptAsPlanned) {
     const [member] = await db()
-      .select({ battlegroup: allianceMembers.battlegroup, allianceId: allianceMembers.allianceId })
+      .select({
+        battlegroup: allianceMembers.battlegroup,
+        allianceId: allianceMembers.allianceId,
+        disabledAt: allianceMembers.disabledAt,
+      })
       .from(allianceMembers)
       .where(eq(allianceMembers.id, attackerMemberId))
       .limit(1);
     if (!member || member.allianceId !== found.season.allianceId) {
       return { ok: false, message: "That member no longer exists." };
+    }
+    if (member.disabledAt) {
+      return { ok: false, message: "That member is disabled: they cannot be given new fights." };
     }
     if (member.battlegroup !== input.battlegroup) {
       return { ok: false, message: `That member is not in battlegroup ${input.battlegroup}.` };

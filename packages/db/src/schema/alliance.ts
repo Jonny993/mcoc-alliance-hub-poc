@@ -66,6 +66,14 @@ export const allianceMembers = pgTable(
     userId: text().references(() => users.id, { onDelete: "set null" }),
     /** Who made this member an officer: besides the hub admin, only they can take the role back. */
     officerAppointedBy: text().references(() => users.id, { onDelete: "set null" }),
+    /**
+     * Set when the member was removed from the alliance. Removal is logical only: the row, its
+     * roster, battlegroup and account link stay, and the hub admin can bring the player back.
+     * A disabled member is not part of the alliance: they take no seat and see nothing of it.
+     */
+    disabledAt: timestamp({ withTimezone: true }),
+    /** The account that removed them, when there was one. */
+    disabledBy: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

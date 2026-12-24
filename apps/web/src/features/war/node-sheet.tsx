@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import { cn } from "@mcoc/ui/lib/cn";
 
@@ -184,7 +185,13 @@ export function WarNodeSheet({
   /** The counter as saved, for when nobody can bring it any more (it still has to be visible). */
   const saved = current?.attacker?.champion.id === championId ? current?.attacker : undefined;
   const shownChampion = selected?.entry ?? saved?.champion;
-  const attackerStars = owner?.entry.stars ?? selected?.entry.stars ?? saved?.stars ?? undefined;
+  /** A removed player already planned on this node: they stay until an officer changes it. */
+  const planned = members.find((m) => m.disabled && m.id === saved?.memberId);
+  const kept = planned !== undefined && planned.id === memberId ? planned : undefined;
+  const playerName = owner?.member.name ?? kept?.name;
+  const attackerStars = kept
+    ? (saved?.stars ?? undefined)
+    : (owner?.entry.stars ?? selected?.entry.stars ?? saved?.stars ?? undefined);
 
   /** The route of the chosen member with this node in it: does it still only go up? */
   const conflict = owner
@@ -211,6 +218,7 @@ export function WarNodeSheet({
    * whoever already has a death recorded.
    */
   const playerId = owner?.member.id ?? (saved ? saved.memberId : undefined);
+  const chosenPlayer = owner?.member.id ?? kept?.id;
   const fighters = [
     ...new Set([
       ...(championId === undefined ? [] : [championId]),
@@ -228,7 +236,7 @@ export function WarNodeSheet({
     });
 
   const attackerChanged =
-    (owner?.member.id ?? undefined) !== (current?.attacker?.memberId ?? undefined) ||
+    chosenPlayer !== (current?.attacker?.memberId ?? undefined) ||
     championId !== current?.attacker?.champion.id;
   const changed =
     defenderId !== current?.defender?.id ||
@@ -267,14 +275,14 @@ export function WarNodeSheet({
         battlegroup,
         node,
         defenderChampionId: defenderId,
-        attackerMemberId: owner?.member.id,
+        attackerMemberId: chosenPlayer,
         attackerChampionId: championId,
         attackerStars,
         strategy,
         videoUrl,
         deaths: deathsChanged ? JSON.stringify(deathList) : undefined,
       },
-      () => onSaved?.(owner?.member.id),
+      () => onSaved?.(chosenPlayer),
     );
 
   const chooseAttacker = (id: number) => {
@@ -353,8 +361,9 @@ export function WarNodeSheet({
                   <span className="text-caption text-fg-muted min-h-8">
                     {owner
                       ? `${owner.member.name} · ${owner.entry.stars}★ ${championStats(owner.entry)}`
-                      : "No player yet"}
+                      : (playerName ?? "No player yet")}
                   </span>
+                  {kept && <Badge tone="danger">Disabled</Badge>}
                   {canEdit && (
                     <Button
                       size="sm"
@@ -477,6 +486,7 @@ export function WarNodeSheet({
                     }
                   >
                     <option value="">No player yet</option>
+                    {planned && <option value={planned.id}>{planned.name} · disabled</option>}
                     {teamFirst(
                       reachable(selected.owners),
                       nodes,

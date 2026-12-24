@@ -99,7 +99,17 @@ export function AllianceHeader({
           </Dialog>
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="danger" size="icon" aria-label="Delete the alliance">
+              <Button
+                variant="danger"
+                size="icon"
+                aria-label="Delete the alliance"
+                disabled={memberCount > 0}
+                title={
+                  memberCount > 0
+                    ? "An alliance with members cannot be deleted, removed players included"
+                    : "Delete the alliance"
+                }
+              >
                 <Trash2 aria-hidden />
               </Button>
             </DialogTrigger>
@@ -107,9 +117,8 @@ export function AllianceHeader({
               <div className="flex flex-col gap-4 p-5">
                 <DialogTitle>Delete {name}?</DialogTitle>
                 <DialogDescription>
-                  This permanently removes the alliance, its {memberCount} member
-                  {memberCount === 1 ? "" : "s"} and anything planned for it, such as the war plans.
-                  It cannot be undone.
+                  This permanently removes the alliance and anything planned for it, such as the war
+                  plans. It cannot be undone.
                 </DialogDescription>
                 {deleteState.message && (
                   <p role="alert" className="text-small text-danger">
