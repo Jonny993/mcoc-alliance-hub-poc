@@ -216,7 +216,7 @@ export async function saveWarTeam(
   }
 
   if (add.length > 0 && member.disabledAt) {
-    return { ok: false, message: "That member is disabled: they cannot be given new champions." };
+    return { ok: false, message: "That member was removed: they cannot be given new champions." };
   }
 
   if (add.length > 0) {
@@ -405,7 +405,7 @@ export async function saveWarNode(
       return { ok: false, message: "That member no longer exists." };
     }
     if (member.disabledAt) {
-      return { ok: false, message: "That member is disabled: they cannot be given new fights." };
+      return { ok: false, message: "That member was removed: they cannot be given new fights." };
     }
     if (member.battlegroup !== input.battlegroup) {
       return { ok: false, message: `That member is not in battlegroup ${input.battlegroup}.` };

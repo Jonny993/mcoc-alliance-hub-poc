@@ -420,7 +420,7 @@ export function WarBoard({
                       <span className="text-body-strong w-full truncate">
                         {exportName({ telegramName: plan.telegramName, memberName: plan.name })}
                       </span>
-                      {disabled && <Badge tone="danger">Disabled</Badge>}
+                      {disabled && <Badge tone="danger">Removed</Badge>}
                     </button>
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-caption text-fg-muted min-w-0 truncate tabular-nums">

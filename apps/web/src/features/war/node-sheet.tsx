@@ -365,7 +365,7 @@ export function WarNodeSheet({
                         {kept.name}
                       </span>
                       <Badge tone="danger" className="shrink-0">
-                        Disabled
+                        Removed
                       </Badge>
                     </span>
                   ) : (
@@ -497,7 +497,7 @@ export function WarNodeSheet({
                     }
                   >
                     <option value="">No player yet</option>
-                    {planned && <option value={planned.id}>{planned.name} · disabled</option>}
+                    {planned && <option value={planned.id}>{planned.name} · removed</option>}
                     {teamFirst(
                       reachable(selected.owners),
                       nodes,

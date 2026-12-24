@@ -29,12 +29,12 @@ Removing a member never deletes anything: it sets `alliance_members.disabled_at`
 
 - They take no seat, and signing in shows the page of an account outside any alliance.
 - They leave the defense of the open season. Closed seasons are unchanged.
-- Fights already planned in a war stay, marked **Disabled**, until an officer removes them. Nothing new can be given to them.
+- Fights already planned in a war stay, marked **Removed**, until an officer removes them. Nothing new can be given to them.
 - Their player links are revoked, and any invite of the same alliance is refused (checked on the server). Their name stays taken.
 - **Members & invites → Disabled** (hub admin only) lists them and re-enables them, as a member, with no new invite. When the chosen battlegroup is full, one of its members is disabled in their place.
 - There is no permanent deletion: an alliance with any member row cannot be deleted, and the profile of a removed player cannot be deleted from the welcome page.
 
-Officers can remove members as before and do not see the Disabled tab.
+Officers can remove members as before and do not see the Disabled tab. "Disabled" is wording for the hub admin only: officers and members read "Removed".
 
 ## Several methods, one profile
 

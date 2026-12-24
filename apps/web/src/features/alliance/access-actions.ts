@@ -40,7 +40,7 @@ const OFFICER_ROW: ActionState = {
 const FORM_ERROR: ActionState = { ok: false, message: "Check the fields and try again." };
 
 const DISABLED_MESSAGE =
-  "You cannot rejoin an alliance you were removed from. Wait for the hub admin to re-enable you.";
+  "You cannot rejoin an alliance you were removed from. Only the hub admin can let you back in.";
 
 export interface InviteState extends ActionState {
   /** The new invite link. Shown once: only a hash of the token is stored. */
