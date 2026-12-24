@@ -9,6 +9,7 @@ import { ALLIANCE_HEADER } from "@/features/alliance/slug";
 import { getAccess, getViewer } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
 import { AccountSummary } from "@/features/auth/account-summary";
+import { InstallPrompt } from "@/features/install/install-prompt";
 import { AppShell } from "@/features/shell/app-shell";
 import { RememberPage } from "@/features/shell/remember-page";
 import { classIconUrls } from "@/lib/assets";
@@ -41,6 +42,8 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           <RememberPage />
         </Suspense>
         {children}
+        {/* Only for people who are in: past the invite and the waiting page. */}
+        {(access || viewer.memberships.length > 0) && <InstallPrompt />}
       </AppShell>
     </ClassIconProvider>
   );
