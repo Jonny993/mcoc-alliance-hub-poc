@@ -1,34 +1,29 @@
 "use client";
 
 import { ChevronDown, Settings } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { BottomNav, NavRail, Sidebar, type NavItem } from "@mcoc/ui/app-nav";
 import { Logo } from "@mcoc/ui/logo";
 
 import { appLogoVariant } from "@/lib/brand";
 
+import { NavLink } from "./nav-link";
 import { bottomItems, isShown, moreIds, navGroups, sectionIdForPath } from "./navigation";
 import { sectionHref } from "@/features/alliance/slug";
 
-/** Next.js Link for the design-system navigation, which passes plain string hrefs. */
-function NavLink({ href, ...props }: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
-  return <Link href={href as Route} {...props} />;
-}
-
 function RailSettingsLink({ active }: { active: boolean }) {
   return (
-    <Link
+    <NavLink
       href="/settings"
       aria-current={active ? "page" : undefined}
       className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex min-h-[58px] w-full flex-col items-center justify-center gap-1 rounded-md text-[11px] font-medium"
     >
       <Settings aria-hidden className="size-[22px]" />
       Settings
-    </Link>
+    </NavLink>
   );
 }
 
@@ -100,14 +95,14 @@ export function AppShell({
         header={<Brand />}
         footer={
           <div className="flex flex-col gap-2">
-            <Link
+            <NavLink
               href="/settings"
               aria-current={current === "settings" ? "page" : undefined}
               className="text-fg hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px]"
             >
               <Settings aria-hidden className="text-fg-muted size-[18px]" />
               Settings
-            </Link>
+            </NavLink>
             {sidebarAccount}
           </div>
         }
