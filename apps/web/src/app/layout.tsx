@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { defaultTheme } from "@mcoc/ui/themes";
 
+import { splashStartupImages } from "@/features/install/splash-sizes";
 import { installScript } from "@/features/install/install-script";
 import { KeyboardViewportFix } from "@/features/shared/keyboard-viewport-fix";
 import { themeScript } from "@/features/settings/theme-script";
@@ -30,6 +31,8 @@ export const metadata: Metadata = {
     capable: true,
     title: "MCOC Hub",
     statusBarStyle: "black",
+    // Launch screen while the app starts (otherwise iOS shows white): one image per screen size.
+    startupImage: splashStartupImages,
   },
   formatDetection: { telephone: false },
 };
