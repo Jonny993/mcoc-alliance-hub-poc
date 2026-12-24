@@ -69,6 +69,17 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # A release writes to real data: copy the production branch first (inside Neon, never an
+      # artifact). If this fails the job stops, so nothing below runs. See docs/process/backup.md.
+      - name: Back up the production database
+        if: github.ref_name == 'main'
+        run: pnpm --filter @mcoc/db db:backup
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: blue-queen-34785208
+          NEON_BRANCH_ID: br-bold-shape-bgevax8j
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
       - name: Apply migrations
         run: pnpm --filter @mcoc/db db:migrate
         env:

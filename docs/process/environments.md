@@ -47,12 +47,13 @@ The CI workflow uses two GitHub environments, created by the maintainer in **Set
 
 Secrets never appear in issues, pull requests, chat or logs.
 
-| Name                 | Where                                            | Purpose                           |
-| -------------------- | ------------------------------------------------ | --------------------------------- |
-| `DATABASE_URL`       | Vercel (per environment), GitHub Actions secrets | PostgreSQL connection string      |
-| `VERCEL_DEPLOY_HOOK` | GitHub Actions secrets (per environment)         | Starts a deployment Vercel missed |
-| `APP_VERSION`        | Vercel (per environment, optional)               | Version reported by `/api/health` |
-| `TELEGRAM_BOT_TOKEN` | Vercel, GitHub Actions secrets (M7)              | Telegram bot                      |
+| Name                 | Where                                            | Purpose                            |
+| -------------------- | ------------------------------------------------ | ---------------------------------- |
+| `DATABASE_URL`       | Vercel (per environment), GitHub Actions secrets | PostgreSQL connection string       |
+| `VERCEL_DEPLOY_HOOK` | GitHub Actions secrets (per environment)         | Starts a deployment Vercel missed  |
+| `NEON_API_KEY`       | GitHub Actions secrets (`production` only)       | [Backup](backup.md) before release |
+| `APP_VERSION`        | Vercel (per environment, optional)               | Version reported by `/api/health`  |
+| `TELEGRAM_BOT_TOKEN` | Vercel, GitHub Actions secrets (M7)              | Telegram bot                       |
 
 The end of the **Settings** page shows the running build (branch, short commit and build date), so after a merge you can check that the new deployment is live. It reads Vercel's `VERCEL_GIT_COMMIT_*` variables and says `local` elsewhere.
 
