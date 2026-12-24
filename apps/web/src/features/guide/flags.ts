@@ -1,0 +1,32 @@
+import "server-only";
+
+import { userFlags } from "@mcoc/db/schema";
+import { and, eq } from "drizzle-orm";
+import { cookies } from "next/headers";
+
+import { getViewer } from "@/features/auth/access";
+import { db } from "@/lib/db";
+
+import { BATTLE_DECK_TUTORIAL } from "./flag-names";
+
+export { BATTLE_DECK_TUTORIAL };
+
+/**
+ * Whether the viewer has seen it. Saved on the account; without one (local open mode) in a cookie
+ * of the device. With the database down it counts as not seen: showing it again is harmless.
+ */
+export async function hasSeen(flag: string): Promise<boolean> {
+  const { userId } = await getViewer();
+  if (!userId) return (await cookies()).has(flag);
+  try {
+    const rows = await db()
+      .select({ flag: userFlags.flag })
+      .from(userFlags)
+      .where(and(eq(userFlags.userId, userId), eq(userFlags.flag, flag)))
+      .limit(1);
+    return rows.length > 0;
+  } catch (error) {
+    console.error("Flag unavailable", error);
+    return false;
+  }
+}

@@ -32,6 +32,18 @@ export interface StepGuideProps {
 const mediaClass =
   "[&_img]:mx-auto [&_img]:max-h-[45dvh] [&_img]:max-w-full [&_img]:rounded-md [&_img]:object-contain [&_video]:mx-auto [&_video]:max-h-[45dvh] [&_video]:max-w-full [&_video]:rounded-md";
 
+/**
+ * A picture for a step. One that cannot be loaded (not uploaded yet, no network) takes no room
+ * instead of showing a broken image.
+ */
+export function GuideImage({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+  );
+}
+
 function IconTile({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <span

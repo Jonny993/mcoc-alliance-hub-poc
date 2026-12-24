@@ -107,6 +107,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 - Roster entries: champion, stars, rank, ascension, signature level
 - The roster is personal: each member manages their own. Admins and officers can view members' rosters; where is still open (probably inside `/admin`)
 - Filters by member, stars, rank, ascension, class
+- In-app [guide and Battle Deck screenshot tutorial](development/guide.md) (#163)
 - Fast bulk entry
 - Research spike: add a roster by uploading screenshots (image recognition). Free and open-source tools only, built as a reusable module. Results documented before any build ([research note](research/roster-import-from-screenshots.md))
 
@@ -153,6 +154,8 @@ Candidate improvements, to be prioritised after M6:
 - Suggested attack paths from rosters, counters and videos
 - Post-war statistics
 - PWA install and push notifications
+- Guided onboarding tour of the first steps, on the real screens ([#166](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/166))
+- Internationalisation: Italian next to English ([#164](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/164))
 
 ## Spike – Game assets extraction
 
