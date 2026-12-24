@@ -20,6 +20,7 @@ import { getAccess, getViewer } from "@/features/auth/access";
 import { db } from "@/lib/db";
 
 import type { ActionState } from "./actions";
+import { isDisabledIn } from "./disable";
 import { canDemote, canManageAlliance, canManageRow, canRemoveAccount } from "./permissions";
 import { memberIdSchema } from "./schema";
 
@@ -37,6 +38,9 @@ const OFFICER_ROW: ActionState = {
   message: "Only the hub admin or whoever appointed this officer can give the role to an account.",
 };
 const FORM_ERROR: ActionState = { ok: false, message: "Check the fields and try again." };
+
+const DISABLED_MESSAGE =
+  "You cannot rejoin an alliance you were removed from. Only the hub admin can let you back in.";
 
 export interface InviteState extends ActionState {
   /** The new invite link. Shown once: only a hash of the token is stored. */
@@ -67,7 +71,11 @@ export async function createInvite(
       .select({ userId: allianceMembers.userId })
       .from(allianceMembers)
       .where(
-        and(eq(allianceMembers.id, memberId), eq(allianceMembers.allianceId, access.allianceId)),
+        and(
+          eq(allianceMembers.id, memberId),
+          eq(allianceMembers.allianceId, access.allianceId),
+          isNull(allianceMembers.disabledAt),
+        ),
       )
       .limit(1);
     if (!member) return FORM_ERROR;
@@ -132,11 +140,15 @@ export async function acceptInvite(token: string): Promise<ActionState> {
       message: `This invite link has ${status === "expired" ? "expired" : "been revoked"}.`,
     };
   }
+  // Someone who was removed cannot walk back in: only the hub admin re-enables them.
+  if (await isDisabledIn(invite.allianceId, user.id)) {
+    return { ok: false, message: DISABLED_MESSAGE };
+  }
   // A player link also links the account to that player, checked in the statement.
   if (invite.memberId !== null) {
     const linked = await db().execute(sql`
       update ${allianceMembers} as m set user_id = ${user.id}, updated_at = now()
-      where m.id = ${invite.memberId}
+      where m.id = ${invite.memberId} and m.disabled_at is null
         and (m.user_id = ${user.id} or (m.user_id is null and not exists (
           select 1 from ${allianceMembers} o
           where o.alliance_id = m.alliance_id and o.user_id = ${user.id})))
@@ -173,7 +185,7 @@ export async function linkAccount(
     update ${allianceMembers} as m set user_id = a.user_id, updated_at = now()
     from ${allianceAccounts} as a
     where a.id = ${accountId.data} and m.id = ${memberId.data}
-      and a.alliance_id = m.alliance_id and m.user_id is null
+      and a.alliance_id = m.alliance_id and m.user_id is null and m.disabled_at is null
       and not exists (select 1 from ${allianceMembers} o
                       where o.alliance_id = a.alliance_id and o.user_id = a.user_id)
     returning m.id
@@ -202,6 +214,7 @@ export async function claimPlayer(
   const linked = await db().execute(sql`
     update ${allianceMembers} as m set user_id = ${viewer.userId}, updated_at = now()
     where m.id = ${memberId.data} and m.alliance_id = ${access.allianceId} and m.user_id is null
+      and m.disabled_at is null
       and not exists (select 1 from ${allianceMembers} o
                       where o.alliance_id = m.alliance_id and o.user_id = ${viewer.userId})
     returning m.id

@@ -9,14 +9,18 @@ import { getViewer } from "@/features/auth/access";
 import { mayDemote } from "@/features/auth/access-rules";
 import { requirePlanner } from "@/features/auth/guard";
 import { AccountsPanel, InvitesPanel } from "@/features/alliance/access-panel";
+import { isDisabledIn } from "@/features/alliance/disable";
+import { DisabledMembers } from "@/features/alliance/disabled-members";
 import { AddMemberDialog, MemberRow } from "@/features/alliance/forms";
 import { ImportExportDialog } from "@/features/alliance/import-export-dialog";
 import { canManageAlliance } from "@/features/alliance/permissions";
 import {
   getAccessOverview,
   getAlliance,
+  getDisabledMembers,
   type AccessOverview,
   type AllianceOverview,
+  type DisabledMemberRow,
 } from "@/features/alliance/queries";
 import { countByBattlegroup } from "@/features/alliance/schema";
 import { LinkPending } from "@/features/shared/link-pending";
@@ -37,11 +41,14 @@ export default async function MembersPage({
   const viewer = await getViewer();
 
   let overview: AllianceOverview | null = null;
+  // Removed players are the hub admin's business only: officers just see them gone.
+  let disabled: DisabledMemberRow[] = [];
   let access: AccessOverview = { invites: [], accounts: [] };
   try {
     overview = await getAlliance();
     canEdit = overview !== null && (await canManageAlliance(overview.alliance.id));
     if (overview && canEdit) access = await getAccessOverview(overview.alliance.id);
+    if (overview && viewer.hubAdmin) disabled = await getDisabledMembers(overview.alliance.id);
   } catch (error) {
     console.error("Members unavailable", error);
     return (
@@ -62,9 +69,18 @@ export default async function MembersPage({
   const counts = countByBattlegroup(members);
   const linked = new Set(members.map((member) => member.userId));
   // A hub admin enters without a player: offer to say which one they are.
-  const canClaim = viewer.hubAdmin && viewer.userId !== null && !linked.has(viewer.userId);
+  const canClaim =
+    viewer.hubAdmin &&
+    viewer.userId !== null &&
+    !linked.has(viewer.userId) &&
+    !(await isDisabledIn(alliance.id, viewer.userId));
   const waiting = access.accounts.filter((account) => !linked.has(account.userId));
-  const tab = canEdit && query.tab === "invites" ? "invites" : "players";
+  const tab =
+    canEdit && query.tab === "invites"
+      ? "invites"
+      : viewer.hubAdmin && query.tab === "disabled"
+        ? "disabled"
+        : "players";
   const battlegroup = BATTLEGROUPS.find((bg) => String(bg) === query.bg) ?? 1;
   const inGroup = members.filter((member) => member.battlegroup === battlegroup);
   const full = counts[battlegroup] >= MEMBERS_PER_BATTLEGROUP;
@@ -90,6 +106,15 @@ export default async function MembersPage({
               href: `${path}?tab=invites`,
               label: waiting.length > 0 ? `Invites (${waiting.length})` : "Invites",
             },
+            ...(viewer.hubAdmin
+              ? [
+                  {
+                    id: "disabled",
+                    href: `${path}?tab=disabled`,
+                    label: disabled.length > 0 ? `Disabled (${disabled.length})` : "Disabled",
+                  },
+                ]
+              : []),
           ]}
           renderLink={({ item, ...props }) => (
             <Link {...props} href={item.href as Route}>
@@ -157,6 +182,13 @@ export default async function MembersPage({
             )}
           </section>
         </>
+      ) : tab === "disabled" ? (
+        <section
+          aria-label="Disabled members"
+          className="rounded-card border-line bg-surface overflow-hidden border"
+        >
+          <DisabledMembers rows={disabled} members={members} />
+        </section>
       ) : (
         <>
           <section

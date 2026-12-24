@@ -134,6 +134,13 @@
       "when": 1798041354678,
       "tag": "0018_ascension_ceiling",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798107127969,
+      "tag": "0019_disabled_members",
+      "breakpoints": true
     }
   ]
 }

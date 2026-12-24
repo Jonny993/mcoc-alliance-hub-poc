@@ -37,29 +37,31 @@ export function PlayersPanel({
         7★ rank 5 and 4 champions of the players
       </h2>
       <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {members.map((member) => {
-          const placed = defenders.filter((d) => d.memberId === member.id);
-          return (
-            <MemberCard
-              key={member.id}
-              member={member}
-              ticked={new Set(placed.map((d) => d.championId))}
-              tickNote="On defense"
-              counter={
-                <span
-                  className={cn(
-                    "ml-1 font-semibold",
-                    placed.length === DEFENDERS_PER_MEMBER ? "text-class-science" : "text-fg",
-                  )}
-                >
-                  {placed.length}/{DEFENDERS_PER_MEMBER}
-                </span>
-              }
-              defenseGlobal={defenseGlobal}
-              globalIcon={globalIcon}
-            />
-          );
-        })}
+        {members
+          .filter((member) => !member.disabled)
+          .map((member) => {
+            const placed = defenders.filter((d) => d.memberId === member.id);
+            return (
+              <MemberCard
+                key={member.id}
+                member={member}
+                ticked={new Set(placed.map((d) => d.championId))}
+                tickNote="On defense"
+                counter={
+                  <span
+                    className={cn(
+                      "ml-1 font-semibold",
+                      placed.length === DEFENDERS_PER_MEMBER ? "text-class-science" : "text-fg",
+                    )}
+                  >
+                    {placed.length}/{DEFENDERS_PER_MEMBER}
+                  </span>
+                }
+                defenseGlobal={defenseGlobal}
+                globalIcon={globalIcon}
+              />
+            );
+          })}
       </div>
     </section>
   );

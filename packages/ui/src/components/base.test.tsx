@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 
+import { Badge } from "./badge";
 import { Card } from "./card";
 import { Icon, iconNames } from "./icon";
 import { Input, SearchField } from "./input";
@@ -41,6 +42,13 @@ describe("Input and SearchField", () => {
     const field = screen.getByRole("searchbox", { name: "Search in roster" });
     await userEvent.type(field, "ho");
     expect(onChange).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Badge", () => {
+  it("marks a problem in the danger tone", () => {
+    render(<Badge tone="danger">Disabled</Badge>);
+    expect(screen.getByText("Disabled")).toHaveClass("text-danger", "border-danger");
   });
 });
 

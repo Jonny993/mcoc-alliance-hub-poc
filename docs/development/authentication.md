@@ -13,22 +13,35 @@ Sign-in uses [Better Auth](https://www.better-auth.com), hosted in `apps/web` (d
 
 ## Roles
 
-| Role      | Who                                                      | Can do                                                                                                  |
-| --------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Hub admin | An account whose verified email is in `HUB_ADMIN_EMAILS` | Everything, in every alliance; creates, renames and deletes alliances (**Alliance settings**, `/admin`) |
-| Officer   | A linked account whose member entry has role `officer`   | War seasons, defense, war plan, rosters, players, invites and accounts of theirs                        |
-| Member    | A linked account whose member entry has role `member`    | Their own roster; war, defense and other rosters read-only, no Admin group                              |
+| Role      | Who                                                      | Can do                                                                                                                              |
+| --------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Hub admin | An account whose verified email is in `HUB_ADMIN_EMAILS` | Everything, in every alliance; creates, renames and deletes alliances (**Alliance settings**, `/admin`), re-enables removed players |
+| Officer   | A linked account whose member entry has role `officer`   | War seasons, defense, war plan, rosters, players, invites and accounts of theirs                                                    |
+| Member    | A linked account whose member entry has role `member`    | Their own roster; war, defense and other rosters read-only, no Admin group                                                          |
 
 An officer cannot demote, remove or unlink themselves, nor an officer somebody else appointed (`alliance_members.officer_appointed_by`). Officers appointed before this was recorded can only be demoted by the hub admin.
 
 Telegram gives no email and LINE is not asked for one, so the hub admin must sign in with Google or Discord.
+
+## Removed players
+
+Removing a member never deletes anything: it sets `alliance_members.disabled_at` (and `disabled_by`). The row keeps the roster, the battlegroup, the names and the account link, but the player is no longer part of the alliance.
+
+- They take no seat, and signing in shows the page of an account outside any alliance.
+- They leave the defense of the open season. Closed seasons are unchanged.
+- Fights already planned in a war stay, marked **Removed**, until an officer removes them. Nothing new can be given to them.
+- Their player links are revoked, and any invite of the same alliance is refused (checked on the server). Their name stays taken.
+- **Members & invites → Disabled** (hub admin only) lists them and re-enables them, as a member, with no new invite. When the chosen battlegroup is full, one of its members is disabled in their place.
+- There is no permanent deletion: an alliance with any member row cannot be deleted, and the profile of a removed player cannot be deleted from the welcome page.
+
+Officers can remove members as before and do not see the Disabled tab. "Disabled" is wording for the hub admin only: officers and members read "Removed".
 
 ## Several methods, one profile
 
 A second method made with the same verified email (Google and Discord) opens the same profile. Telegram and LINE share no email, so signing in with them first creates another profile. To avoid that:
 
 - **Settings → Sign-in methods** connects and disconnects methods while signed in (never the last one). Disconnecting asks a recent sign-in.
-- A profile that is already a double and belongs to no alliance can be deleted from the welcome page ("Delete this profile"), then its method connected to the real one.
+- A profile that is already a double and belongs to no alliance (and is not a removed player) can be deleted from the welcome page ("Delete this profile"), then its method connected to the real one.
 - The profile keeps the email it was created with: the hub admin must have signed up with Google or Discord.
 
 ## Invites
@@ -104,4 +117,4 @@ Until step 1 is done nothing is accessible on Vercel: `/login` says sign-in is n
 
 ## Database
 
-Migration `0014_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, the alliance `tag`, the war `opponent_tag`, and makes `alliance_members.user_id` a reference to `users`. `alliances.owner_user_id` is not used. Migration `0016_player_invites` adds `alliance_invites.member_id`. Migration `0017_officer_appointed_by` adds `alliance_members.officer_appointed_by`. Migration `0015_alliance_slug` adds `alliances.slug` (unique) and gives existing alliances without a tag one made from the initials of their name. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.
+Migration `0014_auth_and_invites` adds `users`, `sessions`, `accounts`, `verifications`, `alliance_invites` and `alliance_accounts`, the alliance `tag`, the war `opponent_tag`, and makes `alliance_members.user_id` a reference to `users`. `alliances.owner_user_id` is not used. Migration `0016_player_invites` adds `alliance_invites.member_id`. Migration `0017_officer_appointed_by` adds `alliance_members.officer_appointed_by`. Migration `0015_alliance_slug` adds `alliances.slug` (unique) and gives existing alliances without a tag one made from the initials of their name. Migration `0019_disabled_members` adds `alliance_members.disabled_at` and `disabled_by`. When Better Auth is upgraded, run `npx auth@<version> generate` against a temporary config to compare its expected schema with `packages/db/src/schema/auth.ts`.
