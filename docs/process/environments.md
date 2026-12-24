@@ -14,6 +14,7 @@ Neon project: `blue-queen-34785208` (region `aws-eu-central-1`, PostgreSQL 18).
 - Vercel project root directory: `apps/web`. Build settings live in [`apps/web/vercel.json`](../../apps/web/vercel.json):
   - `installCommand` pins pnpm 12 (`npx --yes pnpm@12.29.0 install --frozen-lockfile`); Vercel would otherwise pick pnpm 9/10 from the lockfile format.
   - `ignoreCommand` builds only `main` and `develop`; every other branch is skipped.
+  - `regions` runs the functions in Frankfurt (`fra1`), next to the database. In another region every query pays the round trip.
 - Node.js 26 is Vercel's default and matches `engines`.
 - `main` is the Vercel **production branch**; `develop` deploys as a preview with a stable branch URL.
 - Database migrations, then the champion import, run in GitHub Actions after the merge, in parallel with the Vercel build. A schema change that the new code needs can therefore be live a few seconds after the code. Acceptable for the POC; moving deployments into the CI after `migrate` is a future improvement.
