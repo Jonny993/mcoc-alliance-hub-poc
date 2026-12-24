@@ -1,6 +1,6 @@
 {
-  "id": "32e361da-e98f-4918-8e3f-6da4ca1debb7",
-  "prevId": "7dcc0b45-0ab3-447a-b518-f01998c2f37d",
+  "id": "69e32333-cc57-4f6e-8d54-8c812e6f4264",
+  "prevId": "da8b9ce2-02ac-4da4-a9b2-28234ef0134a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -484,6 +484,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "disabled_at": {
+          "name": "disabled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "disabled_by": {
+          "name": "disabled_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -588,6 +600,15 @@
           "tableFrom": "alliance_members",
           "tableTo": "users",
           "columnsFrom": ["officer_appointed_by"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "alliance_members_disabled_by_users_id_fk": {
+          "name": "alliance_members_disabled_by_users_id_fk",
+          "tableFrom": "alliance_members",
+          "tableTo": "users",
+          "columnsFrom": ["disabled_by"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
