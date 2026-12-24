@@ -72,23 +72,23 @@ Components follow shadcn/ui conventions (`components.json`): source owned by the
 
 Import each from its own entry, for example `@mcoc/ui/select`.
 
-| Entry                  | Components                                                                                         |
-| ---------------------- | -------------------------------------------------------------------------------------------------- |
-| `badge`                | `Badge`, `SeasonBadge`                                                                             |
-| `chip`                 | `Chip`, `ChipDot`, `ChipCount`                                                                     |
-| `icon`                 | `Icon` (17 design system names mapped to lucide-react), `iconNames`                                |
-| `input`                | `Input`, `NativeSelect`, `Textarea` (one field look, `sm` for dense tables), `SearchField`         |
-| `select`               | `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem` (Radix, keyboard friendly) |
-| `tabs`                 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`, `SegmentedControl` (accent-filled tab list)      |
-| `nav-tabs`             | `NavTabs`: tabs that are links to sibling pages (pass the router link with `renderLink`)           |
-| `form-dialog`          | `FormDialog`: dialog with a form that asks before discarding what was typed                        |
-| `global-mark`          | `GlobalMark`: the war global icon, with a globe fallback                                           |
-| `accordion`            | `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionContent`: collapsible cards (Radix)    |
-| `card`                 | `Card` (optional section title)                                                                    |
-| `stat-tile`            | `StatTile`                                                                                         |
-| `progress-bar`         | `ProgressBar` (`role="progressbar"`, optional class colour)                                        |
-| `list-row`             | `ListRow`                                                                                          |
-| `avatar`, `page-title` | `Avatar`, `PageTitle`                                                                              |
+| Entry                  | Components                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| `badge`                | `Badge`, `SeasonBadge`                                                                               |
+| `chip`                 | `Chip`, `ChipDot`, `ChipCount`, `ChipPending` (the chip lights up and pulses while its filter loads) |
+| `icon`                 | `Icon` (17 design system names mapped to lucide-react), `iconNames`                                  |
+| `input`                | `Input`, `NativeSelect`, `Textarea` (one field look, `sm` for dense tables), `SearchField`           |
+| `select`               | `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem` (Radix, keyboard friendly)   |
+| `tabs`                 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`, `SegmentedControl` (accent-filled tab list)        |
+| `nav-tabs`             | `NavTabs`: tabs that are links to sibling pages (pass the router link with `renderLink`)             |
+| `form-dialog`          | `FormDialog`: dialog with a form that asks before discarding what was typed                          |
+| `global-mark`          | `GlobalMark`: the war global icon, with a globe fallback                                             |
+| `accordion`            | `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionContent`: collapsible cards (Radix)      |
+| `card`                 | `Card` (optional section title)                                                                      |
+| `stat-tile`            | `StatTile`                                                                                           |
+| `progress-bar`         | `ProgressBar` (`role="progressbar"`, optional class colour)                                          |
+| `list-row`             | `ListRow`                                                                                            |
+| `avatar`, `page-title` | `Avatar`, `PageTitle`                                                                                |
 
 ## Storybook
 
@@ -109,6 +109,7 @@ The phone viewport (390px) is the default; tablet (834px) and desktop (1440px) a
 | `confirm-dialog` | `ConfirmDialog`: asks before a step; `tone="primary"` when nothing is lost                                                              |
 | `notice`         | `Notice`: a boxed sentence about the page (read-only, missing, still to do); `tone="danger"` for a problem                              |
 | `toast`          | `Toaster` (mount once) and `toast()` from sonner, styled with the tokens                                                                |
+| `step-guide`     | `StepGuide`: illustrated instructions, all steps at once (`list`) or one per page with Back and Next (`pages`)                          |
 | `table`          | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`                                               |
 | `tooltip`        | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent`: never the only place for information                                  |
 | `dropdown-menu`  | `DropdownMenu` with items, checkbox items, labels and separators                                                                        |

@@ -7,6 +7,7 @@ PostgreSQL 18 on Neon, accessed through Drizzle ORM from [`@mcoc/db`](../../pack
 | Neon branch     | ID                       | Used by                                          |
 | --------------- | ------------------------ | ------------------------------------------------ |
 | `production`    | `br-bold-shape-bgevax8j` | `main` / production                              |
+| `backup/*`      | rotated by CI            | [Copies of production](../process/backup.md)     |
 | `develop`       | `br-green-boat-bg4w0cgx` | `develop` / test environment                     |
 | `tmp/*`         | short-lived              | Agents, to verify migrations; deleted afterwards |
 | personal branch | your own                 | Local development                                |

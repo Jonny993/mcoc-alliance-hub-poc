@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { defaultTheme } from "@mcoc/ui/themes";
 
+import { installScript } from "@/features/install/install-script";
 import { KeyboardViewportFix } from "@/features/shared/keyboard-viewport-fix";
 import { themeScript } from "@/features/settings/theme-script";
 
@@ -51,6 +52,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         {/* Next.js puts beforeInteractive scripts in <head>, ahead of hydration: no theme flash. */}
         <Script id="theme" strategy="beforeInteractive">
           {themeScript}
+        </Script>
+        <Script id="install" strategy="beforeInteractive">
+          {installScript}
         </Script>
         <KeyboardViewportFix />
         {children}
