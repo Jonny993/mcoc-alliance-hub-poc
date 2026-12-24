@@ -17,6 +17,7 @@ import {
   parseCatalogFilters,
   sortCatalog,
 } from "@/features/catalog/filters";
+import { FilterPending } from "@/features/shared/filter-pending";
 import { LinkPending } from "@/features/shared/link-pending";
 import { SortChips, SortReset } from "@/features/shared/sort-chips";
 import { SearchBox } from "@/features/catalog/search-box";
@@ -104,6 +105,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
           >
             All
             {catalog && <ChipCount hideOnPhone>{catalog.total}</ChipCount>}
+            <FilterPending selected />
           </Link>
         </Chip>
         {classDisplayOrder.map((cls) => (
@@ -122,6 +124,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
               <ChipDot championClass={cls} />
               <span className="max-md:sr-only">{championClassLabels[cls]}</span>
               {catalog && <ChipCount hideOnPhone>{catalog.counts[cls] ?? 0}</ChipCount>}
+              <FilterPending selected />
             </Link>
           </Chip>
         ))}

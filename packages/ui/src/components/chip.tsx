@@ -8,6 +8,25 @@ import { ClassIcon } from "./class-icon";
 export const chipClassName =
   "inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border border-line bg-surface-2 px-3.5 text-control whitespace-nowrap text-fg hover:border-accent-ink aria-pressed:border-accent-ink aria-pressed:bg-accent-soft aria-pressed:text-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft aria-[current=true]:text-accent-ink";
 
+/* While a ChipPending is inside: the state the chip is about to take, pulsing until it has it. */
+const chipPendingClassName = cn(
+  "has-data-pending:motion-safe:animate-pulse",
+  "has-data-[pending=on]:border-accent-ink has-data-[pending=on]:bg-accent-soft has-data-[pending=on]:text-accent-ink",
+  "aria-[current=true]:has-data-[pending=off]:border-line aria-[current=true]:has-data-[pending=off]:bg-surface-2 aria-[current=true]:has-data-[pending=off]:text-fg",
+);
+
+/**
+ * Put inside a chip whose filter is being applied: the chip shows at once that it was tapped,
+ * without changing size. `selected` is the state it is going to.
+ */
+export function ChipPending({ selected }: { selected: boolean }) {
+  return (
+    <span role="status" data-pending={selected ? "on" : "off"} className="sr-only">
+      Loading
+    </span>
+  );
+}
+
 /** The original class icon shown before a class name in a chip. */
 export function ChipDot({ championClass }: { championClass: ChampionClass }) {
   return (
@@ -54,13 +73,19 @@ export interface ChipProps extends ComponentProps<"button"> {
 /** Filter toggle in a row of chips. Selected: accent-soft fill, accent-ink border and label. */
 export function Chip({ selected = false, asChild = false, className, type, ...props }: ChipProps) {
   if (asChild)
-    return <Slot.Root data-slot="chip" className={cn(chipClassName, className)} {...props} />;
+    return (
+      <Slot.Root
+        data-slot="chip"
+        className={cn(chipClassName, chipPendingClassName, className)}
+        {...props}
+      />
+    );
   return (
     <button
       type={type ?? "button"}
       data-slot="chip"
       aria-pressed={selected}
-      className={cn(chipClassName, className)}
+      className={cn(chipClassName, chipPendingClassName, className)}
       {...props}
     />
   );

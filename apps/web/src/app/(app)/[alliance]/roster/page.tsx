@@ -29,6 +29,7 @@ import {
 import { compareClasses } from "@/lib/class-order";
 import { ButtonLink } from "@/features/shared/button-link";
 import { ActionLink } from "@/features/shared/action-link";
+import { FilterPending } from "@/features/shared/filter-pending";
 import { SortChips, SortReset } from "@/features/shared/sort-chips";
 import { defaultAscensionLimits } from "@/features/game/limits";
 import { getAscensionLimits } from "@/features/game/queries";
@@ -301,6 +302,7 @@ export default async function RosterPage({
                     >
                       {chip.text}
                       <ChipCount hideOnPhone>{chip.count}</ChipCount>
+                      <FilterPending selected={!chip.on} />
                     </Link>
                   </Chip>
                 ))}
@@ -318,6 +320,7 @@ export default async function RosterPage({
                     <ClassIcon championClass={value} size={14} />
                     <span className="max-md:sr-only">{championClassLabels[value]}</span>
                     <ChipCount hideOnPhone>{count}</ChipCount>
+                    <FilterPending selected={!filters.championClasses.includes(value)} />
                   </Link>
                 </Chip>
               ))}
@@ -333,6 +336,7 @@ export default async function RosterPage({
                 >
                   To verify
                   <ChipCount>{verifyCount}</ChipCount>
+                  <FilterPending selected={!filters.toVerify} />
                 </Link>
               </Chip>
             </FilterRow>
