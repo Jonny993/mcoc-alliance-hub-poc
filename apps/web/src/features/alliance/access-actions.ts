@@ -17,6 +17,7 @@ import {
   isInviteTokenShape,
 } from "@/features/auth/invite-token";
 import { getAccess, getViewer } from "@/features/auth/access";
+import { withLineParameter } from "@/features/install/browser";
 import { db } from "@/lib/db";
 
 import type { ActionState } from "./actions";
@@ -99,7 +100,9 @@ export async function createInvite(
       expiresAt: inviteExpiry(parsed.data.days),
     });
   revalidatePath("/", "layout");
-  return { ok: true, url: `${await appOrigin()}/invite/${token}`, savedAt: Date.now() };
+  // LINE opens a link with this parameter in the phone's browser instead of its own.
+  const url = withLineParameter(`${await appOrigin()}/invite/${token}`);
+  return { ok: true, url, savedAt: Date.now() };
 }
 
 /** Revokes an invite: the link stops working at once. People who already joined stay. */
