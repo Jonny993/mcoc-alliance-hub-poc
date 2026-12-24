@@ -106,7 +106,8 @@ The phone viewport (390px) is the default; tablet (834px) and desktop (1440px) a
 | `dialog`         | `Dialog` (full screen on phone, centred panel from tablet; on touch screens only a field marked `data-autofocus` is focused on opening) |
 | `sheet`          | `Sheet`: bottom sheet on phone and right panel from tablet; `side="left"` or `"right"` for a fixed edge                                 |
 | `panel`          | `Panel`, `PanelHeader`, `PanelBody`, `PanelFooter`: working side panel (node panels, quick fill)                                        |
-| `confirm-dialog` | `ConfirmDialog`: asks before something is discarded or deleted                                                                          |
+| `confirm-dialog` | `ConfirmDialog`: asks before a step; `tone="primary"` when nothing is lost                                                              |
+| `notice`         | `Notice`: a boxed sentence about the page (read-only, missing, still to do); `tone="danger"` for a problem                              |
 | `toast`          | `Toaster` (mount once) and `toast()` from sonner, styled with the tokens                                                                |
 | `table`          | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`                                               |
 | `tooltip`        | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent`: never the only place for information                                  |

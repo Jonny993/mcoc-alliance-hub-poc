@@ -17,9 +17,11 @@ export interface ConfirmDialogProps {
   /** Set to false to keep it open, with `pending`, until the caller closes it when done. */
   closeOnConfirm?: boolean;
   pending?: boolean;
+  /** "primary" for a step that removes nothing, such as reopening. */
+  tone?: "danger" | "primary";
 }
 
-/** Asks before something is discarded or deleted: a red button to go ahead and one to go back. */
+/** Asks before a step: a button to go ahead (red when something is lost) and one to go back. */
 export function ConfirmDialog({
   open,
   onOpenChange,
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   onConfirm,
   closeOnConfirm = true,
   pending = false,
+  tone = "danger",
 }: ConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -39,7 +42,7 @@ export function ConfirmDialog({
           <DialogDescription>{description}</DialogDescription>
           <div className="flex gap-2">
             <Button
-              variant="danger"
+              variant={tone}
               loading={pending}
               onClick={() => {
                 if (closeOnConfirm) onOpenChange(false);

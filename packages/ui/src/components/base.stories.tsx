@@ -8,6 +8,7 @@ import { Card } from "./card";
 import { Icon, iconNames } from "./icon";
 import { Input, SearchField } from "./input";
 import { ListRow } from "./list-row";
+import { Notice } from "./notice";
 import { ProgressBar } from "./progress-bar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { StatTile } from "./stat-tile";
@@ -165,5 +166,14 @@ export const MemberRows: Story = {
         }
       />
     </ul>
+  ),
+};
+
+export const Notices: StoryObj = {
+  render: () => (
+    <div className="flex flex-col gap-3">
+      <Notice>War 2 is closed: it is shown for reference.</Notice>
+      <Notice tone="danger">Ada changed battlegroup: assign their new defense.</Notice>
+    </div>
   ),
 };

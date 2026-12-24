@@ -18,6 +18,9 @@ import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
 import { db } from "@/lib/db";
 
+import { getSeasonGroups } from "@/features/war/players";
+import { inGroups } from "@/features/war/rules";
+
 import { canPlanDefense } from "./permissions";
 import { getDefenseMembers, getSeasonDefenders } from "./queries";
 import { planAutoFill, planImport, type DefenseCandidate } from "./rules";
@@ -72,7 +75,12 @@ async function openSeason(seasonId: number) {
 }
 
 /** Which of the given candidates still fit today, using the members and rosters as they are now. */
-async function validCandidates(allianceId: number, candidates: readonly DefenseCandidate[]) {
+async function validCandidates(
+  allianceId: number,
+  candidates: readonly DefenseCandidate[],
+  /** Battlegroups of the war in progress, when the target season has one. */
+  groups: ReadonlyMap<number, number> = new Map(),
+) {
   if (candidates.length === 0) return planImport([], [], () => false);
   const memberIds = [...new Set(candidates.map((row) => row.memberId))];
   const [members, owned] = await Promise.all([
@@ -96,7 +104,7 @@ async function validCandidates(allianceId: number, candidates: readonly DefenseC
       .where(inArray(rosterEntries.memberId, memberIds)),
   ]);
   const keys = new Set(owned.map((e) => `${e.memberId}:${e.championId}:${e.stars}`));
-  return planImport(candidates, members, (m, c, s) => keys.has(`${m}:${c}:${s}`));
+  return planImport(candidates, inGroups(members, groups), (m, c, s) => keys.has(`${m}:${c}:${s}`));
 }
 
 const candidateColumns = {
@@ -399,7 +407,11 @@ export async function placeDefender(
 
   const season = await openSeason(input.seasonId);
   const [member] = await db()
-    .select({ battlegroup: allianceMembers.battlegroup, allianceId: allianceMembers.allianceId })
+    .select({
+      id: allianceMembers.id,
+      battlegroup: allianceMembers.battlegroup,
+      allianceId: allianceMembers.allianceId,
+    })
     .from(allianceMembers)
     .where(and(eq(allianceMembers.id, input.memberId), isNull(allianceMembers.disabledAt)))
     .limit(1);
@@ -407,7 +419,8 @@ export async function placeDefender(
     return { ok: false, message: "That season or member no longer exists." };
   }
   if (season.closedAt) return CLOSED;
-  if (member.battlegroup !== input.battlegroup) {
+  // While a war is in progress its battlegroups count, not the ones of today.
+  if (inGroups([member], await getSeasonGroups(season.id))[0]?.battlegroup !== input.battlegroup) {
     return { ok: false, message: `That member is not in battlegroup ${input.battlegroup}.` };
   }
 
@@ -562,7 +575,7 @@ export async function importDefense(
   if (wanted.length === 0) {
     return { ok: false, message: "There is nothing to import for that selection." };
   }
-  const plan = await validCandidates(target.allianceId, wanted);
+  const plan = await validCandidates(target.allianceId, wanted, await getSeasonGroups(seasonId));
 
   const groups = scope === "all" ? [1, 2, 3] : [Number(scope)];
   await db()
@@ -600,7 +613,7 @@ export async function autoFillBattlegroup(
   if (!season) return { ok: false, message: "That season no longer exists." };
   if (season.closedAt) return CLOSED;
 
-  const groupMembers = await db()
+  const activeMembers = await db()
     .select({
       id: allianceMembers.id,
       inGameName: allianceMembers.inGameName,
@@ -609,12 +622,11 @@ export async function autoFillBattlegroup(
     })
     .from(allianceMembers)
     .where(
-      and(
-        eq(allianceMembers.allianceId, season.allianceId),
-        eq(allianceMembers.battlegroup, battlegroup),
-        isNull(allianceMembers.disabledAt),
-      ),
+      and(eq(allianceMembers.allianceId, season.allianceId), isNull(allianceMembers.disabledAt)),
     );
+  const groupMembers = inGroups(activeMembers, await getSeasonGroups(seasonId)).filter(
+    (member) => member.battlegroup === battlegroup,
+  );
   const [members, defenders] = await Promise.all([
     getDefenseMembers(groupMembers),
     getSeasonDefenders(seasonId).then((all) => all.filter((d) => d.battlegroup === battlegroup)),
