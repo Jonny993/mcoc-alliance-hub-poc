@@ -27,7 +27,7 @@ feature/* ──PR──▶ develop ──(merge)──▶ CI + deploy to test
 `.github/workflows/ci.yml` runs on every push to `develop` and `main` (that is, after a merge) and can be started manually:
 
 1. **checks** – format, lint, type-check, unit tests, build.
-2. **migrate** – applies database migrations to the Neon branch of the matching GitHub environment.
+2. **migrate** – on `main`, first [backs up the production database](backup.md) and stops if that fails; then applies database migrations to the Neon branch of the matching GitHub environment.
 3. **e2e** – Playwright on mobile and desktop projects against a production build connected to the same database; `/api/health` must report `ok`. The HTML report is uploaded when tests fail.
 
 Runs for the same branch are queued, never cancelled, so migrations are not interrupted.
