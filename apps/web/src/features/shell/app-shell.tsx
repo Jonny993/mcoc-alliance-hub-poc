@@ -9,6 +9,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { BottomNav, NavRail, Sidebar, type NavItem } from "@mcoc/ui/app-nav";
 import { Logo } from "@mcoc/ui/logo";
 
+import { InstallButton } from "@/features/install/install-button";
 import { appLogoVariant } from "@/lib/brand";
 
 import { bottomItems, isShown, moreIds, navGroups, sectionIdForPath } from "./navigation";
@@ -135,6 +136,7 @@ export function AppShell({
               )}
             </div>
           </div>
+          <InstallButton />
         </header>
 
         <main className="flex flex-1 flex-col px-4 pt-2 pb-[calc(var(--spacing-nav-bottom)+env(safe-area-inset-bottom)/2+1.5rem)] md:px-6 md:pt-6 md:pb-8 lg:px-8">

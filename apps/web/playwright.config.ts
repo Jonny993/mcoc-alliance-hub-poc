@@ -15,6 +15,11 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
+    // This device has been asked to install already: the prompt would cover the page under test.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL, localStorage: [{ name: "mcoc-install-asked", value: "1" }] }],
+    },
   },
   // Mobile first: phones are the primary targets, desktop is checked too.
   projects: [

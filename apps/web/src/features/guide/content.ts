@@ -23,6 +23,10 @@ export const guideTopics: Record<GuideAudience, readonly GuideTopic[]> = {
       title: "First steps",
       steps: [
         {
+          title: "Install the app",
+          body: "Tap the download icon at the top, or open Settings and tap How to install. You stay signed in and open it like any other app.",
+        },
+        {
           title: "Find your way around",
           body: "On a phone, Roster, Defense, War and Settings are in the bar at the bottom; everything else is under More. On larger screens everything is in the menu on the left.",
         },

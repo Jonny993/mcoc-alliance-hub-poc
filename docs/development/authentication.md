@@ -54,6 +54,14 @@ A second method made with the same verified email (Google and Discord) opens the
 - Local development with no provider configured opens the whole app as the hub admin (never on Vercel). A local production build (`pnpm start`, e2e) also needs `LOCAL_OPEN_ACCESS=true`.
 - **From a phone on the same network** (`http://<pc-ip>:3000`, `pnpm dev` only): sign-in and invite links follow the address used, when `BETTER_AUTH_URL` is unset or on `localhost`. Add `http://<pc-ip>:3000/api/auth/callback/discord` to the redirects of the Discord app. Google does not accept IP addresses and Telegram needs HTTPS, so neither works this way.
 
+## In-app browsers and installing
+
+Invite links are often opened inside the browser of a chat app, which does not keep the sign-in.
+
+- Invite links carry `openExternalBrowser=1`, which makes LINE open them in the phone's browser.
+- `/login` and `/invite/<token>` detect other in-app browsers (`features/install/browser.ts`) and offer **Open in browser** (tried at once on Android) and **Copy link**. Not every app can be detected, so phones always see a small **Copy link**.
+- The first time someone is inside an alliance the app offers to install itself: the browser's own prompt in Chrome and Edge, illustrated steps elsewhere. **Remind me later** and the close button do the same. In a browser the header always keeps an install icon (the installed app does not show it), and **Settings** has the entry. The "already asked" mark lives in the device's local storage.
+
 ## Environment variables
 
 Names only, never values in chat, issues or logs. Set them in Vercel (Project → Settings → Environment Variables) per environment and in `.env` locally.

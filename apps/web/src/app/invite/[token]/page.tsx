@@ -8,6 +8,7 @@ import { isDisabledIn } from "@/features/alliance/disable";
 import { AcceptInviteButton } from "@/features/auth/accept-invite-button";
 import { hashInviteToken, inviteStatus, isInviteTokenShape } from "@/features/auth/invite-token";
 import { getSessionUser } from "@/features/auth/session";
+import { InAppGate } from "@/features/install/in-app-gate";
 import { appLogoVariant } from "@/lib/brand";
 import { db } from "@/lib/db";
 
@@ -36,9 +37,11 @@ async function findInvite(token: string) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-5 p-6">
-      {children}
-    </main>
+    <InAppGate>
+      <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-5 p-6">
+        {children}
+      </main>
+    </InAppGate>
   );
 }
 
