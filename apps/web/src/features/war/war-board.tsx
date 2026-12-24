@@ -430,7 +430,7 @@ export function WarBoard({
                             ? `Path ${plan.path}`
                             : "No path"}
                       </span>
-                      {canEdit && (
+                      {canEdit && !disabled && (
                         <button
                           type="button"
                           aria-label={`Edit the team of ${plan.name}`}

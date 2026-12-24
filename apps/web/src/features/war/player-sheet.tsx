@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { matchesName } from "@mcoc/ui/champion-picker";
@@ -126,12 +125,6 @@ export function PlayerSheet({
       <Panel onClose={() => (changed ? setAsking(true) : onClose())}>
         <PanelHeader title={member.name} />
         <PanelBody>
-          {member.disabled && (
-            <p className="text-small text-fg-muted flex items-center gap-2">
-              <Badge tone="danger">Disabled</Badge>
-              What was planned stays. Nothing new can be added.
-            </p>
-          )}
           <p className="text-small text-fg-muted" aria-live="polite">
             {plan.path ? `Path ${plan.path} · ` : ""}
             {plan.champions.length}/{limit} champions
@@ -184,12 +177,9 @@ export function PlayerSheet({
             </ul>
           </section>
 
-          <section
-            aria-label="Add a champion"
-            className={member.disabled ? "hidden" : "flex shrink-0 flex-col gap-2"}
-          >
+          <section aria-label="Add a champion" className="flex shrink-0 flex-col gap-2">
             <h3 className={heading}>Add a champion</h3>
-            {member.disabled ? null : full ? (
+            {full ? (
               <p className="text-small text-fg-muted">The team is complete.</p>
             ) : (
               <ChampionSearch

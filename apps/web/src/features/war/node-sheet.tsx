@@ -188,7 +188,6 @@ export function WarNodeSheet({
   /** A removed player already planned on this node: they stay until an officer changes it. */
   const planned = members.find((m) => m.disabled && m.id === saved?.memberId);
   const kept = planned !== undefined && planned.id === memberId ? planned : undefined;
-  const playerName = owner?.member.name ?? kept?.name;
   const attackerStars = kept
     ? (saved?.stars ?? undefined)
     : (owner?.entry.stars ?? selected?.entry.stars ?? saved?.stars ?? undefined);
@@ -358,12 +357,24 @@ export function WarNodeSheet({
                     danger={conflict}
                   />
                   <span className="text-small font-semibold">{shownChampion.name}</span>
-                  <span className="text-caption text-fg-muted min-h-8">
-                    {owner
-                      ? `${owner.member.name} · ${owner.entry.stars}★ ${championStats(owner.entry)}`
-                      : (playerName ?? "No player yet")}
-                  </span>
-                  {kept && <Badge tone="danger">Disabled</Badge>}
+                  {kept ? (
+                    // Beside the name, within the two lines every player line has: a long name
+                    // wraps, then is cut, and the buttons of both sides stay level.
+                    <span className="flex min-h-8 max-w-full items-start justify-center gap-1.5">
+                      <span className="text-caption text-fg-muted line-clamp-2 min-w-0 wrap-anywhere">
+                        {kept.name}
+                      </span>
+                      <Badge tone="danger" className="shrink-0">
+                        Disabled
+                      </Badge>
+                    </span>
+                  ) : (
+                    <span className="text-caption text-fg-muted min-h-8">
+                      {owner
+                        ? `${owner.member.name} · ${owner.entry.stars}★ ${championStats(owner.entry)}`
+                        : "No player yet"}
+                    </span>
+                  )}
                   {canEdit && (
                     <Button
                       size="sm"
