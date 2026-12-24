@@ -6,6 +6,7 @@ import { defaultTheme } from "@mcoc/ui/themes";
 
 import { splashStartupImages } from "@/features/install/splash-sizes";
 import { installScript } from "@/features/install/install-script";
+import { LaunchSplash } from "@/features/shared/launch-splash";
 import { KeyboardViewportFix } from "@/features/shared/keyboard-viewport-fix";
 import { themeScript } from "@/features/settings/theme-script";
 
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <Script id="install" strategy="beforeInteractive">
           {installScript}
         </Script>
+        <LaunchSplash />
         <KeyboardViewportFix />
         {children}
       </body>
