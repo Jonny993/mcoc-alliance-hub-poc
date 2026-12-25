@@ -74,6 +74,8 @@ export interface CardReading {
   signature: number | null;
   /** 0 = none, null = could not be read (crest present but unclear, or card cut off). */
   ascension: number | null;
+  /** The ascension was read, but another value looks much the same at this size. */
+  ascensionDoubt?: boolean;
   championClass: ChampionClass | null;
   /** Best guesses for the champion, best first. */
   candidates: Candidate[];

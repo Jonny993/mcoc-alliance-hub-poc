@@ -60,6 +60,61 @@ describe("mergeReadings", () => {
     expect(b?.issues).toEqual([]);
   });
 
+  it("asks to check an ascension read with some doubt, unless another screenshot is sure of it", () => {
+    const doubt = reading("dust", 7, { ascension: 3, ascensionDoubt: true });
+    expect(mergeReadings([doubt])[0]?.issues).toEqual(["ascension-doubt"]);
+    expect(mergeReadings([doubt, reading("dust", 7, { ascension: 3 })])[0]?.issues).toEqual([]);
+  });
+
+  describe("a row seen again with its art covered", () => {
+    const row = (sourceIndex: number, y: number, ids: string[], signatures: number[]) =>
+      ids.map((id, i) =>
+        reading(id, 7, {
+          sourceIndex,
+          signature: signatures[i]!,
+          box: { x: i * 100, y, width: 80, height: 45 },
+          // The art tells nothing here: it is different for every sighting.
+          fingerprint: Float32Array.from({ length: 8 }, (_, n) =>
+            n === i + sourceIndex * 4 ? 1 : 0,
+          ),
+        }),
+      );
+    const clear = row(0, 300, ["dust", "korg", "void", "thing"], [200, 120, 80, 60]);
+
+    it("joins the card taken for another champion when the rest of the row is the same", () => {
+      const covered = row(1, 20, ["dust", "korg", "void", "yondu"], [200, 120, 80, 60]);
+      for (const [i, card] of covered.slice(0, 3).entries()) {
+        card.fingerprint = clear[i]!.fingerprint;
+      }
+      expect(mergeReadings([...clear, ...covered])).toHaveLength(4);
+    });
+
+    it("keeps it when its values differ, or when the row is another one", () => {
+      const other = row(1, 20, ["dust", "korg", "void", "yondu"], [200, 120, 80, 100]);
+      for (const [i, card] of other.slice(0, 3).entries()) {
+        card.fingerprint = clear[i]!.fingerprint;
+      }
+      expect(mergeReadings([...clear, ...other])).toHaveLength(5);
+      const next = row(1, 20, ["galan", "medusa", "okoye", "yondu"], [200, 120, 80, 60]);
+      expect(mergeReadings([...clear, ...next])).toHaveLength(8);
+    });
+  });
+
+  it("trusts a low score only when it is far ahead of the others", () => {
+    const issues = (first: number, second: number) =>
+      mergeReadings([
+        reading("dust", 7, {
+          candidates: [
+            { id: "dust", score: first },
+            { id: "korg", score: second },
+          ],
+        }),
+      ])[0]?.issues;
+    expect(issues(0.58, 0.31)).toEqual([]);
+    expect(issues(0.58, 0.45)).toContain("low-confidence");
+    expect(issues(0.44, 0.1)).toContain("low-confidence");
+  });
+
   it("flags a portrait match that is not clearly ahead", () => {
     const [card] = mergeReadings([
       reading("dust", 7, {

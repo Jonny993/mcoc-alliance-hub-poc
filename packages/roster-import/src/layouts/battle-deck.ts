@@ -27,6 +27,9 @@ const PITCH_TOLERANCE = 0.12;
 /** Distance between two cards of a row, and between two rows of cards, in star pitches. Always the same grid. */
 const CARD_PITCHES = 204 / 25;
 const ROW_PITCHES = 258 / 25;
+/** How far from the grid a card may be found, as a share of the distance between two of them. */
+const COLUMN_TOLERANCE = 0.12;
+const ROW_TOLERANCE = 0.08;
 
 /** Light, neutral-to-cool pixels (silver stars) and gold ones (stars of champions that are not awakened). */
 export function isStarPixel(r: number, g: number, b: number): boolean {
@@ -37,35 +40,105 @@ export function isStarPixel(r: number, g: number, b: number): boolean {
   return silver || gold;
 }
 
+/** A row of stars, with the space between them on the whole screen (`pitch`) and in this very row. */
 interface StarRow {
   /** Centre of the first star. */
   x: number;
   y: number;
   stars: number;
   pitch: number;
+  /** Null when the row has too few stars, or uneven ones, to measure it. */
+  ownPitch: number | null;
 }
+
+/** The champions already drafted are listed on the left with smaller stars (0.8 of those of the cards). */
+const SMALLER_STARS = 0.9;
 
 /**
  * Stars of a champion that is already in the battle deck: the whole card is dimmed, so the silver
  * is a darker grey. Used as a second pass, never alone, so it cannot add stray blobs on its own.
  */
-export function isDimStarPixel(r: number, g: number, b: number): boolean {
+export function isDimStarPixel(r: number, g: number, b: number, darkest: number): boolean {
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
-  return min > 85 && max < 165 && max - min < 50 && b >= r - 10;
+  return min > darkest && max < 165 && max - min < 50 && b >= r - 10;
 }
+
+/**
+ * How dark a dimmed star may be. No single limit suits every screenshot: with a low one the tips of the stars touch
+ * and a row becomes one blob, with a high one a blurred star falls apart.
+ */
+const DIM_LIMITS = [85, 100, 72] as const;
 
 /** Star rows of the bright cards plus those of the dimmed ones (drafted champions), when the screen has both. */
 export function findStarRows(image: RgbaImage): StarRow[] {
-  const bright = findStarRowsWith(image, isStarPixel);
-  const dim = findStarRowsWith(image, (r, g, b) => isStarPixel(r, g, b) || isDimStarPixel(r, g, b));
-  if (dim.length <= bright.length) return bright;
-  // The dim pass finds the bright cards too: keep the rows of the first pass and add what only the second found.
-  const pitch = bright[0]?.pitch ?? dim[0]?.pitch ?? 25;
-  const extra = dim.filter(
-    (d) => !bright.some((b) => Math.abs(b.x - d.x) < pitch * 2 && Math.abs(b.y - d.y) < pitch * 2),
-  );
-  return [...bright, ...extra].sort((a, b) => a.y - b.y || a.x - b.x);
+  const findDim = (darkest: number) =>
+    findStarRowsWith(image, (r, g, b) => isStarPixel(r, g, b) || isDimStarPixel(r, g, b, darkest));
+  const brightRows = findStarRowsWith(image, isStarPixel);
+  const passes = [findDim(DIM_LIMITS[0])];
+  // Most screenshots have no dimmed card: then one look is enough. A dimmed row can also show only some of its stars.
+  if (
+    passes[0]!.length > brightRows.length ||
+    hasSmallerStars(brightRows, passes[0]!) ||
+    brightRows.some((r) => r.ownPitch === null)
+  ) {
+    passes.push(...DIM_LIMITS.slice(1).map(findDim));
+  }
+  const dim = passes.reduce((a, b) => (countStrong(b) > countStrong(a) ? b : a));
+  // When every card is dimmed, the bright rows are only those of the list of drafted champions.
+  // With one bright card or none there is no grid to check the bright rows against: the dim pass has it.
+  const bright = hasSmallerStars(brightRows, dim)
+    ? []
+    : keepGridAligned(brightRows, countStrong(brightRows) >= 2 ? brightRows : dim);
+  if (dim.length <= bright.length && bright.every((r) => r.ownPitch !== null)) return bright;
+  // The dim passes find the bright cards too: keep the rows of the first pass and add what only the others found.
+  const pitch = bright[0]?.pitch ?? dim[0]!.pitch;
+  const isNear = (a: StarRow, b: StarRow) =>
+    Math.abs(a.x - b.x) < pitch * 2 && Math.abs(a.y - b.y) < pitch * 2;
+  const firstColumn = Math.min(...dim.filter((r) => r.stars >= 5).map((r) => r.x));
+  const rows = [...bright];
+  for (const row of [dim, ...passes.filter((pass) => pass !== dim)].flat()) {
+    // A star that did not show in one pass may show in another: the fullest row is the right one.
+    const known = rows.findIndex((other) => isNear(other, row));
+    // A few dim spots are weak evidence: one pass must do, and rows fill up from the left, so none is left of all cards.
+    if (
+      known < 0 &&
+      (row.ownPitch !== null || (passes[0]!.includes(row) && row.x > firstColumn - pitch))
+    )
+      rows.push(row);
+    else if (known < 0) continue;
+    else if (row.ownPitch !== null && row.stars > rows[known]!.stars) rows[known] = row;
+  }
+  return keepGridAligned(rows).sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+/** Whether `rows` are stars of a smaller kind than those of `cards` (all rows of one pass have the same pitch). */
+const hasSmallerStars = (rows: StarRow[], cards: StarRow[]) =>
+  (rows[0]?.pitch ?? 0) < (cards[0]?.pitch ?? 0) * SMALLER_STARS;
+
+const countStrong = (rows: StarRow[]) => rows.filter((r) => r.stars >= 5).length;
+
+/** Space between the stars of one row, when there are enough of them and they are evenly spaced. */
+function measurePitch(stars: readonly { x: number }[]): number | null {
+  if (stars.length < 5) return null;
+  const pitch = (stars[stars.length - 1]!.x - stars[0]!.x) / (stars.length - 1);
+  const even = stars.every((s, i) => Math.abs(s.x - stars[0]!.x - i * pitch) <= pitch * 0.15);
+  return even ? pitch : null;
+}
+
+/**
+ * Leaves out the list of drafted champions. It has rows of stars like the cards, but smaller and on another
+ * grid: with them the cards, which are the ones to read, would not line up and be dropped.
+ */
+function dropDraftedList(rows: StarRow[]): StarRow[] {
+  const biggest = Math.max(0, ...rows.map((r) => r.ownPitch ?? 0));
+  const isSmaller = (r: StarRow) => r.ownPitch !== null && r.ownPitch < biggest * SMALLER_STARS;
+  if (!rows.some(isSmaller)) return rows;
+  const cards = rows.filter((r) => !isSmaller(r));
+  // The space measured on the whole screen mixed the two sizes.
+  const pitches = cards.flatMap((r) => (r.ownPitch === null ? [] : [r.ownPitch]));
+  const pitch = pitches.reduce((a, b) => a + b, 0) / pitches.length;
+  return cards.map((r) => ({ ...r, pitch }));
 }
 
 function findStarRowsWith(
@@ -125,7 +198,13 @@ function findStarRowsWith(
       // A row needs at least two stars to be told apart from a stray blob, except
       // on cards with a single star, where the blob must sit alone with room around it.
       if (card.length >= 1 && card.length <= MAX_STARS) {
-        rows.push({ x: card[0]!.x, y: card[0]!.y, stars: card.length, pitch });
+        rows.push({
+          x: card[0]!.x,
+          y: card[0]!.y,
+          stars: card.length,
+          pitch,
+          ownPitch: measurePitch(card),
+        });
       }
       card = [];
     };
@@ -135,7 +214,7 @@ function findStarRowsWith(
     }
     flush();
   }
-  return snapToGrid(keepGridAligned(rows.filter((r) => r.stars >= 2)));
+  return snapToGrid(keepGridAligned(dropDraftedList(rows.filter((r) => r.stars >= 2))));
 }
 
 /**
@@ -163,32 +242,20 @@ function snapToGrid(rows: StarRow[]): StarRow[] {
     return (v) => intercept + slope * index(v);
   };
   const strong = rows.filter((r) => r.stars >= 5);
-  const xs = [...new Set(strong.map((r) => Math.round(r.x)))].sort((a, b) => a - b);
-  const xGaps = xs
-    .slice(1)
-    .map((v, i) => v - xs[i]!)
-    .filter((g) => g > 20);
-  const ys = [...new Set(strong.map((r) => Math.round(r.y)))].sort((a, b) => a - b);
-  const yGaps = ys
-    .slice(1)
-    .map((v, i) => v - ys[i]!)
-    .filter((g) => g > 20);
-  const xPitch = xGaps.length > 0 ? Math.min(...xGaps) : 0;
-  const yPitch = yGaps.length > 0 ? Math.min(...yGaps) : 0;
-  const fitX =
-    xPitch > 0 && xs.length >= 3
-      ? snap(
-          rows.map((r) => r.x),
-          xPitch,
-        )
-      : (v: number) => v;
-  const fitY =
-    yPitch > 0 && ys.length >= 3
-      ? snap(
-          rows.map((r) => r.y),
-          yPitch,
-        )
-      : (v: number) => v;
+  if (strong.length === 0) return rows;
+  const { pitch } = strong[0]!;
+  const fit = (axis: "x" | "y", expected: number, tolerance: number) => {
+    const positions = strong.map((r) => r[axis]);
+    // With fewer than three columns (or rows) there is nothing to average out.
+    if (new Set(positions.map(Math.round)).size < 3) return (v: number) => v;
+    const { step } = findGrid(positions, expected, tolerance);
+    return snap(
+      rows.map((r) => r[axis]),
+      step,
+    );
+  };
+  const fitX = fit("x", pitch * CARD_PITCHES, COLUMN_TOLERANCE);
+  const fitY = fit("y", pitch * ROW_PITCHES, ROW_TOLERANCE);
   return rows.map((r) => ({ ...r, x: fitX(r.x), y: fitY(r.y) }));
 }
 
@@ -199,31 +266,56 @@ function onGrid(value: number, origin: number, step: number, tolerance: number):
 }
 
 /**
+ * Where the grid starts and how far apart its lines are, along one side: of the likely distances, the one that most of
+ * the cards agree on. One card found a star too late must not decide for all the others.
+ */
+function findGrid(positions: number[], expected: number, tolerance: number) {
+  const values = [...new Set(positions.map(Math.round))].sort((a, b) => a - b);
+  const gaps = values
+    .slice(1)
+    .map((v, i) => v - values[i]!)
+    // Two cards are never much closer than that: one of them would be a false one.
+    .filter((g) => g > expected * 0.7);
+  const close = gaps.filter((g) => Math.abs(g / expected - 1) < 0.04);
+  // A short deck has one row of cards: the stars tell how far away another one would be.
+  const steps = [
+    ...(gaps.length > 0 ? [Math.min(...gaps)] : []),
+    ...(close.length > 0 ? [median(close)] : []),
+    expected,
+  ];
+  let best = { origin: values[0]!, step: steps[0]!, cards: 0 };
+  for (const step of steps) {
+    for (const origin of values) {
+      const cards = positions.filter((v) => onGrid(v, origin, step, step * tolerance)).length;
+      if (cards > best.cards) best = { origin, step, cards };
+    }
+  }
+  return {
+    step: best.step,
+    includes: (v: number) => onGrid(v, best.origin, best.step, best.step * tolerance),
+  };
+}
+
+/**
  * Cards sit on a regular grid. Light blobs elsewhere (a bright eye, a badge) can
  * look like a couple of stars; they do not line up with the grid of the cards
- * that are clearly full rows of stars, so they are dropped.
+ * that are clearly full rows of stars, so they are dropped. `reference` holds those cards.
  */
-function keepGridAligned(rows: StarRow[]): StarRow[] {
-  const strong = rows.filter((r) => r.stars >= 5);
+function keepGridAligned(rows: StarRow[], reference: StarRow[] = rows): StarRow[] {
+  const strong = reference.filter((r) => r.stars >= 5);
   if (strong.length < 2) return rows;
-  const xs = [...new Set(strong.map((r) => Math.round(r.x)))].sort((a, b) => a - b);
-  const xGaps: number[] = [];
-  for (let i = 1; i < xs.length; i++) {
-    if (xs[i]! - xs[i - 1]! > 20) xGaps.push(xs[i]! - xs[i - 1]!);
-  }
-  // A short deck has one row of cards: the stars tell how far away another one would be.
-  const cardPitch = xGaps.length > 0 ? Math.min(...xGaps) : strong[0]!.pitch * CARD_PITCHES;
-  const ys = [...new Set(strong.map((r) => Math.round(r.y)))].sort((a, b) => a - b);
-  const yGaps: number[] = [];
-  for (let i = 1; i < ys.length; i++) {
-    if (ys[i]! - ys[i - 1]! > 20) yGaps.push(ys[i]! - ys[i - 1]!);
-  }
-  const rowPitch = yGaps.length > 0 ? Math.min(...yGaps) : strong[0]!.pitch * ROW_PITCHES;
-  return rows.filter((r) => {
-    const xOk = onGrid(r.x, xs[0]!, cardPitch, cardPitch * 0.12);
-    const yOk = onGrid(r.y, ys[0]!, rowPitch, rowPitch * 0.08);
-    return xOk && yOk;
-  });
+  const { pitch } = strong[0]!;
+  const columns = findGrid(
+    strong.map((r) => r.x),
+    pitch * CARD_PITCHES,
+    COLUMN_TOLERANCE,
+  );
+  const lines = findGrid(
+    strong.map((r) => r.y),
+    pitch * ROW_PITCHES,
+    ROW_TOLERANCE,
+  );
+  return rows.filter((r) => columns.includes(r.x) && lines.includes(r.y));
 }
 
 function rect(row: StarRow, k: number, dx: number, dy: number, w: number, h: number): Rect {

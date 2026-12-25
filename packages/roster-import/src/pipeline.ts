@@ -1,4 +1,4 @@
-import { readAscension } from "./ascension";
+import { isSmallDigit, readAscension } from "./ascension";
 import { readClassIcon } from "./class-icon";
 import { prepareForOcr } from "./image";
 import { readLineNumbers } from "./digits";
@@ -138,6 +138,7 @@ async function readCard(
     rank,
     signature,
     ascension,
+    ascensionDoubt: ascension === 3 && !!card.ascensionDigit && isSmallDigit(card.ascensionDigit),
     championClass,
     candidates: portraits.match(image, card.portrait, { championClass, limit: 3 }),
     rankLineText,
