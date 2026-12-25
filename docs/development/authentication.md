@@ -27,6 +27,8 @@ Telegram gives no email and LINE is not asked for one, so the hub admin must sig
 
 Removing a member never deletes anything: it sets `alliance_members.disabled_at` (and `disabled_by`). The row keeps the roster, the battlegroup, the names and the account link, but the player is no longer part of the alliance.
 
+Deleting a roster is separate from removing a member: officers and the hub admin (never the member themselves) can delete a member's whole roster from the roster page, after a confirmation that lists what goes. It removes the roster entries, the member's defenders on the open season defense and, in open wars (the latest war of the open season, or a reopened one), their planned fights (the attacker and the recorded deaths are cleared from the nodes, so the counters go; the enemy defender, strategy and video stay) and the champions they bring. The member, their account link, closed wars and closed seasons stay. It is one SQL statement (`features/roster/delete-roster.ts`).
+
 - They take no seat, and signing in shows the page of an account outside any alliance.
 - They leave the defense of the open season. Closed seasons are unchanged.
 - Fights already planned in a war stay, marked **Removed**, until an officer removes them. Nothing new can be given to them.
