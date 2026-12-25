@@ -68,6 +68,7 @@ export function WarNodeSheet({
   immune,
   limit,
   canEdit,
+  closed = false,
   nodeEffects,
   defenseGlobal,
   attackGlobal,
@@ -92,6 +93,8 @@ export function WarNodeSheet({
   immune: ReadonlySet<number>;
   limit: number;
   canEdit: boolean;
+  /** The war is closed, which is why nothing can be changed. */
+  closed?: boolean;
   nodeEffects: readonly { title: string; effect: string }[];
   defenseGlobal: GlobalView | undefined;
   attackGlobal: GlobalView | undefined;
@@ -185,8 +188,19 @@ export function WarNodeSheet({
   /** The counter as saved, for when nobody can bring it any more (it still has to be visible). */
   const saved = current?.attacker?.champion.id === championId ? current?.attacker : undefined;
   const shownChampion = selected?.entry ?? saved?.champion;
-  /** A removed player already planned on this node: they stay until an officer changes it. */
-  const planned = members.find((m) => m.disabled && m.id === saved?.memberId);
+  /**
+   * The saved player when they cannot be picked (removed, or not in this battlegroup of the war), and
+   * always when only looking: they stay on the node until an officer changes it.
+   */
+  const savedMember = members.find((m) => m.id === saved?.memberId);
+  const planned =
+    saved?.memberId != null && (!canEdit || !savedMember || savedMember.disabled)
+      ? {
+          id: saved.memberId,
+          name: savedMember?.name ?? saved.memberName ?? "",
+          removed: savedMember?.disabled ?? false,
+        }
+      : undefined;
   const kept = planned !== undefined && planned.id === memberId ? planned : undefined;
   const attackerStars = kept
     ? (saved?.stars ?? undefined)
@@ -364,9 +378,11 @@ export function WarNodeSheet({
                       <span className="text-caption text-fg-muted line-clamp-2 min-w-0 wrap-anywhere">
                         {kept.name}
                       </span>
-                      <Badge tone="danger" className="shrink-0">
-                        Removed
-                      </Badge>
+                      {kept.removed && (
+                        <Badge tone="danger" className="shrink-0">
+                          Removed
+                        </Badge>
+                      )}
                     </span>
                   ) : (
                     <span className="text-caption text-fg-muted min-h-8">
@@ -497,7 +513,12 @@ export function WarNodeSheet({
                     }
                   >
                     <option value="">No player yet</option>
-                    {planned && <option value={planned.id}>{planned.name} · removed</option>}
+                    {planned && (
+                      <option value={planned.id}>
+                        {planned.name}
+                        {planned.removed ? " · removed" : ""}
+                      </option>
+                    )}
                     {teamFirst(
                       reachable(selected.owners),
                       nodes,
@@ -663,7 +684,9 @@ export function WarNodeSheet({
               )}
             </>
           ) : (
-            <p className="text-small text-fg-muted">Only officers can change the war plan.</p>
+            <p className="text-small text-fg-muted">
+              {closed ? "This war is closed." : "Only officers can change the war plan."}
+            </p>
           )}
         </PanelFooter>
       </Panel>

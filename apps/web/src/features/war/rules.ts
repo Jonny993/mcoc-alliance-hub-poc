@@ -1,3 +1,5 @@
+import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
+
 import { exportName } from "@/features/defense/types";
 import { pickableChampions } from "@/features/defense/rules";
 import type { OwnedChampion } from "@/features/defense/types";
@@ -168,6 +170,51 @@ export function playerPlans(
       conflicts: routeConflicts(mine.map((n) => n.node)),
       overLimit: champions.size > limit,
     };
+  });
+}
+
+/**
+ * A war is closed once the next one is opened, unless an officer reopened it. All the wars of a
+ * closed season are.
+ */
+export function isWarClosed(
+  war: { number: number; reopened: boolean },
+  seasonWars: readonly { number: number }[],
+  seasonClosed: boolean,
+): boolean {
+  return seasonClosed || (!war.reopened && seasonWars.some((other) => other.number > war.number));
+}
+
+/**
+ * The members as they were placed in a war or season: in the battlegroup recorded for it, or their
+ * current one when nothing was recorded.
+ */
+export function inGroups<T extends { id: number; battlegroup: number }>(
+  members: readonly T[],
+  groups: ReadonlyMap<number, number>,
+): T[] {
+  return members.map((member) => ({
+    ...member,
+    battlegroup: groups.get(member.id) ?? member.battlegroup,
+  }));
+}
+
+/**
+ * Who plays in another battlegroup than in the war before and does not have a whole defense there
+ * yet.
+ */
+export function movedWithoutDefense<T extends { id: number }>(
+  members: readonly T[],
+  now: ReadonlyMap<number, number>,
+  before: ReadonlyMap<number, number>,
+  defenders: readonly { memberId: number; battlegroup: number }[],
+): (T & { from: number; to: number })[] {
+  return members.flatMap((member) => {
+    const from = before.get(member.id);
+    const to = now.get(member.id);
+    if (from === undefined || to === undefined || from === to) return [];
+    const placed = defenders.filter((d) => d.memberId === member.id && d.battlegroup === to).length;
+    return placed < DEFENDERS_PER_MEMBER ? [{ ...member, from, to }] : [];
   });
 }
 

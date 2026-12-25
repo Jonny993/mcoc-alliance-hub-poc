@@ -10,10 +10,11 @@ import {
   wars,
   warNodeDeaths,
   warNodes,
+  warPlayers,
   warTeamChampions,
 } from "@mcoc/db/schema";
 import type { WarNodeAbility } from "@mcoc/game-data/war";
-import { and, asc, desc, eq, inArray, isNotNull, lt } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -23,16 +24,19 @@ import { getAccess } from "@/features/auth/access";
 import {
   getDefenseMembers,
   getDisabledPlayers,
+  getMovedPlayers,
   getSeasonGlobals,
   getSeasons,
   nodeEffectsOf,
+  type MovedPlayer,
   type SeasonGlobals,
 } from "@/features/defense/queries";
 import type { DefenseMember, SeasonView } from "@/features/defense/types";
 import { championPortraitUrl } from "@/lib/assets";
 import { db } from "@/lib/db";
 
-import { cleanCounters } from "./rules";
+import { getWarGroups } from "./players";
+import { cleanCounters, inGroups, isWarClosed } from "./rules";
 import type {
   ChampionLite,
   CleanCounter,
@@ -87,6 +91,7 @@ export async function getSeasonWars(seasonId: number): Promise<WarView[]> {
       opponentTag: wars.opponentTag,
       bannedIds: wars.bannedIds,
       result: wars.result,
+      reopened: sql<boolean>`${wars.reopenedAt} is not null`,
     })
     .from(wars)
     .where(eq(wars.seasonId, seasonId))
@@ -206,8 +211,14 @@ export async function getWarTeams(warId: number, battlegroup: number): Promise<W
     .select({ memberId: warTeamChampions.memberId, champion: liteColumns })
     .from(warTeamChampions)
     .innerJoin(champions, eq(champions.id, warTeamChampions.championId))
-    .innerJoin(allianceMembers, eq(allianceMembers.id, warTeamChampions.memberId))
-    .where(and(eq(warTeamChampions.warId, warId), eq(allianceMembers.battlegroup, battlegroup)))
+    .innerJoin(
+      warPlayers,
+      and(
+        eq(warPlayers.warId, warTeamChampions.warId),
+        eq(warPlayers.memberId, warTeamChampions.memberId),
+      ),
+    )
+    .where(and(eq(warTeamChampions.warId, warId), eq(warPlayers.battlegroup, battlegroup)))
     .orderBy(asc(champions.name));
   const teams: Record<number, ChampionLite[]> = {};
   for (const row of rows) (teams[row.memberId] ??= []).push(toLite(row.champion));
@@ -316,6 +327,12 @@ export type WarPageData =
       wars: WarView[];
       /** The war on screen; undefined before the first one is opened. */
       war: WarView | undefined;
+      /** The war on screen can only be looked at. */
+      closed: boolean;
+      /** Changed battlegroup with the war in progress and still have to be placed on defense. */
+      moved: MovedPlayer[];
+      /** Will play in another battlegroup from the next war on. */
+      moving: { name: string; from: number; to: number }[];
       battlegroup: number;
       /** The viewer's player in this alliance, if any. */
       memberId: number | null;
@@ -345,17 +362,22 @@ export async function loadWarPage(
     const seasonWars = await getSeasonWars(season.id);
     const war = seasonWars.find((w) => w.id === requestedWar) ?? seasonWars[0];
     const memberId = (await getAccess())?.memberId ?? null;
+    // A war keeps the battlegroups it was opened with.
+    const groups = war ? await getWarGroups(war.id) : new Map<number, number>();
+    const players = war ? overview.members.filter((m) => groups.has(m.id)) : overview.members;
+    const placed = inGroups(players, groups);
+    const latestGroups = war === seasonWars[0] ? groups : await getWarGroups(seasonWars[0]!.id);
     const battlegroup = pickBattlegroup({
       requested: requestedBattlegroup,
       remembered: (await cookies()).get(BATTLEGROUP_COOKIE)?.value,
-      members: overview.members,
+      members: placed,
       memberId,
     });
     const [nodes, assigned, members, onDefense, globals, tierSettings, allChampions] =
       await Promise.all([
         war ? getWarNodeViews(war.id, battlegroup) : Promise.resolve([]),
         war ? getAssignedCounts(war.id) : Promise.resolve<[number, number, number]>([0, 0, 0]),
-        getDefenseMembers(overview.members.filter((m) => m.battlegroup === battlegroup)),
+        getDefenseMembers(placed.filter((m) => m.battlegroup === battlegroup)),
         getDefenseChampionsByMember(season.id),
         getSeasonGlobals(season.id),
         getTierSettings(season.id),
@@ -371,6 +393,20 @@ export async function loadWarPage(
       allianceTag: overview.alliance.tag,
       wars: seasonWars,
       war,
+      closed: war ? isWarClosed(war, seasonWars, season.closed) : season.closed,
+      moved: season.closed
+        ? []
+        : await getMovedPlayers(
+            overview.alliance.id,
+            season.id,
+            inGroups(overview.members, latestGroups),
+          ),
+      moving: overview.members.flatMap((m) => {
+        const from = latestGroups.get(m.id);
+        return from === undefined || from === m.battlegroup
+          ? []
+          : [{ name: m.inGameName, from, to: m.battlegroup }];
+      }),
       battlegroup,
       memberId,
       nodes,

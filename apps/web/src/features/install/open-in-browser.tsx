@@ -34,6 +34,12 @@ export function OpenInBrowser({ platform }: { platform: Platform }) {
           onFocus={(event) => event.target.select()}
         />
       )}
+      {/* Some apps ignore the button, and a page cannot tell: the way by hand is always there. */}
+      <p className="text-small text-fg-muted">
+        {platform === "ios"
+          ? "Nothing happens? Tap the compass or ⋯ button of this screen and choose Open in Safari, or copy the link and paste it into Safari."
+          : "Nothing happens? Copy the link and paste it into your browser."}
+      </p>
     </div>
   );
 }

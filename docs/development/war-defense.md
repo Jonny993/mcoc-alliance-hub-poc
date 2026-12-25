@@ -15,6 +15,7 @@
 
 - One defense per season (it also holds for its off season), editable while the season is open. Each **battlegroup** has its own: 50 nodes on the classic map, 10 players with 5 defenders each. An officer picks the player and the champion of every node. It is indicative: players place the defenders in the game. The defense of a group can be exported as a PNG image for them.
 - The node panel offers only the members of that battlegroup, only the highest rarity of each champion they own, and never a champion that member already has on defense. A member keeps at most 5 defenders.
+- While a war is in progress, the battlegroups are [the ones of that war](war-attack.md#battlegroups-of-a-war), not those of Members.
 - **Duplicates.** The same champion on two nodes of a battlegroup is allowed in planning but shown in red (node, map ring, image export). Saving it asks for confirmation, and so does exporting a group that has duplicates: 50 unique defenders per group earn full participation points.
 - **Auto-fill.** "Auto-fill" on the battlegroup fills its empty nodes at random after a confirmation: every player goes up to five, only with champions they do not already defend with, preferring champions not yet on the map (it stops rather than make a duplicate). Defenders already placed stay. Handy to try the planner with the mock alliance.
 - **Import.** "Import the defense of" copies another season's defense into the open one, for the battlegroup on screen or for all three, replacing what is there after a confirmation.

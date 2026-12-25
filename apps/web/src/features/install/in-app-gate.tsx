@@ -55,9 +55,6 @@ export function InAppGate({ children }: { children: ReactNode }) {
         &apos;s browser, which makes you sign in again and again and cannot install the app.
       </p>
       <OpenInBrowser platform={state.platform} />
-      <p className="text-small text-fg-muted">
-        Nothing happens? Copy the link and paste it into Safari or Chrome.
-      </p>
       <Button variant="ghost" onClick={() => setStay(true)}>
         Continue here anyway
       </Button>

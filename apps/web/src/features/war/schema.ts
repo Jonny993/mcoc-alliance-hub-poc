@@ -47,6 +47,12 @@ export const updateWarSchema = z.object({
   }),
 });
 
+export const reopenWarSchema = z.object({
+  warId: id,
+  /** "false" closes a reopened war again. */
+  reopen: z.enum(["true", "false"]).transform((value) => value === "true"),
+});
+
 export const deleteWarSchema = z.object({ warId: id });
 
 export const tierSettingsSchema = z.object({

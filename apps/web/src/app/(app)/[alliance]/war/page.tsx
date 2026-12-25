@@ -2,7 +2,9 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@m
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { GlobalMark } from "@mcoc/ui/global-mark";
 import { cn } from "@mcoc/ui/lib/cn";
+import { Notice } from "@mcoc/ui/notice";
 import { PageTitle } from "@mcoc/ui/page-title";
+import { MovedNotice } from "@/features/war/moved-notice";
 import { Ban } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -21,24 +23,13 @@ import {
   warResultLabels,
   type ChampionLite,
 } from "@/features/war/types";
-import { OpenWar, WarSettings } from "@/features/war/war-forms";
+import { OpenWar, ReopenWar, WarSettings } from "@/features/war/war-forms";
 import { WarBoard } from "@/features/war/war-board";
 import { WarPicker } from "@/features/war/war-picker";
 import { globalIconUrl } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "War plan" };
 export const dynamic = "force-dynamic";
-
-function Notice({ children, alert = false }: { children: React.ReactNode; alert?: boolean }) {
-  return (
-    <p
-      role={alert ? "alert" : undefined}
-      className="rounded-card border-line bg-surface text-body text-fg-muted border p-4"
-    >
-      {children}
-    </p>
-  );
-}
 
 const toNumber = (value: string | string[] | undefined) => {
   const parsed = Number(Array.isArray(value) ? value[0] : value);
@@ -133,7 +124,7 @@ export default async function WarPage({
 
   if (data.kind === "error") {
     return shell(
-      <Notice alert>The war plan is not available right now. Try again in a moment.</Notice>,
+      <Notice role="alert">The war plan is not available right now. Try again in a moment.</Notice>,
     );
   }
   if (data.kind === "no-alliance") {
@@ -168,6 +159,9 @@ export default async function WarPage({
     allianceTag,
     wars,
     war,
+    closed,
+    moved,
+    moving,
     battlegroup,
     memberId,
     nodes,
@@ -181,7 +175,9 @@ export default async function WarPage({
     champions,
     nodeEffects,
   } = data;
-  const canEdit = (await canPlanDefense()) && !season.closed;
+  const planner = await canPlanDefense();
+  const canPlanSeason = planner && !season.closed;
+  const canEdit = canPlanSeason && !closed;
   const nextNumber = (wars[0]?.number ?? 0) + 1;
   const nextLabel = warLabel(season, { number: nextNumber });
   const href = (query: { war?: number; bg?: number }) => ({
@@ -198,7 +194,14 @@ export default async function WarPage({
       {params.bg !== undefined && (
         <RememberBattlegroup value={rememberedValue(memberId, battlegroup)} />
       )}
-      {!(await canPlanDefense()) && <Notice>Only officers can change the war plan.</Notice>}
+      {!planner && <Notice>Only officers can change the war plan.</Notice>}
+      {war && closed && (
+        <Notice>
+          {label} is closed: it is shown for reference and cannot be changed
+          {canPlanSeason ? " until you reopen it" : ""}.
+        </Notice>
+      )}
+      {planner && <MovedNotice moved={moved} />}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2 max-md:basis-full">
@@ -206,6 +209,9 @@ export default async function WarPage({
         </div>
         <div className="flex flex-wrap gap-2 md:ml-auto">
           {war && <WarSettings war={war} label={label} catalog={champions} canEdit={canEdit} />}
+          {war && canPlanSeason && (closed || war.reopened) && war.id !== wars[0]?.id && (
+            <ReopenWar key={war.id} warId={war.id} label={label} closed={closed} />
+          )}
           <OpenWar
             seasonId={season.id}
             defaultTier={wars[0]?.tier ?? season.currentTier}
@@ -213,7 +219,8 @@ export default async function WarPage({
             {...(wars[0]
               ? { previous: { label: warLabel(season, wars[0]), result: wars[0].result } }
               : {})}
-            canEdit={canEdit}
+            moving={moving}
+            canEdit={canPlanSeason}
           />
         </div>
       </div>
@@ -237,7 +244,7 @@ export default async function WarPage({
       {!war ? (
         <Notice>
           No war has been opened in this season yet.
-          {canEdit ? ` Open ${nextLabel} to start planning the attack.` : ""}
+          {canPlanSeason ? ` Open ${nextLabel} to start planning the attack.` : ""}
         </Notice>
       ) : (
         <>
@@ -368,6 +375,7 @@ export default async function WarPage({
             immuneIds={tier?.immuneIds ?? []}
             limit={season.attackersPerMember}
             canEdit={canEdit}
+            closed={closed}
             nodeEffects={nodeEffects}
             defenseGlobal={globals.defense}
             attackGlobal={globals.attack}
