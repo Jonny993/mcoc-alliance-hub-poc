@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Badge } from "./badge";
 import { Card } from "./card";
+import { Chip, ChipPending } from "./chip";
 import { Icon, iconNames } from "./icon";
 import { Input, SearchField } from "./input";
 import { ListRow } from "./list-row";
@@ -168,5 +169,18 @@ describe("ProgressBar", () => {
       expect.stringContaining("var(--class-tech)"),
     );
     expect(bar.firstElementChild).toHaveStyle({ width: "100%" });
+  });
+});
+
+describe("ChipPending", () => {
+  it("says the chip is loading and which state it is going to", () => {
+    render(
+      <Chip>
+        7★
+        <ChipPending selected />
+      </Chip>,
+    );
+    expect(screen.getByRole("status")).toHaveAttribute("data-pending", "on");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
   });
 });

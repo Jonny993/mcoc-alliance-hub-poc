@@ -34,6 +34,7 @@ Index of the project documentation. Keep this page in sync when a document is ad
 - [Commit conventions](process/commit-conventions.md) – Conventional Commits rules
 - [Release process](process/release.md) – semantic-release, versions, changelog
 - [Environments](process/environments.md) – Vercel and Neon environments
+- [Backup and restore](process/backup.md) – production backup before every release, and how to restore it
 
 ## Research
 
