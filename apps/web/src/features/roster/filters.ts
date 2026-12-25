@@ -69,6 +69,23 @@ export const noRosterFilters: RosterFilters = {
   toVerify: false,
 };
 
+/**
+ * The defaults for one roster: a default value applies only when the roster has champions with it,
+ * so a value the roster does not have never stays active without a chip to remove it.
+ */
+export function defaultRosterFiltersFor(facets: {
+  stars: readonly FacetValue<number>[];
+  rank: readonly FacetValue<number>[];
+}): RosterFilters {
+  const present = (list: readonly FacetValue<number>[]) => (value: number) =>
+    list.some((facet) => facet.value === value);
+  return {
+    ...defaultRosterFilters,
+    stars: defaultRosterFilters.stars.filter(present(facets.stars)),
+    rank: defaultRosterFilters.rank.filter(present(facets.rank)),
+  };
+}
+
 /** True when the filters leave out some champions. */
 export function hasActiveFilters(filters: RosterFilters): boolean {
   return (
@@ -125,6 +142,7 @@ function parseSort(value: string | undefined): SortCriterion[] {
  */
 export function parseRosterParams(
   params: Record<string, string | string[] | undefined>,
+  defaults: RosterFilters = defaultRosterFilters,
 ): RosterParams {
   const member = z.coerce
     .number()
@@ -135,10 +153,10 @@ export function parseRosterParams(
     member: member.success ? member.data : undefined,
     playerView: first(params.view) === "player" ? true : undefined,
     filters: {
-      stars: parseNumbers(first(params.stars), 1, 7, defaultRosterFilters.stars),
-      rank: parseNumbers(first(params.rank), 1, 6, defaultRosterFilters.rank),
-      ascension: parseNumbers(first(params.asc), 0, MAX_ASCENSION, defaultRosterFilters.ascension),
-      championClasses: parseClasses(first(params.class), defaultRosterFilters.championClasses),
+      stars: parseNumbers(first(params.stars), 1, 7, defaults.stars),
+      rank: parseNumbers(first(params.rank), 1, 6, defaults.rank),
+      ascension: parseNumbers(first(params.asc), 0, MAX_ASCENSION, defaults.ascension),
+      championClasses: parseClasses(first(params.class), defaults.championClasses),
       toVerify: first(params.verify) === "1",
     },
     sort: parseSort(first(params.sort)),
@@ -152,6 +170,8 @@ export interface RosterQueryInput {
   member?: number | undefined;
   playerView?: boolean | undefined;
   filters?: RosterFilters | undefined;
+  /** The defaults in force for this roster (see defaultRosterFiltersFor). */
+  defaults?: RosterFilters | undefined;
   sort?: readonly SortCriterion[] | undefined;
 }
 
@@ -161,7 +181,7 @@ export function rosterQuery(params: RosterQueryInput): Record<string, string> {
   if (params.member !== undefined) query.member = String(params.member);
   if (params.playerView) query.view = "player";
   const filters = params.filters ?? defaultRosterFilters;
-  const defaults = defaultRosterFilters;
+  const defaults = params.defaults ?? defaultRosterFilters;
   if (!sameList(filters.stars, defaults.stars)) query.stars = filters.stars.join(",");
   if (!sameList(filters.rank, defaults.rank)) query.rank = filters.rank.join(",");
   if (!sameList(filters.ascension, defaults.ascension)) query.asc = filters.ascension.join(",");
@@ -174,12 +194,15 @@ export function rosterQuery(params: RosterQueryInput): Record<string, string> {
 }
 
 /** True when the filters differ from the defaults. */
-export function hasChangedFilters(filters: RosterFilters): boolean {
+export function hasChangedFilters(
+  filters: RosterFilters,
+  defaults: RosterFilters = defaultRosterFilters,
+): boolean {
   return (
-    !sameList(filters.stars, defaultRosterFilters.stars) ||
-    !sameList(filters.rank, defaultRosterFilters.rank) ||
-    !sameList(filters.ascension, defaultRosterFilters.ascension) ||
-    !sameList(filters.championClasses, defaultRosterFilters.championClasses) ||
+    !sameList(filters.stars, defaults.stars) ||
+    !sameList(filters.rank, defaults.rank) ||
+    !sameList(filters.ascension, defaults.ascension) ||
+    !sameList(filters.championClasses, defaults.championClasses) ||
     filters.toVerify
   );
 }

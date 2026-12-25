@@ -4,6 +4,7 @@ import {
   applyRosterFilters,
   cycleSort,
   defaultRosterFilters,
+  defaultRosterFiltersFor,
   defaultRosterSort,
   hasActiveFilters,
   hasChangedFilters,
@@ -202,6 +203,36 @@ describe("rosterFacets", () => {
       { value: 0, count: 3 },
     ]);
     expect(facets.championClass.map((f) => f.value)).toEqual(["cosmic", "tech"]);
+  });
+});
+
+describe("defaultRosterFiltersFor", () => {
+  it("keeps only the default values the roster has", () => {
+    const facets = rosterFacets([
+      entry({ id: 1, stars: 7, rank: 5 }),
+      entry({ id: 2, stars: 6, rank: 5 }),
+    ]);
+    expect(defaultRosterFiltersFor(facets)).toEqual({
+      ...defaultRosterFilters,
+      stars: [7],
+      rank: [5],
+    });
+  });
+
+  it("applies no rarity or rank default when the roster has none of them", () => {
+    const facets = rosterFacets([entry({ id: 1, stars: 5, rank: 3 })]);
+    const defaults = defaultRosterFiltersFor(facets);
+    expect(defaults.stars).toEqual([]);
+    expect(defaults.rank).toEqual([]);
+    expect(applyRosterFilters([entry({ id: 1, stars: 5, rank: 3 })], defaults)).toHaveLength(1);
+  });
+
+  it("never leaves an absent value active: removing the only present rank shows every champion", () => {
+    const roster = [entry({ id: 1, stars: 7, rank: 5 })];
+    const defaults = defaultRosterFiltersFor(rosterFacets(roster));
+    const afterRemoving = parseRosterParams({ rank: "" }, defaults).filters;
+    expect(afterRemoving.rank).toEqual([]);
+    expect(applyRosterFilters(roster, afterRemoving)).toHaveLength(1);
   });
 });
 

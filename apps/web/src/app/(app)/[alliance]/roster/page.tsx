@@ -10,7 +10,7 @@ import { BATTLE_DECK_TUTORIAL, hasSeen } from "@/features/guide/flags";
 import { tutorialImageUrls } from "@/lib/assets";
 import {
   applyRosterFilters,
-  defaultRosterFilters,
+  defaultRosterFiltersFor,
   hasActiveFilters,
   hasChangedFilters,
   noRosterFilters,
@@ -56,7 +56,8 @@ export default async function RosterPage({
   searchParams,
 }: PageProps<"/[alliance]/roster">) {
   const { alliance: slug } = await route;
-  const params = parseRosterParams(await searchParams);
+  const searchValues = await searchParams;
+  const params = parseRosterParams(searchValues);
 
   let members: Awaited<ReturnType<typeof getAlliance>> = null;
   try {
@@ -116,9 +117,10 @@ export default async function RosterPage({
     );
   }
 
-  const { filters, sort } = params;
-  const playerView = ownOnly ? false : params.playerView;
   const facets = rosterFacets(roster);
+  const defaults = defaultRosterFiltersFor(facets);
+  const { filters, sort } = parseRosterParams(searchValues, defaults);
+  const playerView = ownOnly ? false : params.playerView;
   const shown = sortRoster(applyRosterFilters(roster, filters), sort);
   const canEdit = await canEditRoster(member.id);
   const tutorialSeen = canEdit && (await hasSeen(BATTLE_DECK_TUTORIAL));
@@ -126,7 +128,7 @@ export default async function RosterPage({
 
   const link = (change: RosterQueryInput) => ({
     pathname: `/${slug}/roster` as Route,
-    query: rosterQuery({ member: member.id, playerView, filters, sort, ...change }),
+    query: rosterQuery({ member: member.id, playerView, filters, sort, defaults, ...change }),
   });
 
   return (
@@ -138,7 +140,7 @@ export default async function RosterPage({
             size="sm"
             href={{
               pathname: `/${slug}/roster` as Route,
-              query: rosterQuery({ member: member.id, filters, sort }),
+              query: rosterQuery({ member: member.id, filters, sort, defaults }),
             }}
           >
             <Eye aria-hidden /> Exit<span className="max-md:hidden"> player view</span>
@@ -157,7 +159,13 @@ export default async function RosterPage({
               size="md"
               href={{
                 pathname: `/${slug}/roster` as Route,
-                query: rosterQuery({ member: member.id, playerView: true, filters, sort }),
+                query: rosterQuery({
+                  member: member.id,
+                  playerView: true,
+                  filters,
+                  sort,
+                  defaults,
+                }),
               }}
             >
               <Eye aria-hidden /> Preview<span className="max-md:hidden"> as player</span>
@@ -189,9 +197,9 @@ export default async function RosterPage({
               Filters
             </h2>
             <div className="flex flex-wrap justify-end gap-2">
-              {hasChangedFilters(filters) && (
+              {hasChangedFilters(filters, defaults) && (
                 <ActionLink
-                  href={link({ filters: defaultRosterFilters })}
+                  href={link({ filters: defaults })}
                   icon={<RotateCcw aria-hidden size={16} />}
                 >
                   Reset filters
@@ -213,6 +221,7 @@ export default async function RosterPage({
             playerView={Boolean(playerView)}
             sort={sort}
             filters={filters}
+            defaults={defaults}
             facets={facets}
             verifyCount={verifyCount}
           />
