@@ -33,12 +33,12 @@ export function naturalDirection(key: RosterSortKey): SortDirection {
   return key === "name" || key === "class" ? "asc" : "desc";
 }
 
-/** The default order: rarity, rank, signature and ascension, best first. */
+/** The default order: rarity, rank, ascension and signature, best first. */
 export const defaultRosterSort: readonly SortCriterion[] = [
   { key: "stars", direction: "desc" },
   { key: "rank", direction: "desc" },
-  { key: "signature", direction: "desc" },
   { key: "ascension", direction: "desc" },
+  { key: "signature", direction: "desc" },
 ];
 
 export interface RosterFilters {
@@ -52,10 +52,10 @@ export interface RosterFilters {
   toVerify: boolean;
 }
 
-/** What the roster shows on entering: 7★ champions at R4 or R5, every class. */
+/** What the roster shows on entering: every rarity, rank, ascension and class (nothing switched on). */
 export const defaultRosterFilters: RosterFilters = {
-  stars: [7],
-  rank: [5, 4],
+  stars: [],
+  rank: [],
   ascension: [],
   championClasses: [],
   toVerify: false,
@@ -175,11 +175,12 @@ export function rosterQuery(params: RosterQueryInput): Record<string, string> {
 
 /** True when the filters differ from the defaults. */
 export function hasChangedFilters(filters: RosterFilters): boolean {
+  const defaults = defaultRosterFilters;
   return (
-    !sameList(filters.stars, defaultRosterFilters.stars) ||
-    !sameList(filters.rank, defaultRosterFilters.rank) ||
-    !sameList(filters.ascension, defaultRosterFilters.ascension) ||
-    !sameList(filters.championClasses, defaultRosterFilters.championClasses) ||
+    !sameList(filters.stars, defaults.stars) ||
+    !sameList(filters.rank, defaults.rank) ||
+    !sameList(filters.ascension, defaults.ascension) ||
+    !sameList(filters.championClasses, defaults.championClasses) ||
     filters.toVerify
   );
 }
