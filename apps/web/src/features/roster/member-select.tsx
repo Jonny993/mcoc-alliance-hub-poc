@@ -2,7 +2,8 @@
 
 import { NativeSelect } from "@mcoc/ui/input";
 import { Loader } from "@mcoc/ui/loader";
-import { useRouter } from "next/navigation";
+import type { Route } from "next";
+import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 
 import { appLoaderVariant } from "@/lib/brand";
@@ -25,6 +26,8 @@ export function MemberSelect({
   selectedId: number;
 }) {
   const router = useRouter();
+  // The address of the page itself, alliance included: without it the server has to guess.
+  const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const groups = [...new Set(members.map((member) => member.battlegroup))].sort();
   return (
@@ -35,7 +38,7 @@ export function MemberSelect({
           value={selectedId}
           disabled={pending}
           onChange={(event) =>
-            startTransition(() => router.push(`/roster?member=${event.target.value}`))
+            startTransition(() => router.push(`${pathname}?member=${event.target.value}` as Route))
           }
           className="md:max-w-xs"
         >

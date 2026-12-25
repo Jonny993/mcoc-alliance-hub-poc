@@ -9,6 +9,9 @@ import type { Metadata, Route } from "next";
 
 import { getAccess } from "@/features/auth/access";
 import { getAlliance } from "@/features/alliance/queries";
+import { battleDeckSteps } from "@/features/guide/content";
+import { BATTLE_DECK_TUTORIAL, hasSeen } from "@/features/guide/flags";
+import { tutorialImageUrls } from "@/lib/assets";
 import {
   applyRosterFilters,
   defaultRosterFilters,
@@ -29,6 +32,7 @@ import {
 import { compareClasses } from "@/lib/class-order";
 import { ButtonLink } from "@/features/shared/button-link";
 import { ActionLink } from "@/features/shared/action-link";
+import { FilterPending } from "@/features/shared/filter-pending";
 import { SortChips, SortReset } from "@/features/shared/sort-chips";
 import { defaultAscensionLimits } from "@/features/game/limits";
 import { getAscensionLimits } from "@/features/game/queries";
@@ -160,6 +164,7 @@ export default async function RosterPage({
   const facets = rosterFacets(roster);
   const shown = sortRoster(applyRosterFilters(roster, filters), sort);
   const canEdit = await canEditRoster(member.id);
+  const tutorialSeen = canEdit && (await hasSeen(BATTLE_DECK_TUTORIAL));
   const verifyCount = roster.filter(needsVerification).length;
 
   const link = (change: RosterQueryInput) => ({
@@ -301,6 +306,7 @@ export default async function RosterPage({
                     >
                       {chip.text}
                       <ChipCount hideOnPhone>{chip.count}</ChipCount>
+                      <FilterPending selected={!chip.on} />
                     </Link>
                   </Chip>
                 ))}
@@ -318,6 +324,7 @@ export default async function RosterPage({
                     <ClassIcon championClass={value} size={14} />
                     <span className="max-md:sr-only">{championClassLabels[value]}</span>
                     <ChipCount hideOnPhone>{count}</ChipCount>
+                    <FilterPending selected={!filters.championClasses.includes(value)} />
                   </Link>
                 </Chip>
               ))}
@@ -333,6 +340,7 @@ export default async function RosterPage({
                 >
                   To verify
                   <ChipCount>{verifyCount}</ChipCount>
+                  <FilterPending selected={!filters.toVerify} />
                 </Link>
               </Chip>
             </FilterRow>
@@ -359,6 +367,10 @@ export default async function RosterPage({
         existing={roster.map((e) => ({ championId: e.championId, stars: e.stars }))}
         canEdit={canEdit}
         ascensionLimits={ascensionLimits}
+        tutorial={{
+          seen: tutorialSeen,
+          imageUrls: tutorialImageUrls(battleDeckSteps.flatMap((step) => step.image ?? [])),
+        }}
       />
 
       <footer className="text-caption text-fg-muted mt-auto pt-6">

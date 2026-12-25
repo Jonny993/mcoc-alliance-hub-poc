@@ -5,6 +5,7 @@ import { Avatar } from "./avatar";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Card } from "./card";
+import { Chip, ChipPending } from "./chip";
 import { Icon, iconNames } from "./icon";
 import { Input, SearchField } from "./input";
 import { ListRow } from "./list-row";
@@ -139,6 +140,7 @@ export const MemberRows: Story = {
             <Badge tone="outline">Leader</Badge>
             <Badge>BG1</Badge>
             <Badge tone="accent">Planner BG1–3</Badge>
+            <Badge tone="danger">Disabled</Badge>
             <span>79 champions</span>
           </>
         }
@@ -164,5 +166,23 @@ export const MemberRows: Story = {
         }
       />
     </ul>
+  ),
+};
+
+export const PendingChips: Story = {
+  name: "Chips while a filter loads",
+  render: () => (
+    <div className="flex gap-2">
+      <Chip aria-current="true">On</Chip>
+      <Chip>Off</Chip>
+      <Chip>
+        Turning on
+        <ChipPending selected />
+      </Chip>
+      <Chip aria-current="true">
+        Turning off
+        <ChipPending selected={false} />
+      </Chip>
+    </div>
   ),
 };

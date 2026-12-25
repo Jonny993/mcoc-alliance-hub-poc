@@ -8,7 +8,7 @@ import {
   MAX_ALLIANCE_MEMBERS,
   MEMBERS_PER_BATTLEGROUP,
 } from "@mcoc/db/schema";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -17,6 +17,7 @@ import { db } from "@/lib/db";
 
 import { checkImportLimits, parseMembersCsv } from "./csv";
 import { getAccess, getViewer } from "@/features/auth/access";
+import { disableMember, reenableMember } from "./disable";
 import { canDemote, canManageAlliance, canManageRow, isHubAdmin } from "./permissions";
 import { allianceInputSchema, memberIdSchema, memberInputSchema } from "./schema";
 import { toSlug } from "./slug";
@@ -104,8 +105,8 @@ export async function renameAlliance(
 }
 
 /**
- * Deletes the alliance with its members. Anything that belongs to an alliance (for example war
- * plans, once they reference one) must use `on delete cascade` so it goes away with it.
+ * Deletes an alliance nobody was ever added to. Members are never deleted, not even by taking their
+ * alliance away, so one with any member (disabled ones included) is kept.
  */
 export async function deleteAlliance(
   _previous: ActionState,
@@ -114,7 +115,18 @@ export async function deleteAlliance(
   if (!(await isHubAdmin())) return READ_ONLY;
   const id = memberIdSchema.safeParse(formData.get("allianceId"));
   if (!id.success) return FORM_ERROR;
-  await db().delete(alliances).where(eq(alliances.id, id.data));
+  const gone = await db()
+    .delete(alliances)
+    .where(
+      and(
+        eq(alliances.id, id.data),
+        sql`not exists (select 1 from ${allianceMembers} where alliance_id = ${alliances.id})`,
+      ),
+    )
+    .returning({ id: alliances.id });
+  if (gone.length === 0) {
+    return { ok: false, message: "An alliance with members cannot be deleted." };
+  }
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -147,14 +159,14 @@ export async function addMember(_previous: ActionState, formData: FormData): Pro
     inserted = await db().execute(sql`
       insert into ${allianceMembers} (alliance_id, in_game_name, telegram_name, battlegroup, role, user_id, officer_appointed_by)
       select ${allianceId.data}, ${inGameName}, ${telegramName ?? null}, ${battlegroup}::smallint, ${role}::member_role, ${userId}, ${role === "officer" ? (await getViewer()).userId : null}
-      where (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data}) < ${MAX_ALLIANCE_MEMBERS}
+      where (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data} and disabled_at is null) < ${MAX_ALLIANCE_MEMBERS}
         and ${accountId ? sql`${userId} is not null` : sql`true`}
-        and (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data} and battlegroup = ${battlegroup}) < ${MEMBERS_PER_BATTLEGROUP}
+        and (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data} and battlegroup = ${battlegroup} and disabled_at is null) < ${MEMBERS_PER_BATTLEGROUP}
       returning id
     `);
   } catch (error) {
     if (isUniqueViolation(error)) {
-      return { ok: false, message: `${inGameName} is already in the alliance.` };
+      return { ok: false, message: await takenName(allianceId.data, inGameName) };
     }
     throw error;
   }
@@ -207,7 +219,7 @@ export async function updateMember(
               officer_appointed_by = case when m.id = ${id.data} then ${appointedBy} else m.officer_appointed_by end,
               updated_at = now()
           where m.id in (${id.data}, ${swap.data})
-            and (select battlegroup from ${allianceMembers} where id = ${swap.data}) = ${battlegroup}
+            and (select battlegroup from ${allianceMembers} where id = ${swap.data} and disabled_at is null) = ${battlegroup}
             and (select battlegroup from ${allianceMembers} where id = ${id.data}) <> ${battlegroup}
             and (select alliance_id from ${allianceMembers} where id = ${id.data})
               = (select alliance_id from ${allianceMembers} where id = ${swap.data})
@@ -222,13 +234,17 @@ export async function updateMember(
             and (
               m.battlegroup = ${battlegroup}
               or (select count(*) from ${allianceMembers} o
-                  where o.alliance_id = m.alliance_id and o.battlegroup = ${battlegroup}) < ${MEMBERS_PER_BATTLEGROUP}
+                  where o.alliance_id = m.alliance_id and o.battlegroup = ${battlegroup}
+                    and o.disabled_at is null) < ${MEMBERS_PER_BATTLEGROUP}
             )
           returning m.id
         `);
   } catch (error) {
     if (isUniqueViolation(error)) {
-      return { ok: false, message: `${inGameName} is already in the alliance.` };
+      return {
+        ok: false,
+        message: `${inGameName} is already taken, by a member or by someone who left.`,
+      };
     }
     throw error;
   }
@@ -242,6 +258,24 @@ export async function updateMember(
   }
   revalidatePath("/", "layout");
   return { ok: true, message: `${inGameName} saved.`, savedAt: Date.now() };
+}
+
+/** Why a name cannot be added again: it belongs to a member, or to someone who was removed. */
+async function takenName(allianceId: number, inGameName: string): Promise<string> {
+  const [removed] = await db()
+    .select({ id: allianceMembers.id })
+    .from(allianceMembers)
+    .where(
+      and(
+        eq(allianceMembers.allianceId, allianceId),
+        sql`lower(${allianceMembers.inGameName}) = lower(${inGameName})`,
+        isNotNull(allianceMembers.disabledAt),
+      ),
+    )
+    .limit(1);
+  return removed
+    ? `${inGameName} was removed from this alliance. Only the hub admin can bring them back.`
+    : `${inGameName} is already in the alliance.`;
 }
 
 /** On a promotion the links made for the plain member stop working: they would give the role. */
@@ -258,7 +292,7 @@ async function revokeLinksOnPromotion(memberId: number) {
     );
 }
 
-/** Removes a member from the alliance. */
+/** Removes a member from the alliance. Nothing is deleted: see `disableMember`. */
 export async function removeMember(
   _previous: ActionState,
   formData: FormData,
@@ -267,7 +301,34 @@ export async function removeMember(
   if (!id.success) return FORM_ERROR;
   if (!(await canManageRow("member", id.data))) return READ_ONLY;
   if (!(await canDemote(id.data))) return PROTECTED;
-  await db().delete(allianceMembers).where(eq(allianceMembers.id, id.data));
+  await disableMember(id.data, (await getViewer()).userId);
+  revalidatePath("/", "layout");
+  return { ok: true, savedAt: Date.now() };
+}
+
+/** Brings a removed player back into a battlegroup, swapping with a member when it is full. */
+export async function restoreMember(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!(await isHubAdmin())) return { ok: false, message: "Only the hub admin can do this." };
+  const id = memberIdSchema.safeParse(formData.get("memberId"));
+  const battlegroup = memberInputSchema.shape.battlegroup.safeParse(formData.get("battlegroup"));
+  const swapValue = formData.get("swapWith");
+  const swap = swapValue ? memberIdSchema.safeParse(swapValue) : null;
+  if (!id.success || !battlegroup.success || (swap && !swap.success)) return FORM_ERROR;
+  const restored = await reenableMember({
+    memberId: id.data,
+    battlegroup: battlegroup.data,
+    swapWith: swap?.data ?? null,
+    byUserId: (await getViewer()).userId,
+  });
+  if (!restored) {
+    return {
+      ok: false,
+      message: `Could not re-enable: battlegroup ${battlegroup.data} is full or changed in the meantime. Reload and try again.`,
+    };
+  }
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -321,14 +382,26 @@ export async function importMembers(
   const { members, issues } = parseMembersCsv(await file.text());
   if (issues.length > 0) return { ok: false, message: formatIssues(issues) };
 
-  const existing = await db()
-    .select({ battlegroup: allianceMembers.battlegroup, inGameName: allianceMembers.inGameName })
+  const rowsNow = await db()
+    .select({
+      battlegroup: allianceMembers.battlegroup,
+      inGameName: allianceMembers.inGameName,
+      disabledAt: allianceMembers.disabledAt,
+    })
     .from(allianceMembers)
     .where(eq(allianceMembers.allianceId, allianceId.data));
+  // Names stay taken by removed players; seats do not.
+  const existing = rowsNow.filter((member) => member.disabledAt === null);
   const taken = new Set(existing.map((member) => member.inGameName.toLowerCase()));
+  const removed = new Set(
+    rowsNow.filter((member) => member.disabledAt).map((member) => member.inGameName.toLowerCase()),
+  );
   const duplicates = members.filter((member) => taken.has(member.inGameName.toLowerCase()));
   const problems = [
     ...duplicates.map((member) => `${member.inGameName} is already in the alliance.`),
+    ...members
+      .filter((member) => removed.has(member.inGameName.toLowerCase()))
+      .map((member) => `${member.inGameName} was removed: only the hub admin can bring them back.`),
     ...checkImportLimits(existing, members),
   ];
   if (problems.length > 0) return { ok: false, message: problems.join("\n") };
@@ -355,7 +428,8 @@ export async function importMembers(
         and not exists (
           select 1 from (select battlegroup, count(*) as added from incoming group by battlegroup) g
           where g.added + (select count(*) from ${allianceMembers}
-                where alliance_id = ${allianceId.data} and battlegroup = g.battlegroup) > ${MEMBERS_PER_BATTLEGROUP})
+                where alliance_id = ${allianceId.data} and battlegroup = g.battlegroup
+                  and disabled_at is null) > ${MEMBERS_PER_BATTLEGROUP})
       returning id
     `);
   } catch (error) {

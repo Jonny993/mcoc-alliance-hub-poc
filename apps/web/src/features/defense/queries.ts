@@ -10,7 +10,7 @@ import {
   type Season,
 } from "@mcoc/db/schema";
 import { getWarNodes, type WarNodeAbility, type WarTier } from "@mcoc/game-data/war";
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 
 import { BATTLEGROUP_COOKIE, pickBattlegroup } from "@/features/alliance/default-battlegroup";
@@ -147,6 +147,25 @@ export async function getDefenseMembers(
   }));
 }
 
+/**
+ * Those among `ids` who were removed from the alliance, to keep showing what they already had in a
+ * war or a past season. Their rosters are not sent: they can be given nothing new.
+ */
+export async function getDisabledPlayers(ids: readonly number[]): Promise<DefenseMember[]> {
+  if (ids.length === 0) return [];
+  const rows = await db()
+    .select({
+      id: allianceMembers.id,
+      name: allianceMembers.inGameName,
+      telegramName: allianceMembers.telegramName,
+      battlegroup: allianceMembers.battlegroup,
+    })
+    .from(allianceMembers)
+    .where(and(inArray(allianceMembers.id, [...ids]), isNotNull(allianceMembers.disabledAt)))
+    .orderBy(sql`lower(${allianceMembers.inGameName})`);
+  return rows.map((row) => ({ ...row, disabled: true, roster: [] }));
+}
+
 /** Id and name of every champion, to pick the ones a global applies to. */
 export async function getChampionCatalog(): Promise<{ id: number; name: string }[]> {
   return db()
@@ -247,7 +266,13 @@ export async function loadDefensePage(
       memberId,
       defenders,
       globals,
-      members,
+      members: [
+        ...members,
+        // Only a closed season can still hold defenders of removed players.
+        ...(await getDisabledPlayers([
+          ...new Set(defenders.filter((d) => d.battlegroup === battlegroup).map((d) => d.memberId)),
+        ])),
+      ],
       counts,
       nodeEffects: nodeEffectsOf(season.currentTier),
     };

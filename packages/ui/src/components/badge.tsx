@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
 
-/** One or two words beside a name: role (outline), battlegroup (neutral), planner (accent). Never a button. */
+/** One or two words beside a name: role (outline), battlegroup (neutral), planner (accent), a problem such as "Disabled" (danger). Never a button. */
 export const badgeVariants = cva(
   "inline-flex h-5 items-center rounded-sm px-[7px] text-[11px] leading-none font-semibold whitespace-nowrap",
   {
@@ -12,6 +12,7 @@ export const badgeVariants = cva(
         neutral: "bg-surface-2 text-fg",
         outline: "border border-accent-ink text-accent-ink",
         accent: "bg-accent-soft text-accent-ink",
+        danger: "border border-danger text-danger",
       },
     },
     defaultVariants: { tone: "neutral" },

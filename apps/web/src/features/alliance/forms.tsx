@@ -264,7 +264,8 @@ export function MemberRow({
                   <DialogTitle>Remove {member.inGameName}?</DialogTitle>
                   <DialogDescription>
                     {member.inGameName} leaves the alliance and loses their place in battlegroup{" "}
-                    {member.battlegroup}. This cannot be undone.
+                    {member.battlegroup} and in the current defense. War fights already planned
+                    stay.
                   </DialogDescription>
                   <Feedback state={removeState} />
                   <form action={remove} className="flex gap-2">

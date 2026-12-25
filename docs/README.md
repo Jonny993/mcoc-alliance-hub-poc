@@ -22,6 +22,7 @@ Index of the project documentation. Keep this page in sync when a document is ad
 - [UI package](development/ui.md) – `@mcoc/ui`: tokens, themes, Tailwind utilities, components, Storybook
 - [Authentication](development/authentication.md) – Better Auth, Discord/Google/Telegram setup, invites, admin
 - [Game data](development/game-data.md) – `@mcoc/game-data`: champion import from the MCOC Wiki
+- [Guide and tutorials](development/guide.md) – `/guide`, the Battle Deck tutorial, its pictures and the per-account flag (#163)
 - [War defense](development/war-defense.md) – seasons, `/defense` per battlegroup, globals, image export (#93)
 - [War attack](development/war-attack.md) – wars with tier, bans, `/war` per battlegroup, attacker assignments (#102)
 - [Testing](development/testing.md) – Vitest unit tests, Playwright end-to-end tests
@@ -33,6 +34,7 @@ Index of the project documentation. Keep this page in sync when a document is ad
 - [Commit conventions](process/commit-conventions.md) – Conventional Commits rules
 - [Release process](process/release.md) – semantic-release, versions, changelog
 - [Environments](process/environments.md) – Vercel and Neon environments
+- [Backup and restore](process/backup.md) – production backup before every release, and how to restore it
 
 ## Research
 

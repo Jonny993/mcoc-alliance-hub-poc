@@ -30,9 +30,27 @@ test("the roster offers to import champions from screenshots", async ({ page }) 
   // Only shown when there is an editable roster (a database with an alliance and members).
   if (!(await addMenu.isVisible())) return;
   await addMenu.click();
-  await page.getByRole("menuitem", { name: "Import from screenshots" }).click();
-  const dialog = page.getByRole("dialog", { name: "Import from screenshots" });
+  await page.getByRole("menuitem", { name: "Import Battle Deck screenshots" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import your Battle Deck" });
   await expect(dialog).toBeVisible();
+  // The first time, the tutorial comes before the choice of files.
+  const next = dialog.getByRole("button", { name: "Next" });
+  while (await next.isVisible()) await next.click();
+  const done = dialog.getByRole("button", { name: "Ok, I know how" });
+  if (await done.isVisible()) await done.click();
   await expect(dialog.getByText("not uploaded and not stored")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Choose screenshots" })).toBeVisible();
+});
+
+test("choosing a member stays in the alliance of the address", async ({ page, context }) => {
+  const address = await allianceUrl(page, "roster");
+  await page.goto(address);
+  const select = page.getByRole("combobox", { name: "Member" });
+  // Only shown with a database that has an alliance with members.
+  if (!(await select.isVisible())) return;
+  const last = await select.locator("option").last().getAttribute("value");
+  // Nothing remembered: the address alone must say which alliance it is.
+  await context.clearCookies({ name: "alliance" });
+  await select.selectOption(last!);
+  await expect(page).toHaveURL(`${address}?member=${last}`);
 });

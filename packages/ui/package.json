@@ -50,7 +50,8 @@
     "./progress-bar": "./src/components/progress-bar.tsx",
     "./list-row": "./src/components/list-row.tsx",
     "./logo": "./src/components/logo.tsx",
-    "./loader": "./src/components/loader.tsx"
+    "./loader": "./src/components/loader.tsx",
+    "./step-guide": "./src/components/step-guide.tsx"
   },
   "scripts": {
     "lint": "eslint .",

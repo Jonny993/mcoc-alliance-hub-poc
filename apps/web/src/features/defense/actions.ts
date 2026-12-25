@@ -11,7 +11,7 @@ import {
   seasonTierSettings,
   seasons,
 } from "@mcoc/db/schema";
-import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { getAlliance } from "@/features/alliance/queries";
@@ -80,7 +80,11 @@ async function validCandidates(allianceId: number, candidates: readonly DefenseC
       .select({ id: allianceMembers.id, battlegroup: allianceMembers.battlegroup })
       .from(allianceMembers)
       .where(
-        and(inArray(allianceMembers.id, memberIds), eq(allianceMembers.allianceId, allianceId)),
+        and(
+          inArray(allianceMembers.id, memberIds),
+          eq(allianceMembers.allianceId, allianceId),
+          isNull(allianceMembers.disabledAt),
+        ),
       ),
     db()
       .select({
@@ -308,6 +312,21 @@ export async function deleteSeason(
       .limit(1);
     if (latest) {
       await db().update(seasons).set({ closedAt: null }).where(eq(seasons.id, latest.id));
+      // It is the current defense again: players removed since it was closed leave it.
+      await db()
+        .delete(seasonDefenders)
+        .where(
+          and(
+            eq(seasonDefenders.seasonId, latest.id),
+            inArray(
+              seasonDefenders.memberId,
+              db()
+                .select({ id: allianceMembers.id })
+                .from(allianceMembers)
+                .where(isNotNull(allianceMembers.disabledAt)),
+            ),
+          ),
+        );
       reopened = true;
     }
   }
@@ -382,7 +401,7 @@ export async function placeDefender(
   const [member] = await db()
     .select({ battlegroup: allianceMembers.battlegroup, allianceId: allianceMembers.allianceId })
     .from(allianceMembers)
-    .where(eq(allianceMembers.id, input.memberId))
+    .where(and(eq(allianceMembers.id, input.memberId), isNull(allianceMembers.disabledAt)))
     .limit(1);
   if (!member || !season || member.allianceId !== season.allianceId) {
     return { ok: false, message: "That season or member no longer exists." };
@@ -593,6 +612,7 @@ export async function autoFillBattlegroup(
       and(
         eq(allianceMembers.allianceId, season.allianceId),
         eq(allianceMembers.battlegroup, battlegroup),
+        isNull(allianceMembers.disabledAt),
       ),
     );
   const [members, defenders] = await Promise.all([

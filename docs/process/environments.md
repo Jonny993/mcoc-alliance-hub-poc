@@ -14,6 +14,7 @@ Neon project: `blue-queen-34785208` (region `aws-eu-central-1`, PostgreSQL 18).
 - Vercel project root directory: `apps/web`. Build settings live in [`apps/web/vercel.json`](../../apps/web/vercel.json):
   - `installCommand` pins pnpm 12 (`npx --yes pnpm@12.29.0 install --frozen-lockfile`); Vercel would otherwise pick pnpm 9/10 from the lockfile format.
   - `ignoreCommand` builds only `main` and `develop`; every other branch is skipped.
+  - `regions` runs the functions in Frankfurt (`fra1`), next to the database. In another region every query pays the round trip.
 - Node.js 26 is Vercel's default and matches `engines`.
 - `main` is the Vercel **production branch**; `develop` deploys as a preview with a stable branch URL.
 - Database migrations, then the champion import, run in GitHub Actions after the merge, in parallel with the Vercel build. A schema change that the new code needs can therefore be live a few seconds after the code. Acceptable for the POC; moving deployments into the CI after `migrate` is a future improvement.
@@ -47,12 +48,13 @@ The CI workflow uses two GitHub environments, created by the maintainer in **Set
 
 Secrets never appear in issues, pull requests, chat or logs.
 
-| Name                 | Where                                            | Purpose                           |
-| -------------------- | ------------------------------------------------ | --------------------------------- |
-| `DATABASE_URL`       | Vercel (per environment), GitHub Actions secrets | PostgreSQL connection string      |
-| `VERCEL_DEPLOY_HOOK` | GitHub Actions secrets (per environment)         | Starts a deployment Vercel missed |
-| `APP_VERSION`        | Vercel (per environment, optional)               | Version reported by `/api/health` |
-| `TELEGRAM_BOT_TOKEN` | Vercel, GitHub Actions secrets (M7)              | Telegram bot                      |
+| Name                 | Where                                            | Purpose                            |
+| -------------------- | ------------------------------------------------ | ---------------------------------- |
+| `DATABASE_URL`       | Vercel (per environment), GitHub Actions secrets | PostgreSQL connection string       |
+| `VERCEL_DEPLOY_HOOK` | GitHub Actions secrets (per environment)         | Starts a deployment Vercel missed  |
+| `NEON_API_KEY`       | GitHub Actions secrets (`production` only)       | [Backup](backup.md) before release |
+| `APP_VERSION`        | Vercel (per environment, optional)               | Version reported by `/api/health`  |
+| `TELEGRAM_BOT_TOKEN` | Vercel, GitHub Actions secrets (M7)              | Telegram bot                       |
 
 The end of the **Settings** page shows the running build (branch, short commit and build date), so after a merge you can check that the new deployment is live. It reads Vercel's `VERCEL_GIT_COMMIT_*` variables and says `local` elsewhere.
 
