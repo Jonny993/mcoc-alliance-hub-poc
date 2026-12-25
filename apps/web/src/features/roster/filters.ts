@@ -33,12 +33,12 @@ export function naturalDirection(key: RosterSortKey): SortDirection {
   return key === "name" || key === "class" ? "asc" : "desc";
 }
 
-/** The default order: rarity, rank, signature and ascension, best first. */
+/** The default order: rarity, rank, ascension and signature, best first. */
 export const defaultRosterSort: readonly SortCriterion[] = [
   { key: "stars", direction: "desc" },
   { key: "rank", direction: "desc" },
-  { key: "signature", direction: "desc" },
   { key: "ascension", direction: "desc" },
+  { key: "signature", direction: "desc" },
 ];
 
 export interface RosterFilters {
@@ -52,10 +52,10 @@ export interface RosterFilters {
   toVerify: boolean;
 }
 
-/** What the roster shows on entering: 7★ champions at R4 or R5, every class. */
+/** What the roster shows on entering: every rarity, rank, ascension and class (nothing switched on). */
 export const defaultRosterFilters: RosterFilters = {
-  stars: [7],
-  rank: [5, 4],
+  stars: [],
+  rank: [],
   ascension: [],
   championClasses: [],
   toVerify: false,
@@ -68,21 +68,6 @@ export const noRosterFilters: RosterFilters = {
   championClasses: [],
   toVerify: false,
 };
-
-/**
- * The defaults for one roster: the highest rarity the roster has, and the highest rank among the
- * champions of that rarity, so a value the roster does not have is never active without a chip.
- */
-export function defaultRosterFiltersFor(
-  entries: readonly Pick<RosterCardData, "stars" | "rank">[],
-): RosterFilters {
-  if (entries.length === 0) return { ...defaultRosterFilters, stars: [], rank: [] };
-  const stars = Math.max(...entries.map((entry) => entry.stars));
-  const rank = Math.max(
-    ...entries.filter((entry) => entry.stars === stars).map((entry) => entry.rank),
-  );
-  return { ...defaultRosterFilters, stars: [stars], rank: [rank] };
-}
 
 /** True when the filters leave out some champions. */
 export function hasActiveFilters(filters: RosterFilters): boolean {
@@ -140,7 +125,6 @@ function parseSort(value: string | undefined): SortCriterion[] {
  */
 export function parseRosterParams(
   params: Record<string, string | string[] | undefined>,
-  defaults: RosterFilters = defaultRosterFilters,
 ): RosterParams {
   const member = z.coerce
     .number()
@@ -151,10 +135,10 @@ export function parseRosterParams(
     member: member.success ? member.data : undefined,
     playerView: first(params.view) === "player" ? true : undefined,
     filters: {
-      stars: parseNumbers(first(params.stars), 1, 7, defaults.stars),
-      rank: parseNumbers(first(params.rank), 1, 6, defaults.rank),
-      ascension: parseNumbers(first(params.asc), 0, MAX_ASCENSION, defaults.ascension),
-      championClasses: parseClasses(first(params.class), defaults.championClasses),
+      stars: parseNumbers(first(params.stars), 1, 7, defaultRosterFilters.stars),
+      rank: parseNumbers(first(params.rank), 1, 6, defaultRosterFilters.rank),
+      ascension: parseNumbers(first(params.asc), 0, MAX_ASCENSION, defaultRosterFilters.ascension),
+      championClasses: parseClasses(first(params.class), defaultRosterFilters.championClasses),
       toVerify: first(params.verify) === "1",
     },
     sort: parseSort(first(params.sort)),
@@ -168,8 +152,6 @@ export interface RosterQueryInput {
   member?: number | undefined;
   playerView?: boolean | undefined;
   filters?: RosterFilters | undefined;
-  /** The defaults in force for this roster (see defaultRosterFiltersFor). */
-  defaults?: RosterFilters | undefined;
   sort?: readonly SortCriterion[] | undefined;
 }
 
@@ -179,7 +161,7 @@ export function rosterQuery(params: RosterQueryInput): Record<string, string> {
   if (params.member !== undefined) query.member = String(params.member);
   if (params.playerView) query.view = "player";
   const filters = params.filters ?? defaultRosterFilters;
-  const defaults = params.defaults ?? defaultRosterFilters;
+  const defaults = defaultRosterFilters;
   if (!sameList(filters.stars, defaults.stars)) query.stars = filters.stars.join(",");
   if (!sameList(filters.rank, defaults.rank)) query.rank = filters.rank.join(",");
   if (!sameList(filters.ascension, defaults.ascension)) query.asc = filters.ascension.join(",");
@@ -192,10 +174,8 @@ export function rosterQuery(params: RosterQueryInput): Record<string, string> {
 }
 
 /** True when the filters differ from the defaults. */
-export function hasChangedFilters(
-  filters: RosterFilters,
-  defaults: RosterFilters = defaultRosterFilters,
-): boolean {
+export function hasChangedFilters(filters: RosterFilters): boolean {
+  const defaults = defaultRosterFilters;
   return (
     !sameList(filters.stars, defaults.stars) ||
     !sameList(filters.rank, defaults.rank) ||

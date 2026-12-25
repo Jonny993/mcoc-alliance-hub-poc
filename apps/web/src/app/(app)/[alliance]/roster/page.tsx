@@ -10,7 +10,7 @@ import { BATTLE_DECK_TUTORIAL, hasSeen } from "@/features/guide/flags";
 import { tutorialImageUrls } from "@/lib/assets";
 import {
   applyRosterFilters,
-  defaultRosterFiltersFor,
+  defaultRosterFilters,
   hasActiveFilters,
   hasChangedFilters,
   noRosterFilters,
@@ -118,8 +118,7 @@ export default async function RosterPage({
   }
 
   const facets = rosterFacets(roster);
-  const defaults = defaultRosterFiltersFor(roster);
-  const { filters, sort } = parseRosterParams(searchValues, defaults);
+  const { filters, sort } = parseRosterParams(searchValues);
   const playerView = ownOnly ? false : params.playerView;
   const shown = sortRoster(applyRosterFilters(roster, filters), sort);
   const canEdit = await canEditRoster(member.id);
@@ -128,7 +127,7 @@ export default async function RosterPage({
 
   const link = (change: RosterQueryInput) => ({
     pathname: `/${slug}/roster` as Route,
-    query: rosterQuery({ member: member.id, playerView, filters, sort, defaults, ...change }),
+    query: rosterQuery({ member: member.id, playerView, filters, sort, ...change }),
   });
 
   return (
@@ -140,7 +139,7 @@ export default async function RosterPage({
             size="sm"
             href={{
               pathname: `/${slug}/roster` as Route,
-              query: rosterQuery({ member: member.id, filters, sort, defaults }),
+              query: rosterQuery({ member: member.id, filters, sort }),
             }}
           >
             <Eye aria-hidden /> Exit<span className="max-md:hidden"> player view</span>
@@ -164,7 +163,6 @@ export default async function RosterPage({
                   playerView: true,
                   filters,
                   sort,
-                  defaults,
                 }),
               }}
             >
@@ -197,9 +195,9 @@ export default async function RosterPage({
               Filters
             </h2>
             <div className="flex flex-wrap justify-end gap-2">
-              {hasChangedFilters(filters, defaults) && (
+              {hasChangedFilters(filters) && (
                 <ActionLink
-                  href={link({ filters: defaults })}
+                  href={link({ filters: defaultRosterFilters })}
                   icon={<RotateCcw aria-hidden size={16} />}
                 >
                   Reset filters
@@ -221,7 +219,6 @@ export default async function RosterPage({
             playerView={Boolean(playerView)}
             sort={sort}
             filters={filters}
-            defaults={defaults}
             facets={facets}
             verifyCount={verifyCount}
           />

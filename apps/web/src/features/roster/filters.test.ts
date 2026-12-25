@@ -4,7 +4,6 @@ import {
   applyRosterFilters,
   cycleSort,
   defaultRosterFilters,
-  defaultRosterFiltersFor,
   defaultRosterSort,
   hasActiveFilters,
   hasChangedFilters,
@@ -45,12 +44,12 @@ const roster = [
 ];
 
 describe("parseRosterParams", () => {
-  it("uses the defaults when the URL has no filters", () => {
+  it("starts with every filter switched off when the URL has no filters", () => {
     const params = parseRosterParams({});
     expect(params.filters).toEqual(defaultRosterFilters);
     expect(params.filters).toEqual({
-      stars: [7],
-      rank: [5, 4],
+      stars: [],
+      rank: [],
       ascension: [],
       championClasses: [],
       toVerify: false,
@@ -141,7 +140,8 @@ describe("rosterQuery", () => {
           championClasses: ["skill", "tech"],
         },
       }),
-    ).toEqual({ stars: "", asc: "0", class: "skill,tech" });
+    ).toEqual({ rank: "5,4", asc: "0", class: "skill,tech" });
+    expect(rosterQuery({ filters: { ...noRosterFilters, stars: [] } })).toEqual({});
   });
 
   it("round-trips through the parser", () => {
@@ -172,15 +172,16 @@ describe("filters", () => {
     expect(ids({})).toHaveLength(4);
   });
 
-  it("applies the default filters: 7 stars at R4 or R5", () => {
-    expect(applyRosterFilters(roster, defaultRosterFilters).map((e) => e.id)).toEqual([1, 2]);
+  it("applies no default filter: every champion is shown on entering", () => {
+    expect(applyRosterFilters(roster, defaultRosterFilters).map((e) => e.id)).toEqual([1, 2, 3, 4]);
   });
 
   it("tells whether filters are on or changed", () => {
     expect(hasActiveFilters(noRosterFilters)).toBe(false);
-    expect(hasActiveFilters(defaultRosterFilters)).toBe(true);
+    expect(hasActiveFilters(defaultRosterFilters)).toBe(false);
     expect(hasChangedFilters(defaultRosterFilters)).toBe(false);
-    expect(hasChangedFilters(noRosterFilters)).toBe(true);
+    expect(hasChangedFilters({ ...defaultRosterFilters, stars: [7] })).toBe(true);
+    expect(hasChangedFilters(noRosterFilters)).toBe(false);
   });
 
   it("toggles a value in a sorted list", () => {
@@ -206,58 +207,6 @@ describe("rosterFacets", () => {
   });
 });
 
-describe("defaultRosterFiltersFor", () => {
-  it("keeps the highest rarity and the highest rank of that rarity", () => {
-    expect(defaultRosterFiltersFor(roster)).toEqual({
-      ...defaultRosterFilters,
-      stars: [7],
-      rank: [5],
-    });
-  });
-
-  it("takes the highest rank among the highest rarity only", () => {
-    const entries = [entry({ id: 1, stars: 6, rank: 3 }), entry({ id: 2, stars: 5, rank: 5 })];
-    expect(defaultRosterFiltersFor(entries)).toEqual({
-      ...defaultRosterFilters,
-      stars: [6],
-      rank: [3],
-    });
-  });
-
-  it("selects 6★ and R3 when a roster has 6★ R3 and 5★ R2", () => {
-    const entries = [entry({ id: 1, stars: 6, rank: 3 }), entry({ id: 2, stars: 5, rank: 2 })];
-    expect(defaultRosterFiltersFor(entries)).toEqual({
-      ...defaultRosterFilters,
-      stars: [6],
-      rank: [3],
-    });
-  });
-
-  it("selects only the highest rank when a 7★ roster has R5 and R4", () => {
-    const entries = [entry({ id: 1, stars: 7, rank: 5 }), entry({ id: 2, stars: 7, rank: 4 })];
-    expect(defaultRosterFiltersFor(entries).rank).toEqual([5]);
-  });
-
-  it("applies the only rarity and rank of a roster with just 5★ at R3", () => {
-    const only = [entry({ id: 1, stars: 5, rank: 3 })];
-    const defaults = defaultRosterFiltersFor(only);
-    expect(defaults).toEqual({ ...defaultRosterFilters, stars: [5], rank: [3] });
-    expect(applyRosterFilters(only, defaults)).toHaveLength(1);
-  });
-
-  it("never leaves an absent value active: removing the only present rank shows every champion", () => {
-    const only = [entry({ id: 1, stars: 7, rank: 5 })];
-    const defaults = defaultRosterFiltersFor(only);
-    const afterRemoving = parseRosterParams({ rank: "" }, defaults).filters;
-    expect(afterRemoving.rank).toEqual([]);
-    expect(applyRosterFilters(only, afterRemoving)).toHaveLength(1);
-  });
-
-  it("has no defaults for an empty roster", () => {
-    expect(defaultRosterFiltersFor([])).toEqual({ ...defaultRosterFilters, stars: [], rank: [] });
-  });
-});
-
 describe("showFilterRow", () => {
   it("keeps a row with one value even when that value is switched off", () => {
     const sevenOnly = [entry({ id: 1, stars: 7 }), entry({ id: 2, stars: 7 })];
@@ -274,7 +223,7 @@ describe("showFilterRow", () => {
 });
 
 describe("sortRoster", () => {
-  it("sorts by stars, rank, signature, ascension, then name by default", () => {
+  it("sorts by stars, rank, ascension, signature, then name by default", () => {
     expect(sortRoster(roster).map((e) => e.id)).toEqual([1, 2, 4, 3]);
   });
 

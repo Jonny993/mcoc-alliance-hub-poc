@@ -60,7 +60,6 @@ export interface RosterFilterChipsProps {
   playerView: boolean;
   sort: RosterQueryInput["sort"];
   filters: RosterFilters;
-  defaults: RosterFilters;
   facets: RosterFacets;
   verifyCount: number;
 }
@@ -75,7 +74,6 @@ export function RosterFilterChips({
   playerView,
   sort,
   filters,
-  defaults,
   facets,
   verifyCount,
 }: RosterFilterChipsProps) {
@@ -95,9 +93,7 @@ export function RosterFilterChips({
     const next = withChip(intent, chip.key, chip.value);
     setIntent(next);
     setPendingChip(chip.id);
-    const query = new URLSearchParams(
-      rosterQuery({ member, playerView, filters: next, sort, defaults }),
-    );
+    const query = new URLSearchParams(rosterQuery({ member, playerView, filters: next, sort }));
     const href = query.size > 0 ? `${pathname}?${query}` : pathname;
     startTransition(() => router.push(href as Route, { scroll: false }));
   };
