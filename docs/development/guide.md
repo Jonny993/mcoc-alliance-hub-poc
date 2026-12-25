@@ -18,12 +18,14 @@ The pictures are screenshots of the game, so they are never committed. They live
 
 | File in `.data/assets/optimized/tutorial/` | Step                               |
 | ------------------------------------------ | ---------------------------------- |
-| `battle-deck-open.webp`                    | The Battle Deck screen             |
+| `game-fight.webp`                          | Fight! on the home screen          |
+| `game-battlegrounds.webp`                  | The Battlegrounds card             |
+| `game-battle-deck.webp`                    | The Battle Deck tile               |
 | `battle-deck-empty.webp`                   | The bottom bar with 0 drafted      |
 | `battle-deck-scroll.webp`                  | Two screenshots that share one row |
 
 Upload new or changed pictures to the Blob store (see [Game data](game-data.md)):
 
 ```sh
-pnpm --filter @mcoc/game-data assets:upload --only=tutorial/battle-deck-open.webp,tutorial/battle-deck-empty.webp,tutorial/battle-deck-scroll.webp --force
+pnpm --filter @mcoc/game-data assets:upload --only=tutorial/game-fight.webp,tutorial/game-battlegrounds.webp,tutorial/game-battle-deck.webp,tutorial/battle-deck-empty.webp,tutorial/battle-deck-scroll.webp --force
 ```

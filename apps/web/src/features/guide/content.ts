@@ -164,20 +164,31 @@ export const guideTopics: Record<GuideAudience, readonly GuideTopic[]> = {
 };
 
 /** Shown in this order; `image` names a file in the private asset storage (`tutorial/<image>.webp`). */
-export const battleDeckSteps: readonly (GuideText & { image?: string })[] = [
+export const battleDeckSteps: readonly (GuideText & { image?: string; warning?: string })[] = [
   {
-    title: "Open your Battle Deck",
-    body: "In the game, go to Battlegrounds and open your Battle Deck.",
-    image: "battle-deck-open",
+    title: "Tap Fight!",
+    body: "On the home screen of the game, tap Fight! at the top.",
+    image: "game-fight",
   },
   {
-    title: "Leave the deck empty",
-    body: "The counter at the bottom left should say 0 drafted. Use Clear deck if it does not: drafted cards are dimmed and harder to read.",
+    title: "Open Battlegrounds",
+    body: "Swipe through the cards until you find Battlegrounds, then tap it.",
+    image: "game-battlegrounds",
+  },
+  {
+    title: "Open your Battle Deck",
+    body: "Tap the Battle Deck tile.",
+    image: "game-battle-deck",
+  },
+  {
+    title: "Clear the deck before every screenshot",
+    warning: "Important: always tap Clear deck first.",
+    body: "The counter at the bottom left must say 0 drafted. Drafted cards are dimmed and can be read wrongly or missed. A grey Clear deck button means the deck is already empty.",
     image: "battle-deck-empty",
   },
   {
     title: "Screenshot the whole grid",
-    body: "Take a screenshot, scroll, and take the next one. Keep one row from the previous screenshot: a row that is half hidden can be missed.",
+    body: "With the deck still empty, take a screenshot, scroll, and take the next one. Keep one row from the previous screenshot: a row that is half hidden can be missed.",
     image: "battle-deck-scroll",
   },
   {

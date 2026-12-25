@@ -3,6 +3,7 @@
 import { Button } from "@mcoc/ui/button";
 import { championClassLabels, championInitials } from "@mcoc/ui/champion-card";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
+import { cn } from "@mcoc/ui/lib/cn";
 import {
   Dialog,
   DialogClose,
@@ -444,7 +445,13 @@ export function ImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="md:w-[min(94vw,860px)]">
+      <DialogContent
+        className={cn(
+          "md:w-[min(94vw,860px)]",
+          // A fixed height under the tutorial, so that its buttons stay where they are.
+          step.kind === "pick" && showingTutorial && "md:h-[min(88dvh,720px)]",
+        )}
+      >
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
           <div className="flex items-start gap-2 pr-10">
             <DialogTitle>Import your Battle Deck</DialogTitle>

@@ -1,12 +1,12 @@
 "use client";
 
 import { GuideImage, StepGuide } from "@mcoc/ui/step-guide";
-import { ClipboardCheck, Images, Layers } from "lucide-react";
+import { ClipboardCheck, Images, Layers, TriangleAlert } from "lucide-react";
 
 import { battleDeckSteps } from "./content";
 
 // A step shows its icon while it has no picture.
-const icons = [Layers, Layers, Images, Images, ClipboardCheck];
+const icons = [Layers, Layers, Layers, Layers, Images, Images, ClipboardCheck];
 
 /** How to take Battle Deck screenshots, one step at a time. */
 export function BattleDeckTutorial({
@@ -27,7 +27,17 @@ export function BattleDeckTutorial({
         const src = step.image ? imageUrls[step.image] : undefined;
         return {
           title: step.title,
-          body: step.body,
+          body: step.warning ? (
+            <div className="flex flex-col gap-2">
+              <p className="border-danger text-danger text-body-strong flex items-center justify-center gap-2 rounded-md border-2 p-3">
+                <TriangleAlert aria-hidden className="size-5 shrink-0" />
+                {step.warning}
+              </p>
+              <p>{step.body}</p>
+            </div>
+          ) : (
+            step.body
+          ),
           icon: <Icon />,
           media: src ? <GuideImage key={src} src={src} alt={step.title} /> : undefined,
         };

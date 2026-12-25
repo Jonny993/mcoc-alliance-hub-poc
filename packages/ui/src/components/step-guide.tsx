@@ -20,6 +20,8 @@ export interface StepGuideProps {
   /**
    * `list` shows every step at once, for something done while reading (installing the app).
    * `pages` shows one step at a time with Back and Next, for a tutorial with large illustrations.
+   * It fills the height of a flex column: the buttons stay at the bottom and the step scrolls above
+   * them, so they do not move from one step to the next. Give the container a fixed height.
    */
   layout?: "list" | "pages";
   /** `pages` only: the button of the last step. */
@@ -95,8 +97,11 @@ export function StepGuide({
   if (!step) return null;
   const last = index === steps.length - 1;
   return (
-    <div data-slot="step-guide" className={cn("flex flex-col gap-4", className)}>
-      <div aria-live="polite" className="flex flex-col items-center gap-3 text-center">
+    <div data-slot="step-guide" className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}>
+      <div
+        aria-live="polite"
+        className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto text-center *:shrink-0"
+      >
         {step.media ? (
           <div className={cn("w-full", mediaClass)}>{step.media}</div>
         ) : step.icon ? (
@@ -108,7 +113,7 @@ export function StepGuide({
         <p className="text-body-strong text-fg">{step.title}</p>
         {step.body && <div className="text-small text-fg-muted">{step.body}</div>}
       </div>
-      <div className="flex gap-2">
+      <div className="flex shrink-0 gap-2 pb-[env(safe-area-inset-bottom)]">
         <Button className="flex-1" disabled={index === 0} onClick={() => setCurrent(index - 1)}>
           Back
         </Button>
