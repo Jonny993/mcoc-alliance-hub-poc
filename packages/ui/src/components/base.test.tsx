@@ -9,6 +9,7 @@ import { Chip, ChipPending } from "./chip";
 import { Icon, iconNames } from "./icon";
 import { Input, SearchField } from "./input";
 import { ListRow } from "./list-row";
+import { Notice } from "./notice";
 import { ProgressBar } from "./progress-bar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { StatTile } from "./stat-tile";
@@ -182,5 +183,17 @@ describe("ChipPending", () => {
     );
     expect(screen.getByRole("status")).toHaveAttribute("data-pending", "on");
     expect(screen.getByRole("status")).toHaveTextContent("Loading");
+  });
+});
+
+describe("Notice", () => {
+  it("shows its text, red for a problem", () => {
+    render(
+      <Notice tone="danger" role="alert">
+        Something is missing.
+      </Notice>,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Something is missing.");
+    expect(screen.getByRole("alert")).toHaveClass("text-danger");
   });
 });

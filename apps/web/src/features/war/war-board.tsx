@@ -81,6 +81,7 @@ export function WarBoard({
   immuneIds,
   limit,
   canEdit,
+  closed,
   nodeEffects,
   defenseGlobal,
   attackGlobal,
@@ -105,6 +106,8 @@ export function WarBoard({
   immuneIds: readonly number[];
   limit: number;
   canEdit: boolean;
+  /** The war is over: nothing to complete, only what happened to look at and copy. */
+  closed: boolean;
   nodeEffects: Record<number, readonly { title: string; effect: string }[]>;
   defenseGlobal: GlobalView | undefined;
   attackGlobal: GlobalView | undefined;
@@ -266,6 +269,10 @@ export function WarBoard({
     (plan) => plan.missingSteps.length > 0 && !disabledIds.has(plan.memberId),
   ).length;
   const active = members.filter((m) => !m.disabled);
+  // A closed war lists who had a part in it.
+  const listed = closed
+    ? plans.filter((plan) => plan.nodes.length > 0 || plan.champions.length > 0)
+    : plans;
 
   return (
     <div className="flex flex-col gap-3">
@@ -352,27 +359,33 @@ export function WarBoard({
           aria-labelledby="players-title"
           className="border-line bg-surface flex flex-col gap-3 rounded-md border p-3 xl:sticky xl:top-4"
         >
-          <h2
-            id="players-title"
-            className={cn(
-              "heading flex items-center gap-2 text-lg font-bold",
-              unassigned === 0 ? "text-success" : "text-danger",
-            )}
-          >
-            {unassigned === 0 ? (
-              <Check aria-hidden className="size-5" />
-            ) : (
-              <TriangleAlert aria-hidden className="size-5" />
-            )}
-            {unassigned === 0 ? "Plan complete" : `${unassigned} nodes to assign`}
-          </h2>
+          {closed ? (
+            <h2 id="players-title" className="heading text-lg font-bold">
+              Players
+            </h2>
+          ) : (
+            <h2
+              id="players-title"
+              className={cn(
+                "heading flex items-center gap-2 text-lg font-bold",
+                unassigned === 0 ? "text-success" : "text-danger",
+              )}
+            >
+              {unassigned === 0 ? (
+                <Check aria-hidden className="size-5" />
+              ) : (
+                <TriangleAlert aria-hidden className="size-5" />
+              )}
+              {unassigned === 0 ? "Plan complete" : `${unassigned} nodes to assign`}
+            </h2>
+          )}
           <p className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums">
             <Skull aria-hidden className="size-4" />
             Deaths BG{battlegroup} <span className="text-fg font-semibold">{deathsHere}</span>
             <span aria-hidden>·</span>
             Counting <span className="text-fg font-semibold">{countingDeaths(nodes)}</span>
           </p>
-          {unassigned > 0 && (
+          {!closed && unassigned > 0 && (
             <Button
               size="sm"
               variant={onlyFree ? "primary" : "secondary"}
@@ -385,26 +398,31 @@ export function WarBoard({
               <UserX aria-hidden /> Show nodes without player
             </Button>
           )}
-          <p className="text-small text-fg-muted flex items-center justify-between gap-2">
-            <span>Players</span>
-            {incomplete > 0 && (
-              <span className="text-danger tabular-nums">{incomplete} to complete</span>
-            )}
-          </p>
+          {!closed && (
+            <p className="text-small text-fg-muted flex items-center justify-between gap-2">
+              <span>Players</span>
+              {incomplete > 0 && (
+                <span className="text-danger tabular-nums">{incomplete} to complete</span>
+              )}
+            </p>
+          )}
           <ul className="grid grid-cols-2 gap-2">
-            {plans.map((plan) => {
+            {listed.map((plan) => {
               const problem = plan.overLimit || plan.conflicts.size > 0;
               const disabled = disabledIds.has(plan.memberId);
-              const missing = !disabled && plan.missingSteps.length > 0;
-              const slots = disabled
-                ? plan.champions.length
-                : Math.max(limit, plan.champions.length);
+              const missing = !closed && !disabled && plan.missingSteps.length > 0;
+              const slots =
+                disabled || closed ? plan.champions.length : Math.max(limit, plan.champions.length);
               return (
                 <li key={plan.memberId}>
                   <div
                     className={cn(
                       "border-line bg-surface-2/40 flex h-full flex-col gap-1.5 rounded-md border border-l-4 p-2",
-                      missing || problem || disabled ? "border-l-danger" : "border-l-success",
+                      missing || problem || disabled
+                        ? "border-l-danger"
+                        : closed
+                          ? "border-l-line"
+                          : "border-l-success",
                       focus === plan.memberId && "border-accent-ink bg-accent-soft",
                     )}
                   >
@@ -509,7 +527,10 @@ export function WarBoard({
               );
             })}
           </ul>
-          {members.length === 0 && (
+          {closed && listed.length === 0 && (
+            <p className="text-small text-fg-muted">Nobody of this battlegroup had a fight.</p>
+          )}
+          {!closed && members.length === 0 && (
             <p className="text-small text-fg-muted">
               This battlegroup has no members yet. Add them in Members.
             </p>
@@ -595,6 +616,7 @@ export function WarBoard({
           immune={immune}
           limit={limit}
           canEdit={canEdit}
+          closed={closed}
           nodeEffects={nodeEffects[node] ?? []}
           defenseGlobal={defenseGlobal}
           attackGlobal={attackGlobal}

@@ -21,6 +21,8 @@ export interface WarView {
   opponentTag: string;
   bannedIds: number[];
   result: WarResult | null;
+  /** An officer opened it again after the next war had closed it. */
+  reopened: boolean;
 }
 
 /** What a tier fixes for the season: champions banned in every war of the tier, and those immune. */

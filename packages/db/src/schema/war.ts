@@ -191,6 +191,11 @@ export const wars = pgTable(
       .default(sql`'{}'::integer[]`),
     /** Null until somebody records it. */
     result: text().$type<WarResult>(),
+    /**
+     * Set when an officer reopened a war that the next one had closed. The latest war of the open
+     * season is open without it; opening another war clears it.
+     */
+    reopenedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -204,6 +209,27 @@ export const wars = pgTable(
       "wars_bans_limit",
       sql`cardinality(${table.bannedIds}) <= ${sql.raw(String(MAX_WAR_BANS))}`,
     ),
+  ],
+);
+
+/**
+ * Who is in which battlegroup in a war: a later move in the alliance does not change it. Database
+ * triggers write the rows, when a war is opened and when somebody joins while it is in progress.
+ */
+export const warPlayers = pgTable(
+  "war_players",
+  {
+    warId: integer()
+      .notNull()
+      .references(() => wars.id, { onDelete: "cascade" }),
+    memberId: integer()
+      .notNull()
+      .references(() => allianceMembers.id, { onDelete: "cascade" }),
+    battlegroup: smallint().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.warId, table.memberId] }),
+    check("war_players_battlegroup_range", sql`${table.battlegroup} between 1 and 3`),
   ],
 );
 

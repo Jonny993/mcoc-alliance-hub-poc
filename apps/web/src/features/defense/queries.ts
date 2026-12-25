@@ -17,6 +17,8 @@ import { BATTLEGROUP_COOKIE, pickBattlegroup } from "@/features/alliance/default
 import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
+import { getGroupChange, getDefenderSpots, getSeasonGroups } from "@/features/war/players";
+import { inGroups, movedWithoutDefense } from "@/features/war/rules";
 import { championPortraitUrl } from "@/lib/assets";
 import { db } from "@/lib/db";
 
@@ -212,6 +214,28 @@ export function nodeEffectsOf(tier: number): Record<number, readonly WarNodeAbil
   return effects;
 }
 
+export interface MovedPlayer {
+  id: number;
+  inGameName: string;
+  from: number;
+  to: number;
+}
+
+export async function getMovedPlayers(
+  allianceId: number,
+  seasonId: number,
+  members: readonly { id: number; inGameName: string }[],
+): Promise<MovedPlayer[]> {
+  const change = await getGroupChange(allianceId, seasonId);
+  if (!change) return [];
+  return movedWithoutDefense(
+    members.map(({ id, inGameName }) => ({ id, inGameName })),
+    change.now,
+    change.before,
+    await getDefenderSpots(seasonId),
+  );
+}
+
 export type DefensePageData =
   | { kind: "error" }
   | { kind: "no-alliance" }
@@ -229,6 +253,8 @@ export type DefensePageData =
       members: DefenseMember[];
       counts: Map<number, [number, number, number]>;
       nodeEffects: Record<number, readonly WarNodeAbility[]>;
+      /** Changed battlegroup with the war in progress and still have to be placed. */
+      moved: MovedPlayer[];
     };
 
 /** Everything the defense page shows, for the requested season and battlegroup. */
@@ -245,16 +271,18 @@ export async function loadDefensePage(
       all.find((s) => s.id === requestedSeason) ?? all.find((s) => !s.closed) ?? all[0];
     if (!season) return { kind: "no-season" };
     const memberId = (await getAccess())?.memberId ?? null;
+    // While a war is in progress the defense follows its battlegroups.
+    const placed = inGroups(overview.members, await getSeasonGroups(season.id));
     const battlegroup = pickBattlegroup({
       requested: requestedBattlegroup,
       remembered: (await cookies()).get(BATTLEGROUP_COOKIE)?.value,
-      members: overview.members,
+      members: placed,
       memberId,
     });
     const [defenders, globals, members, counts] = await Promise.all([
       getSeasonDefenders(season.id),
       getSeasonGlobals(season.id),
-      getDefenseMembers(overview.members.filter((member) => member.battlegroup === battlegroup)),
+      getDefenseMembers(placed.filter((member) => member.battlegroup === battlegroup)),
       getDefenseCounts(all.map((s) => s.id)),
     ]);
     return {
@@ -275,6 +303,7 @@ export async function loadDefensePage(
       ],
       counts,
       nodeEffects: nodeEffectsOf(season.currentTier),
+      moved: season.closed ? [] : await getMovedPlayers(overview.alliance.id, season.id, placed),
     };
   } catch (error) {
     console.error("Defense unavailable", error);
