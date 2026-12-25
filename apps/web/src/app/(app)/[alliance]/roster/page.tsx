@@ -24,6 +24,7 @@ import {
   rosterQuery,
   rosterSortKeys,
   rosterSortLabels,
+  showFilterRow,
   sortRoster,
   toggleValue,
   type RosterFilters,
@@ -294,7 +295,7 @@ export default async function RosterPage({
             </div>
           </div>
           {rows
-            .filter((row) => row.chips.length > 0)
+            .filter((row) => showFilterRow(row.chips))
             .map((row) => (
               <FilterRow key={row.key} label={row.label}>
                 {row.chips.map((chip) => (
