@@ -1,0 +1,202 @@
+/**
+ * All the copy of the guide and of the Battle Deck tutorial, kept apart from the components so a
+ * second language only needs a second file (see the i18n issue, #164).
+ */
+
+export interface GuideText {
+  title: string;
+  body: string;
+}
+
+export interface GuideTopic {
+  id: string;
+  title: string;
+  steps: readonly GuideText[];
+}
+
+export type GuideAudience = "member" | "officer";
+
+export const guideTopics: Record<GuideAudience, readonly GuideTopic[]> = {
+  member: [
+    {
+      id: "start",
+      title: "First steps",
+      steps: [
+        {
+          title: "Install the app",
+          body: "Tap the download icon at the top, or open Settings and tap How to install. You stay signed in and open it like any other app.",
+        },
+        {
+          title: "Find your way around",
+          body: "On a phone, Roster, Defense, War and Settings are in the bar at the bottom; everything else is under More. On larger screens everything is in the menu on the left.",
+        },
+        {
+          title: "Check your alliance",
+          body: "The name of your alliance is at the top of the screen. If you belong to more than one, tap it to switch.",
+        },
+        {
+          title: "Fill your roster",
+          body: "This is the most useful thing you can do: officers plan the defense and the war with it.",
+        },
+      ],
+    },
+    {
+      id: "roster",
+      title: "Keep your roster up to date",
+      steps: [
+        {
+          title: "Import your Battle Deck",
+          body: "Open Roster, tap Add champion(s), then Import Battle Deck screenshots. The first time, a short tutorial shows how to take them.",
+        },
+        {
+          title: "Or add one by hand",
+          body: "Add champion(s), then Add one by hand. Tap a champion you already have to change or remove it.",
+        },
+        {
+          title: "Verify estimated values",
+          body: "A question mark means a value was estimated. Tap Verify to confirm or correct it.",
+        },
+      ],
+    },
+    {
+      id: "defense",
+      title: "Place your defense",
+      steps: [
+        {
+          title: "Open Defense",
+          body: "It opens on your battlegroup. Officers choose who places which champion on which node.",
+        },
+        {
+          title: "Find your defenders",
+          body: "Tap a node to see the champion, the player and the node effects. Then place your defenders on the same nodes in the game.",
+        },
+      ],
+    },
+    {
+      id: "war",
+      title: "Find your war fights",
+      steps: [
+        {
+          title: "Open War",
+          body: "It opens on your battlegroup. Tap your name in the player list to highlight your nodes; Copy fights copies them as text.",
+        },
+        {
+          title: "Read the node before fighting",
+          body: "Tap a node for the defender, your attacker, the fight strategy, the video link and the node effects.",
+        },
+      ],
+    },
+  ],
+  officer: [
+    {
+      id: "members",
+      title: "Add and invite players",
+      steps: [
+        {
+          title: "Add the players",
+          body: "Open Members & invites, pick a battlegroup and add each player with their in-game and Telegram names.",
+        },
+        {
+          title: "Send each player their link",
+          body: "Tap the link button on a player's row and send that link only to them. It works once, and whoever accepts it becomes that player.",
+        },
+        {
+          title: "Or share a general link",
+          body: "In the Invites tab, create an invite link. People who accept it appear under Waiting to be linked until you link them to a player.",
+        },
+      ],
+    },
+    {
+      id: "season",
+      title: "Set up the war season",
+      steps: [
+        {
+          title: "Start the season",
+          body: "Open War season and start it. A new season copies the defense and the globals of the previous one.",
+        },
+        {
+          title: "Check globals and bans",
+          body: "Set the attack and defense globals, their champions and the bans of each tier.",
+        },
+      ],
+    },
+    {
+      id: "defense",
+      title: "Plan the defense",
+      steps: [
+        {
+          title: "Place the defenders",
+          body: "Open Defense, pick a battlegroup and tap a node to choose the player and the champion. Fill places the rest at random.",
+        },
+        {
+          title: "Watch the red champions",
+          body: "A champion placed twice in a battlegroup is shown in red and costs diversity points.",
+        },
+        {
+          title: "Share it",
+          body: "Export makes an image of the map, or of the list of players, to send to the group.",
+        },
+      ],
+    },
+    {
+      id: "war",
+      title: "Run a war",
+      steps: [
+        {
+          title: "Open the war",
+          body: "In War, open a new war and choose the tier and the opposing alliance. Settings holds the opponent's bans and the result.",
+        },
+        {
+          title: "Enter the enemy defenders",
+          body: "Quick fill goes through the nodes one after the other. Nothing is saved until you tap Save.",
+        },
+        {
+          title: "Assign the fights",
+          body: "Tap a node to choose the attacker, the player and the strategy. The pencil on a player card edits the team they bring.",
+        },
+        {
+          title: "Record deaths and the result",
+          body: "Use Attack info on a node for deaths, then set the war result. The app uses them to suggest counters.",
+        },
+      ],
+    },
+  ],
+};
+
+/** Shown in this order; `image` names a file in the private asset storage (`tutorial/<image>.webp`). */
+export const battleDeckSteps: readonly (GuideText & { image?: string; warning?: string })[] = [
+  {
+    title: "Tap Fight!",
+    body: "On the home screen of the game, tap Fight! at the top.",
+    image: "game-fight",
+  },
+  {
+    title: "Open Battlegrounds",
+    body: "Swipe through the cards until you find Battlegrounds, then tap it.",
+    image: "game-battlegrounds",
+  },
+  {
+    title: "Open your Battle Deck",
+    body: "Tap the Battle Deck tile.",
+    image: "game-battle-deck",
+  },
+  {
+    title: "Clear the deck before every screenshot",
+    warning: "Important: always tap Clear deck first.",
+    body: "The counter at the bottom left must say 0 drafted. Drafted cards are dimmed and can be read wrongly or missed. A grey Clear deck button means the deck is already empty.",
+    image: "battle-deck-empty",
+  },
+  {
+    title: "Screenshot the whole grid",
+    body: "With the deck still empty, take a screenshot, scroll, and take the next one. Keep one row from the previous screenshot: a row that is half hidden can be missed.",
+    image: "battle-deck-scroll",
+  },
+  {
+    title: "Keep the original pictures",
+    body: "Use the screenshots from your photo gallery. Cropped copies, or copies sent through a chat app, are often too small to read.",
+  },
+  {
+    title: "Import and check",
+    body: "Choose all the screenshots at once. Fix the cards marked in red, look at the violet ones, then import.",
+  },
+];

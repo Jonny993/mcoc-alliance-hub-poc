@@ -9,6 +9,9 @@ import type { Metadata, Route } from "next";
 
 import { getAccess } from "@/features/auth/access";
 import { getAlliance } from "@/features/alliance/queries";
+import { battleDeckSteps } from "@/features/guide/content";
+import { BATTLE_DECK_TUTORIAL, hasSeen } from "@/features/guide/flags";
+import { tutorialImageUrls } from "@/lib/assets";
 import {
   applyRosterFilters,
   defaultRosterFilters,
@@ -161,6 +164,7 @@ export default async function RosterPage({
   const facets = rosterFacets(roster);
   const shown = sortRoster(applyRosterFilters(roster, filters), sort);
   const canEdit = await canEditRoster(member.id);
+  const tutorialSeen = canEdit && (await hasSeen(BATTLE_DECK_TUTORIAL));
   const verifyCount = roster.filter(needsVerification).length;
 
   const link = (change: RosterQueryInput) => ({
@@ -363,6 +367,10 @@ export default async function RosterPage({
         existing={roster.map((e) => ({ championId: e.championId, stars: e.stars }))}
         canEdit={canEdit}
         ascensionLimits={ascensionLimits}
+        tutorial={{
+          seen: tutorialSeen,
+          imageUrls: tutorialImageUrls(battleDeckSteps.flatMap((step) => step.image ?? [])),
+        }}
       />
 
       <footer className="text-caption text-fg-muted mt-auto pt-6">

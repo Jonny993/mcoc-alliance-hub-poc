@@ -27,6 +27,7 @@ export const reservedSlugs: ReadonlySet<string> = new Set([
   "champions",
   "commons",
   "dashboard",
+  "guide",
   "health",
   "hub",
   "icons",
