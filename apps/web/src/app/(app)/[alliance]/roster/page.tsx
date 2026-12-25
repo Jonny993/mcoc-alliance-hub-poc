@@ -118,7 +118,7 @@ export default async function RosterPage({
   }
 
   const facets = rosterFacets(roster);
-  const defaults = defaultRosterFiltersFor(facets);
+  const defaults = defaultRosterFiltersFor(roster);
   const { filters, sort } = parseRosterParams(searchValues, defaults);
   const playerView = ownOnly ? false : params.playerView;
   const shown = sortRoster(applyRosterFilters(roster, filters), sort);

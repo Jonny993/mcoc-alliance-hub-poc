@@ -70,20 +70,18 @@ export const noRosterFilters: RosterFilters = {
 };
 
 /**
- * The defaults for one roster: a default value applies only when the roster has champions with it,
- * so a value the roster does not have never stays active without a chip to remove it.
+ * The defaults for one roster: the highest rarity the roster has, and the highest rank among the
+ * champions of that rarity, so a value the roster does not have is never active without a chip.
  */
-export function defaultRosterFiltersFor(facets: {
-  stars: readonly FacetValue<number>[];
-  rank: readonly FacetValue<number>[];
-}): RosterFilters {
-  const present = (list: readonly FacetValue<number>[]) => (value: number) =>
-    list.some((facet) => facet.value === value);
-  return {
-    ...defaultRosterFilters,
-    stars: defaultRosterFilters.stars.filter(present(facets.stars)),
-    rank: defaultRosterFilters.rank.filter(present(facets.rank)),
-  };
+export function defaultRosterFiltersFor(
+  entries: readonly Pick<RosterCardData, "stars" | "rank">[],
+): RosterFilters {
+  if (entries.length === 0) return { ...defaultRosterFilters, stars: [], rank: [] };
+  const stars = Math.max(...entries.map((entry) => entry.stars));
+  const rank = Math.max(
+    ...entries.filter((entry) => entry.stars === stars).map((entry) => entry.rank),
+  );
+  return { ...defaultRosterFilters, stars: [stars], rank: [rank] };
 }
 
 /** True when the filters leave out some champions. */
