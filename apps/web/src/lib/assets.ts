@@ -49,3 +49,9 @@ export function classIconUrls(): Record<ChampionClass, string> {
 export function globalIconUrl(): string {
   return `${base()}/icons/global.webp`;
 }
+
+/** Pictures of the tutorials: screenshots of the game, private like the rest of the art. */
+export function tutorialImageUrls(names: readonly string[]): Record<string, string> {
+  const root = base();
+  return Object.fromEntries(names.map((name) => [name, `${root}/tutorial/${name}.webp`]));
+}

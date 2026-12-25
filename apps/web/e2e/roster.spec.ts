@@ -30,9 +30,14 @@ test("the roster offers to import champions from screenshots", async ({ page }) 
   // Only shown when there is an editable roster (a database with an alliance and members).
   if (!(await addMenu.isVisible())) return;
   await addMenu.click();
-  await page.getByRole("menuitem", { name: "Import from screenshots" }).click();
-  const dialog = page.getByRole("dialog", { name: "Import from screenshots" });
+  await page.getByRole("menuitem", { name: "Import Battle Deck screenshots" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import your Battle Deck" });
   await expect(dialog).toBeVisible();
+  // The first time, the tutorial comes before the choice of files.
+  const next = dialog.getByRole("button", { name: "Next" });
+  while (await next.isVisible()) await next.click();
+  const done = dialog.getByRole("button", { name: "Ok, I know how" });
+  if (await done.isVisible()) await done.click();
   await expect(dialog.getByText("not uploaded and not stored")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Choose screenshots" })).toBeVisible();
 });

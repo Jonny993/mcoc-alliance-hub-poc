@@ -4,3 +4,4 @@ export * from "./alliance";
 export * from "./auth";
 export * from "./roster";
 export * from "./war";
+export * from "./user-flags";

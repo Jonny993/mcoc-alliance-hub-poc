@@ -4,8 +4,8 @@ const contentTypes: Record<string, string> = {
   svg: "image/svg+xml",
 };
 
-/** Folders uploaded to the Blob store, in the layout the app asks for: `champions/` and `classes/`. */
-export const assetFolders = ["champions", "classes", "icons"] as const;
+/** Folders uploaded to the Blob store, in the layout the app asks for. */
+export const assetFolders = ["champions", "classes", "icons", "tutorial"] as const;
 
 /** Content type for an optimized asset path, or `undefined` when the file is not an asset. */
 export function assetContentType(pathname: string): string | undefined {

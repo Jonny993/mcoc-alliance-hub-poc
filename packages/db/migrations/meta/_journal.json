@@ -141,6 +141,13 @@
       "when": 1798107127969,
       "tag": "0019_disabled_members",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798107605141,
+      "tag": "0020_user_flags",
+      "breakpoints": true
     }
   ]
 }
