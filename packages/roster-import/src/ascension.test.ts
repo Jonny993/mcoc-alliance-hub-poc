@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hasAscensionCrest, readAscension } from "./ascension";
+import { resample } from "./image";
 import { fillRect, solid } from "./test-images";
 import type { TextReader } from "./types";
 
@@ -48,26 +49,37 @@ describe("readAscension", () => {
     expect(asked).toEqual(["234"]);
   });
 
-  it("only tells a 1 on a small screenshot", async () => {
-    const image = solid(60, 60, [40, 40, 40]);
-    fillRect(image, 10, 10, 9, 3, GOLD);
+  describe("on a small screenshot", () => {
     const smallCrest = { x: 8, y: 8, width: 19, height: 17 };
     const box = { x: 14, y: 12, width: 7, height: 9 };
-    fillRect(image, 17, 15, 1, 4, [220, 220, 220]);
-    expect(await readAscension(image, smallCrest, box, reader("4"))).toBe(1);
-    fillRect(image, 15, 15, 5, 4, [220, 220, 220]);
-    expect(await readAscension(image, smallCrest, box, reader("4"))).toBeNull();
-  });
+    /** The strokes of a digit ("x y width height" in a box of 15x18) drawn four times bigger, then shrunk. */
+    const shrunk = (strokes: string[]) => {
+      const big = solid(240, 240, [40, 40, 40]);
+      fillRect(big, 40, 38, 40, 8, GOLD);
+      for (const stroke of strokes) {
+        const [x, y, width, height] = stroke.split(" ").map(Number) as [
+          number,
+          number,
+          number,
+          number,
+        ];
+        fillRect(big, 63 + x, 59 + y, width, height, [230, 230, 230]);
+      }
+      return resample(big, { x: 0, y: 0, width: 240, height: 240 }, 60, 60);
+    };
+    const bars = ["0 0 15 4", "0 7 15 4", "0 14 15 4"];
 
-  it("does not take a blurred 3 for a 1 on a small screenshot", async () => {
-    const image = solid(60, 60, [40, 40, 40]);
-    fillRect(image, 10, 10, 9, 3, GOLD);
-    // The ink fades to the sides: gathered like that of a "1", but wider.
-    fillRect(image, 16, 15, 3, 4, [190, 190, 190]);
-    fillRect(image, 17, 15, 1, 4, [220, 220, 220]);
-    const smallCrest = { x: 8, y: 8, width: 19, height: 17 };
-    const box = { x: 14, y: 12, width: 7, height: 9 };
-    expect(await readAscension(image, smallCrest, box, reader("4"))).toBeNull();
+    it.each([
+      [1, ["5 0 5 18"]],
+      [2, [...bars, "10 0 5 9", "0 9 5 9"]],
+      [3, [...bars, "10 0 5 18"]],
+    ])("tells a %i by where its ink lies", async (value, strokes) => {
+      expect(await readAscension(shrunk(strokes), smallCrest, box, reader("4"))).toBe(value);
+    });
+
+    it("gives no answer for a plain spot", async () => {
+      expect(await readAscension(shrunk([]), smallCrest, box, reader("4"))).toBeNull();
+    });
   });
 
   it("returns null when there is a crest but no readable digit", async () => {

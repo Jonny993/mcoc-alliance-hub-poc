@@ -2,7 +2,12 @@ import { similarity } from "./portrait-index";
 import type { Candidate, CardReading } from "./types";
 
 export type CardIssue =
-  "unreadable" | "clipped" | "low-confidence" | "conflict" | "ascension-unknown";
+  | "unreadable"
+  | "clipped"
+  | "low-confidence"
+  | "conflict"
+  | "ascension-unknown"
+  | "ascension-doubt";
 
 export interface ImportedCard {
   /** Champion guess (best candidate) and the other options for the review screen. */
@@ -56,6 +61,8 @@ function usable(r: CardReading): boolean {
 /** Two sightings of the same card: same rarity, same column, same art (one may be darkened by the screen's fade). */
 const SAME_CARD = 0.8;
 const SAME_ART = 0.35;
+/** How far apart, in pixels, two sightings in the same column can be. */
+const SAME_COLUMN = 14;
 
 /** How sure we are that two sightings are one card (0 = not the same card). */
 function sameCardScore(a: CardReading, b: CardReading): number {
@@ -65,7 +72,7 @@ function sameCardScore(a: CardReading, b: CardReading): number {
   if (known && a.sourceIndex === b.sourceIndex) return 0;
   const [ca, cb] = [a.candidates[0], b.candidates[0]];
   // The grid scrolls by whole rows, so one card always sits in the same column.
-  if (known && Math.abs(a.box.x - b.box.x) > 14) return 0;
+  if (known && Math.abs(a.box.x - b.box.x) > SAME_COLUMN) return 0;
   const art = similarity(a.fingerprint, b.fingerprint);
   // The same champion guessed twice is usually one card, unless the art clearly differs: then it is two
   // different cards the portrait index could not tell apart, and both must stay visible.
@@ -78,6 +85,57 @@ function sameCardScore(a: CardReading, b: CardReading): number {
   // recognised differently are different cards, and look-alike art (up to 0.64 measured) must not join them.
   if (usable(a) && usable(b)) return 0;
   return art >= SAME_CARD ? art : 0;
+}
+
+/** Cards of a row that must be the same in two screenshots before the whole row is taken to be the same. */
+const SAME_ROW = 3;
+
+/**
+ * The grid scrolls by whole rows: when most cards of a row are those of a row of another screenshot, so are the others.
+ * That finds the cards whose art is covered (the top row, half under the header) and was taken for another champion.
+ */
+function sameRowPairs(
+  readings: CardReading[],
+  isJoined: (i: number, j: number) => boolean,
+): [number, number][] {
+  const rows = new Map<string, number[]>();
+  readings.forEach((r, i) => {
+    if (r.sourceIndex === undefined) return;
+    const near = [...rows.entries()].find(([, row]) => {
+      const first = readings[row[0]!]!;
+      return (
+        first.sourceIndex === r.sourceIndex && Math.abs(first.box.y - r.box.y) < r.box.height / 2
+      );
+    });
+    if (near) near[1].push(i);
+    else rows.set(`${r.sourceIndex}|${i}`, [i]);
+  });
+  const all = [...rows.values()];
+  const found: [number, number][] = [];
+  for (const [n, a] of all.entries()) {
+    for (const b of all.slice(n + 1)) {
+      if (readings[a[0]!]!.sourceIndex === readings[b[0]!]!.sourceIndex) continue;
+      const facing = a.flatMap((i) => {
+        const j = b.find((k) => Math.abs(readings[i]!.box.x - readings[k]!.box.x) <= SAME_COLUMN);
+        return j === undefined ? [] : [[i, j] as [number, number]];
+      });
+      const joined = facing.filter(([i, j]) => isJoined(i, j)).length;
+      if (joined < SAME_ROW || joined * 2 < facing.length) continue;
+      found.push(...facing.filter(([i, j]) => sameValues(readings[i]!, readings[j]!)));
+    }
+  }
+  return found;
+}
+
+/** Nothing that was read on both cards differs. */
+function sameValues(a: CardReading, b: CardReading): boolean {
+  const same = (x: number | null, y: number | null) => x === null || y === null || x === y;
+  return (
+    a.stars === b.stars &&
+    same(a.rank, b.rank) &&
+    same(a.signature, b.signature) &&
+    same(a.ascension, b.ascension)
+  );
 }
 
 /**
@@ -100,13 +158,15 @@ export function mergeReadings(readings: CardReading[]): ImportedCard[] {
     }
   }
   pairs.sort((x, y) => y.score - x.score);
-  for (const { i, j } of pairs) {
+  const join = (i: number, j: number) => {
     const [ri, rj] = [find(i), find(j)];
-    if (ri === rj) continue;
-    if ([...sources[rj]!].some((source) => sources[ri]!.has(source))) continue;
+    if (ri === rj) return;
+    if ([...sources[rj]!].some((source) => sources[ri]!.has(source))) return;
     parent[rj] = ri;
     for (const source of sources[rj]!) sources[ri]!.add(source);
-  }
+  };
+  for (const { i, j } of pairs) join(i, j);
+  for (const [i, j] of sameRowPairs(readings, (a, b) => find(a) === find(b))) join(i, j);
   const clusters = new Map<number, CardReading[]>();
   readings.forEach((r, i) => clusters.set(find(i), [...(clusters.get(find(i)) ?? []), r]));
 
@@ -140,6 +200,9 @@ export function mergeReadings(readings: CardReading[]): ImportedCard[] {
     // Ascension is on both screens: take it from whichever sighting could read it.
     const ascension = best.ascension ?? group.find((r) => r.ascension !== null)?.ascension ?? null;
     if (ascension === null && usable(best)) issues.push("ascension-unknown");
+    // One sighting that is sure of it is enough.
+    const sure = group.some((r) => r.ascension === ascension && !r.ascensionDoubt);
+    if (ascension !== null && !sure) issues.push("ascension-doubt");
     const candidates = identity?.candidates ?? [];
     const [first, second] = candidates;
     if (first && !isClear(first, second)) issues.push("low-confidence");

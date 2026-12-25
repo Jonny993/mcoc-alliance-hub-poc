@@ -42,6 +42,7 @@ const NOTE_TEXT: Record<string, string> = {
   "low-confidence": "Not sure which champion this is; check the portrait.",
   conflict: "Screenshots disagree on the values; check them.",
   "ascension-unknown": "The ascension could not be read; check it.",
+  "ascension-doubt": "The ascension looks like A3, but the picture is small; check it.",
 };
 
 /** Champion ids travel through the importer as strings. */

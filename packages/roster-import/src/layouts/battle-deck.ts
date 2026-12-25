@@ -87,7 +87,9 @@ export function findStarRows(image: RgbaImage): StarRow[] {
   const dim = passes.reduce((a, b) => (countStrong(b) > countStrong(a) ? b : a));
   // When every card is dimmed, the bright rows are only those of the list of drafted champions.
   // With one bright card or none there is no grid to check the bright rows against: the dim pass has it.
-  const bright = hasSmallerStars(brightRows, dim) ? [] : keepGridAligned(brightRows, dim);
+  const bright = hasSmallerStars(brightRows, dim)
+    ? []
+    : keepGridAligned(brightRows, countStrong(brightRows) >= 2 ? brightRows : dim);
   if (dim.length <= bright.length && bright.every((r) => r.ownPitch !== null)) return bright;
   // The dim passes find the bright cards too: keep the rows of the first pass and add what only the others found.
   const pitch = bright[0]?.pitch ?? dim[0]!.pitch;
@@ -272,7 +274,8 @@ function findGrid(positions: number[], expected: number, tolerance: number) {
   const gaps = values
     .slice(1)
     .map((v, i) => v - values[i]!)
-    .filter((g) => g > 20);
+    // Two cards are never much closer than that: one of them would be a false one.
+    .filter((g) => g > expected * 0.7);
   const close = gaps.filter((g) => Math.abs(g / expected - 1) < 0.04);
   // A short deck has one row of cards: the stars tell how far away another one would be.
   const steps = [

@@ -30,6 +30,11 @@ export function hasAscensionCrest(image: RgbaImage, crest: Rect): boolean {
   return gold > r.width * r.height * MIN_GOLD;
 }
 
+/** On a small screenshot the digit is a handful of pixels. A "3" read there is likely, but it could be a "4". */
+export function isSmallDigit(digit: Rect): boolean {
+  return digit.width < MIN_DIGIT_WIDTH;
+}
+
 /** Reads the digit inside the crest. Returns 0 when there is no crest, null when the crest is there but unreadable. */
 export async function readAscension(
   image: RgbaImage,
@@ -38,11 +43,10 @@ export async function readAscension(
   reader: TextReader,
 ): Promise<number | null> {
   if (!hasAscensionCrest(image, crest)) return 0;
+  if (isSmallDigit(digit)) return readSmallDigit(image, digit);
   // A "1" is a thin stroke and the OCR often misses it; its shape gives it away.
   const one = isOne(image, digit);
   if (one === true) return 1;
-  // On a small screenshot a 2, a 3 and a 4 look the same: better no answer than a wrong one.
-  if (digit.width < MIN_DIGIT_WIDTH) return null;
   if (one === false) {
     const shape = readCrestDigit(image, digit, "234");
     if (shape) return shape;
@@ -133,4 +137,71 @@ function inkWidth(image: RgbaImage, digit: Rect): number {
     return Math.abs(x - start) + rest;
   };
   return (reach(1) + reach(-1)) / 2;
+}
+
+/**
+ * A digit of 6 to 10 pixels is too blurred to compare shapes, but where its ink lies still tells it: a "2" goes from top
+ * right to bottom left, a "1" is narrow, a "3" is wide and upright. Measured on about 120 crests of real screenshots.
+ */
+function readSmallDigit(image: RgbaImage, digit: Rect): number | null {
+  // Twice the size of the reference screenshots, with a little room around the digit.
+  const width = 36;
+  const height = 42;
+  const box = resample(
+    image,
+    {
+      x: digit.x - digit.width / 7,
+      y: digit.y - (digit.height * 2) / 17,
+      width: (digit.width * 9) / 7,
+      height: (digit.height * 21) / 17,
+    },
+    width,
+    height,
+  );
+  // Inside the frame of the crest.
+  const columns = Array.from({ length: 20 }, (_, i) => i + 9);
+  const rows = Array.from({ length: 20 }, (_, i) => i + 12);
+  const sorted = rows
+    .flatMap((y) => columns.map((x) => lightness(box, x, y)))
+    .sort((a, b) => a - b);
+  const dark = sorted[Math.floor(sorted.length / 4)]!;
+  const bright = sorted[sorted.length - 12]!;
+  if (bright - dark < 40) return null;
+  const ink = (x: number, y: number) =>
+    Math.max(0, (lightness(box, x, y) - dark) / (bright - dark));
+  /** Horizontal and vertical centre of the strong ink in some rows. */
+  const centre = (from: number, to: number) => {
+    let sum = 0;
+    let sumX = 0;
+    let sumY = 0;
+    for (const y of rows) {
+      if (y < from || y > to) continue;
+      for (const x of columns) {
+        const weight = Math.max(0, ink(x, y) - 0.4);
+        sum += weight;
+        sumX += weight * x;
+        sumY += weight * y;
+      }
+    }
+    return sum > 0 ? { x: sumX / sum, y: sumY / sum } : null;
+  };
+  const middle = centre(0, height)?.y;
+  if (middle === undefined) return null;
+  const y = Math.round(middle);
+  const upper = centre(y - 7, y - 1);
+  const lower = centre(y + 1, y + 7);
+  if (!upper || !lower) return null;
+  const lean = lower.x - upper.x;
+
+  const profile = columns.map((x) =>
+    rows.filter((row) => Math.abs(row - middle) <= 6).reduce((sum, row) => sum + ink(x, row), 0),
+  );
+  const peak = Math.max(...profile);
+  const at = profile.indexOf(peak);
+  const spread = profile.filter((_, i) => Math.abs(i - at) <= 9).reduce((a, b) => a + b, 0) / peak;
+
+  if (lean < -1.8) return spread > 9.5 ? 2 : null;
+  if (lean < -1.2) return null;
+  if (spread < 7.2) return isOne(image, digit) ? 1 : null;
+  return spread > 7.75 ? 3 : null;
 }
