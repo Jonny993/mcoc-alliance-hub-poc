@@ -3,6 +3,7 @@
 import { Button } from "@mcoc/ui/button";
 import { championClassLabels, championInitials } from "@mcoc/ui/champion-card";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
+import { cn } from "@mcoc/ui/lib/cn";
 import {
   Dialog,
   DialogClose,
@@ -13,10 +14,11 @@ import {
 import { Spinner } from "@mcoc/ui/loader";
 import { ProgressBar } from "@mcoc/ui/progress-bar";
 import { Input, NativeSelect } from "@mcoc/ui/input";
-import { Eye, ImagePlus, TriangleAlert, X } from "lucide-react";
+import { CircleHelp, Eye, ImagePlus, TriangleAlert, X } from "lucide-react";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 
 import type { AscensionLimits } from "@/features/game/limits";
+import { BattleDeckTutorial } from "@/features/guide/battle-deck-tutorial";
 
 import { importRosterEntries, type ImportActionState } from "../actions";
 import { ChampionPicker } from "../champion-picker";
@@ -292,10 +294,17 @@ export function ImportDialog({
   champions,
   existing,
   ascensionLimits,
+  tutorialSeen,
+  tutorialImageUrls,
+  onTutorialDone,
   open,
   onOpenChange,
 }: {
   ascensionLimits: AscensionLimits;
+  /** The tutorial was dismissed before: go straight to choosing the screenshots. */
+  tutorialSeen: boolean;
+  tutorialImageUrls: Readonly<Record<string, string>>;
+  onTutorialDone: () => void;
   memberId: number;
   champions: readonly ChampionOption[];
   /** What the member already has, to tell new entries from updates. */
@@ -304,6 +313,7 @@ export function ImportDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const [step, setStep] = useState<Step>({ kind: "pick" });
+  const [showingTutorial, setShowingTutorial] = useState(!tutorialSeen);
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [notice, setNotice] = useState<string | undefined>();
   const [report, setReport] = useState<ScreenshotReport>({});
@@ -435,18 +445,49 @@ export function ImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="md:w-[min(94vw,860px)]">
+      <DialogContent
+        className={cn(
+          "md:w-[min(94vw,860px)]",
+          // A fixed height under the tutorial, so that its buttons stay where they are.
+          step.kind === "pick" && showingTutorial && "md:h-[min(88dvh,720px)]",
+        )}
+      >
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
-          <DialogTitle>Import from screenshots</DialogTitle>
+          <div className="flex items-start gap-2 pr-10">
+            <DialogTitle>Import your Battle Deck</DialogTitle>
+            {step.kind === "pick" && !showingTutorial && (
+              <Button
+                size="icon"
+                className="-mt-2 ml-auto"
+                aria-label="How to take the screenshots"
+                title="How to take the screenshots"
+                onClick={() => setShowingTutorial(true)}
+              >
+                <CircleHelp aria-hidden />
+              </Button>
+            )}
+          </div>
 
-          {step.kind === "pick" && (
+          {step.kind === "pick" && showingTutorial && (
+            <>
+              <DialogDescription>How to take the screenshots in the game.</DialogDescription>
+              <BattleDeckTutorial
+                imageUrls={tutorialImageUrls}
+                onDone={() => {
+                  setShowingTutorial(false);
+                  onTutorialDone();
+                }}
+              />
+            </>
+          )}
+
+          {step.kind === "pick" && !showingTutorial && (
             <>
               <DialogDescription>
-                Pick screenshots of the in-game Battle Deck or My Champions screen (a grid of
-                champion cards). Battle Deck shows rank and signature; My Champions does not, so
-                those are filled in with the usual values and marked to verify. Overlapping
-                screenshots are fine: duplicates are merged, and the Battle Deck wins. The same
-                champion at different rarities is kept as separate entries.
+                Pick the screenshots of your Battle Deck (in the game: Battlegrounds). Overlapping
+                screenshots are fine: duplicates are merged, and the same champion at different
+                rarities is kept as separate entries. Screenshots of My Champions work too, but they
+                do not show rank and signature, so those are marked to verify.
               </DialogDescription>
               <p className="text-small text-fg-muted">
                 Screenshots are read in your browser. They are not uploaded and not stored.

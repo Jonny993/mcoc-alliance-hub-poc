@@ -1,9 +1,10 @@
-import { allianceAccounts, alliances } from "@mcoc/db/schema";
+import { allianceAccounts, allianceMembers, alliances } from "@mcoc/db/schema";
 import { Logo } from "@mcoc/ui/logo";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { hasDisabledPlayer } from "@/features/alliance/disabled-player";
 import { getViewer } from "@/features/auth/access";
 import { DeleteProfile } from "@/features/auth/delete-profile";
 import { UserMenu } from "@/features/auth/user-menu";
@@ -26,8 +27,18 @@ export default async function WelcomePage() {
         .select({ name: alliances.name, tag: alliances.tag })
         .from(allianceAccounts)
         .innerJoin(alliances, eq(alliances.id, allianceAccounts.allianceId))
-        .where(eq(allianceAccounts.userId, viewer.userId))
+        .where(
+          and(
+            eq(allianceAccounts.userId, viewer.userId),
+            // Where they were removed, no request is pending.
+            sql`not exists (select 1 from ${allianceMembers} m
+              where m.alliance_id = ${allianceAccounts.allianceId}
+                and m.user_id = ${allianceAccounts.userId} and m.disabled_at is not null)`,
+          ),
+        )
     : [];
+  // A profile with a removed player is not a spare double: deleting it would lose the link.
+  const keepsData = viewer.userId ? await hasDisabledPlayer(viewer.userId) : false;
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col items-center justify-center gap-4 p-6 text-center">
       <Logo variant={appLogoVariant} size={56} />
@@ -49,7 +60,7 @@ export default async function WelcomePage() {
       </p>
       <RefreshButton label="Check again">Press here to refresh</RefreshButton>
       {authEnabled() && <UserMenu />}
-      {authEnabled() && <DeleteProfile />}
+      {authEnabled() && !keepsData && <DeleteProfile />}
     </main>
   );
 }

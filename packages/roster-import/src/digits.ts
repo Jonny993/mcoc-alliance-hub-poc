@@ -25,8 +25,13 @@ const CLEAR = 0.1;
 const DEFAULT_TOP = 3.5;
 const DEFAULT_HEIGHT = 15;
 
+/** Background and digits are this close only on a dimmed card (a champion already drafted). */
+const DIMMED_CONTRAST = 0.25;
+
 /** Below this a shape is no digit at all. */
 const MIN_FIT = 0.55;
+/** In front of a number, already this much makes a digit that was missed. */
+const MISSED_FIT = 0.45;
 /** From here on a number can be trusted. */
 const SURE_FIT = 0.6;
 const SURE_MARGIN = 0.01;
@@ -183,6 +188,8 @@ function findRows(grey: Float32Array): { top: number; height: number } {
 
 interface Cell {
   digit: string;
+  /** The digit that fits second best. */
+  rival: string;
   /** How well the best digit fits (1 = exactly) and how far the second best is behind. */
   fit: number;
   margin: number;
@@ -216,6 +223,7 @@ function matchDigit(
   }
   const length = Math.sqrt(Math.max(1, squares - (sum * sum) / window.length));
   let digit = "";
+  let rival = "";
   let first = -1;
   let second = -1;
   for (const template of templates) {
@@ -224,11 +232,15 @@ function matchDigit(
     fit /= length;
     if (fit > first) {
       second = first;
+      rival = digit;
       first = fit;
       digit = template.digit;
-    } else if (fit > second) second = fit;
+    } else if (fit > second) {
+      second = fit;
+      rival = template.digit;
+    }
   }
-  return { digit, fit: first, margin: first - second, level };
+  return { digit, rival, fit: first, margin: first - second, level };
 }
 
 /** The line at one place and size of its digits: which digit is best at each column. */
@@ -236,6 +248,8 @@ class DigitRow {
   readonly width: number;
   private readonly height: number;
   private readonly cells = new Map<number, Cell>();
+  /** Grey of the empty card. */
+  private readonly background: number;
 
   constructor(
     private readonly grey: Float32Array,
@@ -244,6 +258,7 @@ class DigitRow {
   ) {
     this.width = templates[0]!.width;
     this.height = templates[0]!.height;
+    this.background = [...grey].sort((a, b) => a - b)[Math.floor(grey.length * 0.2)]!;
   }
 
   private rowStart(j: number): number {
@@ -259,11 +274,14 @@ class DigitRow {
     return cell;
   }
 
-  /** Whether anything between two columns is brighter than `level`. */
-  hasInk(from: number, to: number, level: number): boolean {
+  /** Whether anything between two columns has at least `share` of the brightness of the digits, which is `level`. */
+  hasInk(from: number, to: number, level: number, share: number): boolean {
+    // On a dimmed card the background alone has a third of it: count from there.
+    const floor = this.background > level * DIMMED_CONTRAST ? this.background : 0;
+    const limit = floor + (level - floor) * share;
     for (let j = Math.round(this.height * 0.1); j < this.height * 0.9; j++) {
       const row = this.rowStart(j);
-      for (let x = from; x < to; x++) if (this.grey[row + x]! > level) return true;
+      for (let x = from; x < to; x++) if (this.grey[row + x]! > limit) return true;
     }
     return false;
   }
@@ -271,9 +289,9 @@ class DigitRow {
   /** A number stands between spaces. With ink right next to it, one of its digits is still missing. */
   standsAlone(from: number, to: number, level: number): boolean {
     return (
-      !this.hasInk(from - 3, from, level * 0.45) &&
-      !this.hasInk(from - 6, from, level * 0.85) &&
-      (to >= BORDER || !this.hasInk(to, to + 3, level * 0.6))
+      !this.hasInk(from - 3, from, level, 0.45) &&
+      !this.hasInk(from - 6, from, level, 0.85) &&
+      (to >= BORDER || !this.hasInk(to, to + 3, level, 0.6))
     );
   }
 }
@@ -296,6 +314,45 @@ function pictureOf(image: RgbaImage, line: Rect, density: number): Float32Array 
 }
 
 /**
+ * Brightness of the right side of a digit compared to the left side, just above its middle: an 8 has a stroke on both
+ * sides, a 6 is open on the right.
+ */
+function rightStroke(
+  grey: Float32Array,
+  columns: number,
+  x: number,
+  top: number,
+  { width, height: rows }: Template,
+): number {
+  const height = rows / (1 + 2 * CLEAR);
+  const first = Math.round(top + height * (CLEAR + 0.27));
+  const last = top + height * (CLEAR + 0.4);
+  const side = (from: number, to: number) => {
+    let sum = 0;
+    for (let y = first; y <= last; y++) {
+      let peak = 0;
+      for (let i = Math.round(x + width * from); i <= x + width * to; i++) {
+        peak = Math.max(peak, grey[y * columns + i] ?? 0);
+      }
+      sum += peak;
+    }
+    return sum;
+  };
+  return side(0.65, 1) / Math.max(1, side(0, 0.35));
+}
+
+/**
+ * Tells a 6 from an 8. On a small screenshot the opening of the 6 is blurred and the 8 can fit it slightly better, so
+ * the lead of the 8 counts together with the stroke that the 6 does not have. On about 200 readings of real digits, at
+ * several sizes, the sum was 0.026 at most for a 6 and 0.041 at least for an 8.
+ */
+function sixOrEight(cell: Cell, stroke: number): Cell {
+  const lead = (cell.digit === "8" ? cell.margin : -cell.margin) + (stroke - 0.78) * 0.3;
+  if (lead > 0.03 && lead < 0.038) return { ...cell, margin: 0 };
+  return { ...cell, digit: lead <= 0.03 ? "6" : "8", margin: Math.max(cell.margin, SURE_MARGIN) };
+}
+
+/**
  * A second, closer look at a digit that was found: twice the size, and half a pixel around the place. A 6 and an 8
  * differ by a few pixels only.
  */
@@ -307,16 +364,20 @@ function lookCloser(
   soft: number,
 ): Cell {
   let best: Cell | undefined;
+  let stroke = 0;
   for (const grow of [-1, 0, 1]) {
     const templates = templatesFor(height * 2 + grow, soft * 2);
     for (let dy = -2; dy <= 2; dy++) {
       for (let dx = -2; dx <= 2; dx++) {
         const cell = matchDigit(grey, COLUMNS * 2, x * 2 + dx, top * 2 + dy, templates);
-        if (cell.fit > (best?.fit ?? -1)) best = cell;
+        if (cell.fit <= (best?.fit ?? -1)) continue;
+        best = cell;
+        stroke = rightStroke(grey, COLUMNS * 2, x * 2 + dx, top * 2 + dy, templates[0]!);
       }
     }
   }
-  return best!;
+  const pair = [best!.digit, best!.rival].sort().join("");
+  return pair === "68" ? sixOrEight(best!, stroke) : best!;
 }
 
 export interface LineNumbers {
@@ -329,6 +390,9 @@ const valueOf = (digits: Cell[]) => Number(digits.map((d) => d.digit).join(""));
 /** Size of the box compared to the one the stars point to. On a small screenshot a small change brings a digit out. */
 const BOX_SIZES = [1, 1.012, 0.988];
 
+/** The card under the finger is drawn a little smaller, around its own centre. */
+const PRESSED = { size: 0.95, right: 0.025, up: 0.12 };
+
 /** Both numbers of the line, or null when any digit is in doubt. */
 export function readLineNumbers(image: RgbaImage, line: Rect): LineNumbers | null {
   for (const size of BOX_SIZES) {
@@ -336,7 +400,12 @@ export function readLineNumbers(image: RgbaImage, line: Rect): LineNumbers | nul
     const numbers = readNumbersIn(image, box);
     if (numbers) return numbers;
   }
-  return null;
+  return readNumbersIn(image, {
+    x: line.x + line.width * PRESSED.right,
+    y: line.y - line.height * PRESSED.up,
+    width: line.width * PRESSED.size,
+    height: line.height * PRESSED.size,
+  });
 }
 
 function readNumbersIn(image: RgbaImage, line: Rect): LineNumbers | null {
@@ -386,7 +455,14 @@ function readNumbersIn(image: RgbaImage, line: Rect): LineNumbers | null {
   if (!best) return null;
 
   const { row, places, height } = best;
+  // A blurred digit can go unseen: 140 must not become 40. Where one would stand there has to be nothing like it.
+  if (places.length < 3) {
+    const before = Math.round(places[0]! - ADVANCE * height);
+    for (let x = before - 2; x <= before + 2; x++) if (row.at(x).fit >= MISSED_FIT) return null;
+  }
   const level = Math.min(...best.digits.map((d) => d.level));
+  // The signature ends the line. With more ink after it, a piece of a word was taken for a digit.
+  if (row.hasInk(places[places.length - 1]! + row.width, BORDER - 2, level, 0.8)) return null;
   let rank: { fit: number; x: number } | undefined;
   for (let x = RANK_START; x + row.width < places[0]!; x++) {
     const cell = row.at(x);
@@ -407,6 +483,8 @@ function readNumbersIn(image: RgbaImage, line: Rect): LineNumbers | null {
 
 /** The digit in the ascension crest is bolder and wider than those of the line. */
 const CREST_LOOK: Look = { pen: 0.19, stretch: 1.15 };
+/** On real screenshots the right digit fits 0.8 or more; a blurred 3 can look like a 4, at 0.65. */
+const SURE_CREST_FIT = 0.75;
 const CREST_DENSITY = 2;
 const CREST_BOX = { width: 14, height: 17 };
 const crestTemplates = new Map<string, Template[]>();
@@ -436,5 +514,5 @@ export function readCrestDigit(image: RgbaImage, box: Rect, digits: string): num
       }
     }
   }
-  return best && best.fit >= SURE_FIT && best.margin >= 0.05 ? Number(best.digit) : null;
+  return best && best.fit >= SURE_CREST_FIT && best.margin >= 0.05 ? Number(best.digit) : null;
 }

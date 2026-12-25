@@ -3,10 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 
+import { Badge } from "./badge";
 import { Card } from "./card";
+import { Chip, ChipPending } from "./chip";
 import { Icon, iconNames } from "./icon";
 import { Input, SearchField } from "./input";
 import { ListRow } from "./list-row";
+import { Notice } from "./notice";
 import { ProgressBar } from "./progress-bar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { StatTile } from "./stat-tile";
@@ -41,6 +44,13 @@ describe("Input and SearchField", () => {
     const field = screen.getByRole("searchbox", { name: "Search in roster" });
     await userEvent.type(field, "ho");
     expect(onChange).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Badge", () => {
+  it("marks a problem in the danger tone", () => {
+    render(<Badge tone="danger">Disabled</Badge>);
+    expect(screen.getByText("Disabled")).toHaveClass("text-danger", "border-danger");
   });
 });
 
@@ -160,5 +170,30 @@ describe("ProgressBar", () => {
       expect.stringContaining("var(--class-tech)"),
     );
     expect(bar.firstElementChild).toHaveStyle({ width: "100%" });
+  });
+});
+
+describe("ChipPending", () => {
+  it("says the chip is loading and which state it is going to", () => {
+    render(
+      <Chip>
+        7★
+        <ChipPending selected />
+      </Chip>,
+    );
+    expect(screen.getByRole("status")).toHaveAttribute("data-pending", "on");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
+  });
+});
+
+describe("Notice", () => {
+  it("shows its text, red for a problem", () => {
+    render(
+      <Notice tone="danger" role="alert">
+        Something is missing.
+      </Notice>,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Something is missing.");
+    expect(screen.getByRole("alert")).toHaveClass("text-danger");
   });
 });

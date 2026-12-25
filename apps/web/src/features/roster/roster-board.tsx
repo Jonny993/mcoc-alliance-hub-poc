@@ -12,6 +12,7 @@ import { ChevronDown, ImagePlus, ListChecks, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 
 import type { AscensionLimits } from "@/features/game/limits";
+import { markBattleDeckTutorialSeen } from "@/features/guide/actions";
 
 import { ConfirmRemoveDialog, EntryDialog } from "./entry-dialog";
 import { ImportDialog } from "./import/import-dialog";
@@ -30,8 +31,11 @@ export function RosterBoard({
   existing,
   canEdit,
   ascensionLimits,
+  tutorial,
 }: {
   ascensionLimits: AscensionLimits;
+  /** The Battle Deck tutorial: whether it was already dismissed, and its pictures. */
+  tutorial: { seen: boolean; imageUrls: Record<string, string> };
   memberId: number;
   /** Entries to show (after filters), already sorted. */
   entries: RosterCardData[];
@@ -48,6 +52,8 @@ export function RosterBoard({
   const toVerify = entries.filter(needsVerification);
   const [importing, setImporting] = useState(false);
   const filtered = entries.length !== total;
+  // Kept here: the import dialog is created anew every time it opens.
+  const [tutorialSeen, setTutorialSeen] = useState(tutorial.seen);
 
   return (
     <>
@@ -74,7 +80,7 @@ export function RosterBoard({
                   <Pencil aria-hidden size={16} /> Add one by hand
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setImporting(true)}>
-                  <ImagePlus aria-hidden size={16} /> Import from screenshots
+                  <ImagePlus aria-hidden size={16} /> Import Battle Deck screenshots
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -154,6 +160,13 @@ export function RosterBoard({
           champions={champions}
           existing={existing}
           ascensionLimits={ascensionLimits}
+          tutorialSeen={tutorialSeen}
+          tutorialImageUrls={tutorial.imageUrls}
+          onTutorialDone={() => {
+            if (tutorialSeen) return;
+            setTutorialSeen(true);
+            void markBattleDeckTutorialSeen();
+          }}
           open
           onOpenChange={(open) => !open && setImporting(false)}
         />

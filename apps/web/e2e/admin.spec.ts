@@ -44,3 +44,9 @@ test("members shows the players by battlegroup, or says why not", async ({ page 
       .or(page.getByText("The members are not available")),
   ).toBeVisible();
 });
+
+test("the hub admin has a tab for removed players", async ({ page }) => {
+  await page.goto(await allianceUrl(page, "members"));
+  const tab = page.getByRole("link", { name: /^Disabled/ });
+  await expect(tab.or(page.getByText("The members are not available"))).toBeVisible();
+});

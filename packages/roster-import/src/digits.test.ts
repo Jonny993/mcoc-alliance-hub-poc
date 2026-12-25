@@ -63,6 +63,15 @@ describe("readLineNumbers", () => {
     expect(readLineNumbers(long, line)).toEqual({ rank: 6, signature: 151 });
   });
 
+  it("reads a dimmed line next to the lighter border of the card", () => {
+    const image = drawLine("5", "151", [5, 85], [58, 133]);
+    for (let i = 0; i < image.data.length; i += 4) {
+      for (let c = 0; c < 3; c++) image.data[i + c] = 22 + image.data[i + c]! * 0.35;
+    }
+    fillRect(image, 174, 0, 5, 40, [66, 66, 66]);
+    expect(readLineNumbers(image, line)).toEqual({ rank: 5, signature: 151 });
+  });
+
   it("tells a 6 from an 8", () => {
     expect(readLineNumbers(drawLine("5", "66", [5, 75], [50, 115]), line)?.signature).toBe(66);
     expect(readLineNumbers(drawLine("5", "88", [5, 75], [50, 115]), line)?.signature).toBe(88);

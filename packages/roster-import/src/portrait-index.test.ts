@@ -25,6 +25,17 @@ describe("PortraitIndex", () => {
     }
   });
 
+  it("recognises a card drawn in grey about as well as one in colour", () => {
+    const shot = card(7);
+    for (let i = 0; i < shot.data.length; i += 4) {
+      const grey = (shot.data[i]! + shot.data[i + 1]! + shot.data[i + 2]!) / 6;
+      shot.data.fill(grey, i, i + 3);
+    }
+    const [best] = index.match(shot, { x: 0, y: 0, width: 168, height: 90 });
+    expect(best?.id).toBe("champ-7");
+    expect(best!.score).toBeGreaterThan(0.9);
+  });
+
   it("returns the requested number of candidates, best first", () => {
     const shot = card(3);
     const found = index.match(shot, { x: 0, y: 0, width: 168, height: 90 }, { limit: 4 });

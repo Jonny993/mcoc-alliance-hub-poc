@@ -2,6 +2,7 @@
 
 import { MAX_WAR_BANS, WAR_RESULTS, type WarResult } from "@mcoc/db/schema";
 import { Button } from "@mcoc/ui/button";
+import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import {
   Dialog,
   DialogClose,
@@ -11,8 +12,8 @@ import {
 } from "@mcoc/ui/dialog";
 import { FormDialog } from "@mcoc/ui/form-dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
-import { Pencil, Plus, Settings2, Trash2 } from "lucide-react";
-import { useActionState, useState } from "react";
+import { Lock, LockOpen, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
+import { useActionState, useState, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
 import {
@@ -23,7 +24,7 @@ import {
   submit,
 } from "@/features/defense/season-forms";
 
-import { deleteWar, openWar, saveTierSettings, updateWar } from "./actions";
+import { deleteWar, openWar, reopenWar, saveTierSettings, updateWar } from "./actions";
 import { warResultLabels, type TierSettingsView, type WarView } from "./types";
 
 const TIERS = [1, 2, 3] as const;
@@ -67,6 +68,7 @@ export function OpenWar({
   defaultTier,
   nextLabel,
   previous: last,
+  moving = [],
   canEdit,
 }: {
   seasonId: number;
@@ -75,6 +77,8 @@ export function OpenWar({
   nextLabel: string;
   /** The latest war of the season, whose result is asked here. */
   previous?: { label: string; result: WarResult | null };
+  /** Who plays in another battlegroup from this war on. */
+  moving?: readonly { name: string; from: number; to: number }[];
   canEdit: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -104,6 +108,17 @@ export function OpenWar({
       >
         <input type="hidden" name="seasonId" value={seasonId} />
         {last && (
+          <p className="text-small text-fg-muted">
+            {last.label} is closed by this: it stays as it is, to be looked at.
+          </p>
+        )}
+        {moving.map((player) => (
+          <p key={player.name} className="text-small text-danger">
+            {player.name} moves from BG{player.from} to BG{player.to}: their defenders leave the BG
+            {player.from} map.
+          </p>
+        ))}
+        {last && (
           <ResultField
             name="previousResult"
             label={`How did ${last.label} end? (optional)`}
@@ -126,6 +141,64 @@ export function OpenWar({
           <Input name="opponent" maxLength={60} placeholder="Alliance name" autoComplete="off" />
         </Field>
       </FormDialog>
+    </>
+  );
+}
+
+/** Opens a closed war again, or closes it back, after a confirmation. */
+export function ReopenWar({
+  warId,
+  label,
+  closed,
+}: {
+  warId: number;
+  label: string;
+  /** False for a war that was reopened: the button closes it. */
+  closed: boolean;
+}) {
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  const [pending, startTransition] = useTransition();
+  const Icon = closed ? LockOpen : Lock;
+  const verb = closed ? "Reopen" : "Close";
+  return (
+    <>
+      <Button size="sm" onClick={() => setAsking(true)}>
+        <Icon aria-hidden /> {verb} {label}
+      </Button>
+      {error && (
+        <p role="alert" className="text-small text-danger">
+          {error}
+        </p>
+      )}
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        tone="primary"
+        title={`${verb} ${label}?`}
+        description={
+          closed
+            ? "Officers can change it again, for example to add deaths or the result. It closes when the next war is opened."
+            : "It goes back to being read-only."
+        }
+        confirmLabel={
+          <>
+            <Icon aria-hidden /> {verb}
+          </>
+        }
+        pending={pending}
+        closeOnConfirm={false}
+        onConfirm={() => {
+          const data = new FormData();
+          data.set("warId", String(warId));
+          data.set("reopen", String(closed));
+          startTransition(async () => {
+            const result = await reopenWar({ ok: false }, data);
+            setError(result.ok ? undefined : result.message);
+            setAsking(false);
+          });
+        }}
+      />
     </>
   );
 }

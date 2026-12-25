@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   CalendarDays,
   ChartColumn,
   Ellipsis,
@@ -82,6 +83,10 @@ export const navGroups: NavGroup[] = [
       { id: "relics", href: "/commons/relics", label: "Relics", icon: Gem },
     ],
   },
+  {
+    label: "Help",
+    items: [{ id: "guide", href: "/guide", label: "Guide", icon: BookOpen }],
+  },
 ];
 
 const allItems = navGroups.flatMap((group) => group.items);
@@ -119,6 +124,7 @@ export const moreIds = [
   "game-settings",
   "champions",
   "relics",
+  "guide",
 ];
 
 export const sections: Record<string, Section> = {

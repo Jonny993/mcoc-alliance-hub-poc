@@ -1,7 +1,7 @@
 import "server-only";
 
 import { allianceAccounts, allianceInvites, allianceMembers } from "@mcoc/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 
 import { getAccess, getViewer } from "@/features/auth/access";
 import { mayDemote, mayManage } from "@/features/auth/access-rules";
@@ -24,9 +24,11 @@ const owned = { member: allianceMembers, account: allianceAccounts, invite: alli
 
 /**
  * The same for something named by id in a request: what counts is the alliance it belongs to,
- * never the one the request claims.
+ * never the one the request claims. A disabled member is managed by nobody, not even the hub admin:
+ * the only thing to do with them is to re-enable them.
  */
 export async function canManageRow(kind: keyof typeof owned, id: number): Promise<boolean> {
+  if (kind === "member" && (await isDisabled(id))) return false;
   const viewer = await getViewer();
   if (viewer.hubAdmin) return true;
   const table = owned[kind];
@@ -36,6 +38,15 @@ export async function canManageRow(kind: keyof typeof owned, id: number): Promis
     .where(eq(table.id, id))
     .limit(1);
   return row !== undefined && mayManage(viewer, row.allianceId);
+}
+
+async function isDisabled(memberId: number): Promise<boolean> {
+  const [row] = await db()
+    .select({ id: allianceMembers.id })
+    .from(allianceMembers)
+    .where(and(eq(allianceMembers.id, memberId), isNotNull(allianceMembers.disabledAt)))
+    .limit(1);
+  return row !== undefined;
 }
 
 /** Whether the viewer may take away the rights of this player (see `mayDemote`). */
@@ -54,10 +65,13 @@ export async function canDemote(memberId: number): Promise<boolean> {
   return member !== undefined && mayDemote(viewer, member);
 }
 
-/** The same for the player an account is linked to, if any. */
+/**
+ * The same for the player an account is linked to, if any. The account of a disabled member stays:
+ * without it they could not be recognised, nor come back on their own.
+ */
 export async function canRemoveAccount(accountId: number): Promise<boolean> {
   const [member] = await db()
-    .select({ id: allianceMembers.id })
+    .select({ id: allianceMembers.id, disabledAt: allianceMembers.disabledAt })
     .from(allianceAccounts)
     .innerJoin(
       allianceMembers,
@@ -68,5 +82,6 @@ export async function canRemoveAccount(accountId: number): Promise<boolean> {
     )
     .where(eq(allianceAccounts.id, accountId))
     .limit(1);
-  return member === undefined || canDemote(member.id);
+  if (member === undefined) return true;
+  return member.disabledAt === null && canDemote(member.id);
 }

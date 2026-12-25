@@ -1,4 +1,4 @@
-import { countingDeaths } from "./rules";
+import { countingDeaths, inGroups, isWarClosed, movedWithoutDefense } from "./rules";
 import { exportTitle } from "./types";
 import { describe, expect, it } from "vitest";
 
@@ -365,5 +365,54 @@ describe("saveWarTeamSchema", () => {
     expect(saveWarTeamSchema.safeParse(base).success).toBe(false);
     expect(saveWarTeamSchema.safeParse({ ...base, add: "nope" }).success).toBe(false);
     expect(saveWarTeamSchema.safeParse({ ...base, leave: "[51]" }).success).toBe(false);
+  });
+});
+
+describe("isWarClosed", () => {
+  const wars = [{ number: 2 }, { number: 1 }];
+
+  it("closes every war before the latest one", () => {
+    expect(isWarClosed({ number: 1, reopened: false }, wars, false)).toBe(true);
+    expect(isWarClosed({ number: 2, reopened: false }, wars, false)).toBe(false);
+  });
+
+  it("keeps a reopened war open", () => {
+    expect(isWarClosed({ number: 1, reopened: true }, wars, false)).toBe(false);
+  });
+
+  it("closes every war of a closed season", () => {
+    expect(isWarClosed({ number: 2, reopened: true }, wars, true)).toBe(true);
+  });
+});
+
+describe("inGroups", () => {
+  it("puts members where the war has them, and leaves the others where they are", () => {
+    const members = [
+      { id: 1, battlegroup: 3 },
+      { id: 2, battlegroup: 2 },
+    ];
+    expect(inGroups(members, new Map([[1, 1]])).map((m) => m.battlegroup)).toEqual([1, 2]);
+  });
+});
+
+describe("movedWithoutDefense", () => {
+  const members = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  const before = new Map([
+    [1, 1],
+    [2, 2],
+  ]);
+  const now = new Map([
+    [1, 3],
+    [2, 2],
+    [3, 1],
+  ]);
+
+  it("lists who changed battlegroup, not who stayed or just joined", () => {
+    expect(movedWithoutDefense(members, now, before, [])).toEqual([{ id: 1, from: 1, to: 3 }]);
+  });
+
+  it("drops them once their five defenders are placed in the new group", () => {
+    const placed = Array.from({ length: 5 }, () => ({ memberId: 1, battlegroup: 3 }));
+    expect(movedWithoutDefense(members, now, before, placed)).toEqual([]);
   });
 });

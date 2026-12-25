@@ -7,7 +7,13 @@
 - A season holds numbered wars: "War 3" in a season, "Prep 3" in an off season. **Open war** asks for the **tier** (pre-filled from the previous war, changeable before confirming) and the opposing alliance (free text). The tier is the same for the three battlegroups and becomes the season's current tier, which decides the node effects. Tiers 2 and 3 still use the tier 1 node list.
 - A war has an optional **result** (won, lost, drawn). Opening the next war of the season asks how the previous one ended ([#128](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/128)).
 - **Settings** edits the tier, the opponent, the result and the opposing bans, or deletes the war (confirmation).
-- Wars of a closed season are read-only.
+- **Closed wars.** Opening a war closes the ones before it ([#173](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/173)): the map keeps the names, nodes and fights can still be opened, copied and exported, but nothing can be inserted or changed, and the usable champions and the filters are gone. Officers and the admin can **Reopen** a war (deaths and results are often entered late) and close it again; opening another war closes it anyway. Wars of a closed season cannot be reopened.
+
+## Battlegroups of a war
+
+Opening a war records who is in which battlegroup ([ADR 0013](../adr/0013-battlegroups-recorded-per-war.md)). In that war a member can be assigned in that group only, whatever happens in Members: as in the game, a move counts from the next war. A member removed and brought back during the war continues in their earlier group; a newcomer goes into the group they are placed in.
+
+The defense follows the war in progress. Opening the next war takes the defenders of whoever changed group off the old map (they are not placed again), and the war and defense pages ask to assign their new defense until they have five.
 
 ## Bans
 
@@ -53,6 +59,7 @@ The "Quick fill" button on the attack map (icon only on phones) opens a full-scr
 ## Data
 
 - `wars`: season, number, tier, opponent, `banned_ids`.
+- `war_players`: the battlegroup of every member in a war. `wars.reopened_at`: set while an earlier war is open again.
 - `war_nodes`: one row per war, battlegroup and node with the defender champion, the attacker (member, champion, stars), strategy and video link. The `deaths` and `bonuses_lost` columns are unused.
 - `war_node_deaths`: deaths per node and champion; a champion without deaths has no row.
 - `war_team_champions`: champions added to a member's team in a war.

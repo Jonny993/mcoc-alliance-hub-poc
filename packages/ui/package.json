@@ -12,6 +12,7 @@
     "./sheet": "./src/components/sheet.tsx",
     "./panel": "./src/components/panel.tsx",
     "./confirm-dialog": "./src/components/confirm-dialog.tsx",
+    "./notice": "./src/components/notice.tsx",
     "./champion-row": "./src/components/champion-row.tsx",
     "./champion-search": "./src/components/champion-search.tsx",
     "./toast": "./src/components/toast.tsx",
@@ -50,7 +51,8 @@
     "./progress-bar": "./src/components/progress-bar.tsx",
     "./list-row": "./src/components/list-row.tsx",
     "./logo": "./src/components/logo.tsx",
-    "./loader": "./src/components/loader.tsx"
+    "./loader": "./src/components/loader.tsx",
+    "./step-guide": "./src/components/step-guide.tsx"
   },
   "scripts": {
     "lint": "eslint .",

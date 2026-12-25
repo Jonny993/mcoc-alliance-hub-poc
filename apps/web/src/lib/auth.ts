@@ -2,9 +2,12 @@ import "server-only";
 
 import { accounts, sessions, users, verifications } from "@mcoc/db/schema";
 import { betterAuth, type BetterAuthPlugin } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { telegram } from "better-auth-telegram";
+
+import { hasDisabledPlayer } from "@/features/alliance/disabled-player";
 
 import { db } from "./db";
 import { serverEnv } from "./env";
@@ -63,7 +66,17 @@ function createAuth() {
       accountLinking: { trustedProviders: ["telegram-oidc", "line"], allowDifferentEmails: true },
     },
     // Only offered on the welcome page, to drop a double profile; it asks a recent sign-in.
-    user: { deleteUser: { enabled: true } },
+    // Refused for the player of a removed member: deleting the account would cut it from their data.
+    user: {
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (user) => {
+          if (await hasDisabledPlayer(user.id)) {
+            throw new APIError("BAD_REQUEST", { message: "This profile cannot be deleted." });
+          }
+        },
+      },
+    },
     socialProviders: {
       ...(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET
         ? { discord: { clientId: env.DISCORD_CLIENT_ID, clientSecret: env.DISCORD_CLIENT_SECRET } }

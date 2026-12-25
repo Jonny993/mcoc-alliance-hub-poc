@@ -85,4 +85,27 @@ describe("battleDeckLayout", () => {
     expect(cards).toHaveLength(4);
     expect(cards.every((c) => c.portrait.x > 700)).toBe(true);
   });
+
+  it.each([
+    ["one card left", 1],
+    ["none left", 0],
+  ])("finds the dimmed cards of a full deck, %s, next to a long drafted list", (_, bright) => {
+    const image = deck([]);
+    for (let n = 0; n < 24; n++) {
+      const colour: [number, number, number] = n < 24 - bright ? [112, 118, 126] : SILVER;
+      for (let star = 0; star < 7; star++) {
+        const x = 736 + (n % 8) * 204 + star * 25;
+        fillRect(image, x, 362 + Math.floor(n / 8) * 258, 23, 23, colour);
+      }
+    }
+    // The drafted list: smaller stars, on rows of their own.
+    for (let i = 0; i < 5; i++) {
+      for (let star = 0; star < 7; star++) {
+        fillRect(image, 314 + star * 20, 300 + i * 131, 18, 18, SILVER);
+      }
+    }
+    const cards = battleDeckLayout.detect(image);
+    expect(cards).toHaveLength(24);
+    expect(cards.every((c) => c.stars === 7 && c.portrait.x > 700)).toBe(true);
+  });
 });

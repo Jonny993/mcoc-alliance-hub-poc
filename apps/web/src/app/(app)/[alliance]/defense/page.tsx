@@ -1,4 +1,6 @@
+import { Notice } from "@mcoc/ui/notice";
 import { PageTitle } from "@mcoc/ui/page-title";
+import { MovedNotice } from "@/features/war/moved-notice";
 import { cn } from "@mcoc/ui/lib/cn";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -18,17 +20,6 @@ import { globalIconUrl } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "Defense" };
 export const dynamic = "force-dynamic";
-
-function Notice({ children, alert = false }: { children: React.ReactNode; alert?: boolean }) {
-  return (
-    <p
-      role={alert ? "alert" : undefined}
-      className="rounded-card border-line bg-surface text-body text-fg-muted border p-4"
-    >
-      {children}
-    </p>
-  );
-}
 
 const toNumber = (value: string | string[] | undefined) => {
   const parsed = Number(Array.isArray(value) ? value[0] : value);
@@ -51,7 +42,7 @@ export default async function DefensePage({
 
   if (data.kind === "error") {
     return shell(
-      <Notice alert>The defense is not available right now. Try again in a moment.</Notice>,
+      <Notice role="alert">The defense is not available right now. Try again in a moment.</Notice>,
     );
   }
   if (data.kind === "no-alliance") {
@@ -91,6 +82,7 @@ export default async function DefensePage({
     members,
     counts,
     nodeEffects,
+    moved,
   } = data;
   // Only the open season can be planned; past seasons are there to look at.
   const canEdit = (await canPlanDefense()) && !season.closed;
@@ -110,6 +102,7 @@ export default async function DefensePage({
         <RememberBattlegroup value={rememberedValue(memberId, battlegroup)} />
       )}
       {!(await canPlanDefense()) && <Notice>Only officers can change the defense.</Notice>}
+      {canEdit && <MovedNotice moved={moved} />}
       {season.closed && (
         <Notice>
           {seasonLabel(season)} is closed: its defense is shown for reference and cannot be changed.
