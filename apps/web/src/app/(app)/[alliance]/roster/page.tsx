@@ -294,7 +294,7 @@ export default async function RosterPage({
             </div>
           </div>
           {rows
-            .filter((row) => row.chips.length > 1 || row.chips.some((chip) => chip.on))
+            .filter((row) => row.chips.length > 0)
             .map((row) => (
               <FilterRow key={row.key} label={row.label}>
                 {row.chips.map((chip) => (
