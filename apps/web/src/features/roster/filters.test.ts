@@ -11,6 +11,7 @@ import {
   parseRosterParams,
   rosterFacets,
   rosterQuery,
+  showFilterRow,
   sortRoster,
   toggleValue,
   type RosterFilters,
@@ -201,6 +202,21 @@ describe("rosterFacets", () => {
       { value: 0, count: 3 },
     ]);
     expect(facets.championClass.map((f) => f.value)).toEqual(["cosmic", "tech"]);
+  });
+});
+
+describe("showFilterRow", () => {
+  it("keeps a row with one value even when that value is switched off", () => {
+    const sevenOnly = [entry({ id: 1, stars: 7 }), entry({ id: 2, stars: 7 })];
+    const facets = rosterFacets(sevenOnly);
+    expect(facets.stars).toEqual([{ value: 7, count: 2 }]);
+    expect(showFilterRow(facets.stars)).toBe(true);
+    // Filter removed: the 7★ chip is still there, so it can be picked again.
+    expect(applyRosterFilters(sevenOnly, { ...noRosterFilters })).toHaveLength(2);
+  });
+
+  it("hides a row with no values", () => {
+    expect(showFilterRow([])).toBe(false);
   });
 });
 
