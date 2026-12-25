@@ -56,7 +56,8 @@ export default async function RosterPage({
   searchParams,
 }: PageProps<"/[alliance]/roster">) {
   const { alliance: slug } = await route;
-  const params = parseRosterParams(await searchParams);
+  const searchValues = await searchParams;
+  const params = parseRosterParams(searchValues);
 
   let members: Awaited<ReturnType<typeof getAlliance>> = null;
   try {
@@ -116,9 +117,9 @@ export default async function RosterPage({
     );
   }
 
-  const { filters, sort } = params;
-  const playerView = ownOnly ? false : params.playerView;
   const facets = rosterFacets(roster);
+  const { filters, sort } = parseRosterParams(searchValues);
+  const playerView = ownOnly ? false : params.playerView;
   const shown = sortRoster(applyRosterFilters(roster, filters), sort);
   const canEdit = await canEditRoster(member.id);
   const tutorialSeen = canEdit && (await hasSeen(BATTLE_DECK_TUTORIAL));
@@ -157,7 +158,12 @@ export default async function RosterPage({
               size="md"
               href={{
                 pathname: `/${slug}/roster` as Route,
-                query: rosterQuery({ member: member.id, playerView: true, filters, sort }),
+                query: rosterQuery({
+                  member: member.id,
+                  playerView: true,
+                  filters,
+                  sort,
+                }),
               }}
             >
               <Eye aria-hidden /> Preview<span className="max-md:hidden"> as player</span>
