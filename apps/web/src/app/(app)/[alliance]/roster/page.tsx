@@ -37,6 +37,8 @@ import { SortChips, SortReset } from "@/features/shared/sort-chips";
 import { defaultAscensionLimits } from "@/features/game/limits";
 import { getAscensionLimits } from "@/features/game/queries";
 import { MemberSelect } from "@/features/roster/member-select";
+import { previewRosterDeletion } from "@/features/roster/delete-roster";
+import { mayDeleteRoster } from "@/features/auth/access-rules";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
 import { getChampionOptions, getRoster } from "@/features/roster/queries";
 import { RosterBoard } from "@/features/roster/roster-board";
@@ -164,6 +166,10 @@ export default async function RosterPage({
   const facets = rosterFacets(roster);
   const shown = sortRoster(applyRosterFilters(roster, filters), sort);
   const canEdit = await canEditRoster(member.id);
+  const deletion =
+    canEdit && !playerView && mayDeleteRoster(access?.role)
+      ? { memberName: member.inGameName, preview: await previewRosterDeletion(member.id) }
+      : undefined;
   const tutorialSeen = canEdit && (await hasSeen(BATTLE_DECK_TUTORIAL));
   const verifyCount = roster.filter(needsVerification).length;
 
@@ -366,6 +372,7 @@ export default async function RosterPage({
         champions={champions}
         existing={roster.map((e) => ({ championId: e.championId, stars: e.stars }))}
         canEdit={canEdit}
+        deletion={deletion}
         ascensionLimits={ascensionLimits}
         tutorial={{
           seen: tutorialSeen,

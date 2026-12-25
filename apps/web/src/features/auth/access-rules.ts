@@ -51,6 +51,11 @@ export function mayPlan(role: AccessRole | undefined): boolean {
   return role === "admin" || role === "officer";
 }
 
+/** Deleting a whole roster is for officers and the hub admin, never for the member themselves. */
+export function mayDeleteRoster(role: AccessRole | undefined): boolean {
+  return mayPlan(role);
+}
+
 /** Members edit their own roster; officers and the hub admin edit every roster of the alliance. */
 export function mayEditRoster(
   access: { role: AccessRole; memberId: number | null },

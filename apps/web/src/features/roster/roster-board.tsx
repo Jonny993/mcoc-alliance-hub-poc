@@ -8,12 +8,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@mcoc/ui/dropdown-menu";
-import { ChevronDown, ImagePlus, ListChecks, Pencil, Plus } from "lucide-react";
+import { ChevronDown, ImagePlus, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import type { AscensionLimits } from "@/features/game/limits";
 import { markBattleDeckTutorialSeen } from "@/features/guide/actions";
 
+import { DeleteRosterDialog } from "./delete-roster-dialog";
+import type { RosterDeletionPreview } from "./delete-roster";
 import { ConfirmRemoveDialog, EntryDialog } from "./entry-dialog";
 import { ImportDialog } from "./import/import-dialog";
 import { needsVerification } from "./import-merge";
@@ -32,6 +34,7 @@ export function RosterBoard({
   canEdit,
   ascensionLimits,
   tutorial,
+  deletion,
 }: {
   ascensionLimits: AscensionLimits;
   /** The Battle Deck tutorial: whether it was already dismissed, and its pictures. */
@@ -45,12 +48,15 @@ export function RosterBoard({
   /** Champion and stars of every entry in the whole roster (not only the filtered ones). */
   existing: { championId: number; stars: number }[];
   canEdit: boolean;
+  /** Officers and the hub admin: what deleting this roster would remove, with the member name. */
+  deletion?: { memberName: string; preview: RosterDeletionPreview } | undefined;
 }) {
   const [editing, setEditing] = useState<Editing>();
   const [removing, setRemoving] = useState<RosterCardData | undefined>();
   const [verifying, setVerifying] = useState(false);
   const toVerify = entries.filter(needsVerification);
   const [importing, setImporting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const filtered = entries.length !== total;
   // Kept here: the import dialog is created anew every time it opens.
   const [tutorialSeen, setTutorialSeen] = useState(tutorial.seen);
@@ -67,6 +73,15 @@ export function RosterBoard({
             {toVerify.length > 0 && (
               <Button onClick={() => setVerifying(true)}>
                 <ListChecks aria-hidden /> Verify {toVerify.length}
+              </Button>
+            )}
+            {deletion && total > 0 && (
+              <Button
+                variant="danger"
+                aria-label="Delete whole roster"
+                onClick={() => setDeleting(true)}
+              >
+                <Trash2 aria-hidden />
               </Button>
             )}
             <DropdownMenu>
@@ -169,6 +184,15 @@ export function RosterBoard({
           }}
           open
           onOpenChange={(open) => !open && setImporting(false)}
+        />
+      )}
+      {deletion && (
+        <DeleteRosterDialog
+          memberId={memberId}
+          memberName={deletion.memberName}
+          preview={deletion.preview}
+          open={deleting}
+          onOpenChange={setDeleting}
         />
       )}
       <ConfirmRemoveDialog
