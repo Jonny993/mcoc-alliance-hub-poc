@@ -11,6 +11,7 @@ import {
   parseRosterParams,
   rosterFacets,
   rosterQuery,
+  showFilterRow,
   sortRoster,
   toggleValue,
   type RosterFilters,
@@ -43,12 +44,12 @@ const roster = [
 ];
 
 describe("parseRosterParams", () => {
-  it("uses the defaults when the URL has no filters", () => {
+  it("starts with every filter switched off when the URL has no filters", () => {
     const params = parseRosterParams({});
     expect(params.filters).toEqual(defaultRosterFilters);
     expect(params.filters).toEqual({
-      stars: [7],
-      rank: [5, 4],
+      stars: [],
+      rank: [],
       ascension: [],
       championClasses: [],
       toVerify: false,
@@ -139,7 +140,8 @@ describe("rosterQuery", () => {
           championClasses: ["skill", "tech"],
         },
       }),
-    ).toEqual({ stars: "", asc: "0", class: "skill,tech" });
+    ).toEqual({ rank: "5,4", asc: "0", class: "skill,tech" });
+    expect(rosterQuery({ filters: { ...noRosterFilters, stars: [] } })).toEqual({});
   });
 
   it("round-trips through the parser", () => {
@@ -170,15 +172,16 @@ describe("filters", () => {
     expect(ids({})).toHaveLength(4);
   });
 
-  it("applies the default filters: 7 stars at R4 or R5", () => {
-    expect(applyRosterFilters(roster, defaultRosterFilters).map((e) => e.id)).toEqual([1, 2]);
+  it("applies no default filter: every champion is shown on entering", () => {
+    expect(applyRosterFilters(roster, defaultRosterFilters).map((e) => e.id)).toEqual([1, 2, 3, 4]);
   });
 
   it("tells whether filters are on or changed", () => {
     expect(hasActiveFilters(noRosterFilters)).toBe(false);
-    expect(hasActiveFilters(defaultRosterFilters)).toBe(true);
+    expect(hasActiveFilters(defaultRosterFilters)).toBe(false);
     expect(hasChangedFilters(defaultRosterFilters)).toBe(false);
-    expect(hasChangedFilters(noRosterFilters)).toBe(true);
+    expect(hasChangedFilters({ ...defaultRosterFilters, stars: [7] })).toBe(true);
+    expect(hasChangedFilters(noRosterFilters)).toBe(false);
   });
 
   it("toggles a value in a sorted list", () => {
@@ -204,8 +207,23 @@ describe("rosterFacets", () => {
   });
 });
 
+describe("showFilterRow", () => {
+  it("keeps a row with one value even when that value is switched off", () => {
+    const sevenOnly = [entry({ id: 1, stars: 7 }), entry({ id: 2, stars: 7 })];
+    const facets = rosterFacets(sevenOnly);
+    expect(facets.stars).toEqual([{ value: 7, count: 2 }]);
+    expect(showFilterRow(facets.stars)).toBe(true);
+    // Filter removed: the 7★ chip is still there, so it can be picked again.
+    expect(applyRosterFilters(sevenOnly, { ...noRosterFilters })).toHaveLength(2);
+  });
+
+  it("hides a row with no values", () => {
+    expect(showFilterRow([])).toBe(false);
+  });
+});
+
 describe("sortRoster", () => {
-  it("sorts by stars, rank, signature, ascension, then name by default", () => {
+  it("sorts by stars, rank, ascension, signature, then name by default", () => {
     expect(sortRoster(roster).map((e) => e.id)).toEqual([1, 2, 4, 3]);
   });
 

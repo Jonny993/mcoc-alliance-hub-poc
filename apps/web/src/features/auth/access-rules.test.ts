@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { isHubAdminEmail, mayDemote, mayEditRoster, mayManage, mayPlan } from "./access-rules";
+import {
+  isHubAdminEmail,
+  mayDemote,
+  mayDeleteRoster,
+  mayEditRoster,
+  mayManage,
+  mayPlan,
+} from "./access-rules";
 
 describe("isHubAdminEmail", () => {
   const user = { email: "Admin@Example.com", emailVerified: true };
@@ -53,5 +60,16 @@ describe("managing an alliance", () => {
     expect(mayDemote(officer, { ...other, userId: "me", officerAppointedBy: "me" })).toBe(false);
     expect(mayDemote(officer, { ...other, role: "member" })).toBe(true);
     expect(mayDemote({ hubAdmin: true, userId: "boss" }, other)).toBe(true);
+  });
+});
+
+describe("mayDeleteRoster", () => {
+  it("is for officers and the hub admin only", () => {
+    expect([
+      mayDeleteRoster("admin"),
+      mayDeleteRoster("officer"),
+      mayDeleteRoster("member"),
+      mayDeleteRoster(undefined),
+    ]).toEqual([true, true, false, false]);
   });
 });

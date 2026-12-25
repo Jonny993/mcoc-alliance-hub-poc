@@ -1,7 +1,3 @@
-import { championClassLabels } from "@mcoc/ui/champion-card";
-import { Chip, ChipCount } from "@mcoc/ui/chip";
-import { ClassIcon } from "@mcoc/ui/class-icon";
-import { cn } from "@mcoc/ui/lib/cn";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { Eye, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
@@ -25,63 +21,26 @@ import {
   rosterSortKeys,
   rosterSortLabels,
   sortRoster,
-  toggleValue,
-  type RosterFilters,
   type RosterQueryInput,
 } from "@/features/roster/filters";
-import { compareClasses } from "@/lib/class-order";
 import { ButtonLink } from "@/features/shared/button-link";
 import { ActionLink } from "@/features/shared/action-link";
-import { FilterPending } from "@/features/shared/filter-pending";
 import { SortChips, SortReset } from "@/features/shared/sort-chips";
 import { defaultAscensionLimits } from "@/features/game/limits";
 import { getAscensionLimits } from "@/features/game/queries";
 import { MemberSelect } from "@/features/roster/member-select";
+import { previewRosterDeletion } from "@/features/roster/delete-roster";
+import { mayDeleteRoster } from "@/features/auth/access-rules";
 import { canEditRoster, resolveRosterMember } from "@/features/roster/permissions";
 import { getChampionOptions, getRoster } from "@/features/roster/queries";
 import { RosterBoard } from "@/features/roster/roster-board";
 import { needsVerification } from "@/features/roster/import-merge";
-import { ascensionLabel } from "@/features/roster/schema";
+import { FilterRow } from "@/features/roster/filter-row";
+import { RosterFilterChips } from "@/features/roster/filter-chips";
 import type { ChampionOption, RosterCardData } from "@/features/roster/types";
 
 export const metadata: Metadata = { title: "Roster" };
 export const dynamic = "force-dynamic";
-
-/** One row of filter chips with its name: stacked on a phone, side by side from the tablet up. */
-function FilterRow({
-  label,
-  children,
-  action,
-  wrap = false,
-}: {
-  label: string;
-  children: React.ReactNode;
-  /** A button at the end of the label (on a phone, at the right of its row). */
-  action?: React.ReactNode;
-  /** Chips go on to the next line instead of scrolling sideways. */
-  wrap?: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-1 md:flex-row md:items-start md:gap-3">
-      <div className="flex items-center justify-between gap-2 md:contents">
-        {/* As tall as one row of chips, so the name stays level with the first row. */}
-        <span className="text-small text-fg-muted flex shrink-0 items-center md:h-9 md:w-24">
-          {label}
-        </span>
-        {action && <span className="md:order-last">{action}</span>}
-      </div>
-      <nav
-        aria-label={`Filter by ${label.toLowerCase()}`}
-        className={cn(
-          "flex gap-2 md:mx-0 md:flex-wrap md:px-0 md:pb-0",
-          wrap ? "flex-wrap" : "no-scrollbar -mx-4 overflow-x-auto px-4 pb-1",
-        )}
-      >
-        {children}
-      </nav>
-    </div>
-  );
-}
 
 function Notice({ children, alert = false }: { children: React.ReactNode; alert?: boolean }) {
   return (
@@ -99,7 +58,8 @@ export default async function RosterPage({
   searchParams,
 }: PageProps<"/[alliance]/roster">) {
   const { alliance: slug } = await route;
-  const params = parseRosterParams(await searchParams);
+  const searchValues = await searchParams;
+  const params = parseRosterParams(searchValues);
 
   let members: Awaited<ReturnType<typeof getAlliance>> = null;
   try {
@@ -159,11 +119,15 @@ export default async function RosterPage({
     );
   }
 
-  const { filters, sort } = params;
-  const playerView = ownOnly ? false : params.playerView;
   const facets = rosterFacets(roster);
+  const { filters, sort } = parseRosterParams(searchValues);
+  const playerView = ownOnly ? false : params.playerView;
   const shown = sortRoster(applyRosterFilters(roster, filters), sort);
   const canEdit = await canEditRoster(member.id);
+  const deletion =
+    canEdit && !playerView && mayDeleteRoster(access?.role)
+      ? { memberName: member.inGameName, preview: await previewRosterDeletion(member.id) }
+      : undefined;
   const tutorialSeen = canEdit && (await hasSeen(BATTLE_DECK_TUTORIAL));
   const verifyCount = roster.filter(needsVerification).length;
 
@@ -171,49 +135,6 @@ export default async function RosterPage({
     pathname: `/${slug}/roster` as Route,
     query: rosterQuery({ member: member.id, playerView, filters, sort, ...change }),
   });
-  /** Link that adds a value to a filter, or removes it when it is already there: filters combine. */
-  const toggle = <K extends "stars" | "rank" | "ascension" | "championClasses">(
-    key: K,
-    value: RosterFilters[K][number],
-    order: (a: RosterFilters[K][number], b: RosterFilters[K][number]) => number,
-  ) => link({ filters: { ...filters, [key]: toggleValue(filters[key], value, order) } });
-  const descending = (a: number, b: number) => b - a;
-
-  const rows = [
-    {
-      label: "Rarity",
-      key: "stars" as const,
-      chips: facets.stars.map(({ value, count }) => ({
-        id: `stars-${value}`,
-        text: `${value}★`,
-        count,
-        on: filters.stars.includes(value),
-        href: toggle("stars", value, descending),
-      })),
-    },
-    {
-      label: "Rank",
-      key: "rank" as const,
-      chips: facets.rank.map(({ value, count }) => ({
-        id: `rank-${value}`,
-        text: `R${value}`,
-        count,
-        on: filters.rank.includes(value),
-        href: toggle("rank", value, descending),
-      })),
-    },
-    {
-      label: "Ascension",
-      key: "ascension" as const,
-      chips: facets.ascension.map(({ value, count }) => ({
-        id: `asc-${value}`,
-        text: ascensionLabel(value),
-        count,
-        on: filters.ascension.includes(value),
-        href: toggle("ascension", value, descending),
-      })),
-    },
-  ];
 
   return (
     <div className="page-container">
@@ -243,7 +164,12 @@ export default async function RosterPage({
               size="md"
               href={{
                 pathname: `/${slug}/roster` as Route,
-                query: rosterQuery({ member: member.id, playerView: true, filters, sort }),
+                query: rosterQuery({
+                  member: member.id,
+                  playerView: true,
+                  filters,
+                  sort,
+                }),
               }}
             >
               <Eye aria-hidden /> Preview<span className="max-md:hidden"> as player</span>
@@ -293,58 +219,15 @@ export default async function RosterPage({
               )}
             </div>
           </div>
-          {rows
-            .filter((row) => row.chips.length > 1 || row.chips.some((chip) => chip.on))
-            .map((row) => (
-              <FilterRow key={row.key} label={row.label}>
-                {row.chips.map((chip) => (
-                  <Chip asChild key={chip.id}>
-                    <Link
-                      href={chip.href}
-                      scroll={false}
-                      aria-current={chip.on ? "true" : undefined}
-                    >
-                      {chip.text}
-                      <ChipCount hideOnPhone>{chip.count}</ChipCount>
-                      <FilterPending selected={!chip.on} />
-                    </Link>
-                  </Chip>
-                ))}
-              </FilterRow>
-            ))}
-          {(filters.championClasses.length > 0 || facets.championClass.length > 1) && (
-            <FilterRow label="Class">
-              {facets.championClass.map(({ value, count }) => (
-                <Chip asChild key={value}>
-                  <Link
-                    href={toggle("championClasses", value, compareClasses)}
-                    scroll={false}
-                    aria-current={filters.championClasses.includes(value) ? "true" : undefined}
-                  >
-                    <ClassIcon championClass={value} size={14} />
-                    <span className="max-md:sr-only">{championClassLabels[value]}</span>
-                    <ChipCount hideOnPhone>{count}</ChipCount>
-                    <FilterPending selected={!filters.championClasses.includes(value)} />
-                  </Link>
-                </Chip>
-              ))}
-            </FilterRow>
-          )}
-          {(filters.toVerify || verifyCount > 0) && (
-            <FilterRow label="Check">
-              <Chip asChild>
-                <Link
-                  href={link({ filters: { ...filters, toVerify: !filters.toVerify } })}
-                  scroll={false}
-                  aria-current={filters.toVerify ? "true" : undefined}
-                >
-                  To verify
-                  <ChipCount>{verifyCount}</ChipCount>
-                  <FilterPending selected={!filters.toVerify} />
-                </Link>
-              </Chip>
-            </FilterRow>
-          )}
+          <RosterFilterChips
+            pathname={`/${slug}/roster`}
+            member={member.id}
+            playerView={Boolean(playerView)}
+            sort={sort}
+            filters={filters}
+            facets={facets}
+            verifyCount={verifyCount}
+          />
           <FilterRow label="Sort" wrap action={<SortReset href={link({ sort: undefined })} />}>
             <SortChips
               keys={rosterSortKeys}
@@ -366,6 +249,7 @@ export default async function RosterPage({
         champions={champions}
         existing={roster.map((e) => ({ championId: e.championId, stars: e.stars }))}
         canEdit={canEdit}
+        deletion={deletion}
         ascensionLimits={ascensionLimits}
         tutorial={{
           seen: tutorialSeen,

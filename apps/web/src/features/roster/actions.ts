@@ -8,6 +8,10 @@ import { revalidatePath } from "next/cache";
 import { getAscensionLimits } from "@/features/game/queries";
 import { db } from "@/lib/db";
 
+import { getAccess } from "@/features/auth/access";
+import { mayDeleteRoster } from "@/features/auth/access-rules";
+
+import { deleteRoster } from "./delete-roster";
 import { canEditRoster } from "./permissions";
 import { planBulkVerify } from "./bulk-verify";
 import { resolveReviewedRow, type RosterValues } from "./import-merge";
@@ -136,6 +140,20 @@ export async function removeRosterEntry(
         eq(rosterEntries.memberId, parsed.data.memberId),
       ),
     );
+  revalidatePath("/", "layout");
+  return { ok: true, savedAt: Date.now() };
+}
+
+/**
+ * Deletes a whole roster, with the member's defenders and planned fights in open plans. Officers and
+ * the hub admin only: a member cannot wipe even their own roster. The dialog asks first.
+ */
+export async function deleteMemberRoster(memberId: number): Promise<RosterActionState> {
+  const access = await getAccess();
+  if (!access || !mayDeleteRoster(access.role) || !(await canEditRoster(memberId))) {
+    return { ok: false, message: "Only officers can delete a roster." };
+  }
+  await deleteRoster(memberId);
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
