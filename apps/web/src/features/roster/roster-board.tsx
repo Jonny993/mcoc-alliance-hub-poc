@@ -87,7 +87,8 @@ export function RosterBoard({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="primary">
-                  <Plus aria-hidden /> Add champion(s) <ChevronDown aria-hidden />
+                  <Plus aria-hidden /> Add<span className="max-md:hidden"> champion(s)</span>{" "}
+                  <ChevronDown aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
