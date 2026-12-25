@@ -234,6 +234,14 @@ function tally<T>(values: readonly T[], compare: (a: T, b: T) => number): FacetV
     .sort((a, b) => compare(a.value, b.value));
 }
 
+/**
+ * A filter row is shown while it has at least one chip, even when its only value is switched off:
+ * otherwise a single value (only 7★ champions) could not be selected again once removed.
+ */
+export function showFilterRow(chips: readonly unknown[]): boolean {
+  return chips.length > 0;
+}
+
 /** The values present in a roster, with how many champions have each, for the filter chips. */
 export function rosterFacets(entries: readonly RosterCardData[]): RosterFacets {
   const descending = (a: number, b: number) => b - a;
