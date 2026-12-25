@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@mcoc/ui/button";
-import { matchesName } from "@mcoc/ui/champion-picker";
+import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import { GlobalAvatar } from "@mcoc/ui/champion-avatar";
 import { ChampionSearch } from "@mcoc/ui/champion-search";
@@ -113,7 +113,7 @@ export function NodeSheet({
   // The list only shows once a search is typed, plus the champion already chosen.
   const searching = query.trim() !== "";
   const options = useMemo(
-    () => (searching ? champions.filter(({ entry }) => matchesName(entry.name, query)) : []),
+    () => (searching ? searchByName(champions, query, ({ entry }) => entry.name) : []),
     [champions, query, searching],
   );
   const selected = champions.find(({ entry }) => entry.championId === championId);

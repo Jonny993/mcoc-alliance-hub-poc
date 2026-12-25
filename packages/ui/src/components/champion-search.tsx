@@ -137,6 +137,12 @@ export function ChampionSearch<T>({
           ))}
         </ul>
       )}
+      {shown.length > 2 && (
+        // Fades the rows at the bottom edge of the panel: more results are under it, scroll.
+        <div aria-hidden className="pointer-events-none sticky bottom-0 z-10 h-0">
+          <div className="to-surface absolute inset-x-0 bottom-0 h-10 bg-linear-to-b from-transparent" />
+        </div>
+      )}
       {searching && shown.length === 0 && (
         <p role="status" className="text-small text-fg-muted px-2 py-2">
           {empty}

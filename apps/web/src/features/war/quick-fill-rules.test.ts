@@ -6,7 +6,6 @@ import {
   NODE_ORDER,
   nextNode,
   recentIds,
-  searchByName,
   stepNode,
 } from "./quick-fill-rules";
 import { saveWarDefendersSchema } from "./schema";
@@ -18,8 +17,12 @@ describe("duplicateIds", () => {
 });
 
 describe("NODE_ORDER", () => {
-  it("counts from 1 to 45, then the diamond left and right columns and the boss", () => {
-    expect(NODE_ORDER.slice(0, 4)).toEqual([1, 2, 3, 4]);
+  it("walks 1-9, 18-10, 19-27, 36-28, the islands, the diamond columns and the boss", () => {
+    expect(NODE_ORDER.slice(0, 20)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 18, 17, 16, 15, 14, 13, 12, 11, 10, 19, 20,
+    ]);
+    expect(NODE_ORDER.slice(25, 29)).toEqual([26, 27, 36, 35]);
+    expect(NODE_ORDER.slice(34, 38)).toEqual([29, 28, 37, 38]);
     expect(NODE_ORDER.slice(-6)).toEqual([45, 46, 48, 47, 49, 50]);
     expect(NODE_ORDER).toHaveLength(50);
     expect(new Set(NODE_ORDER).size).toBe(50);
@@ -40,7 +43,9 @@ describe("nextNode and stepNode", () => {
     expect(stepNode(49, 1)).toBe(50);
     expect(stepNode(1, -1)).toBe(1);
     expect(stepNode(50, 1)).toBe(50);
-    expect(nextNode(10, () => true)).toBe(11);
+    expect(nextNode(10, () => true)).toBe(19);
+    expect(stepNode(9, 1)).toBe(18);
+    expect(stepNode(10, -1)).toBe(11);
   });
 });
 
@@ -89,26 +94,5 @@ describe("saveWarDefendersSchema", () => {
       }).success,
     ).toBe(false);
     expect(saveWarDefendersSchema.safeParse({ ...base, picks: "[]" }).success).toBe(false);
-  });
-});
-
-describe("searchByName", () => {
-  const list = [
-    { name: "Spider-Man" },
-    { name: "Peter Spider (Noir)" },
-    { name: "Mordo" },
-    { name: "Capïtan" },
-  ];
-  it("ignores case, accents and punctuation", () => {
-    expect(searchByName(list, "SPIDER man").map((c) => c.name)).toEqual(["Spider-Man"]);
-    expect(searchByName(list, "captan")).toEqual([]);
-    expect(searchByName(list, "capitan").map((c) => c.name)).toEqual(["Capïtan"]);
-  });
-  it("puts names starting with the first word first and returns nothing for an empty query", () => {
-    expect(searchByName(list, "spider").map((c) => c.name)).toEqual([
-      "Spider-Man",
-      "Peter Spider (Noir)",
-    ]);
-    expect(searchByName(list, "  ")).toEqual([]);
   });
 });

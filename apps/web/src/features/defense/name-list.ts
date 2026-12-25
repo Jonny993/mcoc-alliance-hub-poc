@@ -1,10 +1,6 @@
-const fold = (value: string) =>
-  value
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+import { compactName } from "@mcoc/ui/lib/champion-match";
+
+const fold = compactName;
 
 export interface NameListResult {
   /** Champions found, in the order of the list, without repeats. */

@@ -1,7 +1,8 @@
 import "server-only";
 
 import { champions, type ChampionClass } from "@mcoc/db/schema";
-import { and, asc, count, eq, ilike, type SQL } from "drizzle-orm";
+import { searchByName } from "@mcoc/ui/lib/champion-match";
+import { asc, eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 
@@ -21,10 +22,6 @@ export interface CatalogPage {
   /** Champions per class for the current search, and the total. */
   counts: Partial<Record<ChampionClass, number>>;
   total: number;
-}
-
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
 export interface ChampionDetail extends CatalogChampion {
@@ -51,37 +48,31 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
   return row ?? null;
 }
 
-/** Champions matching the filters, by name, with counts per class for the chips. */
+/**
+ * Champions matching the filters, with counts per class for the chips. The search is the one every
+ * champion search uses (punctuation, spaces and accents ignored, best matches first); the whole
+ * catalog is a few hundred rows, so it runs here and not in SQL.
+ */
 export async function getCatalog(filters: CatalogFilters): Promise<CatalogPage> {
-  const search: SQL | undefined = filters.query
-    ? ilike(champions.name, `%${escapeLike(filters.query)}%`)
-    : undefined;
-  const where = and(
-    search,
-    filters.championClass ? eq(champions.championClass, filters.championClass) : undefined,
-  );
+  const all: CatalogChampion[] = await db()
+    .select({
+      slug: champions.slug,
+      name: champions.name,
+      championClass: champions.championClass,
+      maxRarity: champions.maxRarity,
+      sourceUrl: champions.sourceUrl,
+      imageUrl: champions.imageUrl,
+    })
+    .from(champions)
+    .orderBy(asc(champions.name));
 
-  const [rows, perClass] = await Promise.all([
-    db()
-      .select({
-        slug: champions.slug,
-        name: champions.name,
-        championClass: champions.championClass,
-        maxRarity: champions.maxRarity,
-        sourceUrl: champions.sourceUrl,
-        imageUrl: champions.imageUrl,
-      })
-      .from(champions)
-      .where(where)
-      .orderBy(asc(champions.name)),
-    db()
-      .select({ championClass: champions.championClass, total: count() })
-      .from(champions)
-      .where(search)
-      .groupBy(champions.championClass),
-  ]);
-
-  const counts = Object.fromEntries(perClass.map((row) => [row.championClass, row.total]));
-  const total = perClass.reduce((sum, row) => sum + row.total, 0);
-  return { champions: rows, counts, total };
+  const found = filters.query ? searchByName(all, filters.query, (c) => c.name) : all;
+  const counts: Partial<Record<ChampionClass, number>> = {};
+  for (const champion of found) {
+    counts[champion.championClass] = (counts[champion.championClass] ?? 0) + 1;
+  }
+  const shown = filters.championClass
+    ? found.filter((champion) => champion.championClass === filters.championClass)
+    : found;
+  return { champions: shown, counts, total: found.length };
 }

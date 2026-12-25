@@ -8,6 +8,8 @@
     "./styles.css": "./src/styles/styles.css",
     "./lib/cn": "./src/lib/cn.ts",
     "./lib/use-result-keys": "./src/lib/use-result-keys.ts",
+    "./lib/focus-field": "./src/lib/focus-field.ts",
+    "./lib/champion-match": "./src/lib/champion-match.ts",
     "./themes": "./src/tokens/themes.ts",
     "./sheet": "./src/components/sheet.tsx",
     "./panel": "./src/components/panel.tsx",

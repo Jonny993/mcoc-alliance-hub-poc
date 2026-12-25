@@ -23,7 +23,7 @@ import {
   updateSeason,
   type DefenseActionState,
 } from "./actions";
-import { matchesName } from "@mcoc/ui/champion-picker";
+import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { Input, NativeSelect, SearchField } from "@mcoc/ui/input";
 
 import { resolveNameList, splitNameList } from "./name-list";
@@ -368,9 +368,7 @@ export function ChampionSetField({
     );
   const byId = new Map(catalog.map((champion) => [champion.id, champion.name]));
   const matches =
-    query.trim() === ""
-      ? []
-      : catalog.filter((champion) => matchesName(champion.name, query)).slice(0, 30);
+    query.trim() === "" ? [] : searchByName(catalog, query, (champion) => champion.name, 30);
   // Enter ticks or unticks the highlighted champion and keeps the search for the next one.
   const keys = useResultKeys(matches, (champion) => toggle(champion.id), `${useId()}-global`);
   return (
