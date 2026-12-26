@@ -324,6 +324,23 @@ export interface DetailsRelicSpec {
   attributes: readonly DetailsRelicEffect[];
   /** For a Battlecast: the ability and attributes to pick, by name. */
   picks?: readonly string[] | undefined;
+  /** The relic art, when the app has it. */
+  imageUrl?: string | null | undefined;
+}
+
+/** The relic picture, hidden when there is none or it fails to load. */
+function RelicArt({ url, small = false }: { url?: string | null | undefined; small?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  if (!url || failed) return null;
+  return (
+    <img
+      src={url}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={cn("shrink-0 object-contain", small ? "size-8" : "size-14")}
+    />
+  );
 }
 
 function RelicBody({ relic }: { relic: DetailsRelicSpec }) {
@@ -362,11 +379,14 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
   return (
     <div className="flex flex-col gap-3">
       <div className="rounded-card border-line bg-surface-2 flex flex-col gap-2 border p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-body-strong text-fg">{first.name}</h4>
-          <span className="rounded-pill border-accent text-caption text-fg border px-2 py-0.5">
-            Best pick · {first.type}
-          </span>
+        <div className="flex items-center gap-3">
+          <RelicArt url={first.imageUrl} />
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+            <h4 className="text-body-strong text-fg">{first.name}</h4>
+            <span className="rounded-pill border-accent text-caption text-fg border px-2 py-0.5">
+              Best pick · {first.type}
+            </span>
+          </div>
         </div>
         <RelicBody relic={first} />
       </div>
@@ -375,8 +395,9 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
           <DetailsSubheading>Alternatives</DetailsSubheading>
           {others.map((relic) => (
             <details key={relic.name} className="rounded-card border-line group border">
-              <summary className="min-h-touch-target text-control text-fg flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2">
-                <span className="min-w-0 truncate">{relic.name}</span>
+              <summary className="min-h-touch-target text-control text-fg flex cursor-pointer list-none items-center gap-2 px-3 py-2">
+                <RelicArt url={relic.imageUrl} small />
+                <span className="min-w-0 flex-1 truncate">{relic.name}</span>
                 <span className="text-caption text-fg-muted shrink-0">{relic.type}</span>
               </summary>
               <div className="border-line border-t px-3 py-2">
@@ -387,5 +408,38 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
         </div>
       )}
     </div>
+  );
+}
+
+export interface DetailsSynergySpec {
+  name: string;
+  description: string;
+  partners: readonly string[];
+}
+
+/** Synergies: the name, the champions to team with, and the effect of each. */
+export function DetailsSynergies({ synergies }: { synergies: readonly DetailsSynergySpec[] }) {
+  if (synergies.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-2">
+      {synergies.map((synergy, index) => (
+        <li
+          key={`${synergy.name}-${index}`}
+          className="rounded-card border-line bg-surface-2 flex flex-col gap-1.5 border p-3"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <h4 className="text-body-strong text-fg">{synergy.name}</h4>
+            {synergy.partners.length > 0 && (
+              <span className="text-caption text-fg-muted">{synergy.partners.join(", ")}</span>
+            )}
+          </div>
+          {synergy.description.split("\n").map((line) => (
+            <p key={line} className="text-control text-fg-muted">
+              {line}
+            </p>
+          ))}
+        </li>
+      ))}
+    </ul>
   );
 }

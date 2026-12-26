@@ -7,6 +7,7 @@ import {
   DetailsPills,
   DetailsRelics,
   DetailsStats,
+  DetailsSynergies,
   type DetailsSectionSpec,
 } from "./champion-details";
 
@@ -147,6 +148,26 @@ describe("DetailsStats and DetailsRelics", () => {
 
   it("renders nothing without data", () => {
     const { container } = render(<DetailsRelics relics={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("DetailsSynergies", () => {
+  it("shows the name, the partners and one line per champion", () => {
+    render(
+      <DetailsSynergies
+        synergies={[
+          { name: "True North", description: "Northstar: A.\nIceman: B.", partners: ["Iceman"] },
+        ]}
+      />,
+    );
+    expect(screen.getByText("True North")).toBeInTheDocument();
+    expect(screen.getByText("Northstar: A.")).toBeInTheDocument();
+    expect(screen.getByText("Iceman: B.")).toBeInTheDocument();
+  });
+
+  it("renders nothing without synergies", () => {
+    const { container } = render(<DetailsSynergies synergies={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

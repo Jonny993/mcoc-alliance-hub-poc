@@ -18,11 +18,15 @@ export interface StatRecord {
   critResist: number;
   physicalResist: number;
   energyResist: number;
+  focusAttack: string | null;
+  focusDefense: string | null;
 }
 
 export interface RelicRecord {
   sourceId: number;
   name: string;
+  /** File name of the art in the asset store (`relics/<image>.webp`). */
+  image: string | null;
   relicType: string;
   championClass: ChampionClass | null;
   striker: string | null;
@@ -47,7 +51,19 @@ export interface KitRecord {
   abilities: string[];
 }
 
+export interface SynergyRecord {
+  slug: string;
+  sourceId: number;
+  position: number;
+  name: string;
+  /** One line per champion the synergy talks about. */
+  description: string;
+  /** Names of the champions that have to be on the team with this one. */
+  partners: string[];
+}
+
 export interface GgData {
+  synergies: SynergyRecord[];
   stats: StatRecord[];
   relics: RelicRecord[];
   championRelics: ChampionRelicRecord[];
@@ -78,6 +94,11 @@ export function plain(text: unknown): string {
     : "";
 }
 
+/** Synergy text: one `<g>` block per champion, kept as separate lines. */
+function synergyText(text: unknown): string {
+  return typeof text === "string" ? text.split(/<\/g>/).map(plain).filter(Boolean).join("\n") : "";
+}
+
 /** Source class number (1 cosmic … 6 mystic); anything else, such as 8, is open to every class. */
 export function classOf(value: unknown): ChampionClass | null {
   return typeof value === "number" ? (championClasses[value - 1] ?? null) : null;
@@ -106,6 +127,7 @@ export function parseGgData(files: GgFiles): GgData {
   const relics: RelicRecord[] = rows(files.relics).map((row) => ({
     sourceId: row.id as number,
     name: plain(row.name),
+    image: typeof row.image === "string" && row.image ? row.image : null,
     relicType: plain(row.type) || "Statcast",
     championClass: classOf(row.class),
     striker: plain(row.striker) || null,
@@ -119,6 +141,8 @@ export function parseGgData(files: GgFiles): GgData {
   const immunityNames = new Map(rows(files.immunities).map((r) => [String(r.id), plain(r.name)]));
   const tagNames = new Map(rows(files.tags).map((r) => [String(r.id), plain(r.tag)]));
 
+  const focusNames = new Map(rows(files.focus).map((r) => [Number(r.id), plain(r.name)]));
+  const synergyRows = new Map(rows(files.synergies).map((r) => [String(r.id), r]));
   const stats: StatRecord[] = [];
   const championRelics: ChampionRelicRecord[] = [];
   const kits: KitRecord[] = [];
@@ -138,6 +162,8 @@ export function parseGgData(files: GgFiles): GgData {
       critResist: num(row.critresist),
       physicalResist: num(row.physicalresist),
       energyResist: num(row.energyresist),
+      focusAttack: focusNames.get(Number(row.focus_attack)) ?? null,
+      focusDefense: focusNames.get(Number(row.focus_defense)) ?? null,
     });
 
     const relicIds = [row.relic, ...ids(row.alt_relics)]
@@ -178,5 +204,44 @@ export function parseGgData(files: GgFiles): GgData {
     });
   }
 
-  return { stats, relics, championRelics, kits };
+  // Synergies: what a champion lists, and what other champions list that includes it.
+  const all = rows(files.champions);
+  const nameById = new Map(all.map((row) => [Number(row.id), plain(row.name)]));
+  const synergies: SynergyRecord[] = [];
+  for (const row of all) {
+    const slug = slugify(plain(row.name));
+    const maps = ids(row.synergy_map);
+    const groups = Array.isArray(row.synergy) ? (row.synergy as unknown[]) : [];
+    maps.forEach((mapId, index) => {
+      const synergy = synergyRows.get(String(mapId));
+      if (!synergy) return;
+      const partnerIds = ids(groups[index]).map(Number);
+      const own = {
+        sourceId: Number(synergy.id),
+        name: plain(synergy.name),
+        description: synergyText(synergy.desc),
+      };
+      synergies.push({
+        slug,
+        ...own,
+        position: synergies.filter((s) => s.slug === slug).length,
+        partners: partnerIds.flatMap((id) => nameById.get(id) ?? []),
+      });
+      // The same synergy is shown on every champion it names, unless it is a solo effect.
+      if (synergy.solo) return;
+      for (const id of partnerIds) {
+        const partner = all.find((candidate) => Number(candidate.id) === id);
+        if (!partner) continue;
+        const partnerSlug = slugify(plain(partner.name));
+        synergies.push({
+          slug: partnerSlug,
+          ...own,
+          position: synergies.filter((s) => s.slug === partnerSlug).length,
+          partners: [plain(row.name)],
+        });
+      }
+    });
+  }
+
+  return { stats, relics, championRelics, kits, synergies };
 }

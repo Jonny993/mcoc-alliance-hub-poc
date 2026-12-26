@@ -10,7 +10,8 @@
  * `--refresh=<slug>` downloads again the wiki portrait of those champions, even when a copy is
  * already saved or stored. A portrait whose wiki source changed since the last run is refreshed
  * the same way; champions with no recorded source are listed, never silently accepted.
- * Output: <repo>/.data/assets/champions/<slug>.<ext>, <repo>/.data/assets/classes/<class>.<ext>,
+ * Relic art comes from mcoc.gg too (`relics/<image>.<ext>`), only what the Blob store lacks.
+ * Output: <repo>/.data/assets/champions/<slug>.<ext>, <repo>/.data/assets/relics/<image>.<ext>, <repo>/.data/assets/classes/<class>.<ext>,
  *         <repo>/.data/assets/icons/<name>.<ext>
  *         and manifest.json in each folder (name, file, source URL).
  */
@@ -261,3 +262,24 @@ for (const [name, wikiFile] of [["global", "File:Global_node.png"]] as const) {
 }
 await writeFile(`${iconsDir}manifest.json`, `${JSON.stringify(iconManifest, null, 2)}\n`);
 console.warn(`Icons in ${iconsDir}.`);
+
+// Relic art, from the same mcoc.gg list the relics are imported from (file name = `image`).
+const relicsDir = `${root}relics/`;
+await mkdir(relicsDir, { recursive: true });
+const relicManifest: Entry[] = [];
+try {
+  const response = await download(`${MCOC_GG}/json/relics.json`);
+  if (!response?.ok) throw new Error(response ? `${response.status}` : "no answer");
+  const list = (await response.json()) as { data: { name: string; image?: string }[] };
+  const images = [...new Set(list.data.flatMap((item) => (item.image ? [item.image] : [])))];
+  for (const image of images) {
+    if (inBlob.has(`relics/${image}.webp`)) continue;
+    const url = `${MCOC_GG}/images/relics/${image}.webp`;
+    const result = await save(relicsDir, image, url);
+    relicManifest.push({ name: image, file: result?.file ?? null, source: result ? url : null });
+  }
+} catch (error) {
+  console.warn(`  mcoc.gg relic list not available: ${String(error)}`);
+}
+await writeFile(`${relicsDir}manifest.json`, `${JSON.stringify(relicManifest, null, 2)}\n`);
+console.warn(`Relic art in ${relicsDir}: ${relicManifest.filter((e) => e.file).length} files.`);

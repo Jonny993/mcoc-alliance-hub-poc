@@ -10,6 +10,8 @@ export const GG_FILES = [
   "abilities",
   "immunities",
   "tags",
+  "synergies",
+  "focus",
 ] as const;
 export type GgFileName = (typeof GG_FILES)[number];
 

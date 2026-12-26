@@ -29,6 +29,9 @@ export const championStats = pgTable("champion_stats", {
   critResist: integer().notNull().default(0),
   physicalResist: integer().notNull().default(0),
   energyResist: integer().notNull().default(0),
+  /** What to focus on when picking stats, by name ("Special Damage"); null when unknown. */
+  focusAttack: text(),
+  focusDefense: text(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -46,6 +49,8 @@ export const relics = pgTable(
     /** Identifier in the source, kept for updates. */
     sourceId: integer().notNull(),
     name: text().notNull(),
+    /** File name of the relic art in the private asset store (`relics/<image>.webp`). */
+    image: text(),
     /** "Statcast" or "Battlecast". */
     relicType: text().notNull(),
     /** The class the relic belongs to; null for a relic open to every class. */
@@ -86,3 +91,27 @@ export const championRelics = pgTable(
 );
 
 export type Relic = typeof relics.$inferSelect;
+
+/**
+ * Synergies of a champion, both the ones it gives and the ones other champions give it, with the
+ * champions that take part. One row per synergy and champion; text only.
+ */
+export const championSynergies = pgTable(
+  "champion_synergies",
+  {
+    championId: integer()
+      .notNull()
+      .references(() => champions.id, { onDelete: "cascade" }),
+    /** Identifier of the synergy in the source. */
+    sourceId: integer().notNull(),
+    position: smallint().notNull(),
+    name: text().notNull(),
+    description: text().notNull(),
+    /** Names of the champions that have to be on the team. */
+    partners: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+  },
+  (table) => [primaryKey({ columns: [table.championId, table.sourceId, table.position] })],
+);

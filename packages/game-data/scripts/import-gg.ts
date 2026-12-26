@@ -43,7 +43,7 @@ if (!url) {
 
 const result = await importGgData(createDatabase(url), data);
 console.warn(
-  `Wrote ${result.stats} stat rows, ${result.relics} relics, relics for ${result.championRelics} champions, ` +
+  `Wrote ${result.stats} stat rows, ${result.relics} relics, relics for ${result.championRelics} champions, ${result.synergies} synergies, ` +
     `filled tags/abilities for ${result.filled} champions into ${new URL(url).host}.`,
 );
 if (result.unmatched.length > 0) {

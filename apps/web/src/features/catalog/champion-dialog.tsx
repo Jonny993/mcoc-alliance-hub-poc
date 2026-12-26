@@ -12,6 +12,7 @@ import {
   DetailsPills,
   DetailsRelics,
   DetailsStats,
+  DetailsSynergies,
   DetailsSubheading,
   type DetailsSectionSpec,
 } from "@mcoc/ui/champion-details";
@@ -74,7 +75,22 @@ export function ChampionDialog({
       id: "stats",
       title: "Stats",
       content: champion.stats.length > 0 && (
-        <DetailsStats stats={champion.stats} championClass={champion.championClass} />
+        <div className="flex flex-col gap-4">
+          <DetailsStats stats={champion.stats} championClass={champion.championClass} />
+          {(champion.focus.attack || champion.focus.defense) && (
+            <div className="flex flex-col gap-1.5">
+              <DetailsSubheading>Stat focus</DetailsSubheading>
+              <DetailsPills
+                label="Stat focus"
+                tone="accent"
+                items={[
+                  champion.focus.attack ? `Attack: ${champion.focus.attack}` : "",
+                  champion.focus.defense ? `Defense: ${champion.focus.defense}` : "",
+                ].filter(Boolean)}
+              />
+            </div>
+          )}
+        </div>
       ),
     },
     {
@@ -90,9 +106,15 @@ export function ChampionDialog({
             abilities: relic.abilities,
             attributes: relic.attributes,
             picks: index === 0 ? relic.picks : [],
+            imageUrl: relic.imageUrl,
           }))}
         />
       ),
+    },
+    {
+      id: "synergies",
+      title: "Synergies",
+      content: champion.synergies.length > 0 && <DetailsSynergies synergies={champion.synergies} />,
     },
     {
       id: "usage",

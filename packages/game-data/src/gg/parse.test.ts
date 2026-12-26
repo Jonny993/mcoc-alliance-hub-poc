@@ -22,6 +22,10 @@ const files: GgFiles = {
         alt_relics: [3, 4],
         runes: [1, 7, 9],
         tags: ["S3", "A9", "AW10", "R11"],
+        focus_attack: 5,
+        focus_defense: 2,
+        synergy: [[2]],
+        synergy_map: [738],
         ability: [5, 6],
         immune: ["I1", "I1C"],
       },
@@ -88,6 +92,17 @@ const files: GgFiles = {
       { id: "I1C", name: "Bleed" },
     ],
   },
+  focus: {
+    data: [
+      { id: 2, name: "Block Penetration" },
+      { id: 5, name: "Special Damage" },
+    ],
+  },
+  synergies: {
+    data: [
+      { id: "738", name: "True North", desc: "<g>Northstar: Does a.</g><g>Plain One: Does b.</g>" },
+    ],
+  },
   tags: {
     data: [
       { id: "S3", tag: "Offensive: Burst" },
@@ -126,8 +141,38 @@ describe("parseGgData", () => {
     expect(data.stats[0]).toMatchObject({ slug: "northstar", attack: 10657, physicalResist: 240 });
   });
 
+  it("reads the stat focus by name", () => {
+    expect(data.stats[0]).toMatchObject({
+      focusAttack: "Special Damage",
+      focusDefense: "Block Penetration",
+    });
+    expect(data.stats[1]).toMatchObject({ focusAttack: null });
+  });
+
+  it("lists a synergy on the champion that has it and on its partners", () => {
+    expect(data.synergies).toEqual([
+      {
+        slug: "northstar",
+        sourceId: 738,
+        position: 0,
+        name: "True North",
+        description: "Northstar: Does a.\nPlain One: Does b.",
+        partners: ["Plain One"],
+      },
+      {
+        slug: "plain-one",
+        sourceId: 738,
+        position: 0,
+        name: "True North",
+        description: "Northstar: Does a.\nPlain One: Does b.",
+        partners: ["Northstar"],
+      },
+    ]);
+  });
+
   it("reads relics with their effects and classes", () => {
     expect(data.relics[0]).toMatchObject({
+      image: null,
       relicType: "Battlecast",
       championClass: "mutant",
       striker: "Gambit: Final hit Rogue: pauses.",

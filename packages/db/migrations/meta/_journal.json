@@ -169,6 +169,13 @@
       "when": 1798283258758,
       "tag": "0023_champion_stats_and_relics",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798283739837,
+      "tag": "0024_champion_synergies_focus_relic_art",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@ import "server-only";
 import {
   championRelics,
   championStats,
+  championSynergies,
   champions,
   relics,
   type ChampionClass,
@@ -13,6 +14,7 @@ import { asc, eq } from "drizzle-orm";
 
 import { STAT_FIELDS, statRows, type StatRow } from "./stats";
 
+import { relicImageUrl } from "@/lib/assets";
 import { db } from "@/lib/db";
 
 import type { CatalogFilters } from "./filters";
@@ -46,10 +48,22 @@ export interface ChampionDetail extends CatalogChampion {
   stats: StatRow[];
   /** Recommended relics, best pick first. */
   relics: RecommendedRelic[];
+  /** What to focus on when picking stats, by name. */
+  focus: { attack: string | null; defense: string | null };
+  /** Synergies the champion gives and receives. */
+  synergies: ChampionSynergy[];
+}
+
+export interface ChampionSynergy {
+  name: string;
+  description: string;
+  partners: string[];
 }
 
 export interface RecommendedRelic {
   name: string;
+  /** Our own copy of the relic art; null when the relic has none. */
+  imageUrl: string | null;
   relicType: string;
   striker: string | null;
   innate: RelicEffect | null;
@@ -81,13 +95,14 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
     .limit(1);
   if (!row) return null;
 
-  const [allStats, recommended] = await Promise.all([
+  const [allStats, recommended, synergies, focusRow] = await Promise.all([
     db()
       .select({ championId: championStats.championId, ...STAT_FIELDS })
       .from(championStats),
     db()
       .select({
         name: relics.name,
+        image: relics.image,
         relicType: relics.relicType,
         striker: relics.striker,
         innate: relics.innate,
@@ -99,9 +114,32 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
       .innerJoin(relics, eq(relics.id, championRelics.relicId))
       .where(eq(championRelics.championId, row.id))
       .orderBy(asc(championRelics.position)),
+    db()
+      .select({
+        name: championSynergies.name,
+        description: championSynergies.description,
+        partners: championSynergies.partners,
+      })
+      .from(championSynergies)
+      .where(eq(championSynergies.championId, row.id))
+      .orderBy(asc(championSynergies.position), asc(championSynergies.sourceId)),
+    db()
+      .select({ attack: championStats.focusAttack, defense: championStats.focusDefense })
+      .from(championStats)
+      .where(eq(championStats.championId, row.id))
+      .limit(1),
   ]);
   const { id, ...champion } = row;
-  return { ...champion, stats: statRows(allStats, id), relics: recommended };
+  return {
+    ...champion,
+    stats: statRows(allStats, id),
+    relics: recommended.map(({ image, ...relic }) => ({
+      ...relic,
+      imageUrl: image ? relicImageUrl(image) : null,
+    })),
+    focus: focusRow[0] ?? { attack: null, defense: null },
+    synergies,
+  };
 }
 
 /**

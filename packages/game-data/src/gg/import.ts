@@ -1,5 +1,11 @@
 import type { Database } from "@mcoc/db";
-import { championRelics, championStats, champions, relics } from "@mcoc/db/schema";
+import {
+  championRelics,
+  championStats,
+  championSynergies,
+  champions,
+  relics,
+} from "@mcoc/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { GgData } from "./parse";
@@ -16,6 +22,7 @@ export interface GgImportResult {
   stats: number;
   relics: number;
   championRelics: number;
+  synergies: number;
   filled: number;
   unmatched: string[];
 }
@@ -66,6 +73,8 @@ export async function importGgData(db: Database, data: GgData): Promise<GgImport
           critResist: sql`excluded.crit_resist`,
           physicalResist: sql`excluded.physical_resist`,
           energyResist: sql`excluded.energy_resist`,
+          focusAttack: sql`excluded.focus_attack`,
+          focusDefense: sql`excluded.focus_defense`,
           updatedAt: sql`now()`,
         },
       });
@@ -80,6 +89,7 @@ export async function importGgData(db: Database, data: GgData): Promise<GgImport
         target: relics.sourceId,
         set: {
           name: sql`excluded.name`,
+          image: sql`excluded.image`,
           relicType: sql`excluded.relic_type`,
           championClass: sql`excluded.champion_class`,
           striker: sql`excluded.striker`,
@@ -124,6 +134,24 @@ export async function importGgData(db: Database, data: GgData): Promise<GgImport
     ]);
   }
 
+  // Synergies: replace the rows of every champion the source covers, in one atomic batch.
+  const synergyRows = data.synergies.flatMap(({ slug, ...rest }) => {
+    const champion = find(slug);
+    return champion ? [{ championId: champion.id, ...rest }] : [];
+  });
+  // A champion can list the same synergy twice for different partners; the key keeps both.
+  const synergyChampions = [...new Set(synergyRows.map((row) => row.championId))];
+  if (synergyRows.length > 0) {
+    const inserts = [];
+    for (let i = 0; i < synergyRows.length; i += 1000) {
+      inserts.push(db.insert(championSynergies).values(synergyRows.slice(i, i + 1000)));
+    }
+    await db.batch([
+      db.delete(championSynergies).where(inArray(championSynergies.championId, synergyChampions)),
+      ...inserts,
+    ]);
+  }
+
   let filled = 0;
   for (const kit of data.kits) {
     const champion = find(kit.slug);
@@ -145,6 +173,7 @@ export async function importGgData(db: Database, data: GgData): Promise<GgImport
     stats: statCount,
     relics: data.relics.length,
     championRelics: linkedChampions.length,
+    synergies: synergyRows.length,
     filled,
     unmatched: [...unmatched].sort(),
   };
