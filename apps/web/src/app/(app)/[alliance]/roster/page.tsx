@@ -250,7 +250,13 @@ export default async function RosterPage({
         entries={shown}
         total={roster.length}
         champions={champions}
-        existing={roster.map((e) => ({ championId: e.championId, stars: e.stars }))}
+        existing={roster.map(({ championId, stars, rank, signature, ascension }) => ({
+          championId,
+          stars,
+          rank,
+          signature,
+          ascension,
+        }))}
         canEdit={canEdit}
         deletion={deletion}
         ascensionLimits={ascensionLimits}
