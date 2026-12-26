@@ -72,7 +72,10 @@ export function KitAbilities({
 export function ChampionRefs({ refs, label }: { refs: readonly ChampionRefView[]; label: string }) {
   if (refs.length === 0) return null;
   return (
-    <ul aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <ul
+      aria-label={label}
+      className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(3,minmax(0,1fr))]"
+    >
       {refs.map((ref) => (
         <li key={ref.slug}>
           <Link

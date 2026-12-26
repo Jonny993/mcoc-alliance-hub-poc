@@ -286,7 +286,7 @@ export function ChampionDialog({
           description={<DialogDescription>{facts.join(" · ")}</DialogDescription>}
           hero={
             <div
-              className="rounded-card border-line relative flex h-44 items-center justify-center overflow-hidden border md:aspect-square md:h-auto"
+              className="rounded-card border-line relative flex aspect-square items-center justify-center overflow-hidden border"
               style={{
                 background:
                   "radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--cls) 30%, var(--surface)) 0%, var(--bg) 75%)",
@@ -307,7 +307,7 @@ export function ChampionDialog({
             </div>
           }
           facts={
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {champion.maxRarity && (
                 <StatTile label="Max rarity" value={`${champion.maxRarity}★`} />
               )}

@@ -144,11 +144,11 @@ export function ChampionDetails({
       )}
 
       <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="grid gap-5 p-4 md:grid-cols-[minmax(220px,300px)_1fr] md:p-5">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 p-4 md:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] md:p-5">
           {(hero || facts) && (
-            <div className="flex flex-col gap-3 md:sticky md:top-0 md:self-start">
-              {hero}
-              {facts}
+            <div className="flex items-center gap-3 md:sticky md:top-0 md:flex-col md:items-stretch md:self-start">
+              {hero && <div className="w-36 shrink-0 md:w-auto">{hero}</div>}
+              {facts && <div className="min-w-0 flex-1 md:flex-none">{facts}</div>}
             </div>
           )}
           <div className={cn("flex flex-col gap-6", !(hero || facts) && "md:col-span-2")}>
@@ -487,13 +487,16 @@ export function DetailsTiles({
 }) {
   if (items.length === 0) return null;
   return (
-    <ul aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <ul
+      aria-label={label}
+      className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(3,minmax(0,1fr))]"
+    >
       {items.map((item, index) => {
         const body = (
           <>
             <IconChip url={item.iconUrl} championClass={championClass} className="size-9" />
             <span className="min-w-0 flex-1">
-              <span className="text-control text-fg block leading-5">{item.name}</span>
+              <span className="text-control text-fg block leading-5 break-words">{item.name}</span>
               {item.badge && (
                 <span className="text-caption text-fg-muted block leading-4">{item.badge}</span>
               )}
@@ -733,43 +736,65 @@ export interface DetailsSynergySpec {
   partners: readonly DetailsSynergyPartner[];
 }
 
-/** Synergies: the name, the champions to team with, and the effect of each. */
+function PartnerAvatar({ partner }: { partner: DetailsSynergyPartner }) {
+  if (!partner.championClass || !partner.portraitUrl) return null;
+  return (
+    <ChampionAvatar
+      name={partner.name}
+      championClass={partner.championClass}
+      portraitUrl={partner.portraitUrl}
+      imageUrl={partner.imageUrl ?? null}
+      className="size-6 border"
+    />
+  );
+}
+
+/**
+ * Synergies as closed rows, like the relic alternatives: the name on the left, the partner's
+ * portrait and name on the right, and the effect of each champion when opened.
+ */
 export function DetailsSynergies({ synergies }: { synergies: readonly DetailsSynergySpec[] }) {
   if (synergies.length === 0) return null;
   return (
-    <ul className="flex flex-col gap-2">
-      {synergies.map((synergy, index) => (
-        <li
-          key={`${synergy.name}-${index}`}
-          className="rounded-card border-line bg-surface-2 flex flex-col gap-1.5 border p-3"
-        >
-          <h4 className="text-body-strong text-fg">{synergy.name}</h4>
-          {synergy.partners.length > 0 && (
-            <ul className="flex flex-wrap gap-x-3 gap-y-1.5">
-              {synergy.partners.map((partner) => (
-                <li key={partner.name} className="flex min-w-0 items-center gap-1.5">
-                  {partner.championClass && partner.portraitUrl && (
-                    <ChampionAvatar
-                      name={partner.name}
-                      championClass={partner.championClass}
-                      portraitUrl={partner.portraitUrl}
-                      imageUrl={partner.imageUrl ?? null}
-                      className="size-6 border"
-                    />
-                  )}
-                  <span className="text-caption text-fg-muted">{partner.name}</span>
-                </li>
+    <div className="flex flex-col gap-1.5">
+      {synergies.map((synergy, index) => {
+        const [only, ...rest] = synergy.partners;
+        return (
+          <details
+            key={`${synergy.name}-${index}`}
+            className="rounded-card border-line group border"
+          >
+            <summary className="min-h-touch-target text-control text-fg flex cursor-pointer list-none items-center gap-2 px-3 py-2">
+              <span className="min-w-0 flex-1 truncate">{synergy.name}</span>
+              {only && (
+                <span className="flex max-w-[55%] min-w-0 items-center gap-1.5">
+                  <span className="flex shrink-0 -space-x-2">
+                    {synergy.partners.slice(0, 3).map((partner) => (
+                      <PartnerAvatar key={partner.name} partner={partner} />
+                    ))}
+                  </span>
+                  <span className="text-caption text-fg-muted min-w-0 truncate">
+                    {rest.length === 0 ? only.name : `${only.name} +${rest.length}`}
+                  </span>
+                </span>
+              )}
+            </summary>
+            <div className="border-line flex flex-col gap-1.5 border-t px-3 py-2">
+              {synergy.description.split("\n").map((line) => (
+                <p key={line} className="text-control text-fg-muted">
+                  {line}
+                </p>
               ))}
-            </ul>
-          )}
-          {synergy.description.split("\n").map((line) => (
-            <p key={line} className="text-control text-fg-muted">
-              {line}
-            </p>
-          ))}
-        </li>
-      ))}
-    </ul>
+              {rest.length > 0 && (
+                <p className="text-caption text-fg-muted">
+                  With {synergy.partners.map((partner) => partner.name).join(", ")}
+                </p>
+              )}
+            </div>
+          </details>
+        );
+      })}
+    </div>
   );
 }
 
