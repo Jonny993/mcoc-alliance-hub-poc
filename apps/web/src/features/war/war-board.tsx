@@ -48,6 +48,8 @@ import { DeathMarks } from "./death-marks";
 import { renderAttackMapImage, renderAttackPlayersImage } from "./export-image";
 import { WarNodeSheet } from "./node-sheet";
 import { PlayerSheet } from "./player-sheet";
+import { markQuickFillGuideSeen } from "@/features/guide/actions";
+
 import { QuickFill } from "./quick-fill";
 import {
   bannedSet,
@@ -81,6 +83,8 @@ export function WarBoard({
   immuneIds,
   limit,
   canEdit,
+  quickFillGuideSeen,
+  quickFillGuideImageUrls,
   closed,
   nodeEffects,
   defenseGlobal,
@@ -106,6 +110,10 @@ export function WarBoard({
   immuneIds: readonly number[];
   limit: number;
   canEdit: boolean;
+  /** The officer already dismissed the quick fill guide. */
+  quickFillGuideSeen: boolean;
+  /** Address of each picture of the quick fill guide, by name. */
+  quickFillGuideImageUrls: Readonly<Record<string, string>>;
   /** The war is over: nothing to complete, only what happened to look at and copy. */
   closed: boolean;
   nodeEffects: Record<number, readonly { title: string; effect: string }[]>;
@@ -120,6 +128,7 @@ export function WarBoard({
   /** The player whose fights are being edited. */
   const [editing, setEditing] = useState<number | undefined>();
   const [quickFill, setQuickFill] = useState(false);
+  const [guideSeen, setGuideSeen] = useState(quickFillGuideSeen);
   /** One class shown in the usable-champion cards of every player. */
   const [onlyClass, setOnlyClass] = useState<ChampionClass | undefined>();
   const [confirmClear, setConfirmClear] = useState(false);
@@ -651,6 +660,13 @@ export function WarBoard({
           battlegroup={battlegroup}
           nodes={nodes}
           champions={champions}
+          guideSeen={guideSeen}
+          guideImageUrls={quickFillGuideImageUrls}
+          onGuideDone={() => {
+            if (guideSeen) return;
+            setGuideSeen(true);
+            void markQuickFillGuideSeen();
+          }}
           onClose={() => setQuickFill(false)}
           onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
         />
