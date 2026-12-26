@@ -1,6 +1,6 @@
 /**
  * Imports stats, relics and recommended relics from mcoc.gg into the database, and fills the
- * tags and abilities of champions the wiki has none for. Run it after `import:champions`.
+ * tags and abilities (the source first, the wiki for what it lacks). Run it after `import:champions`.
  *
  * Usage: pnpm --filter @mcoc/game-data import:gg [--dry-run]
  * Reads DATABASE_URL (falls back to the root .env). --dry-run fetches and prints, writes nothing.
@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import { createDatabase } from "@mcoc/db";
 
-import { fetchGgFiles } from "../src/gg/fetch";
+import { fetchGgFiles, fetchHowToPlay } from "../src/gg/fetch";
 import { importGgData } from "../src/gg/import";
 import { parseGgData } from "../src/gg/parse";
 
@@ -20,7 +20,11 @@ try {
 }
 
 const dryRun = process.argv.includes("--dry-run");
-const data = parseGgData(await fetchGgFiles());
+const files = await fetchGgFiles();
+const images = ((files.champions as { data?: { image?: string }[] }).data ?? []).flatMap((row) =>
+  row.image ? [row.image] : [],
+);
+const data = parseGgData(files, await fetchHowToPlay(images));
 console.warn(
   `mcoc.gg: ${data.stats.length} champions, ${data.relics.length} relics, ` +
     `${data.championRelics.length} with recommended relics.`,

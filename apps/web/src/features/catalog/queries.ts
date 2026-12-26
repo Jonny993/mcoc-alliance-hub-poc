@@ -9,6 +9,7 @@ import {
   relics,
   type ChampionClass,
   type RelicEffect,
+  type RotationBlock,
 } from "@mcoc/db/schema";
 import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { asc, eq } from "drizzle-orm";
@@ -51,6 +52,10 @@ export interface ChampionDetail extends CatalogChampion {
   effects: Record<string, EffectInfo>;
   /** Recommended relics, best pick first. */
   relics: RecommendedRelic[];
+  /** Rotations from mcoc.gg; null when it has none (the wiki notes are shown then). */
+  howToPlay: RotationBlock[] | null;
+  /** Hits of M1, L1 to L4, M2 and H, as codes ("CP": contact, physical). */
+  hits: string[][] | null;
   /** What to focus on when picking stats, by name. */
   focus: { attack: string | null; defense: string | null };
   /** Synergies the champion gives and receives. */
@@ -134,14 +139,20 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
       .where(eq(championSynergies.championId, row.id))
       .orderBy(asc(championSynergies.position), asc(championSynergies.sourceId)),
     db()
-      .select({ attack: championStats.focusAttack, defense: championStats.focusDefense })
+      .select({
+        attack: championStats.focusAttack,
+        defense: championStats.focusDefense,
+        howToPlay: championStats.howToPlay,
+        hits: championStats.hits,
+      })
       .from(championStats)
       .where(eq(championStats.championId, row.id))
       .limit(1),
     db().select().from(gameEffects),
   ]);
   const wanted = new Set(row.abilities);
-  const focus = focusRow[0] ?? { attack: null, defense: null };
+  const extra = focusRow[0];
+  const focus = { attack: extra?.attack ?? null, defense: extra?.defense ?? null };
   const effects: Record<string, EffectInfo> = {};
   for (const effect of effectRows) {
     const key =
@@ -166,6 +177,8 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
       imageUrl: image ? relicImageUrl(image) : null,
     })),
     focus,
+    howToPlay: extra?.howToPlay ?? null,
+    hits: extra?.hits ?? null,
     synergies,
   };
 }

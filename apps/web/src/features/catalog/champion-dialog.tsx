@@ -10,8 +10,10 @@ import {
   ChampionDetails,
   DetailsNote,
   DetailsFocus,
+  DetailsHits,
   DetailsPills,
   DetailsRelics,
+  DetailsRotation,
   DetailsStats,
   DetailsSynergies,
   DetailsTiles,
@@ -24,6 +26,9 @@ import { StatTile } from "@mcoc/ui/stat-tile";
 
 import { championSections } from "./groups";
 import type { ChampionDetail } from "./queries";
+
+/** The attacks the hits are listed for, in the source's order. */
+const HIT_LABELS = ["M1", "L1", "L2", "L3", "L4", "M2", "H"];
 
 export interface Neighbour {
   name: string;
@@ -141,9 +146,27 @@ export function ChampionDialog({
       content: champion.synergies.length > 0 && <DetailsSynergies synergies={champion.synergies} />,
     },
     {
+      id: "play",
+      title: "How to play",
+      content: champion.howToPlay && <DetailsRotation blocks={champion.howToPlay} />,
+    },
+    {
+      id: "hits",
+      title: "Hits",
+      content: champion.hits && (
+        <DetailsHits
+          attacks={champion.hits.map((hits, index) => ({
+            label: HIT_LABELS[index] ?? `${index + 1}`,
+            hits,
+          }))}
+        />
+      ),
+    },
+    {
       id: "usage",
       title: "How to use",
-      content: hasUsage && (
+      // The wiki notes only stand in for champions the source has no rotation for.
+      content: !champion.howToPlay && hasUsage && (
         <div className="flex flex-col gap-3">
           <DetailsNote text={champion.usageMechanics} />
           <DetailsNote title="On attack" text={champion.usageAttacker} />

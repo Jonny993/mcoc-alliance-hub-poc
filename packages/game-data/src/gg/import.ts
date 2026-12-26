@@ -7,12 +7,13 @@ import {
   champions,
   relics,
 } from "@mcoc/db/schema";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 
 import type { GgData } from "./parse";
 
 /** The source spells a few names differently from the wiki. */
 const SLUG_ALIASES: Record<string, string> = {
+  aegon: "gon",
   kang: "kang-the-conqueror",
   hobgoblin: "hobgoblin-phil-urich",
   "spider-woman": "spider-woman-jessica-drew",
@@ -30,7 +31,8 @@ export interface GgImportResult {
 
 /**
  * Writes stats, relics and the recommended relics of every champion the catalog already has,
- * and fills tags and abilities only for champions the wiki left empty. Never deletes champions.
+ * and sets tags and abilities wherever the source lists them (the wiki's stay for the rest).
+ * Never deletes champions.
  */
 export async function importGgData(db: Database, data: GgData): Promise<GgImportResult> {
   const catalog = await db
@@ -75,6 +77,8 @@ export async function importGgData(db: Database, data: GgData): Promise<GgImport
           physicalResist: sql`excluded.physical_resist`,
           energyResist: sql`excluded.energy_resist`,
           tower: sql`excluded.tower`,
+          howToPlay: sql`excluded.how_to_play`,
+          hits: sql`excluded.hits`,
           focusAttack: sql`excluded.focus_attack`,
           focusDefense: sql`excluded.focus_defense`,
           updatedAt: sql`now()`,
@@ -164,20 +168,19 @@ export async function importGgData(db: Database, data: GgData): Promise<GgImport
       });
   }
 
+  // The source comes first: where it lists tags or abilities for a champion they replace the wiki's
+  // (the wiki import runs just before and only fills what this one does not have).
   let filled = 0;
   for (const kit of data.kits) {
     const champion = find(kit.slug);
     if (!champion) continue;
-    const tags = champion.tags.length === 0 ? kit.tags : null;
-    const abilities = champion.abilities.length === 0 ? kit.abilities : null;
-    if (!(tags?.length || abilities?.length)) continue;
+    const tags = kit.tags.length > 0 ? kit.tags : null;
+    const abilities = kit.abilities.length > 0 ? kit.abilities : null;
+    if (!tags && !abilities) continue;
     await db
       .update(champions)
-      .set({
-        ...(tags?.length ? { tags } : {}),
-        ...(abilities?.length ? { abilities } : {}),
-      })
-      .where(and(eq(champions.id, champion.id)));
+      .set({ ...(tags ? { tags } : {}), ...(abilities ? { abilities } : {}) })
+      .where(eq(champions.id, champion.id));
     filled += 1;
   }
 

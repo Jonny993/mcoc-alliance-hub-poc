@@ -183,6 +183,13 @@
       "when": 1798284169527,
       "tag": "0025_game_effects_and_tower",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798284594246,
+      "tag": "0026_champion_how_to_play_hits",
+      "breakpoints": true
     }
   ]
 }

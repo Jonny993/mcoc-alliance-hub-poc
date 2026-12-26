@@ -7,6 +7,8 @@ import {
   DetailsPills,
   DetailsRelics,
   DetailsFocus,
+  DetailsHits,
+  DetailsRotation,
   DetailsStats,
   DetailsSynergies,
   DetailsTiles,
@@ -200,5 +202,41 @@ describe("DetailsTiles and DetailsFocus", () => {
     );
     expect(screen.getByText("Special Damage")).toBeInTheDocument();
     expect(screen.getByText("Defense")).toBeInTheDocument();
+  });
+});
+
+describe("DetailsRotation and DetailsHits", () => {
+  it("shows steps with the moves as chips and the sub-points", () => {
+    render(
+      <DetailsRotation
+        blocks={[
+          {
+            heading: "General Rotation",
+            steps: [
+              { text: "{Special 2} to activate Toxic Aura.", bullets: [] },
+              { text: "Pick one:", bullets: ["{H} then {Special 1}"] },
+            ],
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("General Rotation")).toBeInTheDocument();
+    expect(screen.getByText("Special 2").tagName).toBe("KBD");
+    expect(screen.getByText("Pick one:")).toBeInTheDocument();
+    expect(screen.getByText("H").tagName).toBe("KBD");
+  });
+
+  it("describes each hit as contact or projectile, physical or energy", () => {
+    render(
+      <DetailsHits
+        attacks={[
+          { label: "M1", hits: ["CP", "PE"] },
+          { label: "L1", hits: [] },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("img", { name: "Contact physical" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Projectile energy" })).toBeInTheDocument();
+    expect(screen.getByText("L1")).toBeInTheDocument();
   });
 });

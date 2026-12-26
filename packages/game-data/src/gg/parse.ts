@@ -1,4 +1,4 @@
-import type { ChampionClass, RelicEffect } from "@mcoc/db/schema";
+import type { ChampionClass, RelicEffect, RotationBlock } from "@mcoc/db/schema";
 import { championClasses } from "@mcoc/db/schema";
 
 import { slugify } from "../wiki/champions";
@@ -18,6 +18,8 @@ export interface StatRecord {
   critResist: number;
   physicalResist: number;
   energyResist: number;
+  howToPlay: RotationBlock[] | null;
+  hits: string[][] | null;
   /** Tower rating (30, 35 or 40). */
   tower: number | null;
   focusAttack: string | null;
@@ -137,7 +139,86 @@ export function isShownTag(id: string): boolean {
   return /^[SAO]\d+$/.test(id);
 }
 
-export function parseGgData(files: GgFiles): GgData {
+/** The names of the attacks the hits are listed for, in the source's order. */
+export const HIT_LABELS = ["M1", "L1", "L2", "L3", "L4", "M2", "H"] as const;
+
+/**
+ * Reads a "how to play" page: headings, numbered steps and bullet lines. A move such as
+ * `<cmd class="sp-2">Special 2</cmd>` becomes `{Special 2}`. Returns null when nothing is there.
+ */
+export function parseHowToPlay(html: string): RotationBlock[] | null {
+  const blocks: RotationBlock[] = [];
+  let step: { text: string; bullets: string[] } | null = null;
+  let bullet = false;
+  let current: string[] = [];
+  const flush = () => {
+    const text = current.join("").replace(/\s+/g, " ").trim();
+    current = [];
+    if (!text || !step) return;
+    if (bullet) step.bullets.push(text);
+    else step.text = `${step.text} ${text}`.trim();
+  };
+  for (const match of html.matchAll(/<(\/?)([a-z]+)([^>]*)>|([^<]+)/g)) {
+    const [, closing, tag, attrs, text] = match;
+    if (text !== undefined) {
+      current.push(text.replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'"));
+      continue;
+    }
+    if (tag === "h" && !closing) {
+      flush();
+      step = null;
+      current = [];
+      blocks.push({ heading: "", steps: [] });
+      bullet = false;
+      continue;
+    }
+    if (tag === "h" && closing) {
+      const heading = current.join("").replace(/\s+/g, " ").trim();
+      current = [];
+      const last = blocks.at(-1);
+      if (last) last.heading = heading;
+      continue;
+    }
+    if (tag === "cmd") {
+      current.push(closing ? "}" : "{");
+      continue;
+    }
+    if (tag === "li" && !closing) {
+      flush();
+      step = { text: "", bullets: [] };
+      blocks.at(-1)?.steps.push(step);
+      bullet = false;
+      continue;
+    }
+    if (tag === "li" && closing) {
+      flush();
+      step = null;
+      continue;
+    }
+    if (tag === "p") {
+      flush();
+      bullet = !closing && /bullet/.test(attrs ?? "");
+      continue;
+    }
+  }
+  const result = blocks.filter((block) => block.steps.length > 0);
+  return result.length > 0 ? result : null;
+}
+
+/** Hits of the basic attacks: only the first seven lists, the special attacks are left out. */
+function hitsOf(value: unknown): string[][] | null {
+  if (!Array.isArray(value)) return null;
+  const lists = (value as unknown[])
+    .slice(0, HIT_LABELS.length)
+    .map((entry) =>
+      Array.isArray(entry)
+        ? (entry as unknown[]).filter((hit): hit is string => typeof hit === "string")
+        : [],
+    );
+  return lists.some((list) => list.length > 0) ? lists : null;
+}
+
+export function parseGgData(files: GgFiles, howToPlayHtml: Record<string, string> = {}): GgData {
   const effect = (list: Row[]) => {
     const byId = new Map(list.map((row) => [row.id as number, row]));
     return (id: unknown): RelicEffect | null => {
@@ -187,6 +268,10 @@ export function parseGgData(files: GgFiles): GgData {
       critResist: num(row.critresist),
       physicalResist: num(row.physicalresist),
       energyResist: num(row.energyresist),
+      howToPlay: howToPlayHtml[String(row.image)]
+        ? parseHowToPlay(howToPlayHtml[String(row.image)] as string)
+        : null,
+      hits: hitsOf(row.hits),
       tower: num(row.tower) || null,
       focusAttack: focusNames.get(Number(row.focus_attack)) ?? null,
       focusDefense: focusNames.get(Number(row.focus_defense)) ?? null,

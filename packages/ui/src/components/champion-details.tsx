@@ -600,3 +600,120 @@ export function DetailsSynergies({ synergies }: { synergies: readonly DetailsSyn
     </ul>
   );
 }
+
+export interface DetailsRotationBlock {
+  heading: string;
+  steps: readonly { text: string; bullets: readonly string[] }[];
+}
+
+/** Text with moves written `{Special 2}`: each move becomes a small chip. */
+function MovesText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\{[^}]+\})/).map((part, index) =>
+        part.startsWith("{") ? (
+          <kbd
+            key={index}
+            className="bg-surface-2 border-line text-fg mx-0.5 rounded-md border px-1.5 py-0.5 align-baseline font-sans text-[12px] font-semibold"
+          >
+            {part.slice(1, -1)}
+          </kbd>
+        ) : (
+          <span key={index}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** Rotations: a heading and numbered steps, moves shown as chips, sub-points as bullets. */
+export function DetailsRotation({ blocks }: { blocks: readonly DetailsRotationBlock[] }) {
+  if (blocks.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-4">
+      {blocks.map((block) => (
+        <div key={block.heading} className="flex flex-col gap-2">
+          {block.heading && <DetailsSubheading>{block.heading}</DetailsSubheading>}
+          <ol className="text-body text-fg marker:text-fg-muted flex list-decimal flex-col gap-2 pl-5">
+            {block.steps.map((step, index) => (
+              <li key={index} className="leading-7">
+                <MovesText text={step.text} />
+                {step.bullets.length > 0 && (
+                  <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
+                    {step.bullets.map((bullet) => (
+                      <li key={bullet}>
+                        <MovesText text={bullet} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A hit code: first letter C (contact) or P (projectile), second P (physical) or E (energy). */
+function hitMeta(code: string): { projectile: boolean; energy: boolean; title: string } {
+  const projectile = code.startsWith("P");
+  const energy = code.endsWith("E");
+  return {
+    projectile,
+    energy,
+    title: `${projectile ? "Projectile" : "Contact"} ${energy ? "energy" : "physical"}`,
+  };
+}
+
+/**
+ * The hits of the basic attacks, one column per attack: a square for a contact hit, a circle for a
+ * projectile, orange for physical damage and blue for energy.
+ */
+export function DetailsHits({
+  attacks,
+}: {
+  attacks: readonly { label: string; hits: readonly string[] }[];
+}) {
+  if (attacks.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <ul className="border-line rounded-card grid grid-cols-7 overflow-hidden border">
+        {attacks.map((attack) => (
+          <li
+            key={attack.label}
+            className="border-line flex flex-col items-center gap-1.5 border-r py-2 last:border-r-0"
+          >
+            <span className="text-caption text-fg-muted font-semibold">{attack.label}</span>
+            <span className="flex min-h-5 flex-col items-center gap-1">
+              {attack.hits.length === 0 ? (
+                <span className="text-fg-muted">-</span>
+              ) : (
+                attack.hits.map((code, index) => {
+                  const meta = hitMeta(code);
+                  return (
+                    <span
+                      key={index}
+                      title={meta.title}
+                      role="img"
+                      aria-label={meta.title}
+                      className={cn(
+                        "size-3.5",
+                        meta.projectile ? "rounded-full" : "rounded-[3px]",
+                        meta.energy ? "bg-[#4aa8ff]" : "bg-[#ff8d07]",
+                      )}
+                    />
+                  );
+                })
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-caption text-fg-muted">
+        Square: contact, circle: projectile. Orange: physical damage, blue: energy damage.
+      </p>
+    </div>
+  );
+}

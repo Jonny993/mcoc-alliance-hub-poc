@@ -32,10 +32,29 @@ export const championStats = pgTable("champion_stats", {
   /** What to focus on when picking stats, by name ("Special Damage"); null when unknown. */
   /** Tower rating (30, 35 or 40); null when the source has none. */
   tower: smallint(),
+  /** How to play, as the source writes it; null when it has none. */
+  howToPlay: jsonb().$type<RotationBlock[] | null>(),
+  /**
+   * The hits of the basic attacks, one list per attack (M1, L1 to L4, M2, H): "CP" is a contact
+   * hit with physical damage, "PE" a projectile hit with energy damage.
+   */
+  hits: jsonb().$type<string[][] | null>(),
   focusAttack: text(),
   focusDefense: text(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+/** One step of a rotation: the text (moves are written `{Special 2}`) and its sub-points. */
+export interface RotationStep {
+  text: string;
+  bullets: string[];
+}
+
+/** A named rotation ("General Rotation") with its steps. */
+export interface RotationBlock {
+  heading: string;
+  steps: RotationStep[];
+}
 
 /** One named effect of a relic: an innate, an ability or an attribute, with its text. */
 export interface RelicEffect {

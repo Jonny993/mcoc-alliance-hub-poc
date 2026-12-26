@@ -4,6 +4,8 @@ import {
   ChampionDetails,
   DetailsNote,
   DetailsFocus,
+  DetailsHits,
+  DetailsRotation,
   DetailsPills,
   DetailsRelics,
   DetailsStats,
@@ -178,6 +180,45 @@ export const Focus: Story = {
         rows={[
           { label: "Attack", value: "Critical Rating" },
           { label: "Defense", value: "Block Penetration" },
+        ]}
+      />
+    </div>
+  ),
+};
+
+/** A rotation with moves as chips. */
+export const Rotation: Story = {
+  render: () => (
+    <div className="max-w-md p-4">
+      <DetailsRotation
+        blocks={[
+          {
+            heading: "General Rotation",
+            steps: [
+              { text: "Strike the opponent to build 2 bars of power.", bullets: [] },
+              { text: "{Special 2} to activate Toxic Aura.", bullets: [] },
+              { text: "Do one of these:", bullets: ["{H} then {Special 1}", "{M}{L} into block"] },
+            ],
+          },
+        ]}
+      />
+    </div>
+  ),
+};
+
+/** Hits of the basic attacks. */
+export const Hits: Story = {
+  render: () => (
+    <div className="max-w-md p-4">
+      <DetailsHits
+        attacks={[
+          { label: "M1", hits: ["CP", "CP"] },
+          { label: "L1", hits: ["CE"] },
+          { label: "L2", hits: ["PE", "PE"] },
+          { label: "L3", hits: ["CP"] },
+          { label: "L4", hits: [] },
+          { label: "M2", hits: ["CP"] },
+          { label: "H", hits: ["PP"] },
         ]}
       />
     </div>

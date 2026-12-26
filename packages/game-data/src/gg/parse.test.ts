@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { classOf, isShownTag, parseGgData, plain, type GgFiles } from "./parse";
+import { classOf, isShownTag, parseGgData, parseHowToPlay, plain, type GgFiles } from "./parse";
 
 const files: GgFiles = {
   champions: {
@@ -22,6 +22,8 @@ const files: GgFiles = {
         alt_relics: [3, 4],
         runes: [1, 7, 9],
         tags: ["S3", "A9", "AW10", "R11"],
+        image: "northstar",
+        hits: [["CP", "CP"], ["CE"], [], [], [], [], ["PP"], ["CP"], []],
         tower: 35,
         focus_attack: 5,
         focus_defense: 2,
@@ -215,5 +217,47 @@ describe("parseGgData", () => {
       tags: ["Offensive: Burst", "Hero"],
       abilities: ["Momentum", "Prowess", "Bleed Immunity"],
     });
+  });
+});
+
+describe("parseHowToPlay", () => {
+  const html = `<html><body><div id="x">
+    <h>General Rotation</h>
+    <ol>
+      <li>Strike to build 2 bars.</li>
+      <li><cmd class="sp-2">Special 2</cmd> to activate <cmd class="m">M</cmd><cmd class="l x">L</cmd>.</li>
+      <li>
+        <p>Perform one of the following:</p>
+        <p class="bullet"><cmd class="h">H</cmd> then <cmd class="sp-1">Special 1</cmd></p>
+        <p class="bullet">Wait.</p>
+      </li>
+    </ol>
+    <h>Second</h>
+    <ol><li>Repeat.</li></ol>
+  </div></body></html>`;
+
+  it("reads headings, steps, moves and bullet lines", () => {
+    expect(parseHowToPlay(html)).toEqual([
+      {
+        heading: "General Rotation",
+        steps: [
+          { text: "Strike to build 2 bars.", bullets: [] },
+          { text: "{Special 2} to activate {M}{L}.", bullets: [] },
+          { text: "Perform one of the following:", bullets: ["{H} then {Special 1}", "Wait."] },
+        ],
+      },
+      { heading: "Second", steps: [{ text: "Repeat.", bullets: [] }] },
+    ]);
+  });
+
+  it("returns null when there are no steps", () => {
+    expect(parseHowToPlay("<html><body></body></html>")).toBeNull();
+  });
+
+  it("is attached to the champion by its image name, with the basic hits", () => {
+    const data = parseGgData(files, { northstar: html });
+    expect(data.stats[0]?.howToPlay?.[0]?.heading).toBe("General Rotation");
+    expect(data.stats[0]?.hits).toEqual([["CP", "CP"], ["CE"], [], [], [], [], ["PP"]]);
+    expect(data.stats[1]).toMatchObject({ howToPlay: null, hits: null });
   });
 });

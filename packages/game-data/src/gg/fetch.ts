@@ -1,5 +1,5 @@
 import { USER_AGENT } from "../wiki/source";
-import { GG_FILES, ggFileUrl, type GgFileName } from "./source";
+import { GG_FILES, GG_ORIGIN, ggFileUrl, type GgFileName } from "./source";
 import type { GgFiles } from "./parse";
 
 /** Downloads the few static JSON files, once each; any failure stops the whole import. */
@@ -12,4 +12,29 @@ export async function fetchGgFiles(): Promise<GgFiles> {
     }),
   );
   return Object.fromEntries(entries) as GgFiles;
+}
+
+/**
+ * The "how to play" page of each champion, by image name. Only some champions have one: a 404
+ * is normal, any other failure stops the import. A few requests at a time.
+ */
+export async function fetchHowToPlay(images: readonly string[]): Promise<Record<string, string>> {
+  const pages: Record<string, string> = {};
+  let next = 0;
+  async function worker(): Promise<void> {
+    for (let index = next++; index < images.length; index = next++) {
+      const image = images[index] as string;
+      const response = await fetch(
+        `${GG_ORIGIN}/html/howtoplay/${encodeURIComponent(image)}.html`,
+        {
+          headers: { "User-Agent": USER_AGENT },
+        },
+      );
+      if (response.status === 404) continue;
+      if (!response.ok) throw new Error(`how to play of ${image} answered ${response.status}`);
+      pages[image] = await response.text();
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker));
+  return pages;
 }
