@@ -1,6 +1,7 @@
 "use client";
 
 import { MAX_WAR_BANS, WAR_RESULTS, type WarResult } from "@mcoc/db/schema";
+import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
 import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
@@ -96,6 +97,7 @@ export function OpenWar({
     },
     initial,
   );
+  const shown = useFreshResult(state, open, initial);
   if (!canEdit) return null;
   return (
     <>
@@ -109,7 +111,7 @@ export function OpenWar({
         description="The tier is the one of the previous war: change it if the alliance moved up or down. It applies to the three battlegroups."
         submitLabel="Open war"
         pending={pending}
-        feedback={!state.ok && <Feedback state={state} />}
+        feedback={!shown.ok && <Feedback state={shown} />}
         onSubmit={(event) => submit(event, action)}
       >
         <input type="hidden" name="seasonId" value={seasonId} />
@@ -231,6 +233,7 @@ export function WarSettings({
     },
     initial,
   );
+  const shown = useFreshResult(state, editing, initial);
   const [deleteState, remove, deletePending] = useActionState(
     async (previous: DefenseActionState, data: FormData) => {
       const result = await deleteWar(previous, data);
@@ -239,6 +242,7 @@ export function WarSettings({
     },
     initial,
   );
+  const deleteShown = useFreshResult(deleteState, deleting, initial);
   if (!canEdit) return null;
   return (
     <>
@@ -251,7 +255,7 @@ export function WarSettings({
         title={`${label} settings`}
         description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are set in War season."
         pending={pending}
-        feedback={!state.ok && <Feedback state={state} />}
+        feedback={!shown.ok && <Feedback state={shown} />}
         onSubmit={(event) => submit(event, action)}
       >
         <input type="hidden" name="warId" value={war.id} />
@@ -309,7 +313,7 @@ export function WarSettings({
                 is deleted with it. This cannot be undone.
               </DialogDescription>
             </DialogBody>
-            <DialogFooter message={!deleteState.ok && <Feedback state={deleteState} />}>
+            <DialogFooter message={!deleteShown.ok && <Feedback state={deleteShown} />}>
               <Button type="submit" variant="danger" loading={deletePending}>
                 <Trash2 aria-hidden /> Delete
               </Button>
@@ -345,6 +349,7 @@ function TierCard({
     },
     initial,
   );
+  const shown = useFreshResult(state, editing, initial);
   const names = (ids: readonly number[]) =>
     ids.length === 0
       ? "none"
@@ -378,7 +383,7 @@ function TierCard({
         title={`Tier ${settings.tier}`}
         description="Champions nobody can attack with in any war of this tier, and the champions that bans never affect."
         pending={pending}
-        feedback={!state.ok && <Feedback state={state} />}
+        feedback={!shown.ok && <Feedback state={shown} />}
         onSubmit={(event) => submit(event, action)}
       >
         <input type="hidden" name="seasonId" value={seasonId} />

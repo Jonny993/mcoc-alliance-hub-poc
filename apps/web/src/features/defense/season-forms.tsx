@@ -1,5 +1,6 @@
 "use client";
 
+import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
 import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import type { ChampionRowContent } from "@mcoc/ui/champion-row";
@@ -106,6 +107,7 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
     },
     initial,
   );
+  const shown = useFreshResult(state, staged !== undefined, initial);
   const [deleteState, remove, deletePending] = useActionState(
     async (previous: DefenseActionState, data: FormData) => {
       const result = await deleteSeason(previous, data);
@@ -114,6 +116,7 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
     },
     initial,
   );
+  const deleteShown = useFreshResult(deleteState, deleting, initial);
   const diff = staged ? changes(season, staged) : [];
 
   return (
@@ -195,7 +198,7 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
                 ))}
               </ul>
             </DialogBody>
-            <DialogFooter message={!state.ok && <Feedback state={state} />}>
+            <DialogFooter message={!shown.ok && <Feedback state={shown} />}>
               <Button
                 variant="primary"
                 loading={pending}
@@ -226,7 +229,7 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
                   " It is the open season: the previous one becomes the open season again."}
               </DialogDescription>
             </DialogBody>
-            <DialogFooter message={!deleteState.ok && <Feedback state={deleteState} />}>
+            <DialogFooter message={!deleteShown.ok && <Feedback state={deleteShown} />}>
               <Button type="submit" variant="danger" loading={deletePending}>
                 <Trash2 aria-hidden /> Delete
               </Button>
@@ -262,6 +265,7 @@ export function StartSeason({
     },
     initial,
   );
+  const shown = useFreshResult(state, openDialog, initial);
   if (!canEdit) return null;
   const suggestion = suggestions[choice] ?? suggestions[0]!;
   return (
@@ -280,7 +284,7 @@ export function StartSeason({
         }
         submitLabel="Start"
         pending={pending}
-        feedback={!state.ok && <Feedback state={state} />}
+        feedback={!shown.ok && <Feedback state={shown} />}
         onSubmit={(event) => submit(event, action)}
       >
         {suggestions.length > 1 && (
@@ -455,6 +459,7 @@ export function GlobalEditor({
     },
     initial,
   );
+  const saveShown = useFreshResult(saveState, editing, initial);
   const [removeState, remove, removePending] = useActionState(
     async (previous: DefenseActionState, data: FormData) => {
       const result = await removeGlobal(previous, data);
@@ -463,6 +468,7 @@ export function GlobalEditor({
     },
     initial,
   );
+  const removeShown = useFreshResult(removeState, removing, initial);
   const title = side === "defense" ? "Defense global" : "Attack global";
   const tagLabel = side === "defense" ? "Defender tag" : "Attacker tag";
   return (
@@ -529,7 +535,7 @@ export function GlobalEditor({
         title={title}
         description={`The buff set the season applies to ${side === "defense" ? "defenders" : "attackers"} that carry the tag.`}
         pending={savePending}
-        feedback={!saveState.ok && <Feedback state={saveState} />}
+        feedback={!saveShown.ok && <Feedback state={saveShown} />}
         onSubmit={(event) => submit(event, save)}
       >
         <input type="hidden" name="seasonId" value={seasonId} />
@@ -580,7 +586,7 @@ export function GlobalEditor({
                 “{global?.name}” will be removed from this season.
               </DialogDescription>
             </DialogBody>
-            <DialogFooter message={!removeState.ok && <Feedback state={removeState} />}>
+            <DialogFooter message={!removeShown.ok && <Feedback state={removeShown} />}>
               <Button type="submit" variant="danger" loading={removePending}>
                 <Trash2 aria-hidden /> Remove
               </Button>

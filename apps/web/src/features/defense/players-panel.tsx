@@ -127,7 +127,8 @@ export function MemberCard({
           setChoice(rank === value ? "all" : value);
         }}
         className={cn(
-          "rounded-pill border px-2 py-0.5 tabular-nums",
+          // The pseudo-element makes the tap area taller than the chip.
+          "rounded-pill relative border px-2 py-0.5 tabular-nums after:absolute after:inset-x-0 after:-inset-y-2",
           rank === value
             ? "border-accent bg-accent text-on-accent font-semibold"
             : "border-line text-fg-muted hover:text-fg hover:border-accent-ink cursor-pointer disabled:cursor-default disabled:opacity-45",

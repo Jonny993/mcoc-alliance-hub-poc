@@ -441,7 +441,9 @@ export async function importMembers(
     return { ok: false, message: "The alliance changed in the meantime. Reload and try again." };
   }
   revalidatePath("/", "layout");
-  return { ok: true, message: `Imported ${inserted.rows.length} members.`, savedAt: Date.now() };
+  const count = inserted.rows.length;
+  const message = `Imported ${count} ${count === 1 ? "member" : "members"}.`;
+  return { ok: true, message, savedAt: Date.now() };
 }
 
 function formatIssues(issues: { line: number; message: string }[]): string {
