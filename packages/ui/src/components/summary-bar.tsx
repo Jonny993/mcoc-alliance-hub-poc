@@ -13,17 +13,18 @@ export interface SummaryBarProps extends Omit<ComponentProps<"div">, "children">
 }
 
 /**
- * A bar that stays at the bottom of the screen above the bottom menu (at the very bottom where
- * there is none): a total that is always in view while the list above it scrolls. Place it at the
- * end of the page content; it sticks while the content above is longer than the screen.
+ * A total at the end of a list. On a phone it is a card after the last item. From tablet width it
+ * stays at the bottom of the screen, full width and opaque, so nothing shows through or around it.
+ * Place it at the end of the page content.
  */
 export function SummaryBar({ label, value, note, count, className, ...props }: SummaryBarProps) {
   return (
     <div
       data-slot="summary-bar"
       className={cn(
-        "border-line bg-surface rounded-card sticky z-[5] mt-3 flex items-center gap-3 border px-3.5 py-2.5 shadow-[0_-6px_16px_-8px_rgb(0_0_0/0.5)]",
-        "bottom-[calc(var(--spacing-nav-bottom)+env(safe-area-inset-bottom)/2+0.75rem)] md:bottom-3",
+        "border-line bg-surface rounded-card mt-3 flex items-center gap-3 border px-3.5 py-2.5",
+        // From tablet width: stuck to the bottom edge, as wide as the screen area, over the page padding.
+        "md:sticky md:bottom-0 md:z-[5] md:-mx-6 md:-mb-8 md:rounded-none md:border-x-0 md:border-b-0 md:px-6 md:pt-3 md:pb-4 lg:-mx-8 lg:px-8",
         className,
       )}
       {...props}
