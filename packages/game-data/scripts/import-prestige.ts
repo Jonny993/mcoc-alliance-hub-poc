@@ -72,7 +72,8 @@ if (db && matched.length < MIN_MATCHED) {
   process.exit(1);
 }
 
-const etags = db ? await loadEtags(db) : new Map<string, string | null>();
+// A dry run never touches the prestige tables, so it works before the migration is applied.
+const etags = db && !dryRun ? await loadEtags(db) : new Map<string, string | null>();
 const targets = db ? matched : list.map((entry) => ({ championId: 0, sourceId: entry.id }));
 const fresh: {
   championId: number;
