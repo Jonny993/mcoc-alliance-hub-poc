@@ -35,8 +35,8 @@ Upload new or changed pictures to the Blob store (see [Game data](game-data.md))
 pnpm --filter @mcoc/game-data assets:upload --only=tutorial/game-fight.webp,tutorial/game-battlegrounds.webp,tutorial/game-battle-deck.webp,tutorial/battle-deck-empty.webp,tutorial/battle-deck-scroll.webp --force
 ```
 
-The quick fill pictures:
+The quick fill pictures (new files, so no `--force`: files already in the store are not sent again):
 
 ```sh
-pnpm --filter @mcoc/game-data assets:upload --only=tutorial/quick-fill-1.webp,tutorial/quick-fill-2.webp,tutorial/quick-fill-3.webp,tutorial/quick-fill-4.webp,tutorial/quick-fill-5.webp,tutorial/quick-fill-7.webp --force
+pnpm --filter @mcoc/game-data assets:upload --only=tutorial/quick-fill-1.webp,tutorial/quick-fill-2.webp,tutorial/quick-fill-3.webp,tutorial/quick-fill-4.webp,tutorial/quick-fill-5.webp,tutorial/quick-fill-7.webp
 ```
