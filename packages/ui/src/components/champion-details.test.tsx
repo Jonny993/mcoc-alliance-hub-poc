@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -162,12 +163,37 @@ describe("DetailsStats and DetailsRelics", () => {
       />,
     );
     expect(screen.getByText("Best")).toBeInTheDocument();
-    expect(screen.getByAltText("High Stakes")).toBeInTheDocument();
-    expect(screen.getByAltText("Crit Up")).toBeInTheDocument();
-    expect(screen.queryByAltText("Other")).not.toBeInTheDocument();
-    expect(screen.getByAltText("First")).toBeInTheDocument();
-    expect(screen.getByAltText("Second")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "High Stakes: show what it does" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Crit Up: show what it does" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Other/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "First: show what it does" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Second: show what it does" })).toBeInTheDocument();
     expect(screen.queryByText("Does a thing.")).not.toBeInTheDocument();
+  });
+
+  it("opens what an icon does when it is tapped, and closes it on a second tap", async () => {
+    const user = userEvent.setup();
+    render(
+      <DetailsRelics
+        relics={[
+          {
+            name: "Tough Relic",
+            type: "Statcast",
+            abilities: [
+              { name: "Block Proficiency", description: "+10% Block.", iconUrl: "/a.svg" },
+            ],
+            attributes: [],
+          },
+        ]}
+      />,
+    );
+    const icon = screen.getByRole("button", { name: "Block Proficiency: show what it does" });
+    await user.click(icon);
+    expect(await screen.findByText("+10% Block.")).toBeInTheDocument();
+    await user.click(icon);
+    expect(screen.queryByText("+10% Block.")).not.toBeInTheDocument();
   });
 
   it("renders nothing without data", () => {

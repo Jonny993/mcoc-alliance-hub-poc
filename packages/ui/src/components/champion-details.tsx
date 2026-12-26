@@ -13,6 +13,7 @@ import { cn } from "../lib/cn";
 import { ChampionAvatar } from "./champion-avatar";
 import { classColor, type ChampionClass } from "./champion-card";
 import { Chip } from "./chip";
+import { HintPopover } from "./hint-popover";
 import { ClassIcon } from "./class-icon";
 
 export interface DetailsSectionSpec {
@@ -707,7 +708,9 @@ const fallbackTint: RelicTint = { background: "#1fa9d6", border: "#1fa9d6" };
  * The icons that say what a relic gives. Statcast: its two abilities, each in the colour of its
  * stat (as the stat focus). Battlecast: the picked ability and attributes, all in the class colour.
  */
-function relicTiles(relic: DetailsRelicSpec): { name: string; iconUrl: string; tint: RelicTint }[] {
+function relicTiles(
+  relic: DetailsRelicSpec,
+): { name: string; iconUrl: string; tint: RelicTint; description: string; kind: string }[] {
   const statcast = relic.type.toLowerCase() === "statcast";
   const picks = new Set(relic.picks ?? []);
   const chosen = statcast
@@ -722,7 +725,10 @@ function relicTiles(relic: DetailsRelicSpec): { name: string; iconUrl: string; t
         : statcast
           ? fallbackTint
           : classTint;
-    return [{ name: effect.name, iconUrl: effect.iconUrl, tint }];
+    const kind = relic.attributes.includes(effect) ? "Attribute" : "Ability";
+    return [
+      { name: effect.name, iconUrl: effect.iconUrl, tint, description: effect.description, kind },
+    ];
   });
 }
 
@@ -738,13 +744,20 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
       {relics.map((relic, index) => {
         const tiles = relicTiles(relic);
         return (
-          <li
-            key={relic.name}
-            title={[relic.name, ...tiles.map((tile) => tile.name)].join(" · ")}
-            className="flex items-center gap-1.5"
-          >
+          <li key={relic.name} className="flex items-center gap-1.5">
             <span className="relative">
-              <RelicArt url={relic.imageUrl} />
+              <HintPopover
+                label={`${relic.name}: show details`}
+                content={
+                  <div className="flex flex-col gap-1">
+                    <p className="heading text-[15px] leading-5 font-bold">{relic.name}</p>
+                    <p className="text-caption text-fg-muted">{relic.type}</p>
+                    {relic.striker && <p className="text-small mt-1">{relic.striker}</p>}
+                  </div>
+                }
+              >
+                <RelicArt url={relic.imageUrl} />
+              </HintPopover>
               {index === 0 && (
                 <span className="bg-accent text-micro text-bg absolute top-0 left-0 rounded-sm px-1 font-bold">
                   Best
@@ -753,13 +766,30 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
             </span>
             <span className="flex flex-col justify-center gap-1">
               {tiles.map((tile) => (
-                <span
+                <HintPopover
                   key={tile.name}
-                  className="flex size-6 items-center justify-center rounded-[6px] border"
-                  style={{ background: tile.tint.background, borderColor: tile.tint.border }}
+                  label={`${tile.name}: show what it does`}
+                  className="rounded-[6px]"
+                  content={
+                    <div className="flex flex-col gap-1">
+                      <p className="heading text-[15px] leading-5 font-bold">{tile.name}</p>
+                      <p className="text-caption text-fg-muted">{tile.kind}</p>
+                      {tile.description && (
+                        <p className="text-small mt-1 whitespace-pre-line">
+                          {/* The source glues "Attacker: …Defender: …" together: one line each. */}
+                          {tile.description.replace(/([.!%])(?=[A-Z][a-z]+: )/g, "$1\n")}
+                        </p>
+                      )}
+                    </div>
+                  }
                 >
-                  <img src={tile.iconUrl} alt={tile.name} className="size-[70%]" />
-                </span>
+                  <span
+                    className="flex size-6 items-center justify-center rounded-[6px] border"
+                    style={{ background: tile.tint.background, borderColor: tile.tint.border }}
+                  >
+                    <img src={tile.iconUrl} alt="" className="size-[70%]" />
+                  </span>
+                </HintPopover>
               ))}
             </span>
           </li>
