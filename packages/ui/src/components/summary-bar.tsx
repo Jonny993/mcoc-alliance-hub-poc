@@ -10,7 +10,7 @@ export interface SummaryBarProps extends Omit<ComponentProps<"div">, "children">
   note?: ReactNode;
   /** A count at the end, for example the number of cards. */
   count?: ReactNode;
-  /** What the count is, shown above it where there is room. */
+  /** What the count is: beside it on phone, above it in the floating box. */
   countLabel?: string;
 }
 
@@ -21,7 +21,7 @@ export interface SummaryBarProps extends Omit<ComponentProps<"div">, "children">
  * On a phone it is full width and opaque, so nothing shows through or around it, above the bottom
  * menu (it cancels the page's extra bottom space, so it ends flush on the menu); in landscape it is
  * a single line. From the tablet up it is a compact floating box at the bottom right, inside the
- * content edges, with the count under its label.
+ * content edges, with the count under its label (beside it on phone).
  */
 export function SummaryBar({
   label,
@@ -51,18 +51,24 @@ export function SummaryBar({
     >
       <div className="short:flex-row short:items-baseline short:gap-2 flex min-w-0 flex-col">
         <span className="text-caption text-fg-muted truncate">{label}</span>
-        <span className="text-stat text-accent-ink short:text-body-strong tabular-nums">
-          {value}
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="text-stat text-accent-ink short:text-body-strong tabular-nums">
+            {value}
+          </span>
+          {/* Phone: beside the figure, so the label keeps the whole line. */}
+          {note && (
+            <span className="text-caption text-fg-muted md:not-short:hidden truncate">{note}</span>
+          )}
         </span>
       </div>
-      {note && <span className="text-caption text-fg-muted min-w-0 truncate">{note}</span>}
+      {note && (
+        <span className="text-caption text-fg-muted md:not-short:block hidden min-w-0 truncate">
+          {note}
+        </span>
+      )}
       {count !== undefined && (
-        <span className="md:not-short:border-line md:not-short:border-l md:not-short:pl-5 ml-auto flex flex-col">
-          {countLabel && (
-            <span className="text-caption text-fg-muted md:not-short:block hidden">
-              {countLabel}
-            </span>
-          )}
+        <span className="md:not-short:border-line md:not-short:border-l md:not-short:pl-5 md:not-short:flex-col md:not-short:items-stretch md:not-short:gap-0 ml-auto flex shrink-0 items-center gap-1.5">
+          {countLabel && <span className="text-caption text-fg-muted">{countLabel}</span>}
           <span className="border-line bg-surface-2 text-small md:not-short:text-stat md:not-short:border-0 md:not-short:bg-transparent md:not-short:p-0 rounded-sm border px-2 py-0.5 tabular-nums">
             {count}
           </span>
