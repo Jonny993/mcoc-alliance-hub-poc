@@ -3,9 +3,12 @@
 import { Button } from "@mcoc/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { Trash2 } from "lucide-react";
@@ -46,26 +49,33 @@ export function DeleteProfile() {
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="md:w-[min(92vw,480px)]">
-          <div className="flex flex-col gap-4 p-5 text-left">
-            <DialogTitle>Delete this profile?</DialogTitle>
-            <DialogDescription>
-              The profile and its sign-in are removed for good. If you already have another profile,
-              sign in to it and connect this method from Settings.
-            </DialogDescription>
-            {error && (
-              <p role="alert" className="text-small text-danger">
-                {error}
-              </p>
-            )}
-            <div className="flex gap-2">
+          <>
+            <DialogHeader>
+              <DialogTitle>Delete this profile?</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <DialogDescription>
+                The profile and its sign-in are removed for good. If you already have another
+                profile, sign in to it and connect this method from Settings.
+              </DialogDescription>
+            </DialogBody>
+            <DialogFooter
+              message={
+                error && (
+                  <p role="alert" className="text-small text-danger">
+                    {error}
+                  </p>
+                )
+              }
+            >
               <Button variant="danger" loading={pending} onClick={() => void remove()}>
                 Delete profile
               </Button>
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </div>
+            </DialogFooter>
+          </>
         </DialogContent>
       </Dialog>
     </>

@@ -7,6 +7,7 @@
  * Output: <repo>/.data/assets/optimized/champions/<slug>.webp
  *         <repo>/.data/assets/optimized/classes/<class>.svg
  *         <repo>/.data/assets/optimized/icons/<name>.webp
+ *         <repo>/.data/assets/optimized/relics/<image>.webp
  */
 import { existsSync, statSync } from "node:fs";
 import { copyFile, mkdir, readdir } from "node:fs/promises";
@@ -30,6 +31,7 @@ async function list(dir: string): Promise<string[]> {
 await mkdir(`${out}champions`, { recursive: true });
 await mkdir(`${out}classes`, { recursive: true });
 await mkdir(`${out}icons`, { recursive: true });
+await mkdir(`${out}relics`, { recursive: true });
 
 let converted = 0;
 let kept = 0;
@@ -83,3 +85,30 @@ for (const file of await list(`${root}icons/`)) {
   }
 }
 console.warn(`Icons: ${otherIcons} converted.`);
+
+let relicArt = 0;
+for (const file of await list(`${root}relics/`)) {
+  if (file === "manifest.json") continue;
+  const name = file.replace(/\.[^.]+$/, "");
+  const target = `${out}relics/${name}.webp`;
+  if (!force && existsSync(target)) continue;
+  try {
+    await sharp(`${root}relics/${file}`)
+      .resize({ width: 256, withoutEnlargement: true })
+      .webp({ quality: 85 })
+      .toFile(target);
+    relicArt++;
+  } catch (error) {
+    console.warn(`  ${file}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+console.warn(`Relic art: ${relicArt} converted.`);
+
+let effectIcons = 0;
+await mkdir(`${out}gg-icons`, { recursive: true });
+for (const file of await list(`${root}gg-icons/`)) {
+  if (!file.endsWith(".svg")) continue;
+  await copyFile(`${root}gg-icons/${file}`, `${out}gg-icons/${file}`);
+  effectIcons++;
+}
+console.warn(`Effect icons: ${effectIcons} copied.`);

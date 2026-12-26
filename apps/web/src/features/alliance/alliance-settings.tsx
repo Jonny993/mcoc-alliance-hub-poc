@@ -3,9 +3,13 @@
 import { Button } from "@mcoc/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogForm,
+  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@mcoc/ui/dialog";
@@ -57,44 +61,52 @@ export function AllianceHeader({
               </Button>
             </DialogTrigger>
             <DialogContent keepFocusOnDialog className="md:w-[min(92vw,480px)]">
-              <form action={rename} className="flex flex-col gap-4 p-5">
-                <DialogTitle>Rename the alliance</DialogTitle>
-                <DialogDescription>Change the name and the tag of {name}.</DialogDescription>
-                <Input type="hidden" name="allianceId" value={allianceId} />
-                <label className="text-small text-fg-muted flex flex-col gap-1">
-                  Tag
-                  <input
-                    name="tag"
-                    required
-                    defaultValue={tag}
-                    maxLength={10}
-                    className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none"
-                  />
-                </label>
-                <label className="text-small text-fg-muted flex flex-col gap-1">
-                  Alliance name
-                  <input
-                    name="name"
-                    defaultValue={name}
-                    required
-                    maxLength={40}
-                    className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none"
-                  />
-                </label>
-                {!renameState.ok && renameState.message && (
-                  <p role="alert" className="text-small text-danger">
-                    {renameState.message}
-                  </p>
-                )}
-                <div className="flex gap-2">
+              <DialogForm action={rename}>
+                <DialogHeader>
+                  <DialogTitle>Rename the alliance</DialogTitle>
+                  <DialogDescription>Change the name and the tag of {name}.</DialogDescription>
+                </DialogHeader>
+                <DialogBody>
+                  <Input type="hidden" name="allianceId" value={allianceId} />
+                  <label className="text-small text-fg-muted flex flex-col gap-1">
+                    Tag
+                    <input
+                      name="tag"
+                      required
+                      defaultValue={tag}
+                      maxLength={10}
+                      className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none"
+                    />
+                  </label>
+                  <label className="text-small text-fg-muted flex flex-col gap-1">
+                    Alliance name
+                    <input
+                      name="name"
+                      defaultValue={name}
+                      required
+                      maxLength={40}
+                      className="border-line bg-bg text-small text-fg focus:border-accent-ink h-10 w-full min-w-0 rounded-md border px-3 outline-none"
+                    />
+                  </label>
+                </DialogBody>
+                <DialogFooter
+                  message={
+                    !renameState.ok &&
+                    renameState.message && (
+                      <p role="alert" className="text-small text-danger">
+                        {renameState.message}
+                      </p>
+                    )
+                  }
+                >
                   <Button type="submit" variant="primary" loading={savingName}>
                     Save
                   </Button>
                   <DialogClose asChild>
                     <Button>Cancel</Button>
                   </DialogClose>
-                </div>
-              </form>
+                </DialogFooter>
+              </DialogForm>
             </DialogContent>
           </Dialog>
           <Dialog>
@@ -114,27 +126,34 @@ export function AllianceHeader({
               </Button>
             </DialogTrigger>
             <DialogContent className="md:w-[min(92vw,480px)]">
-              <div className="flex flex-col gap-4 p-5">
-                <DialogTitle>Delete {name}?</DialogTitle>
-                <DialogDescription>
-                  This permanently removes the alliance and anything planned for it, such as the war
-                  plans. It cannot be undone.
-                </DialogDescription>
-                {deleteState.message && (
-                  <p role="alert" className="text-small text-danger">
-                    {deleteState.message}
-                  </p>
-                )}
-                <form action={remove} className="flex gap-2">
+              <DialogForm action={remove}>
+                <DialogHeader>
+                  <DialogTitle>Delete {name}?</DialogTitle>
+                </DialogHeader>
+                <DialogBody>
                   <input type="hidden" name="allianceId" value={allianceId} />
+                  <DialogDescription>
+                    This permanently removes the alliance and anything planned for it, such as the
+                    war plans. It cannot be undone.
+                  </DialogDescription>
+                </DialogBody>
+                <DialogFooter
+                  message={
+                    deleteState.message && (
+                      <p role="alert" className="text-small text-danger">
+                        {deleteState.message}
+                      </p>
+                    )
+                  }
+                >
                   <Button type="submit" variant="danger" loading={deleting}>
                     Delete the alliance
                   </Button>
                   <DialogClose asChild>
                     <Button>Cancel</Button>
                   </DialogClose>
-                </form>
-              </div>
+                </DialogFooter>
+              </DialogForm>
             </DialogContent>
           </Dialog>
         </>

@@ -28,10 +28,16 @@ Rules for AI agents working on this repository. Read this file and [`docs/README
 8. Before every commit, review `git status` and the staged diff; stage only files that belong to the change.
 9. Update documentation in the same pull request as the change. A new significant decision requires a new ADR.
 
+## Screenshot import
+
+A change to `packages/roster-import` runs `pnpm import:check` before the pull request and reports the summary. The pictures are private (`.data/import-cases/`, never committed); how to use it is in the [package README](packages/roster-import/README.md#checking-old-cases).
+
 ## UI components
 
 - **Reuse first.** Build every page and feature from the existing components in `packages/ui` ([UI package](docs/development/ui.md)). Before writing any UI, look for the component, or the screen, that already does the job.
 - **Something new starts in the library.** If nothing fits, add the component to `packages/ui` first (with its story, test and docs entry), then use it from the feature.
+- **Dialogs keep their actions in sight.** A dialog is `DialogHeader`, `DialogBody` and `DialogFooter` (inside a `DialogForm` when it submits), or `FormDialog` / `ConfirmDialog`; a side panel is `PanelHeader`, `PanelBody` and `PanelFooter`. Only the body scrolls: the title, the close button and the action buttons never leave the screen. Do not lay out a dialog by hand.
+- **Add, edit and remove buttons** are `ActionButton`: icon alone on phone (add is a plus in a circle), icon and label from the tablet up. Dialog footers keep their words.
 - **Extend, do not copy.** If a component almost fits, widen that component so it serves every case. Never create a second version of it in a feature folder.
 
 ## Safety

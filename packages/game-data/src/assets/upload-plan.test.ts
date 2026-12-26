@@ -67,3 +67,12 @@ describe("pendingUploads with --only", () => {
     ).toEqual([]);
   });
 });
+
+describe("saved source copies", () => {
+  it("are accepted as assets and always sent again, since they change in place", () => {
+    const local = ["snapshots/mcoc-gg-champions.json", "snapshots/mcoc-gg-page-css__global.css"];
+    expect(assetContentType(local[0] as string)).toBe("application/json");
+    expect(assetContentType(local[1] as string)).toBe("text/css");
+    expect(pendingUploads(local, new Set(local))).toEqual(local);
+  });
+});

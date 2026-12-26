@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 /** Shorter than any on-screen keyboard, taller than the few pixels iOS leaves behind after one. */
 const KEYBOARD_MIN_HEIGHT = 120;
@@ -38,6 +38,21 @@ export function useVisibleArea(): { top: number; height: number } | undefined {
     };
   }, []);
   return area;
+}
+
+/**
+ * The keyboard has just taken its room (`height` changed): keeps the focused field of the panel or
+ * dialog in sight, a champion search with room for its results.
+ */
+export function useKeepFieldInView(height: number | undefined) {
+  useEffect(() => {
+    const field = document.activeElement;
+    if (height === undefined || !field?.matches("input, textarea")) return;
+    if (!field.closest("[role=dialog]")) return;
+    const search = field.closest("[data-slot=champion-search]");
+    if (search) search.scrollIntoView({ block: "start" });
+    else field.scrollIntoView({ block: "nearest" });
+  }, [height]);
 }
 
 /** The frozen page, shared by all panels: one that opens while the last one closes takes it over. */

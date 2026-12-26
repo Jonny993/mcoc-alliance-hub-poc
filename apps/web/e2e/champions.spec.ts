@@ -55,10 +55,7 @@ test("a card opens the champion details and Escape closes them", async ({ page }
   await expect(dialog).toBeVisible();
   await expect(page).toHaveURL(/champion=/);
   await expect(page).toHaveURL(/class=cosmic/);
-  await expect(dialog.getByRole("link", { name: /MCOC Wiki/ })).toHaveAttribute(
-    "href",
-    /fandom\.com/,
-  );
+  await expect(dialog.getByRole("navigation", { name: "Sections" })).toBeVisible();
 
   await dialog
     .getByRole("navigation", { name: "Other champions" })

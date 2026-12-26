@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { Button } from "@mcoc/ui/button";
+import { DialogBody, DialogClose, DialogFooter, DialogForm } from "@mcoc/ui/dialog";
 import { Download, Upload } from "lucide-react";
 import { useActionState } from "react";
 
@@ -28,29 +29,29 @@ export function ImportExport({
   const { alliance: slug } = useParams<{ alliance: string }>();
   const [state, action, pending] = useActionState(importMembers, initial);
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-body text-fg-muted">
-        Fill the template (Excel or any spreadsheet, saved as CSV) with in-game name, Telegram name,
-        battlegroup (1 to 3) and role, then upload it. Names already in the alliance and files that
-        do not fit the limits are refused as a whole.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {/* Plain links to route handlers: the browser downloads the file. */}
-        <a href={`/${slug}/admin/template.csv`} download className={linkClass}>
-          <Download aria-hidden className="size-[18px]" /> Template (CSV)
-        </a>
-        {hasMembers && (
-          <>
-            <a href={`/${slug}/admin/members.csv`} download className={linkClass}>
-              <Download aria-hidden className="size-[18px]" /> Export CSV
-            </a>
-            <a href={`/${slug}/admin/members.json`} download className={linkClass}>
-              <Download aria-hidden className="size-[18px]" /> Export JSON
-            </a>
-          </>
-        )}
-      </div>
-      <form action={action} className="flex flex-col gap-3">
+    <DialogForm action={action}>
+      <DialogBody>
+        <p className="text-body text-fg-muted">
+          Fill the template (Excel or any spreadsheet, saved as CSV) with in-game name, Telegram
+          name, battlegroup (1 to 3) and role, then upload it. Names already in the alliance and
+          files that do not fit the limits are refused as a whole.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {/* Plain links to route handlers: the browser downloads the file. */}
+          <a href={`/${slug}/admin/template.csv`} download className={linkClass}>
+            <Download aria-hidden className="size-[18px]" /> Template (CSV)
+          </a>
+          {hasMembers && (
+            <>
+              <a href={`/${slug}/admin/members.csv`} download className={linkClass}>
+                <Download aria-hidden className="size-[18px]" /> Export CSV
+              </a>
+              <a href={`/${slug}/admin/members.json`} download className={linkClass}>
+                <Download aria-hidden className="size-[18px]" /> Export JSON
+              </a>
+            </>
+          )}
+        </div>
         <input type="hidden" name="allianceId" value={allianceId} />
         <label className="text-small text-fg-muted flex flex-col gap-1">
           CSV file
@@ -68,24 +69,26 @@ export function ImportExport({
             The alliance is full: remove a member to import more.
           </p>
         )}
-        {state.message && (
-          <p
-            role={state.ok ? "status" : "alert"}
-            className={`text-small whitespace-pre-line ${state.ok ? "text-fg-muted" : "text-danger"}`}
-          >
-            {state.message}
-          </p>
-        )}
-        <Button
-          type="submit"
-          variant="primary"
-          loading={pending}
-          disabled={!canEdit || full}
-          className="self-start"
-        >
+      </DialogBody>
+      <DialogFooter
+        message={
+          state.message && (
+            <p
+              role={state.ok ? "status" : "alert"}
+              className={`text-small max-h-32 overflow-y-auto whitespace-pre-line ${state.ok ? "text-fg-muted" : "text-danger"}`}
+            >
+              {state.message}
+            </p>
+          )
+        }
+      >
+        <Button type="submit" variant="primary" loading={pending} disabled={!canEdit || full}>
           <Upload aria-hidden /> Import members
         </Button>
-      </form>
-    </div>
+        <DialogClose asChild>
+          <Button>Close</Button>
+        </DialogClose>
+      </DialogFooter>
+    </DialogForm>
   );
 }

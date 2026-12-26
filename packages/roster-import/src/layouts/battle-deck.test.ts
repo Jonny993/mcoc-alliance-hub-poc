@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fillRect, solid } from "../test-images";
-import { battleDeckLayout } from "./battle-deck";
+import { drawNumber, fillRect, solid } from "../test-images";
+import { battleDeckCroppedLayout, battleDeckLayout } from "./battle-deck";
 
 const SILVER: [number, number, number] = [200, 220, 235];
 
@@ -31,6 +31,22 @@ describe("battleDeckLayout", () => {
     // The text line sits below the stars, the portrait above them.
     expect(first.rankLine.y).toBeGreaterThan(first.portrait.y + first.portrait.height);
     expect(first.clipped).toBe(false);
+  });
+
+  it("counts a last star that touches the light frame of the card", () => {
+    const image = deck([
+      { col: 0, row: 0, stars: 7 },
+      { col: 1, row: 0, stars: 7 },
+    ]);
+    // Flat squares all look like the frame: give every star a dark centre.
+    for (const col of [0, 1]) {
+      for (let star = 0; star < 7; star++) {
+        fillRect(image, 736 + col * 204 + star * 25 + 10, 372, 3, 3, [40, 40, 40]);
+      }
+    }
+    // The frame is as light as a star and merges with the seventh one into a blob too big to be a star.
+    fillRect(image, 736 + 204 + 6 * 25 + 23, 340, 20, 70, SILVER);
+    expect(battleDeckLayout.detect(image).map((c) => c.stars)).toEqual([7, 7]);
   });
 
   it("returns nothing for an image without stars", () => {
@@ -107,5 +123,35 @@ describe("battleDeckLayout", () => {
     const cards = battleDeckLayout.detect(image);
     expect(cards).toHaveLength(24);
     expect(cards.every((c) => c.stars === 7 && c.portrait.x > 700)).toBe(true);
+  });
+});
+
+describe("battleDeckCroppedLayout", () => {
+  /** Two rows of cards with nothing of the screen above and below: much wider than a screenshot. */
+  function cutDown(withRankLines: boolean) {
+    const image = solid(1700, 500, [40, 40, 40]);
+    for (let n = 0; n < 16; n++) {
+      const x = 40 + (n % 8) * 204;
+      const y = 100 + Math.floor(n / 8) * 258;
+      for (let star = 0; star < 7; star++) fillRect(image, x + star * 25, y, 23, 23, SILVER);
+      if (!withRankLines) continue;
+      // The rank line starts 12 pixels left of the centre of the first star and 15 below it.
+      drawNumber(image, x + 49, "5", y + 26);
+      drawNumber(image, x + 114, "151", y + 26);
+    }
+    return image;
+  }
+
+  it("finds a Battle Deck cut down to two rows", () => {
+    const image = cutDown(true);
+    // The stars are far too big for the height of the picture to be a whole screen.
+    expect(battleDeckLayout.detect(image)).toEqual([]);
+    const cards = battleDeckCroppedLayout.detect(image);
+    expect(cards).toHaveLength(16);
+    expect(cards.every((c) => c.stars === 7 && c.cropped)).toBe(true);
+  });
+
+  it("leaves alone cards without a rank line, as on the My Champions screen", () => {
+    expect(battleDeckCroppedLayout.detect(cutDown(false))).toEqual([]);
   });
 });

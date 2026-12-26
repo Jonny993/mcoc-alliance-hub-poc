@@ -1,4 +1,5 @@
 import { PageTitle } from "@mcoc/ui/page-title";
+import { SummaryBar } from "@mcoc/ui/summary-bar";
 import { Eye, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import type { Metadata, Route } from "next";
@@ -35,6 +36,7 @@ import { canEditRoster, resolveRosterMember } from "@/features/roster/permission
 import { getChampionOptions, getRoster } from "@/features/roster/queries";
 import { RosterBoard } from "@/features/roster/roster-board";
 import { needsVerification } from "@/features/roster/import-merge";
+import { formatPrestige, playerPrestige } from "@/features/roster/prestige";
 import { FilterRow } from "@/features/roster/filter-row";
 import { RosterFilterChips } from "@/features/roster/filter-chips";
 import type { ChampionOption, RosterCardData } from "@/features/roster/types";
@@ -130,6 +132,7 @@ export default async function RosterPage({
       : undefined;
   const tutorialSeen = canEdit && (await hasSeen(BATTLE_DECK_TUTORIAL));
   const verifyCount = roster.filter(needsVerification).length;
+  const prestige = playerPrestige(roster);
 
   const link = (change: RosterQueryInput) => ({
     pathname: `/${slug}/roster` as Route,
@@ -247,7 +250,13 @@ export default async function RosterPage({
         entries={shown}
         total={roster.length}
         champions={champions}
-        existing={roster.map((e) => ({ championId: e.championId, stars: e.stars }))}
+        existing={roster.map(({ championId, stars, rank, signature, ascension }) => ({
+          championId,
+          stars,
+          rank,
+          signature,
+          ascension,
+        }))}
         canEdit={canEdit}
         deletion={deletion}
         ascensionLimits={ascensionLimits}
@@ -257,10 +266,15 @@ export default async function RosterPage({
         }}
       />
 
-      <footer className="text-caption text-fg-muted mt-auto pt-6">
-        Champion portraits © Kabam and Marvel, as published by the Marvel Contest of Champions Wiki
-        (CC BY-SA). Not affiliated with Kabam or Marvel.
-      </footer>
+      {prestige.value !== null && (
+        <SummaryBar
+          label={`Prestige · top ${prestige.counted} · NO RELICS`}
+          value={formatPrestige(prestige.value)}
+          note={prestige.missing > 0 ? `${prestige.missing} without data` : undefined}
+          count={roster.length}
+          aria-label="Prestige of the whole roster"
+        />
+      )}
     </div>
   );
 }

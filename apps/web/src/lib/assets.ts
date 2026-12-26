@@ -36,6 +36,16 @@ export function championPortraitUrl(slug: string): string {
   return `${base()}/champions/${encodeURIComponent(slug)}.webp`;
 }
 
+/** Relic art by the source's image name (Kabam art, served from the private store). */
+export function relicImageUrl(image: string): string {
+  return `${base()}/relics/${encodeURIComponent(image)}.webp`;
+}
+
+/** Icon of an ability, immunity or stat focus by the source's icon name (white SVG, private store). */
+export function effectIconUrl(icon: string): string {
+  return `${base()}/gg-icons/${encodeURIComponent(icon)}.svg`;
+}
+
 /** Original class icons, by class. Missing files fall back to the symbols in `@mcoc/ui`. */
 export function classIconUrls(): Record<ChampionClass, string> {
   const root = base();

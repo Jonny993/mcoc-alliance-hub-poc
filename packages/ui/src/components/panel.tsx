@@ -1,11 +1,12 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { type ComponentProps, type CSSProperties, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
 import { focusOnOpen, focusTappedField } from "../lib/focus-field";
-import { useFrozenPage, useVisibleArea } from "../lib/use-panel-viewport";
+import { useFrozenPage, useKeepFieldInView, useVisibleArea } from "../lib/use-panel-viewport";
+import { ActionBar } from "./action-bar";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "./sheet";
 
 export interface PanelProps {
@@ -25,22 +26,11 @@ export interface PanelProps {
  */
 export function Panel({ onClose, children }: PanelProps) {
   const area = useVisibleArea();
-  const content = useRef<HTMLDivElement>(null);
-  const height = area?.height;
-  // The keyboard has just taken its room: keep the field in sight, a search with room for results.
-  useEffect(() => {
-    const field = document.activeElement;
-    if (height === undefined || !field || !content.current?.contains(field)) return;
-    if (!field.matches("input, textarea")) return;
-    const search = field.closest("[data-slot=champion-search]");
-    if (search) search.scrollIntoView({ block: "start" });
-    else field.scrollIntoView({ block: "nearest" });
-  }, [height]);
+  useKeepFieldInView(area?.height);
   if (!useFrozenPage()) return null;
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent
-        ref={content}
         side="right"
         onMouseDown={focusTappedField}
         showClose={false}
@@ -108,14 +98,4 @@ export function PanelBody({ className, ...props }: ComponentProps<"div">) {
 }
 
 /** Actions, always in sight at the bottom. `message` (an error) shows right above them. */
-export function PanelFooter({ message, children }: { message?: ReactNode; children: ReactNode }) {
-  return (
-    <div
-      data-slot="panel-footer"
-      className="border-line flex shrink-0 flex-col gap-2 border-t px-4 pt-3 pb-[max(0.75rem,var(--panel-bottom-inset,env(safe-area-inset-bottom)))]"
-    >
-      {message}
-      <div className="flex gap-2">{children}</div>
-    </div>
-  );
-}
+export const PanelFooter = ActionBar;

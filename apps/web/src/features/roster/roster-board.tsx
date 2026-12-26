@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import { ChampionCard, championClassLabels } from "@mcoc/ui/champion-card";
 import {
@@ -8,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@mcoc/ui/dropdown-menu";
-import { ChevronDown, ImagePlus, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ImagePlus, ListChecks, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import type { AscensionLimits } from "@/features/game/limits";
@@ -19,7 +20,8 @@ import type { RosterDeletionPreview } from "./delete-roster";
 import { ConfirmRemoveDialog, EntryDialog } from "./entry-dialog";
 import { ImportDialog } from "./import/import-dialog";
 import { needsVerification } from "./import-merge";
-import type { ChampionOption, RosterCardData } from "./types";
+import { formatPrestige } from "./prestige";
+import type { ChampionOption, OwnedEntry, RosterCardData } from "./types";
 import { VerifyDialog } from "./verify-dialog";
 
 type Editing = { kind: "add" } | { kind: "edit"; entry: RosterCardData } | undefined;
@@ -45,8 +47,8 @@ export function RosterBoard({
   /** Entries in the whole roster. */
   total: number;
   champions: ChampionOption[];
-  /** Champion and stars of every entry in the whole roster (not only the filtered ones). */
-  existing: { championId: number; stars: number }[];
+  /** Every entry in the whole roster (not only the filtered ones). */
+  existing: OwnedEntry[];
   canEdit: boolean;
   /** Officers and the hub admin: what deleting this roster would remove, with the member name. */
   deletion?: { memberName: string; preview: RosterDeletionPreview } | undefined;
@@ -86,10 +88,9 @@ export function RosterBoard({
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="primary">
-                  <Plus aria-hidden /> Add<span className="max-md:hidden"> champion(s)</span>{" "}
+                <ActionButton action="add" label="Add champion(s)" variant="primary">
                   <ChevronDown aria-hidden />
-                </Button>
+                </ActionButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => setEditing({ kind: "add" })}>
@@ -123,6 +124,7 @@ export function RosterBoard({
                 rank={`R${entry.rank}${entry.rankEstimated ? "?" : ""}`}
                 ascension={entry.ascension > 0 ? (`A${entry.ascension}` as const) : undefined}
                 subtitle={`Sig ${entry.signature}${entry.signatureEstimated ? "?" : ""}`}
+                value={`PI ${formatPrestige(entry.prestige)}`}
                 imageUrl={entry.portraitUrl}
                 fallbackImageUrl={entry.imageUrl}
                 className="hover:border-accent-ink transition-colors"
@@ -154,6 +156,7 @@ export function RosterBoard({
           key={editing.kind === "edit" ? `edit-${editing.entry.id}` : "add"}
           memberId={memberId}
           champions={champions}
+          existing={existing}
           ascensionLimits={ascensionLimits}
           entry={editing.kind === "edit" ? editing.entry : undefined}
           open

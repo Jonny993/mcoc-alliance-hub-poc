@@ -15,3 +15,4 @@ export {
   type WarNodeAbility,
   type WarTier,
 } from "./war/index";
+export * from "./prestige/index";

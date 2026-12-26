@@ -34,6 +34,8 @@ export interface CardGeometry {
   nameLine?: Rect | null;
   /** True when part of the card is cut off by the screen edge. */
   clipped: boolean;
+  /** The picture was cut down to some rows of cards: its pixels are those of a larger screen. */
+  cropped?: boolean;
 }
 
 /**

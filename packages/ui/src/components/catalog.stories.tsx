@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { ChampionCard } from "./champion-card";
 import { Chip, ChipCount, ChipDot } from "./chip";
+import { SummaryBar } from "./summary-bar";
 
 const meta = { title: "Catalog/Champion card and chips" } satisfies Meta;
 export default meta;
@@ -25,6 +26,14 @@ export const RosterCards: Story = {
         rank="R5"
         ascension="A1"
         subtitle="Mutant · Sig 200"
+      />
+      <ChampionCard
+        name="Mojo with prestige"
+        championClass="mystic"
+        rarity="7★"
+        rank="R5"
+        subtitle="Sig 200"
+        value="40.600"
       />
       <ChampionCard
         name="Photon"
@@ -86,5 +95,11 @@ export const FilterChips: Story = {
         </a>
       </Chip>
     </div>
+  ),
+};
+
+export const PrestigeTotal: Story = {
+  render: () => (
+    <SummaryBar label="Prestige · top 30" value="37.230" note="4 without data" count={55} />
   ),
 };
