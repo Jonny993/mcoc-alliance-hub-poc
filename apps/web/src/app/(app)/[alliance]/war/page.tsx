@@ -251,88 +251,91 @@ export default async function WarPage({
         </Notice>
       ) : (
         <>
-          <section
-            aria-label="Matchup"
-            className="rounded-card border-line bg-surface flex flex-col gap-1.5 border p-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-caption text-fg-muted font-bold tracking-[0.1em] uppercase">
-                {label} · tier {war.tier}
-              </span>
-              <span
-                className={cn(
-                  "text-small rounded-full border px-3 py-0.5 font-semibold",
-                  war.result === "won" && "border-success text-success",
-                  war.result === "lost" && "border-danger text-danger",
-                  war.result === "drawn" && "border-fg-muted text-fg",
-                  !war.result && "border-line text-fg-muted",
-                )}
-              >
-                {war.result ? warResultLabels[war.result] : "No result yet"}
-              </span>
-            </div>
-            <p className="heading text-[18px] leading-6 font-bold">
-              {/* Tags only on a phone, tag and name from the tablet up. */}
-              <span>{allianceTag ? `[${allianceTag}]` : allianceName}</span>
-              {allianceTag && <span className="max-md:hidden"> {allianceName}</span>}
-              {war.opponentTag || war.opponent ? (
-                <>
-                  {" "}
-                  <span className="text-fg-muted font-medium">VS</span>{" "}
-                  <span>{war.opponentTag ? `[${war.opponentTag}]` : war.opponent}</span>
-                  {war.opponentTag && war.opponent && (
-                    <span className="max-md:hidden"> {war.opponent}</span>
+          {/* Side by side on a desktop, so the map starts higher. */}
+          <div className="flex flex-col gap-4 lg:flex-row lg:[&>section]:min-w-0 lg:[&>section]:flex-1">
+            <section
+              aria-label="Matchup"
+              className="rounded-card border-line bg-surface flex flex-col gap-1.5 border p-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-caption text-fg-muted font-bold tracking-[0.1em] uppercase">
+                  {label} · tier {war.tier}
+                </span>
+                <span
+                  className={cn(
+                    "text-small rounded-full border px-3 py-0.5 font-semibold",
+                    war.result === "won" && "border-success text-success",
+                    war.result === "lost" && "border-danger text-danger",
+                    war.result === "drawn" && "border-fg-muted text-fg",
+                    !war.result && "border-line text-fg-muted",
                   )}
-                </>
-              ) : (
-                <span className="text-fg-muted text-small ml-2 font-normal">no opponent set</span>
-              )}
-            </p>
-          </section>
+                >
+                  {war.result ? warResultLabels[war.result] : "No result yet"}
+                </span>
+              </div>
+              <p className="heading text-[18px] leading-6 font-bold">
+                {/* Tags only on a phone, tag and name from the tablet up. */}
+                <span>{allianceTag ? `[${allianceTag}]` : allianceName}</span>
+                {allianceTag && <span className="max-md:hidden"> {allianceName}</span>}
+                {war.opponentTag || war.opponent ? (
+                  <>
+                    {" "}
+                    <span className="text-fg-muted font-medium">VS</span>{" "}
+                    <span>{war.opponentTag ? `[${war.opponentTag}]` : war.opponent}</span>
+                    {war.opponentTag && war.opponent && (
+                      <span className="max-md:hidden"> {war.opponent}</span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-fg-muted text-small ml-2 font-normal">no opponent set</span>
+                )}
+              </p>
+            </section>
 
-          <section
-            aria-label="Bans"
-            className="rounded-card border-line bg-surface flex flex-col gap-2 border p-3"
-          >
-            <BanAvatars
-              label={`Bans · tier ${war.tier}`}
-              tone="danger"
-              // The fixed bans of the tier and the ones chosen for this war: all of them count.
-              ids={[...new Set([...(tier?.fixedBanIds ?? []), ...war.bannedIds])]}
-              champions={champions}
-            />
-            {(tier?.immuneIds.length ?? 0) > 0 && (
+            <section
+              aria-label="Bans"
+              className="rounded-card border-line bg-surface flex flex-col gap-2 border p-3"
+            >
               <BanAvatars
-                label="Immune to bans"
-                tone="muted"
-                collapsible
-                ids={tier?.immuneIds ?? []}
+                label={`Bans · tier ${war.tier}`}
+                tone="danger"
+                // The fixed bans of the tier and the ones chosen for this war: all of them count.
+                ids={[...new Set([...(tier?.fixedBanIds ?? []), ...war.bannedIds])]}
                 champions={champions}
               />
-            )}
-          </section>
-
-          {globals.attack && (
-            <section
-              aria-label="Attack global"
-              className="border-accent-ink/40 bg-accent-soft rounded-card flex flex-col gap-1 border p-3"
-            >
-              <p className="text-small flex items-center gap-2 font-semibold">
-                <GlobalMark src={globalIcon} className="size-5" /> {globals.attack.name}
-                <span className="text-fg-muted font-normal">
-                  · attack global ·{" "}
-                  {globals.attack.championIds.length > 0
-                    ? `${globals.attack.championIds.length} champions`
-                    : `attackers with the tag ${globals.attack.tag}`}
-                </span>
-              </p>
-              {globals.attack.lines.map((line) => (
-                <p key={line} className="text-small text-fg-muted">
-                  {line}
-                </p>
-              ))}
+              {(tier?.immuneIds.length ?? 0) > 0 && (
+                <BanAvatars
+                  label="Immune to bans"
+                  tone="muted"
+                  collapsible
+                  ids={tier?.immuneIds ?? []}
+                  champions={champions}
+                />
+              )}
             </section>
-          )}
+
+            {globals.attack && (
+              <section
+                aria-label="Attack global"
+                className="border-accent-ink/40 bg-accent-soft rounded-card flex flex-col gap-1 border p-3"
+              >
+                <p className="text-small flex items-center gap-2 font-semibold">
+                  <GlobalMark src={globalIcon} className="size-5" /> {globals.attack.name}
+                  <span className="text-fg-muted font-normal">
+                    · attack global ·{" "}
+                    {globals.attack.championIds.length > 0
+                      ? `${globals.attack.championIds.length} champions`
+                      : `attackers with the tag ${globals.attack.tag}`}
+                  </span>
+                </p>
+                {globals.attack.lines.map((line) => (
+                  <p key={line} className="text-small text-fg-muted">
+                    {line}
+                  </p>
+                ))}
+              </section>
+            )}
+          </div>
 
           <nav aria-label="Battlegroups" className="flex gap-2">
             {[1, 2, 3].map((bg) => (

@@ -6,6 +6,8 @@ export function FilterRow({
   children,
   action,
   wrap = false,
+  labelClassName,
+  labelFromTablet = false,
 }: {
   label: string;
   children: React.ReactNode;
@@ -13,12 +15,25 @@ export function FilterRow({
   action?: React.ReactNode;
   /** Chips go on to the next line instead of scrolling sideways. */
   wrap?: boolean;
+  labelClassName?: string;
+  /** No name on a phone: the chips speak for themselves. */
+  labelFromTablet?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-1 md:flex-row md:items-start md:gap-3">
-      <div className="flex items-center justify-between gap-2 md:contents">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-2 md:contents",
+          labelFromTablet && "max-md:hidden",
+        )}
+      >
         {/* As tall as one row of chips, so the name stays level with the first row. */}
-        <span className="text-small text-fg-muted flex shrink-0 items-center md:h-9 md:w-24">
+        <span
+          className={cn(
+            "text-small text-fg-muted flex shrink-0 items-center md:h-9 md:w-24",
+            labelClassName,
+          )}
+        >
           {label}
         </span>
         {action && <span className="md:order-last">{action}</span>}

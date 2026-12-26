@@ -1,4 +1,20 @@
+import { resolve } from "node:path";
+
 import { defineConfig, devices } from "@playwright/test";
+
+// The app under test reads the repository-root .env: look at the same database it would use.
+try {
+  process.loadEnvFile(resolve(import.meta.dirname, "../../.env"));
+} catch {
+  // No root .env file: rely on the environment.
+}
+// Test runs use up Neon's Free allowances and can stop a database for weeks.
+const target = [process.env.DATABASE_URL, process.env.E2E_BASE_URL].join(" ");
+if (/\.neon\.tech|mcoc-alliance-hub-poc\.vercel\.app/.test(target)) {
+  throw new Error(
+    "End-to-end tests never run against Neon or production: see docs/development/testing.md.",
+  );
+}
 
 const port = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;

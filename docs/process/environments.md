@@ -2,12 +2,12 @@
 
 | Environment  | Git branch              | Hosting                       | Database (Neon branch)                                  |
 | ------------ | ----------------------- | ----------------------------- | ------------------------------------------------------- |
-| Production   | `main`                  | Vercel production             | `production` (`br-bold-shape-bgevax8j`)                 |
+| Production   | `main`                  | Vercel production             | `production` (`br-weathered-star-bhxleqq4`)             |
 | Test         | `develop`               | Vercel preview (branch alias) | `develop` (`br-green-boat-bg4w0cgx`)                    |
 | Feature work | `feature/*`, `bugfix/*` | Not deployed                  | Short-lived Neon branches created and deleted by agents |
 | Local        | any                     | `pnpm dev`                    | A personal Neon branch                                  |
 
-Neon project: `blue-queen-34785208` (region `aws-eu-central-1`, PostgreSQL 18).
+Neon projects (region `aws-eu-central-1`, PostgreSQL 18): production is alone in `mcoc-alliance-hub-poc-prod` (`broad-glade-50526994`), everything else is in `mcoc-alliance-hub-poc` (`blue-queen-34785208`). The Free plan limits count per project.
 
 ## Deployment rules
 

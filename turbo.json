@@ -35,7 +35,7 @@
     "test:e2e": {
       "dependsOn": ["^build"],
       "env": ["DATABASE_URL", "APP_VERSION", "E2E_*", "CI"],
-      "passThroughEnv": ["PLAYWRIGHT_*"],
+      "passThroughEnv": ["PLAYWRIGHT_*", "NODE_OPTIONS"],
       "outputs": ["playwright-report/**", "test-results/**"]
     },
     "build-storybook": {

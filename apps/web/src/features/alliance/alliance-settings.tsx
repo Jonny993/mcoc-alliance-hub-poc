@@ -1,6 +1,7 @@
 "use client";
 
 import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
+import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import {
   Dialog,
@@ -15,7 +16,6 @@ import {
   DialogTrigger,
 } from "@mcoc/ui/dialog";
 import { Input } from "@mcoc/ui/input";
-import { Pencil, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import { deleteAlliance, renameAlliance, type ActionState } from "./actions";
@@ -58,9 +58,13 @@ export function AllianceHeader({
         <>
           <Dialog open={renaming} onOpenChange={setRenaming}>
             <DialogTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Rename the alliance">
-                <Pencil aria-hidden />
-              </Button>
+              <ActionButton
+                action="edit"
+                label="Rename"
+                aria-label="Rename the alliance"
+                variant="ghost"
+                className="md:border-line md:bg-surface-2"
+              />
             </DialogTrigger>
             <DialogContent keepFocusOnDialog className="md:w-[min(92vw,480px)]">
               <DialogForm action={rename}>
@@ -113,9 +117,9 @@ export function AllianceHeader({
           </Dialog>
           <Dialog>
             <DialogTrigger asChild>
-              <Button
-                variant="danger"
-                size="icon"
+              <ActionButton
+                action="remove"
+                label="Delete"
                 aria-label="Delete the alliance"
                 disabled={memberCount > 0}
                 title={
@@ -123,9 +127,7 @@ export function AllianceHeader({
                     ? "An alliance with members cannot be deleted, removed players included"
                     : "Delete the alliance"
                 }
-              >
-                <Trash2 aria-hidden />
-              </Button>
+              />
             </DialogTrigger>
             <DialogContent className="md:w-[min(92vw,480px)]">
               <DialogForm action={remove}>

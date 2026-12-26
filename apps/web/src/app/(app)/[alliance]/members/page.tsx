@@ -167,7 +167,7 @@ export default async function MembersPage({
             {inGroup.length === 0 ? (
               <p className="text-small text-fg-muted px-4 py-3">No members yet.</p>
             ) : (
-              <ul className="[&>li:first-child]:border-t-0">
+              <ul className="min-[1800px]:grid min-[1800px]:grid-cols-2 [&>li:first-child]:border-t-0 min-[1800px]:[&>li:nth-child(2)]:border-t-0 min-[1800px]:[&>li:nth-child(odd)]:border-r">
                 {inGroup.map((member) => (
                   <MemberRow
                     key={member.id}
