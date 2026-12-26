@@ -51,7 +51,12 @@ export async function prestigeFor(queries: readonly Query[]): Promise<(number | 
       });
     });
   } catch (error) {
-    console.error("Prestige unavailable", error);
+    // A warning, not an error: the dev overlay turns console.error into a popup, and a database
+    // without the prestige tables yet is a normal state.
+    console.warn(
+      "Prestige unavailable (tables missing or empty?):",
+      error instanceof Error ? error.message : String(error),
+    );
     return queries.map(() => null);
   }
 }
