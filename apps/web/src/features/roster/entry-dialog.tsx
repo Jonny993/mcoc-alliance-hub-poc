@@ -3,6 +3,7 @@
 import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import { championClassLabels, championInitials } from "@mcoc/ui/champion-card";
+import { Chip } from "@mcoc/ui/chip";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
 import { ClassIcon } from "@mcoc/ui/class-icon";
 import {
@@ -27,7 +28,7 @@ import type { AscensionLimits } from "@/features/game/limits";
 import { removeRosterEntry, saveRosterEntry, type RosterActionState } from "./actions";
 import { ChampionBuildTips } from "./champion-build-tips";
 import { ChampionPicker } from "./champion-picker";
-import { findOwned, ownedSummary } from "./owned";
+import { findOtherRarities, findOwned, ownedSummary } from "./owned";
 import {
   ascensionLabel,
   ascensionOptionsFor,
@@ -90,7 +91,8 @@ function submitWithoutReset(
  * with the same stars, rank and ascension for quick bulk entry.
  *
  * Adding a champion the member already has at those stars would overwrite it, so the dialog says so,
- * starts from the entry's own values and calls the save "Update".
+ * starts from the entry's own values and calls the save "Update". The other rarities the member has of
+ * that champion show as chips; a tap switches to that entry.
  */
 export function EntryDialog({
   memberId,
@@ -167,6 +169,11 @@ export function EntryDialog({
     chosenRank === undefined
       ? defaultRankFor(shownStars)
       : Math.min(chosenRank, maxRankFor(shownStars));
+  const others = !entry && champion ? findOtherRarities(existing, champion.id, shownStars) : [];
+  const chooseStars = (value: number) => {
+    setStars(value);
+    setChanges({});
+  };
   const signatureMax = maxSignatureFor(shownStars);
   const shownSignature = normalizeSignature(
     owned ? (changes.signature ?? String(owned.signature)) : signature,
@@ -257,15 +264,33 @@ export function EntryDialog({
               </Notice>
             )}
 
+            {others.length > 0 && (
+              <div
+                role="group"
+                aria-label="Also in this roster"
+                className="flex flex-wrap items-center gap-2"
+              >
+                <span aria-hidden className="text-small text-fg-muted">
+                  Also in this roster
+                </span>
+                {others.map((other) => (
+                  <Chip
+                    key={other.stars}
+                    aria-pressed={undefined}
+                    onClick={() => chooseStars(other.stars)}
+                  >
+                    {other.stars}★ · R{other.rank}
+                  </Chip>
+                ))}
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-3">
               <Field label="Rarity">
                 <NativeSelect
                   name="stars"
                   value={shownStars}
-                  onChange={(event) => {
-                    setStars(Number(event.target.value));
-                    setChanges({});
-                  }}
+                  onChange={(event) => chooseStars(Number(event.target.value))}
                 >
                   {starChoices.map((value) => (
                     <option key={value} value={value}>
