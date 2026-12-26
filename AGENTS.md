@@ -43,6 +43,7 @@ A change to `packages/roster-import` runs `pnpm import:check` before the pull re
 ## Safety
 
 - Never write secrets in code, issues, pull requests, logs or chat. Reference them by name.
+- Never run end-to-end tests, browser tours, load tests or repeated runs against Neon or production: they use up the Free allowance and stop the database. Use a [local Postgres](docs/development/testing.md#the-database-of-a-test-run).
 - Database schema changes go through Drizzle migrations; never edit the `production` Neon branch by hand.
 - Keep dependencies on their latest stable versions compatible with the toolchain (see [ADR 0005](docs/adr/0005-node-26-and-typescript-6.md)).
 - Game assets and community data must keep their source attribution and are never redistributed.

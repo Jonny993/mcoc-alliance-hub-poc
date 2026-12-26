@@ -1,0 +1,32 @@
+# Warns before production runs out of its Neon Free allowance: past the limit the database stops
+# answering until the next month. A failed run sends GitHub's e-mail; nothing else happens.
+name: Neon usage
+
+on:
+  schedule:
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  usage:
+    name: Production database allowance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - name: Check transfer and compute
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: broad-glade-50526994
+        # Warns at 60% of 5 GB of transfer or of 100 compute hours.
+        run: |
+          curl --fail --silent --show-error --retry 3 \
+            -H "Authorization: Bearer $NEON_API_KEY" \
+            "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID" |
+            jq -r '.project | [.data_transfer_bytes, .compute_time_seconds] | @tsv' |
+            awk '{
+              printf "Transfer %.2f of 5 GB, compute %.1f of 100 hours\n", $1 / 1e9, $2 / 3600
+              if (NF != 2 || $1 > 3e9 || $2 > 216000) exit 1
+            } END { if (NR == 0) exit 1 }'

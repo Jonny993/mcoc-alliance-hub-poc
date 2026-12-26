@@ -28,7 +28,10 @@ feature/* ──PR──▶ develop ──(merge)──▶ CI + deploy to test
 
 1. **checks** – format, lint, type-check, unit tests, build.
 2. **migrate** – on `main`, first [backs up the production database](backup.md) and stops if that fails; then applies database migrations to the Neon branch of the matching GitHub environment.
-3. **e2e** – Playwright on mobile and desktop projects against a production build connected to the same database; `/api/health` must report `ok`. The HTML report is uploaded when tests fail.
+3. **e2e** – Playwright on mobile and desktop projects against a production build and a [throwaway Postgres](../development/testing.md#the-database-of-a-test-run) inside the job, never Neon; `/api/health` must report `ok`. The HTML report is uploaded when tests fail.
+4. **deployment** – waits for Vercel; on `main` it then reads production's `/api/health` and sign-in page, without writing anything.
+
+`.github/workflows/neon-usage.yml` checks production's Neon allowance every day and fails, so that GitHub sends an e-mail, at 60% of the monthly transfer or compute hours.
 
 Runs for the same branch are queued, never cancelled, so migrations are not interrupted.
 
@@ -41,7 +44,7 @@ semantic-release does **not** commit a `CHANGELOG.md` or a version bump back to 
 ## Configuration
 
 - `release.config.js`: branch `main`, tag format `vX.Y.Z`, plugins `commit-analyzer` and `release-notes-generator` (Conventional Commits preset) and `github` (no comments or labels on issues and pull requests).
-- The `release` job of `.github/workflows/ci.yml` runs only on `main`, after `checks`, `migrate` and `e2e` succeed, with the workflow's `GITHUB_TOKEN` (`contents: write`).
+- The `release` job of `.github/workflows/ci.yml` runs only on `main`, after `migrate`, `e2e` and `deployment` succeed, with the workflow's `GITHUB_TOKEN` (`contents: write`).
 - Release notes list Features, Bug Fixes, Performance improvements and Reverts; `docs`, `ci`, `test`, `chore`… commits do not trigger a release on their own and are not listed.
 
 ## First release

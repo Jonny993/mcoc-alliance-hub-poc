@@ -23,7 +23,22 @@ Projects, mobile first:
 | `mobile-safari`  | iPhone 15      | WebKit   |
 | `desktop-chrome` | Desktop Chrome | Chromium |
 
-By default Playwright builds the app and starts it on port `3100` (`E2E_PORT`), reusing a running server locally. It needs a `DATABASE_URL` (root `.env` locally, a secret in CI).
+By default Playwright builds the app and starts it on port `3100` (`E2E_PORT`), reusing a running server locally. It needs a `DATABASE_URL`.
+
+### The database of a test run
+
+**End-to-end tests, tours and repeated runs never use Neon or production.** Neon's Free plan stops a whole project when its monthly network transfer or compute hours run out, and test runs use them up fast. The Playwright configuration refuses a Neon connection string and the production address.
+
+Use a Postgres on your machine. The preload [`scripts/neon-local.mjs`](../../scripts/neon-local.mjs) lets the app, the migrations and the importers reach it, and only acts on a `DATABASE_URL` whose host ends in `.local.test` (queries go to `localhost`). CI does the same with a throwaway Postgres 18 in the job. In Git Bash, from the repository root, with an empty database named `e2e`:
+
+```bash
+export DATABASE_URL=postgresql://postgres:postgres@db.local.test:5432/e2e
+export NODE_OPTIONS="--import $(node -p "require('url').pathToFileURL('scripts/neon-local.mjs').href")"
+pnpm --filter @mcoc/db db:migrate
+pnpm --filter @mcoc/game-data import:champions
+pnpm --filter @mcoc/db db:mock:seed --random
+pnpm test:e2e
+```
 
 ```bash
 pnpm --filter web exec playwright install chromium webkit   # once
@@ -34,7 +49,7 @@ pnpm --filter web test:e2e --project=mobile-chrome          # one project
 | Variable                              | Effect                                                                      |
 | ------------------------------------- | --------------------------------------------------------------------------- |
 | `E2E_BASE_URL`                        | Test an already running or deployed environment; no local server is started |
-| `E2E_EXPECT_HEALTHY=1`                | `/api/health` must report `ok` (used in CI with a real database)            |
+| `E2E_EXPECT_HEALTHY=1`                | `/api/health` must report `ok` (used in CI)                                 |
 | `E2E_PORT`                            | Port of the local server (default `3100`)                                   |
 | `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` | Use an existing Chrome/Chromium instead of Playwright's download            |
 
