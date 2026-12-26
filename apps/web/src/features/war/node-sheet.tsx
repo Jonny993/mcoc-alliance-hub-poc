@@ -8,7 +8,7 @@ import { actionButtonClass } from "@/features/shared/action-link";
 import { ChampionAvatar, GlobalAvatar } from "@mcoc/ui/champion-avatar";
 import { ChampionRow } from "@mcoc/ui/champion-row";
 import { ChampionSearch } from "@mcoc/ui/champion-search";
-import { matchesName } from "@mcoc/ui/champion-picker";
+import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { championClassLabels } from "@mcoc/ui/champion-card";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import { GlobalMark } from "@mcoc/ui/global-mark";
@@ -128,7 +128,7 @@ export function WarNodeSheet({
     () =>
       defenderQuery.trim() === ""
         ? []
-        : champions.filter((c) => matchesName(c.name, defenderQuery)).slice(0, MAX_RESULTS),
+        : searchByName(champions, defenderQuery, (c) => c.name, MAX_RESULTS),
     [champions, defenderQuery],
   );
 
@@ -175,7 +175,7 @@ export function WarNodeSheet({
     () =>
       attackerQuery.trim() === ""
         ? []
-        : candidates.filter(({ entry }) => matchesName(entry.name, attackerQuery)),
+        : searchByName(candidates, attackerQuery, ({ entry }) => entry.name),
     [candidates, attackerQuery],
   );
   const selected = candidates.find(({ entry }) => entry.championId === championId);

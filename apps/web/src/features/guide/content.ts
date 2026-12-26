@@ -200,3 +200,61 @@ export const battleDeckSteps: readonly (GuideText & { image?: string; warning?: 
     body: "Choose all the screenshots at once. Fix the cards marked in red, look at the violet ones, then import.",
   },
 ];
+
+/**
+ * Shown inside the war quick fill (officers only). `route` adds the order in which the nodes are
+ * walked as a list; `image` names a file in the private asset storage (`tutorial/<image>.webp`).
+ */
+export const quickFillSteps: readonly (GuideText & { route?: boolean; image?: string })[] = [
+  {
+    title: "Fill a whole battlegroup in minutes",
+    body: "Copy the opposing defenders from the game map, node after node, with the keyboard always open. Nothing is saved until you tap Save.",
+  },
+  {
+    title: "Follow the order of the map",
+    body: "Walk the map the way you scroll it in the game: down the first column, back up the next one, then the islands and the diamond. The next node comes up by itself after every champion. The next steps show each stretch.",
+    route: true,
+  },
+  {
+    title: "Down the first column: nodes 1 to 9",
+    body: "Start at the top left and follow the arrow down.",
+    image: "quick-fill-1",
+  },
+  {
+    title: "Back up: nodes 18 to 10",
+    body: "Start from the bottom of the next column, node 18, and go up to 10.",
+    image: "quick-fill-2",
+  },
+  {
+    title: "Down again: nodes 19 to 27",
+    body: "The third column goes down, like the first.",
+    image: "quick-fill-3",
+  },
+  {
+    title: "Back up: nodes 36 to 28",
+    body: "The fourth column goes up, from 36 to 28.",
+    image: "quick-fill-4",
+  },
+  {
+    title: "The islands: 40-42, 37-39, 43-45",
+    body: "First the left island (40 to 42), then the right one (37 to 39), then the centre one (43 to 45).",
+    image: "quick-fill-5",
+  },
+  {
+    title: "The diamond and the boss",
+    body: "Left column of the diamond (46, 48), then the right column (47, 49), and last the boss, node 50.",
+    image: "quick-fill-7",
+  },
+  {
+    title: "Type the name, tap the result",
+    body: "Punctuation and spaces do not matter: modok finds M.O.D.O.K. and spiderwoman finds Spider-Woman. Tap the champion and you are on the next node.",
+  },
+  {
+    title: "Fix a mistake",
+    body: "Use the arrows at the bottom to go back or forward, or the eraser to empty a node. While the search is empty, the numbers at the top jump to any node. A red node has a champion that appears twice.",
+  },
+  {
+    title: "Save the battlegroup",
+    body: "Tap Save. If you close without saving, the app asks first, and your picks stay on this device until you save.",
+  },
+];

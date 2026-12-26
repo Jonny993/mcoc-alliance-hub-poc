@@ -12,8 +12,9 @@ import {
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
+import { focusField } from "@mcoc/ui/lib/focus-field";
 import { Plus, Trash2 } from "lucide-react";
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 
 import type { AscensionLimits } from "@/features/game/limits";
 
@@ -107,6 +108,10 @@ export function EntryDialog({
   const [signatureKey, setSignatureKey] = useState(0);
 
   const champion: ChampionOption | undefined = entry ?? picked;
+  // iOS opens the keyboard only for a focus that happens inside the tap. "Add another" saves first
+  // and shows the search later, so the tap focuses this hidden field, and the search takes the
+  // focus from it: the keyboard stays open in between.
+  const keyboardHolder = useRef<HTMLInputElement>(null);
   const [state, action, pending] = useActionState(
     async (previous: RosterActionState, formData: FormData) => {
       const result = await saveRosterEntry(previous, formData);
@@ -118,6 +123,9 @@ export function EntryDialog({
         } else {
           onOpenChange(false);
         }
+      } else {
+        // Refused: the champion stays chosen, so nothing is waiting for the keyboard.
+        keyboardHolder.current?.blur();
       }
       return result;
     },
@@ -153,6 +161,18 @@ export function EntryDialog({
             <input type="hidden" name="championId" value={entry ? entry.championId : champion.id} />
           )}
           {entry && <input type="hidden" name="entryId" value={entry.id} />}
+          {!entry && (
+            <input
+              ref={keyboardHolder}
+              aria-hidden
+              tabIndex={-1}
+              autoComplete="off"
+              readOnly={false}
+              className="sr-only"
+              onChange={() => undefined}
+              value=""
+            />
+          )}
 
           {champion ? (
             <div className="border-line bg-bg flex items-center gap-3 rounded-md border p-3">
@@ -263,6 +283,9 @@ export function EntryDialog({
                 name="intent"
                 value="another"
                 aria-label="Save and add another"
+                onClick={() => {
+                  if (keyboardHolder.current) focusField(keyboardHolder.current);
+                }}
                 loading={pending}
                 disabled={!champion}
               >

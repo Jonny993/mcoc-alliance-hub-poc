@@ -3,12 +3,15 @@
 import { Button } from "@mcoc/ui/button";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { ChampionSearch } from "@mcoc/ui/champion-search";
+import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { championClassLabels } from "@mcoc/ui/champion-card";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import { cn } from "@mcoc/ui/lib/cn";
 import { Panel, PanelBody, PanelFooter, PanelHeader } from "@mcoc/ui/panel";
-import { ChevronLeft, ChevronRight, Eraser, Save, TriangleAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleHelp, Eraser, Save, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+
+import { QuickFillGuide } from "@/features/guide/quick-fill-guide";
 
 import { saveWarDefenders } from "./actions";
 import {
@@ -16,7 +19,6 @@ import {
   duplicateIds,
   nextNode,
   recentIds,
-  searchByName,
   NODE_ORDER,
   stepNode,
   type Picks,
@@ -54,6 +56,9 @@ export function QuickFill({
   battlegroup,
   nodes,
   champions,
+  guideSeen,
+  guideImageUrls,
+  onGuideDone,
   onClose,
   onSaving,
 }: {
@@ -61,9 +66,14 @@ export function QuickFill({
   battlegroup: number;
   nodes: readonly WarNodeView[];
   champions: readonly ChampionLite[];
+  /** The guide was dismissed before: go straight to the search. */
+  guideSeen: boolean;
+  guideImageUrls: Readonly<Record<string, string>>;
+  onGuideDone: () => void;
   onClose: () => void;
   onSaving?: (saving: boolean) => void;
 }) {
+  const [showingGuide, setShowingGuide] = useState(!guideSeen);
   const draftKey = `quick-fill:${warId}:${battlegroup}`;
   const saved = useMemo(
     () => Object.fromEntries(nodes.flatMap((n) => (n.defender ? [[n.node, n.defender.id]] : []))),
@@ -79,6 +89,8 @@ export function QuickFill({
   const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
+  // While a name is typed the keyboard leaves little room: the node strip and card give way.
+  const compact = query.trim() !== "";
   const input = useRef<HTMLInputElement>(null);
   const strip = useRef<HTMLUListElement>(null);
 
@@ -104,9 +116,12 @@ export function QuickFill({
     strip.current
       ?.querySelector<HTMLElement>(`[data-node="${node}"]`)
       ?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [node]);
+  }, [node, compact]);
 
-  const matches = useMemo(() => searchByName(champions, query, MAX_RESULTS), [champions, query]);
+  const matches = useMemo(
+    () => searchByName(champions, query, (champion) => champion.name, MAX_RESULTS),
+    [champions, query],
+  );
   const recent = recentIds(order)
     .map((id) => byId.get(id))
     .filter((c): c is ChampionLite => c !== undefined);
@@ -152,142 +167,208 @@ export function QuickFill({
   return (
     <>
       <Panel onClose={requestClose}>
-        <PanelHeader title={`Quick fill · BG${battlegroup}`} aside={`${filledCount}/50`} />
-
-        <ul
-          ref={strip}
-          aria-label="Nodes"
-          className="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5"
-        >
-          {NODES.map((n) => {
-            const id = championAt(n);
-            const dup = id !== undefined && duplicates.has(id);
-            return (
-              <li key={n} data-node={n}>
-                <button
-                  type="button"
-                  aria-label={`Node ${n}${id === undefined ? ", empty" : `, ${byId.get(id)?.name ?? ""}`}`}
-                  aria-current={n === node ? "step" : undefined}
-                  onClick={() => {
-                    setNode(n);
-                    setQuery("");
-                    input.current?.focus();
-                  }}
-                  className={cn(
-                    "text-caption flex size-11 cursor-pointer items-center justify-center rounded-full border font-semibold tabular-nums",
-                    id === undefined
-                      ? "border-line text-fg-muted"
-                      : dup
-                        ? "border-danger bg-danger/20 text-danger"
-                        : "border-accent-ink bg-accent-soft text-fg",
-                    n === node && "ring-accent-ink ring-2",
-                  )}
+        <PanelHeader
+          title={showingGuide ? "How quick fill works" : `Quick fill · BG${battlegroup}`}
+          aside={
+            showingGuide ? undefined : (
+              <>
+                {filledCount}/50
+                <Button
+                  size="icon"
+                  aria-label="How quick fill works"
+                  title="How quick fill works"
+                  onClick={() => setShowingGuide(true)}
                 >
-                  {n}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-
-        <div className="border-line mx-4 flex shrink-0 items-center gap-3 rounded-md border p-2">
-          {current ? (
-            <ChampionAvatar {...current} danger={duplicates.has(current.id)} className="size-12" />
-          ) : (
-            <span
-              aria-hidden
-              className="border-fg-muted/60 size-12 shrink-0 rounded-full border-2 border-dashed"
-            />
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="text-caption text-fg-muted">Node {node}</p>
-            <p className={cn("text-body-strong truncate", !current && "text-fg-muted")}>
-              {current?.name ?? "Empty"}
-            </p>
-            {current && duplicates.has(current.id) && (
-              <p className="text-caption text-danger flex items-center gap-1">
-                <TriangleAlert aria-hidden className="size-3.5" /> Already on another node
-              </p>
-            )}
-          </div>
-          <Button size="sm" aria-label="Clear node" disabled={!current} onClick={clearNode}>
-            <Eraser aria-hidden />
-          </Button>
-        </div>
-
-        <PanelBody>
-          <ChampionSearch
-            label="Search the opposing defender"
-            placeholder="Type the champion name"
-            listLabel="Results"
-            inputRef={input}
-            autoFocus
-            keepFocus
-            query={query}
-            onQueryChange={setQuery}
-            results={matches}
-            resultKey={(champion) => champion.id}
-            row={(champion) => ({
-              champion,
-              detail: championClassLabels[champion.championClass],
-            })}
-            onPick={pick}
-            empty="No champion found."
-            idle={
-              recent.length > 0 && (
-                <div className="flex flex-col gap-1 py-1">
-                  <p className="text-caption text-fg-muted">Recent</p>
-                  <ul className="flex flex-wrap gap-2">
-                    {recent.map((champion) => (
-                      <li key={champion.id}>
-                        <button
-                          type="button"
-                          aria-label={champion.name}
-                          onClick={() => {
-                            pick(champion);
-                            input.current?.focus();
-                          }}
-                          className="flex size-12 cursor-pointer items-center justify-center"
-                        >
-                          <ChampionAvatar {...champion} className="size-11" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )
-            }
-          />
-        </PanelBody>
-
-        <PanelFooter
-          message={
-            message && (
-              <p role="alert" className="text-small text-danger">
-                {message}
-              </p>
+                  <CircleHelp aria-hidden />
+                </Button>
+              </>
             )
           }
-        >
-          <Button
-            aria-label="Previous node"
-            disabled={node === NODES[0]}
-            onClick={() => setNode(stepNode(node, -1))}
-          >
-            <ChevronLeft aria-hidden />
-          </Button>
-          <Button
-            aria-label="Next node"
-            disabled={node === NODES[NODES.length - 1]}
-            onClick={() => setNode(stepNode(node, 1))}
-          >
-            <ChevronRight aria-hidden />
-          </Button>
-          <Button className="flex-1" variant="primary" loading={pending} onClick={save}>
-            <Save aria-hidden /> Save BG{battlegroup}
-            {changes.length > 0 && <span className="tabular-nums"> ({changes.length})</span>}
-          </Button>
-        </PanelFooter>
+        />
+
+        {showingGuide ? (
+          <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">
+            <QuickFillGuide
+              imageUrls={guideImageUrls}
+              onDone={() => {
+                setShowingGuide(false);
+                onGuideDone();
+              }}
+            />
+          </div>
+        ) : (
+          <>
+            {!compact && (
+              <ul
+                ref={strip}
+                aria-label="Nodes"
+                className="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5"
+              >
+                {NODES.map((n) => {
+                  const id = championAt(n);
+                  const dup = id !== undefined && duplicates.has(id);
+                  return (
+                    <li key={n} data-node={n}>
+                      <button
+                        type="button"
+                        aria-label={`Node ${n}${id === undefined ? ", empty" : `, ${byId.get(id)?.name ?? ""}`}`}
+                        aria-current={n === node ? "step" : undefined}
+                        onClick={() => {
+                          setNode(n);
+                          setQuery("");
+                          input.current?.focus();
+                        }}
+                        className={cn(
+                          "text-caption flex size-11 cursor-pointer items-center justify-center rounded-full border font-semibold tabular-nums",
+                          id === undefined
+                            ? "border-line text-fg-muted"
+                            : dup
+                              ? "border-danger bg-danger/20 text-danger"
+                              : "border-accent-ink bg-accent-soft text-fg",
+                          n === node && "ring-accent-ink ring-2",
+                        )}
+                      >
+                        {n}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            <div
+              className={cn(
+                "border-line mx-4 flex shrink-0 items-center rounded-md border",
+                // While searching, the card shrinks to one line: the keyboard leaves little room.
+                compact ? "gap-2 px-2 py-1" : "gap-3 p-2",
+              )}
+            >
+              {current ? (
+                <ChampionAvatar
+                  {...current}
+                  danger={duplicates.has(current.id)}
+                  className={compact ? "size-8" : "size-12"}
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className={cn(
+                    "border-fg-muted/60 shrink-0 rounded-full border-2 border-dashed",
+                    compact ? "size-8" : "size-12",
+                  )}
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <p
+                  className={cn(
+                    "flex items-baseline gap-1.5",
+                    compact ? "text-small" : "text-caption flex-col gap-0",
+                  )}
+                >
+                  <span className="text-fg-muted shrink-0 text-[length:inherit]">Node {node}</span>
+                  {compact && <span aria-hidden>·</span>}
+                  <span
+                    className={cn(
+                      "text-body-strong min-w-0 truncate",
+                      !current && "text-fg-muted",
+                      compact && "text-small font-semibold",
+                    )}
+                  >
+                    {current?.name ?? "Empty"}
+                  </span>
+                </p>
+                {current && duplicates.has(current.id) && !compact && (
+                  <p className="text-caption text-danger flex items-center gap-1">
+                    <TriangleAlert aria-hidden className="size-3.5" /> Already on another node
+                  </p>
+                )}
+              </div>
+              {current && duplicates.has(current.id) && compact && (
+                <TriangleAlert
+                  aria-label="Already on another node"
+                  className="text-danger size-4"
+                />
+              )}
+              <Button size="sm" aria-label="Clear node" disabled={!current} onClick={clearNode}>
+                <Eraser aria-hidden />
+              </Button>
+            </div>
+
+            <PanelBody>
+              <ChampionSearch
+                label="Search the opposing defender"
+                placeholder="Type the champion name"
+                listLabel="Results"
+                inputRef={input}
+                autoFocus
+                keepFocus
+                query={query}
+                onQueryChange={setQuery}
+                results={matches}
+                resultKey={(champion) => champion.id}
+                row={(champion) => ({
+                  champion,
+                  detail: championClassLabels[champion.championClass],
+                })}
+                onPick={pick}
+                empty="No champion found."
+                idle={
+                  recent.length > 0 && (
+                    <div className="flex flex-col gap-1 py-1">
+                      <p className="text-caption text-fg-muted">Recent</p>
+                      <ul className="flex flex-wrap gap-2">
+                        {recent.map((champion) => (
+                          <li key={champion.id}>
+                            <button
+                              type="button"
+                              aria-label={champion.name}
+                              onClick={() => {
+                                pick(champion);
+                                input.current?.focus();
+                              }}
+                              className="flex size-12 cursor-pointer items-center justify-center"
+                            >
+                              <ChampionAvatar {...champion} className="size-11" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+                }
+              />
+            </PanelBody>
+
+            <PanelFooter
+              message={
+                message && (
+                  <p role="alert" className="text-small text-danger">
+                    {message}
+                  </p>
+                )
+              }
+            >
+              <Button
+                aria-label="Previous node"
+                disabled={node === NODES[0]}
+                onClick={() => setNode(stepNode(node, -1))}
+              >
+                <ChevronLeft aria-hidden />
+              </Button>
+              <Button
+                aria-label="Next node"
+                disabled={node === NODES[NODES.length - 1]}
+                onClick={() => setNode(stepNode(node, 1))}
+              >
+                <ChevronRight aria-hidden />
+              </Button>
+              <Button className="flex-1" variant="primary" loading={pending} onClick={save}>
+                <Save aria-hidden /> Save BG{battlegroup}
+                {changes.length > 0 && <span className="tabular-nums"> ({changes.length})</span>}
+              </Button>
+            </PanelFooter>
+          </>
+        )}
       </Panel>
 
       <ConfirmDialog

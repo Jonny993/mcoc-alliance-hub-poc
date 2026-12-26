@@ -2,9 +2,9 @@
 
 import { Button } from "@mcoc/ui/button";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
-import { matchesName } from "@mcoc/ui/champion-picker";
 import { ChampionSearch } from "@mcoc/ui/champion-search";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
+import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { Panel, PanelBody, PanelFooter, PanelHeader } from "@mcoc/ui/panel";
 import { Save, TriangleAlert, X } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -79,7 +79,7 @@ export function PlayerSheet({
   }).filter((entry) => !brought.has(entry.championId));
   const full = brought.size >= limit;
   const matches =
-    full || query.trim() === "" ? [] : options.filter((entry) => matchesName(entry.name, query));
+    full || query.trim() === "" ? [] : searchByName(options, query, (entry) => entry.name);
 
   const inSavedTeam = (id: number) => (teams[member.id] ?? []).some((c) => c.id === id);
 

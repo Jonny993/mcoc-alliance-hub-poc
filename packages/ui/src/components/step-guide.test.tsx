@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { StepGuide } from "./step-guide";
+import { GuideImage, StepGuide } from "./step-guide";
 
 const steps = [
   { title: "Open the menu", body: "Top right." },
@@ -25,5 +25,22 @@ describe("StepGuide", () => {
     expect(screen.getByText("Step 2 of 2")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it("draws an arrow over a picture", () => {
+    const { container } = render(
+      <GuideImage
+        src="data:,"
+        alt="Map"
+        arrow={{
+          viewBox: [0, 0, 100, 50],
+          points: [
+            [10, 10],
+            [90, 40],
+          ],
+        }}
+      />,
+    );
+    expect(container.querySelector("svg path[d='M10 10 L90 40']")).not.toBeNull();
   });
 });
