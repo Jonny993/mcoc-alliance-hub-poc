@@ -98,6 +98,13 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
+      # Prestige inputs of every champion. One file at a time with a pause (about two minutes
+      # the first time, almost nothing after), and it writes nothing if the data looks wrong.
+      - name: Import prestige data
+        run: pnpm --filter @mcoc/game-data import:prestige
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
   e2e:
     name: End-to-end tests
     needs: migrate
