@@ -21,7 +21,7 @@ import { ConfirmRemoveDialog, EntryDialog } from "./entry-dialog";
 import { ImportDialog } from "./import/import-dialog";
 import { needsVerification } from "./import-merge";
 import { formatPrestige } from "./prestige";
-import type { ChampionOption, RosterCardData } from "./types";
+import type { ChampionOption, OwnedEntry, RosterCardData } from "./types";
 import { VerifyDialog } from "./verify-dialog";
 
 type Editing = { kind: "add" } | { kind: "edit"; entry: RosterCardData } | undefined;
@@ -47,8 +47,8 @@ export function RosterBoard({
   /** Entries in the whole roster. */
   total: number;
   champions: ChampionOption[];
-  /** Champion and stars of every entry in the whole roster (not only the filtered ones). */
-  existing: { championId: number; stars: number }[];
+  /** Every entry in the whole roster (not only the filtered ones). */
+  existing: OwnedEntry[];
   canEdit: boolean;
   /** Officers and the hub admin: what deleting this roster would remove, with the member name. */
   deletion?: { memberName: string; preview: RosterDeletionPreview } | undefined;
@@ -156,6 +156,7 @@ export function RosterBoard({
           key={editing.kind === "edit" ? `edit-${editing.entry.id}` : "add"}
           memberId={memberId}
           champions={champions}
+          existing={existing}
           ascensionLimits={ascensionLimits}
           entry={editing.kind === "edit" ? editing.entry : undefined}
           open

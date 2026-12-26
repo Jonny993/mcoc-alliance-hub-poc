@@ -31,3 +31,9 @@ export interface ChampionOption {
   imageUrl: string | null;
   maxRarity: number | null;
 }
+
+/** What the add dialog knows about an entry the member already has. */
+export type OwnedEntry = Pick<
+  RosterCardData,
+  "championId" | "stars" | "rank" | "signature" | "ascension"
+>;

@@ -18,6 +18,7 @@ import {
 } from "@mcoc/ui/dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
 import { focusField } from "@mcoc/ui/lib/focus-field";
+import { Notice } from "@mcoc/ui/notice";
 import { Plus, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 
@@ -26,6 +27,7 @@ import type { AscensionLimits } from "@/features/game/limits";
 import { removeRosterEntry, saveRosterEntry, type RosterActionState } from "./actions";
 import { ChampionBuildTips } from "./champion-build-tips";
 import { ChampionPicker } from "./champion-picker";
+import { findOwned, ownedSummary } from "./owned";
 import {
   ascensionLabel,
   ascensionOptionsFor,
@@ -36,7 +38,7 @@ import {
   rankOptionsFor,
   starOptionsFor,
 } from "./schema";
-import type { ChampionOption, RosterCardData } from "./types";
+import type { ChampionOption, OwnedEntry, RosterCardData } from "./types";
 
 /** A new entry starts maxed: most champions in a roster are (clamped to the rarity chosen). */
 const MAX_DEFAULT = 200;
@@ -86,10 +88,14 @@ function submitWithoutReset(
  * editing, the champion and star level identify the entry and cannot change: to move an entry to
  * another star level, remove it and add it again. "Save and add another" keeps the dialog open
  * with the same stars, rank and ascension for quick bulk entry.
+ *
+ * Adding a champion the member already has at those stars would overwrite it, so the dialog says so,
+ * starts from the entry's own values and calls the save "Update".
  */
 export function EntryDialog({
   memberId,
   champions,
+  existing,
   entry,
   ascensionLimits,
   open,
@@ -99,6 +105,8 @@ export function EntryDialog({
   ascensionLimits: AscensionLimits;
   memberId: number;
   champions: readonly ChampionOption[];
+  /** Every entry of the member's roster. */
+  existing: readonly OwnedEntry[];
   /** The entry being edited; empty when adding. */
   entry: RosterCardData | undefined;
   open: boolean;
@@ -112,6 +120,17 @@ export function EntryDialog({
   const [ascension, setAscension] = useState(entry?.ascension ?? 0);
   const [signature, setSignature] = useState(String(entry?.signature ?? MAX_DEFAULT));
   const [signatureKey, setSignatureKey] = useState(0);
+  // Changes made on top of an entry the member already has. Kept apart from the choices above, so
+  // those still apply to the next new champion.
+  const [changes, setChanges] = useState<{
+    rank?: number;
+    signature?: string;
+    ascension?: number;
+  }>({});
+  const pick = (next: ChampionOption | undefined) => {
+    setPicked(next);
+    setChanges({});
+  };
 
   const champion: ChampionOption | undefined = entry ?? picked;
   // iOS opens the keyboard only for a focus that happens inside the tap. "Add another" saves first
@@ -123,7 +142,7 @@ export function EntryDialog({
       const result = await saveRosterEntry(previous, formData);
       if (result.ok) {
         if (formData.get("intent") === "another") {
-          setPicked(undefined);
+          pick(undefined);
           setSignature(String(MAX_DEFAULT));
           setSignatureKey((key) => key + 1);
         } else {
@@ -142,11 +161,21 @@ export function EntryDialog({
   const shownStars = starChoices.includes(stars) ? stars : (starChoices[0] ?? stars);
   // Ascension depends on the rarity: lower rarities have fewer levels, or none.
   const ascensionChoices = ascensionOptionsFor(shownStars, ascensionLimits);
+  const owned = !entry && champion ? findOwned(existing, champion.id, shownStars) : undefined;
+  const chosenRank = owned ? (changes.rank ?? owned.rank) : rank;
   const shownRank =
-    rank === undefined ? defaultRankFor(shownStars) : Math.min(rank, maxRankFor(shownStars));
+    chosenRank === undefined
+      ? defaultRankFor(shownStars)
+      : Math.min(chosenRank, maxRankFor(shownStars));
   const signatureMax = maxSignatureFor(shownStars);
-  const shownSignature = normalizeSignature(signature, signatureMax);
-  const shownAscension = Math.min(ascension, ascensionChoices.length - 1);
+  const shownSignature = normalizeSignature(
+    owned ? (changes.signature ?? String(owned.signature)) : signature,
+    signatureMax,
+  );
+  const shownAscension = Math.min(
+    owned ? (changes.ascension ?? owned.ascension) : ascension,
+    ascensionChoices.length - 1,
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -213,13 +242,19 @@ export function EntryDialog({
                   </p>
                 </div>
                 {!entry && (
-                  <Button size="sm" onClick={() => setPicked(undefined)}>
+                  <Button size="sm" onClick={() => pick(undefined)}>
                     Change
                   </Button>
                 )}
               </div>
             ) : (
-              <ChampionPicker champions={champions} onPick={setPicked} />
+              <ChampionPicker champions={champions} onPick={pick} />
+            )}
+
+            {owned && (
+              <Notice role="status" className="text-small text-fg p-3">
+                Already in this roster: {ownedSummary(owned)}
+              </Notice>
             )}
 
             <div className="grid grid-cols-2 gap-3">
@@ -227,7 +262,10 @@ export function EntryDialog({
                 <NativeSelect
                   name="stars"
                   value={shownStars}
-                  onChange={(event) => setStars(Number(event.target.value))}
+                  onChange={(event) => {
+                    setStars(Number(event.target.value));
+                    setChanges({});
+                  }}
                 >
                   {starChoices.map((value) => (
                     <option key={value} value={value}>
@@ -240,7 +278,11 @@ export function EntryDialog({
                 <NativeSelect
                   name="rank"
                   value={shownRank}
-                  onChange={(event) => setRank(Number(event.target.value))}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (owned) setChanges((current) => ({ ...current, rank: value }));
+                    else setRank(value);
+                  }}
                 >
                   {rankOptionsFor(shownStars).map((value) => (
                     <option key={value} value={value}>
@@ -259,9 +301,11 @@ export function EntryDialog({
                   autoComplete="off"
                   onFocus={(event) => event.currentTarget.select()}
                   value={shownSignature}
-                  onChange={(event) =>
-                    setSignature(normalizeSignature(event.target.value, signatureMax))
-                  }
+                  onChange={(event) => {
+                    const value = normalizeSignature(event.target.value, signatureMax);
+                    if (owned) setChanges((current) => ({ ...current, signature: value }));
+                    else setSignature(value);
+                  }}
                 />
               </Field>
               <Field label="Ascension">
@@ -272,7 +316,11 @@ export function EntryDialog({
                   name={ascensionChoices.length > 1 ? "ascension" : undefined}
                   value={shownAscension}
                   disabled={ascensionChoices.length === 1}
-                  onChange={(event) => setAscension(Number(event.target.value))}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (owned) setChanges((current) => ({ ...current, ascension: value }));
+                    else setAscension(value);
+                  }}
                 >
                   {ascensionChoices.map((value) => (
                     <option key={value} value={value}>
@@ -294,14 +342,14 @@ export function EntryDialog({
 
           <DialogFooter message={<Feedback state={state} />}>
             <Button type="submit" variant="primary" loading={pending} disabled={!champion}>
-              Save
+              {owned ? "Update" : "Save"}
             </Button>
             {!entry && (
               <Button
                 type="submit"
                 name="intent"
                 value="another"
-                aria-label="Save and add another"
+                aria-label={`${owned ? "Update" : "Save"} and add another`}
                 onClick={() => {
                   if (keyboardHolder.current) focusField(keyboardHolder.current);
                 }}
