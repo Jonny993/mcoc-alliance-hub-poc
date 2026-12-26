@@ -769,17 +769,18 @@ export function DetailsSynergies({ synergies }: { synergies: readonly DetailsSyn
             className="rounded-card border-line group border"
           >
             <summary className="min-h-touch-target text-control text-fg flex cursor-pointer list-none items-center gap-2 px-3 py-2">
-              <span className="min-w-0 flex-1 truncate">{synergy.name}</span>
+              <span className="max-w-[70%] flex-none">{synergy.name}</span>
               {only && (
-                <span className="flex max-w-[55%] min-w-0 items-center gap-1.5">
+                <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
                   <span className="flex shrink-0 -space-x-2">
                     {synergy.partners.slice(0, 3).map((partner) => (
                       <PartnerAvatar key={partner.name} partner={partner} />
                     ))}
                   </span>
-                  <span className="text-caption text-fg-muted min-w-0 truncate">
-                    {rest.length === 0 ? only.name : `${only.name} +${rest.length}`}
-                  </span>
+                  <span className="text-caption text-fg-muted min-w-0 truncate">{only.name}</span>
+                  {rest.length > 0 && (
+                    <span className="text-caption text-fg-muted shrink-0">+{rest.length}</span>
+                  )}
                 </span>
               )}
             </summary>
