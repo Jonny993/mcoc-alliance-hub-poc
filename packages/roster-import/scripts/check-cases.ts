@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { PortraitIndex, readScreenshot, type RgbaImage } from "../src/index";
 import { createTesseractReader } from "../src/tesseract-reader";
-import { compareCards, type CardResult } from "../src/compare-cases";
+import { compareCards, describe, type CardResult } from "../src/compare-cases";
 import { loadImage } from "./load-image";
 
 const data = fileURLToPath(new URL("../../../.data/", import.meta.url));
@@ -127,6 +127,9 @@ for (const file of only.length > 0 ? only : files) {
   if (!before) {
     unsaved++;
     console.log(`new     ${file}: ${results.original.length} cards, nothing saved yet`);
+    // Listed so that they can be checked against the picture before accepting them.
+    for (const [i, card] of results.original.entries())
+      console.log(`  ${i + 1}. ${describe(card)}`);
     continue;
   }
   const lines: string[] = [];

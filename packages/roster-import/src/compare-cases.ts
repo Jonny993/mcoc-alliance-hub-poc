@@ -22,7 +22,7 @@ const FIELDS = [
 
 const value = (n: number | null) => (n === null ? "?" : String(n));
 const name = (card: CardResult) => `${card.champion} ${card.stars}*`;
-const describe = (card: CardResult) =>
+export const describe = (card: CardResult) =>
   `${name(card)} ${FIELDS.map(([letter, field]) => letter + value(card[field])).join(" ")}`;
 const same = (a: CardResult, b: CardResult) => describe(a) === describe(b);
 
