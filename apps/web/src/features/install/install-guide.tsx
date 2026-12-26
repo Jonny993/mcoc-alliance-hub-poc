@@ -27,7 +27,7 @@ const manualSteps: Record<Platform, GuideStep[]> = {
   ios: [
     {
       title: "Tap the Share button",
-      body: "It is in the Safari toolbar.",
+      body: "It is next to the address bar. In Safari it may be inside the ⋯ or ☰ menu.",
       icon: <Share />,
     },
     {
