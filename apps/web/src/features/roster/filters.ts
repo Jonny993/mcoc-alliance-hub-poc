@@ -14,7 +14,15 @@ import {
 import { needsVerification } from "./import-merge";
 import type { RosterCardData } from "./types";
 
-export const rosterSortKeys = ["stars", "rank", "signature", "ascension", "name", "class"] as const;
+export const rosterSortKeys = [
+  "prestige",
+  "stars",
+  "rank",
+  "signature",
+  "ascension",
+  "name",
+  "class",
+] as const;
 export type RosterSortKey = (typeof rosterSortKeys)[number];
 export type { SortDirection };
 export type SortCriterion = GenericSortCriterion<RosterSortKey>;
@@ -26,6 +34,7 @@ export const rosterSortLabels: Record<RosterSortKey, string> = {
   ascension: "Ascension",
   name: "Name",
   class: "Class",
+  prestige: "Prestige",
 };
 
 /** The direction a criterion starts with: best first for the numbers, A to Z for names and classes. */
@@ -33,13 +42,8 @@ export function naturalDirection(key: RosterSortKey): SortDirection {
   return key === "name" || key === "class" ? "asc" : "desc";
 }
 
-/** The default order: rarity, rank, ascension and signature, best first. */
-export const defaultRosterSort: readonly SortCriterion[] = [
-  { key: "stars", direction: "desc" },
-  { key: "rank", direction: "desc" },
-  { key: "ascension", direction: "desc" },
-  { key: "signature", direction: "desc" },
-];
+/** The default order: highest prestige first. */
+export const defaultRosterSort: readonly SortCriterion[] = [{ key: "prestige", direction: "desc" }];
 
 export interface RosterFilters {
   /** Empty lists mean "no filter on this". Several values of one filter are alternatives (7★ or 6★). */
@@ -273,11 +277,13 @@ const compareBy: Record<RosterSortKey, (a: RosterCardData, b: RosterCardData) =>
   ascension: (a, b) => a.ascension - b.ascension,
   name: (a, b) => a.name.localeCompare(b.name),
   class: (a, b) => compareClasses(a.championClass, b.championClass),
+  // An entry without data counts as the lowest, so it ends up last when the best come first.
+  prestige: (a, b) => (a.prestige ?? -1) - (b.prestige ?? -1),
 };
 
 /**
- * Sorts by the criteria in order. Whatever they leave tied falls back to the default order (rarity, rank,
- * signature, ascension, best first), then to the name. (Prestige would be better, but it is not known yet.)
+ * Sorts by the criteria in order. Whatever they leave tied falls back to the default order (highest
+ * prestige first), then to the name.
  */
 export function sortRoster(
   entries: readonly RosterCardData[],

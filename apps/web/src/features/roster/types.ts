@@ -17,6 +17,8 @@ export interface RosterCardData {
   /** Guessed by an import, not read or typed: still to verify. */
   rankEstimated: boolean;
   signatureEstimated: boolean;
+  /** Prestige of this rarity, rank, signature and ascension; null when there is no data for it. */
+  prestige: number | null;
 }
 
 /** A champion that can be added to a roster. */

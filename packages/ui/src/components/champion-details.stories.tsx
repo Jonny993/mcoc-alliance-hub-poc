@@ -8,6 +8,7 @@ import {
   DetailsHits,
   DetailsRotation,
   DetailsPills,
+  DetailsPrestige,
   DetailsRelics,
   DetailsStats,
   DetailsSubheading,
@@ -268,5 +269,36 @@ export const KitBlocks: Story = {
         ]}
       />
     </div>
+  ),
+};
+
+const prestigeValues = (base: number) => Array.from({ length: 201 }, (_, i) => base + i * 50);
+
+/** Made-up numbers: the real ones come from the database. */
+export const Prestige: Story = {
+  render: () => (
+    <Frame>
+      <ChampionDetails
+        championClass="cosmic"
+        title={<h2>Champion</h2>}
+        sections={[
+          {
+            id: "prestige",
+            title: "Prestige",
+            content: (
+              <DetailsPrestige
+                entries={[
+                  { stars: 7, rank: 6, ascension: 0, values: prestigeValues(40000) },
+                  { stars: 7, rank: 6, ascension: 1, values: prestigeValues(43000) },
+                  { stars: 7, rank: 5, ascension: 0, values: prestigeValues(30000) },
+                  { stars: 7, rank: 5, ascension: 1, values: prestigeValues(32000) },
+                  { stars: 6, rank: 5, ascension: 0, values: prestigeValues(20000) },
+                ]}
+              />
+            ),
+          },
+        ]}
+      />
+    </Frame>
   ),
 };

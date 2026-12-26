@@ -992,3 +992,112 @@ export function DetailsHits({
     </div>
   );
 }
+
+export interface DetailsPrestigeEntry {
+  stars: number;
+  rank: number;
+  ascension: number;
+  /** Prestige at each signature level: the index is the level, so `values[200]` is signature 200. */
+  values: readonly number[];
+}
+
+const prestigeSteps = [0, 100, 200];
+
+/**
+ * Prestige of a champion for the rarity, rank, ascension and signature the player picks. The
+ * numbers come ready from the server, one list per combination, so nothing is calculated here.
+ * Starts on the highest rarity, rank and ascension, at the highest signature.
+ */
+export function DetailsPrestige({ entries }: { entries: readonly DetailsPrestigeEntry[] }) {
+  const stars = [...new Set(entries.map((entry) => entry.stars))].sort((a, b) => b - a);
+  const best = entries.reduce<DetailsPrestigeEntry | undefined>(
+    (top, entry) =>
+      !top ||
+      entry.stars > top.stars ||
+      (entry.stars === top.stars &&
+        (entry.rank > top.rank || (entry.rank === top.rank && entry.ascension > top.ascension)))
+        ? entry
+        : top,
+    undefined,
+  );
+  const [pickedStars, setStars] = useState(best?.stars);
+  const [pickedRank, setRank] = useState(best?.rank);
+  const [pickedAscension, setAscension] = useState(best?.ascension);
+  const [signature, setSignature] = useState<number | null>(null);
+  if (!best || pickedStars === undefined) return null;
+
+  const ofStars = entries.filter((entry) => entry.stars === pickedStars);
+  const ranks = [...new Set(ofStars.map((entry) => entry.rank))].sort((a, b) => a - b);
+  const rank = ranks.includes(pickedRank ?? -1) ? pickedRank! : ranks[ranks.length - 1]!;
+  const ofRank = ofStars.filter((entry) => entry.rank === rank);
+  const ascensions = [...new Set(ofRank.map((entry) => entry.ascension))].sort((a, b) => a - b);
+  const ascension = ascensions.includes(pickedAscension ?? -1)
+    ? pickedAscension!
+    : ascensions[ascensions.length - 1]!;
+  const entry = ofRank.find((candidate) => candidate.ascension === ascension)!;
+  const maxSignature = entry.values.length - 1;
+  const level = Math.min(signature ?? maxSignature, maxSignature);
+  const steps = [
+    ...new Set([...prestigeSteps.filter((step) => step <= maxSignature), maxSignature]),
+  ];
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div role="group" aria-label="Rarity" className="flex flex-wrap gap-2">
+        {stars.map((value) => (
+          <Chip key={value} selected={value === pickedStars} onClick={() => setStars(value)}>
+            {value}★
+          </Chip>
+        ))}
+      </div>
+      <div role="group" aria-label="Rank" className="flex flex-wrap gap-2">
+        {ranks.map((value) => (
+          <Chip key={value} selected={value === rank} onClick={() => setRank(value)}>
+            R{value}
+          </Chip>
+        ))}
+      </div>
+      {ascensions.length > 1 && (
+        <div role="group" aria-label="Ascension" className="flex flex-wrap gap-2">
+          {ascensions.map((value) => (
+            <Chip key={value} selected={value === ascension} onClick={() => setAscension(value)}>
+              {value === 0 ? "None" : `A${value}`}
+            </Chip>
+          ))}
+        </div>
+      )}
+      <div className="border-line bg-surface-2 rounded-card flex flex-col gap-2 border p-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-caption text-fg-muted">Signature {level}</span>
+          <span
+            aria-live="polite"
+            className="text-accent-ink text-2xl font-bold tabular-nums"
+            data-testid="prestige-value"
+          >
+            {entry.values[level]!.toLocaleString("en-US")}
+          </span>
+        </div>
+        <input
+          type="range"
+          aria-label="Signature level"
+          min={0}
+          max={maxSignature}
+          step={1}
+          value={level}
+          onChange={(event) => setSignature(Number(event.target.value))}
+          className="accent-accent h-8 w-full cursor-pointer"
+        />
+      </div>
+      <ul className="border-line divide-line rounded-card divide-y overflow-hidden border">
+        {steps.map((step) => (
+          <li key={step} className="flex min-h-11 items-center justify-between gap-3 px-3 py-2">
+            <span className="text-control text-fg">Signature {step}</span>
+            <span className="text-control text-fg tabular-nums">
+              {entry.values[step]!.toLocaleString("en-US")}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

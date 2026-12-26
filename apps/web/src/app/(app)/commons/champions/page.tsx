@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChampionCard, championClassLabels } from "@mcoc/ui/champion-card";
 import { Button } from "@mcoc/ui/button";
 import { Chip, ChipCount, ChipDot } from "@mcoc/ui/chip";
+import { DetailsPrestige } from "@mcoc/ui/champion-details";
 import { PageTitle } from "@mcoc/ui/page-title";
 
 import { ChampionDialog, type Neighbour } from "@/features/catalog/champion-dialog";
@@ -17,6 +18,8 @@ import {
   parseCatalogFilters,
   sortCatalog,
 } from "@/features/catalog/filters";
+import { getAscensionLimits } from "@/features/game/queries";
+import { prestigeTableFor } from "@/features/roster/prestige-data";
 import { FilterPending } from "@/features/shared/filter-pending";
 import { LinkPending } from "@/features/shared/link-pending";
 import { SortChips, SortReset } from "@/features/shared/sort-chips";
@@ -58,6 +61,10 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
   } catch (error) {
     console.error("Champion catalog unavailable", error);
   }
+
+  const prestigeEntries = detail
+    ? await prestigeTableFor(detail.championId, await getAscensionLimits(), detail.ascendable)
+    : [];
 
   const hrefFor = (champion?: string) => {
     const query = new URLSearchParams(catalogQuery({ ...listFilters, champion })).toString();
@@ -218,6 +225,9 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
           closeHref={hrefFor(undefined)}
           previous={neighbour(-1)}
           next={neighbour(1)}
+          prestige={
+            prestigeEntries.length > 0 ? <DetailsPrestige entries={prestigeEntries} /> : undefined
+          }
         />
       )}
     </div>

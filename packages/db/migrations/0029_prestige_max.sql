@@ -1,0 +1,1 @@
+ALTER TABLE "champion_prestige" ADD COLUMN IF NOT EXISTS "max_prestige" integer;

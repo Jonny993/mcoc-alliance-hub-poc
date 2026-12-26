@@ -1,7 +1,6 @@
 import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { z } from "zod";
 
-import { compareClasses } from "@/lib/class-order";
 import {
   cycleSort,
   parseSortParam,
@@ -11,23 +10,23 @@ import {
   type SortDirection,
 } from "@/lib/multi-sort";
 
-export const catalogSorts = ["rarity", "name", "class"] as const;
+export const catalogSorts = ["prestige", "rarity", "name"] as const;
 export type CatalogSort = (typeof catalogSorts)[number];
 export type CatalogSortCriterion = SortCriterion<CatalogSort>;
 export const catalogSortLabels: Record<CatalogSort, string> = {
+  prestige: "Prestige",
   rarity: "Highest rarity",
   name: "Name",
-  class: "Class",
 };
 
-/** Best first for the rarity, A to Z for names and classes: the same rule as the roster. */
+/** Best first for prestige and rarity, A to Z for names: the same rule as the roster. */
 export function catalogNaturalDirection(key: CatalogSort): SortDirection {
-  return key === "rarity" ? "desc" : "asc";
+  return key === "name" ? "asc" : "desc";
 }
 
-/** The default order: highest rarity first, then by name. */
+/** The default order: the highest prestige a champion can reach, then by name. */
 export const defaultCatalogSort: readonly CatalogSortCriterion[] = [
-  { key: "rarity", direction: "desc" },
+  { key: "prestige", direction: "desc" },
 ];
 
 export const cycleCatalogSort = (sort: readonly CatalogSortCriterion[], key: CatalogSort) =>
@@ -101,14 +100,19 @@ export function catalogQuery(filters: CatalogParams): Record<string, string> {
   return query;
 }
 
-/** Sorts by the criteria in order; ties fall back to highest rarity first, then the name. */
+/** Sorts by the criteria in order; ties fall back to highest prestige first, then the name. */
 export function sortCatalog<
-  T extends { name: string; championClass: ChampionClass; maxRarity: number | null },
+  T extends {
+    name: string;
+    championClass: ChampionClass;
+    maxRarity: number | null;
+    maxPrestige?: number | null | undefined;
+  },
 >(champions: readonly T[], sort: readonly CatalogSortCriterion[] = defaultCatalogSort): T[] {
   const compareBy: Record<CatalogSort, (a: T, b: T) => number> = {
-    rarity: (a, b) => (a.maxRarity ?? 0) - (b.maxRarity ?? 0),
+    prestige: (a, b) => (a.maxPrestige ?? -1) - (b.maxPrestige ?? -1),
     name: (a, b) => a.name.localeCompare(b.name),
-    class: (a, b) => compareClasses(a.championClass, b.championClass),
+    rarity: (a, b) => (a.maxRarity ?? 0) - (b.maxRarity ?? 0),
   };
   return sortByCriteria(champions, [...sort, ...defaultCatalogSort], compareBy, (a, b) =>
     a.name.localeCompare(b.name),

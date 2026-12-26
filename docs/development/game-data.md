@@ -48,6 +48,7 @@ as the prestige one, only has to pass its own `load` and `validate`.
 - Saved by `import:gg`: the data files (`mcoc-gg-<name>.json`), every champion kit
   (`mcoc-gg-kits.json`), the how-to-play pages (`mcoc-gg-howtoplay.json`), and the page itself:
   stylesheet, template and scripts (`mcoc-gg-page-*`, which hold the colours and section order).
+- Saved by `import:prestige`: `kabam-prestige.json`, the champion list, the shared file and every champion file as served, with their entity tags. A file is skipped only when both the database and the saved copy hold the same version; when the site or one file fails, the saved copy is used.
 - The art and icons were already kept the same way (`assets:backup`, private Blob).
 
 ## Tags and abilities
