@@ -664,18 +664,28 @@ export interface DetailsRelicSpec {
   imageUrl?: string | null | undefined;
 }
 
-/** The relic picture, hidden when there is none or it fails to load. */
+/** The relic picture on a round, class-coloured backdrop; the art may stand out of the circle. */
 function RelicArt({ url }: { url?: string | null | undefined }) {
   const [failed, setFailed] = useState(false);
-  if (!url || failed) return <span aria-hidden className="size-[92px] shrink-0" />;
   return (
-    <img
-      src={url}
-      alt=""
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="size-[92px] shrink-0 object-contain"
-    />
+    <span
+      aria-hidden
+      className="relative block size-20 shrink-0 rounded-full border-2 border-[var(--cls)]"
+      style={{
+        background:
+          "radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--cls) 38%, var(--surface)) 0%, var(--surface) 100%)",
+      }}
+    >
+      {url && !failed && (
+        <img
+          src={url}
+          alt=""
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className="absolute inset-0 size-full scale-[1.12] object-contain"
+        />
+      )}
+    </span>
   );
 }
 
@@ -713,7 +723,7 @@ function relicTiles(relic: DetailsRelicSpec): { name: string; iconUrl: string; c
 export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] }) {
   if (relics.length === 0) return null;
   return (
-    <ul aria-label="Recommended relics" className="flex flex-wrap gap-x-4 gap-y-4">
+    <ul aria-label="Recommended relics" className="flex flex-wrap gap-x-2.5 gap-y-3">
       {relics.map((relic, index) => {
         const tiles = relicTiles(relic);
         return (
@@ -734,14 +744,13 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
               {tiles.map((tile) => (
                 <span
                   key={tile.name}
-                  className="flex size-7 items-center justify-center rounded-[6px]"
+                  className="flex size-6 items-center justify-center rounded-[6px]"
                   style={{ background: tile.color }}
                 >
                   <img src={tile.iconUrl} alt={tile.name} className="size-[70%]" />
                 </span>
               ))}
             </span>
-            {tiles.length === 0 && <span className="text-caption text-fg-muted">{relic.name}</span>}
           </li>
         );
       })}

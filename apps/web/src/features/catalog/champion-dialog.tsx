@@ -130,14 +130,14 @@ export function ChampionDialog({
       chip: "Relics",
       content: champion.relics.length > 0 && (
         <DetailsRelics
-          relics={champion.relics.map((relic, index) => ({
+          relics={champion.relics.map((relic) => ({
             name: relic.name,
             type: relic.relicType,
             striker: relic.striker,
             innate: relic.innate,
             abilities: relic.abilities,
             attributes: relic.attributes,
-            picks: index === 0 ? relic.picks : [],
+            picks: relic.picks,
             imageUrl: relic.imageUrl,
           }))}
         />

@@ -192,7 +192,7 @@ export const championSynergies = pgTable(
 export const gameEffects = pgTable(
   "game_effects",
   {
-    /** "ability", "immunity" (named "<Name> Immunity", as in the champion lists) or "focus". */
+    /** "ability", "immunity" (named "<Name> Immunity", as in the champion lists), "focus" or "relic-attribute". */
     kind: text().notNull(),
     name: text().notNull(),
     icon: text().notNull(),

@@ -222,11 +222,20 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
         : { name };
     }),
   }));
+  const relicAttributes = new Map<string, RelicEffect>(
+    effectRows
+      .filter((effect) => effect.kind === "relic-attribute")
+      .map((effect) => [
+        effect.name,
+        { name: effect.name, description: effect.description ?? "", icon: effect.icon },
+      ]),
+  );
   const wanted = new Set(row.abilities);
   const extra = focusRow[0];
   const focus = { attack: extra?.attack ?? null, defense: extra?.defense ?? null };
   const effects: Record<string, EffectInfo> = {};
   for (const effect of effectRows) {
+    if (effect.kind === "relic-attribute") continue;
     const key =
       effect.kind === "focus"
         ? [focus.attack, focus.defense].includes(effect.name)
@@ -253,7 +262,15 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
     relics: recommended.map(({ image, ...relic }) => ({
       ...relic,
       abilities: relic.abilities.map(withIcon),
-      attributes: relic.attributes.map(withIcon),
+      // A picked attribute need not be one of the relic's own: add it from the game's list.
+      attributes: [
+        ...relic.attributes,
+        ...relic.picks.flatMap((name) => {
+          const known = [...relic.abilities, ...relic.attributes].some((e) => e.name === name);
+          const found = relicAttributes.get(name);
+          return known || !found ? [] : [found];
+        }),
+      ].map(withIcon),
       innate: relic.innate ? withIcon(relic.innate) : null,
       imageUrl: image ? relicImageUrl(image) : null,
     })),

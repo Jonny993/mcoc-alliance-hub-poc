@@ -77,7 +77,7 @@ export interface SynergyRecord {
 }
 
 export interface EffectRecord {
-  kind: "ability" | "immunity" | "focus";
+  kind: "ability" | "immunity" | "focus" | "relic-attribute";
   name: string;
   /** Icon file name, without extension (`gg-icons/<icon>.svg`). */
   icon: string;
@@ -497,6 +497,13 @@ export function parseGgData(
       name: `${plain(row.name)} Immunity`,
       icon: plain(row.class),
       description: null,
+    })),
+    // The attributes a Battlecast can pick: a champion's pick may not be among the relic's own.
+    ...rows(files.relics_attributes).map((row) => ({
+      kind: "relic-attribute" as const,
+      name: plain(row.name),
+      icon: plain(row.icon),
+      description: plain(row.desc) || null,
     })),
     ...rows(files.focus).map((row) => ({
       kind: "focus" as const,
