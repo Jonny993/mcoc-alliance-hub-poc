@@ -28,6 +28,10 @@ Rules for AI agents working on this repository. Read this file and [`docs/README
 8. Before every commit, review `git status` and the staged diff; stage only files that belong to the change.
 9. Update documentation in the same pull request as the change. A new significant decision requires a new ADR.
 
+## Screenshot import
+
+A change to `packages/roster-import` runs `pnpm import:check` before the pull request and reports the summary. The pictures are private (`.data/import-cases/`, never committed); how to use it is in the [package README](packages/roster-import/README.md#checking-old-cases).
+
 ## UI components
 
 - **Reuse first.** Build every page and feature from the existing components in `packages/ui` ([UI package](docs/development/ui.md)). Before writing any UI, look for the component, or the screen, that already does the job.
