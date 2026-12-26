@@ -100,6 +100,12 @@ export const FilterChips: Story = {
 
 export const PrestigeTotal: Story = {
   render: () => (
-    <SummaryBar label="Prestige · top 30" value="37.230" note="4 without data" count={55} />
+    <SummaryBar
+      label="Prestige · top 30"
+      value="37.230"
+      note="4 without data"
+      count={55}
+      countLabel="Champions"
+    />
   ),
 };

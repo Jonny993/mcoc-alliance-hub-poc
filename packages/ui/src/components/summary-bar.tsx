@@ -10,15 +10,28 @@ export interface SummaryBarProps extends Omit<ComponentProps<"div">, "children">
   note?: ReactNode;
   /** A count at the end, for example the number of cards. */
   count?: ReactNode;
+  /** What the count is, shown above it where there is room. */
+  countLabel?: string;
 }
 
 /**
- * A total that stays at the bottom of the screen while the list above it scrolls: full width and
- * opaque, so nothing shows through or around it, above the bottom menu on a phone. Place it at the
- * end of the page content (it cancels the page's extra bottom space, so it ends flush on the menu).
- * On a short screen (a phone in landscape) it is a single line.
+ * A total that stays at the bottom of the screen while the list above it scrolls. Place it at the
+ * end of the page content.
+ *
+ * On a phone it is full width and opaque, so nothing shows through or around it, above the bottom
+ * menu (it cancels the page's extra bottom space, so it ends flush on the menu); in landscape it is
+ * a single line. From the tablet up it is a compact floating box at the bottom right, inside the
+ * content edges, with the count under its label.
  */
-export function SummaryBar({ label, value, note, count, className, ...props }: SummaryBarProps) {
+export function SummaryBar({
+  label,
+  value,
+  note,
+  count,
+  countLabel,
+  className,
+  ...props
+}: SummaryBarProps) {
   return (
     <div
       data-slot="summary-bar"
@@ -29,6 +42,9 @@ export function SummaryBar({ label, value, note, count, className, ...props }: S
         "md:bottom-0 md:-mx-6 md:-mb-8 md:border-b-0 md:px-6 md:pb-4 lg:-mx-8 lg:px-8",
         // A phone in landscape: one thin line, so the list keeps the height.
         "short:pt-1.5 short:pb-1.5",
+        // From the tablet up (never a phone in landscape): a floating box, in line with the content.
+        "md:not-short:bottom-4 md:not-short:mx-0 lg:not-short:mx-0 lg:not-short:px-5 md:not-short:-mb-4 md:not-short:w-fit md:not-short:gap-5 md:not-short:self-end",
+        "md:not-short:rounded-card md:not-short:border md:not-short:px-5 md:not-short:py-2.5 md:not-short:shadow-xl md:not-short:shadow-black/30",
         className,
       )}
       {...props}
@@ -41,8 +57,15 @@ export function SummaryBar({ label, value, note, count, className, ...props }: S
       </div>
       {note && <span className="text-caption text-fg-muted min-w-0 truncate">{note}</span>}
       {count !== undefined && (
-        <span className="border-line bg-surface-2 text-small ml-auto rounded-sm border px-2 py-0.5 tabular-nums">
-          {count}
+        <span className="md:not-short:border-line md:not-short:border-l md:not-short:pl-5 ml-auto flex flex-col">
+          {countLabel && (
+            <span className="text-caption text-fg-muted md:not-short:block hidden">
+              {countLabel}
+            </span>
+          )}
+          <span className="border-line bg-surface-2 text-small md:not-short:text-stat md:not-short:border-0 md:not-short:bg-transparent md:not-short:p-0 rounded-sm border px-2 py-0.5 tabular-nums">
+            {count}
+          </span>
         </span>
       )}
     </div>

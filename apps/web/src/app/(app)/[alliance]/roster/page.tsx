@@ -268,6 +268,7 @@ export default async function RosterPage({
           value={formatPrestige(prestige.value)}
           note={prestige.missing > 0 ? `${prestige.missing} without data` : undefined}
           count={roster.length}
+          countLabel="Champions"
           aria-label="Prestige of the whole roster"
         />
       )}

@@ -7,12 +7,19 @@ import { SummaryBar } from "./summary-bar";
 describe("SummaryBar", () => {
   it("renders the label, the figure, the note and the count", () => {
     const html = renderToString(
-      <SummaryBar label="Prestige" value="37.230" note="4 without data" count={55} />,
+      <SummaryBar
+        label="Prestige"
+        value="37.230"
+        note="4 without data"
+        count={55}
+        countLabel="Champions"
+      />,
     );
     expect(html).toContain("Prestige");
     expect(html).toContain("37.230");
     expect(html).toContain("4 without data");
     expect(html).toContain(">55<");
+    expect(html).toContain(">Champions<");
     expect(html).toContain('data-slot="summary-bar"');
   });
 
