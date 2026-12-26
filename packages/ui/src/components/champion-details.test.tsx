@@ -167,7 +167,11 @@ describe("DetailsSynergies", () => {
     render(
       <DetailsSynergies
         synergies={[
-          { name: "True North", description: "Northstar: A.\nIceman: B.", partners: ["Iceman"] },
+          {
+            name: "True North",
+            description: "Northstar: A.\nIceman: B.",
+            partners: [{ name: "Iceman" }],
+          },
         ]}
       />,
     );

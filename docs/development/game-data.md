@@ -33,6 +33,23 @@ The workflow `.github/workflows/weekly-refresh.yml` runs every Thursday at 06:00
 - Stats and relics (second source): `pnpm --filter @mcoc/game-data import:gg` (run by `pnpm db:refresh`, CI and the weekly refresh right after the champion import) downloads nine static JSON files from mcoc.gg (champions, relics, relic abilities and attributes, abilities, immunities, tags, synergies, stat focus): numbers and game text. It writes `champion_stats` (base stats and stat focus; the rank is computed when shown), `champion_synergies` (given and received, with the partner champions), `relics` and `champion_relics` (best pick first, with the Battlecast ability and attributes to pick), the champion's "how to play" rotations (`html/howtoplay/<image>.html`, about one champion in five has one; moves are stored as `{Special 2}`) the basic hits and the kit (`json/champions/<image>.json`, one request per champion: the champion's own text in titled blocks, plus the ability, immunity, reaction and counter tiles that point into it, with their glossary, kit lines, synergy and the champions it is strong or weak against), and sets `champions.tags` and `abilities` wherever mcoc.gg lists them (it comes first; the wiki's stay for champions it lists nothing for; immunities become "<Name> Immunity"; only playstyle, alignment and origin tags are used). The wiki's "How to use" notes are shown only for champions without a rotation. Champions are matched by slug with a few aliases; source rows with no wiki page (class variants of bots) are listed and skipped. It never deletes champions and stops without writing if the source looks incomplete. It also writes `game_effects` (icon and the game's explanation of each ability, immunity and stat focus) and the towers rating. Relic art and the effect icons are Kabam art: `assets:backup` saves them to `.data/assets/relics/` and `.data/assets/gg-icons/`, `assets:optimize` makes 256px WebP and `assets:upload` sends it to the private Blob store (`relics/<image>.webp`, `gg-icons/<icon>.svg`, only what the store lacks), like the portraits; nothing is committed. Run it after `import:champions`, which writes the wiki's tags and abilities first.
 - Ascension limits are not refreshed: the wiki only has the ascendable flag. The hub admin sets the highest level for 7★ and for 4★ to 6★ in **Game settings** (stored in `app_meta`, defaults A4 and A1). The database accepts up to A9. Screenshot imports only read the digits 1 to 4.
 
+## Saved copies of the source
+
+Whatever a source serves is also kept by us, in case the site changes or closes (Jonathan's ask,
+2026-12-26). `src/snapshot/store.ts` is the reusable mechanism: `store.fetch(name, load, validate)`
+runs the download, saves a good answer, and returns the last good copy when the site fails or
+answers empty or broken (a good copy is never overwritten by a bad answer). Another importer, such
+as the prestige one, only has to pass its own `load` and `validate`.
+
+- Folder: `.data/assets/optimized/snapshots/` (git-ignored, never committed: the repository is
+  public). `assets:upload` sends it to the private Blob store under `snapshots/`, replacing files
+  that changed. `import:gg` restores missing copies from the store first (needs the token), so the
+  weekly job still works if mcoc.gg is down.
+- Saved by `import:gg`: the data files (`mcoc-gg-<name>.json`), every champion kit
+  (`mcoc-gg-kits.json`), the how-to-play pages (`mcoc-gg-howtoplay.json`), and the page itself:
+  stylesheet, template and scripts (`mcoc-gg-page-*`, which hold the colours and section order).
+- The art and icons were already kept the same way (`assets:backup`, private Blob).
+
 ## Tags and abilities
 
 The wiki groups its champion categories: subcategories of `Category:Champion Tags` and `Category:Origin` become `champions.tags` (alignment, size, playstyle, affiliations, origin), subcategories of `Category:Ability` become `champions.abilities` (abilities, immunities, resistances). Everything else (class, tiers, maintenance categories) is ignored. The champion dialog in the app splits them into Playstyle, Abilities, Immunities, Resistances and Tags.

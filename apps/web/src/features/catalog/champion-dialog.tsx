@@ -103,6 +103,7 @@ export function ChampionDialog({
                           label: "Attack",
                           value: champion.focus.attack,
                           iconUrl: champion.effects[`focus:${champion.focus.attack}`]?.iconUrl,
+                          icon: champion.effects[`focus:${champion.focus.attack}`]?.icon,
                         },
                       ]
                     : []),
@@ -112,6 +113,7 @@ export function ChampionDialog({
                           label: "Defense",
                           value: champion.focus.defense,
                           iconUrl: champion.effects[`focus:${champion.focus.defense}`]?.iconUrl,
+                          icon: champion.effects[`focus:${champion.focus.defense}`]?.icon,
                         },
                       ]
                     : []),
@@ -252,20 +254,19 @@ export function ChampionDialog({
       ),
     },
     {
+      // One section whatever the source: the rotation from mcoc.gg, else the wiki's notes.
       id: "play",
-      title: "Rotation",
-      content: champion.howToPlay && <DetailsRotation blocks={champion.howToPlay} />,
-    },
-    {
-      id: "usage",
-      title: "How to use",
-      // The wiki notes only stand in for champions the source has no rotation for.
-      content: !champion.howToPlay && hasUsage && (
-        <div className="flex flex-col gap-3">
-          <DetailsNote text={champion.usageMechanics} />
-          <DetailsNote title="On attack" text={champion.usageAttacker} />
-          <DetailsNote title="On defense" text={champion.usageDefender} />
-        </div>
+      title: "How to play",
+      content: champion.howToPlay ? (
+        <DetailsRotation blocks={champion.howToPlay} />
+      ) : (
+        hasUsage && (
+          <div className="flex flex-col gap-3">
+            <DetailsNote text={champion.usageMechanics} />
+            <DetailsNote title="On attack" text={champion.usageAttacker} />
+            <DetailsNote title="On defense" text={champion.usageDefender} />
+          </div>
+        )
       ),
     },
   ];
@@ -285,7 +286,7 @@ export function ChampionDialog({
           description={<DialogDescription>{facts.join(" · ")}</DialogDescription>}
           hero={
             <div
-              className="rounded-card border-line relative flex aspect-[16/10] items-center justify-center overflow-hidden border md:aspect-square"
+              className="rounded-card border-line relative flex h-44 items-center justify-center overflow-hidden border md:aspect-square md:h-auto"
               style={{
                 background:
                   "radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--cls) 30%, var(--surface)) 0%, var(--bg) 75%)",
@@ -301,7 +302,7 @@ export function ChampionDialog({
                 src={portraitUrl}
                 fallbackSrc={champion.imageUrl}
                 alt={`${champion.name} portrait`}
-                className="absolute inset-0 size-full object-cover object-top md:object-contain"
+                className="absolute inset-0 size-full object-contain object-center"
               />
             </div>
           }

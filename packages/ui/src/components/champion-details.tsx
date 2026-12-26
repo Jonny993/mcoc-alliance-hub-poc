@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { cn } from "../lib/cn";
+import { ChampionAvatar } from "./champion-avatar";
 import { classColor, type ChampionClass } from "./champion-card";
 import { Chip } from "./chip";
 import { ClassIcon } from "./class-icon";
@@ -292,20 +293,31 @@ function IconChip({
   url,
   className,
   championClass,
+  tint,
 }: {
   url: string | undefined | null;
   className?: string;
   championClass?: ChampionClass | undefined;
+  /** A fixed gradient and border (the stat focus colours) instead of the class colour. */
+  tint?: FocusTint | undefined;
 }) {
   const [failed, setFailed] = useState(false);
   if (!url || failed) return null;
   return (
     <span
       aria-hidden
-      className={cn("flex shrink-0 items-center justify-center rounded-md", className)}
-      style={{
-        background: `color-mix(in srgb, ${championClass ? classColor(championClass) : "#4a5170"} 30%, #0b0e1a)`,
-      }}
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-md",
+        tint && "border",
+        className,
+      )}
+      style={
+        tint
+          ? { background: `linear-gradient(${tint.from}, ${tint.to})`, borderColor: tint.to }
+          : {
+              background: `color-mix(in srgb, ${championClass ? classColor(championClass) : "#4a5170"} 30%, #0b0e1a)`,
+            }
+      }
     >
       <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} className="size-3/4" />
     </span>
@@ -378,12 +390,37 @@ export function DetailsStats({
   );
 }
 
+interface FocusTint {
+  from: string;
+  to: string;
+}
+
+/** The colour of each stat focus tile, as mcoc.gg paints them (top, bottom of the gradient). */
+const focusTints: Record<string, FocusTint> = {
+  precision: { from: "#675818", to: "#d3b844" },
+  cruelty: { from: "#675818", to: "#d3b844" },
+  pierce: { from: "#511a61", to: "#ac46c9" },
+  physicalresist: { from: "#16632b", to: "#1b953f" },
+  special: { from: "#581649", to: "#992e7f" },
+  armor: { from: "#07545d", to: "#1194a3" },
+  protection: { from: "#0a441b", to: "#105e27" },
+  glance: { from: "#582113", to: "#99452d" },
+  energyresist: { from: "#442a50", to: "#84509c" },
+  bulwark: { from: "#093817", to: "#15af44" },
+  criticalpen: { from: "#133c4a", to: "#2c9ec4" },
+  energypen: { from: "#582113", to: "#99452d" },
+  physicalpen: { from: "#582113", to: "#99452d" },
+  adrenaline: { from: "#0d5b42", to: "#47a98a" },
+};
+
 export interface DetailsFocusRow {
   /** "Attack" or "Defense". */
   label: string;
   /** What to focus on ("Critical Rating"). */
   value: string;
   iconUrl?: string | undefined;
+  /** The source's icon name ("precision"): picks the tile colour. */
+  icon?: string | undefined;
 }
 
 /** Stat focus: one row per side with the stat to build and its icon. */
@@ -404,7 +441,12 @@ export function DetailsFocus({
         >
           <span className="text-control text-fg-muted">{row.label}</span>
           <span className="text-control text-fg">{row.value}</span>
-          <IconChip url={row.iconUrl} championClass={championClass} className="size-8" />
+          <IconChip
+            url={row.iconUrl}
+            championClass={championClass}
+            tint={row.icon ? focusTints[row.icon] : undefined}
+            className="size-8"
+          />
         </li>
       ))}
     </ul>
@@ -677,10 +719,18 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
   );
 }
 
+export interface DetailsSynergyPartner {
+  name: string;
+  /** Set when the champion is in the catalog: its portrait shows next to the name. */
+  championClass?: ChampionClass | undefined;
+  portraitUrl?: string | undefined;
+  imageUrl?: string | null | undefined;
+}
+
 export interface DetailsSynergySpec {
   name: string;
   description: string;
-  partners: readonly string[];
+  partners: readonly DetailsSynergyPartner[];
 }
 
 /** Synergies: the name, the champions to team with, and the effect of each. */
@@ -693,12 +743,25 @@ export function DetailsSynergies({ synergies }: { synergies: readonly DetailsSyn
           key={`${synergy.name}-${index}`}
           className="rounded-card border-line bg-surface-2 flex flex-col gap-1.5 border p-3"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-            <h4 className="text-body-strong text-fg">{synergy.name}</h4>
-            {synergy.partners.length > 0 && (
-              <span className="text-caption text-fg-muted">{synergy.partners.join(", ")}</span>
-            )}
-          </div>
+          <h4 className="text-body-strong text-fg">{synergy.name}</h4>
+          {synergy.partners.length > 0 && (
+            <ul className="flex flex-wrap gap-x-3 gap-y-1.5">
+              {synergy.partners.map((partner) => (
+                <li key={partner.name} className="flex min-w-0 items-center gap-1.5">
+                  {partner.championClass && partner.portraitUrl && (
+                    <ChampionAvatar
+                      name={partner.name}
+                      championClass={partner.championClass}
+                      portraitUrl={partner.portraitUrl}
+                      imageUrl={partner.imageUrl ?? null}
+                      className="size-6 border"
+                    />
+                  )}
+                  <span className="text-caption text-fg-muted">{partner.name}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {synergy.description.split("\n").map((line) => (
             <p key={line} className="text-control text-fg-muted">
               {line}

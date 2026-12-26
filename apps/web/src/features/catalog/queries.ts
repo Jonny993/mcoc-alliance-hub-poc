@@ -94,13 +94,22 @@ export type ChampionStat = StatRow & { iconUrl: string };
 
 export interface EffectInfo {
   iconUrl: string;
+  /** The source's icon name, which picks the colour of a stat focus tile. */
+  icon: string;
   description: string | null;
+}
+
+export interface SynergyPartner {
+  name: string;
+  championClass?: ChampionClass;
+  portraitUrl?: string;
+  imageUrl?: string | null;
 }
 
 export interface ChampionSynergy {
   name: string;
   description: string;
-  partners: string[];
+  partners: SynergyPartner[];
 }
 
 export interface RecommendedRelic {
@@ -138,7 +147,7 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
     .limit(1);
   if (!row) return null;
 
-  const [allStats, recommended, synergies, focusRow, effectRows] = await Promise.all([
+  const [allStats, recommended, storedSynergies, focusRow, effectRows] = await Promise.all([
     db()
       .select({ championId: championStats.championId, ...STAT_FIELDS })
       .from(championStats),
@@ -179,6 +188,34 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
       .limit(1),
     db().select().from(gameEffects),
   ]);
+  const partnerNames = [...new Set(storedSynergies.flatMap((synergy) => synergy.partners))];
+  const partnerRows =
+    partnerNames.length > 0
+      ? await db()
+          .select({
+            slug: champions.slug,
+            name: champions.name,
+            championClass: champions.championClass,
+            imageUrl: champions.imageUrl,
+          })
+          .from(champions)
+          .where(inArray(champions.name, partnerNames))
+      : [];
+  const partnerByName = new Map(partnerRows.map((partner) => [partner.name, partner]));
+  const synergies: ChampionSynergy[] = storedSynergies.map((synergy) => ({
+    ...synergy,
+    partners: synergy.partners.map((name) => {
+      const found = partnerByName.get(name);
+      return found
+        ? {
+            name,
+            championClass: found.championClass,
+            portraitUrl: championPortraitUrl(found.slug),
+            imageUrl: found.imageUrl,
+          }
+        : { name };
+    }),
+  }));
   const wanted = new Set(row.abilities);
   const extra = focusRow[0];
   const focus = { attack: extra?.attack ?? null, defense: extra?.defense ?? null };
@@ -193,7 +230,11 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
           ? effect.name
           : null;
     if (key) {
-      effects[key] = { iconUrl: effectIconUrl(effect.icon), description: effect.description };
+      effects[key] = {
+        iconUrl: effectIconUrl(effect.icon),
+        icon: effect.icon,
+        description: effect.description,
+      };
     }
   }
   const { id, ...champion } = row;

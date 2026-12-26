@@ -9,9 +9,11 @@ import { fileURLToPath } from "node:url";
 
 import { createDatabase } from "@mcoc/db";
 
-import { fetchGgFiles, fetchHowToPlay, fetchKits } from "../src/gg/fetch";
+import { restoreSnapshots } from "../src/assets/blob-store";
+import { fetchGgFiles, fetchHowToPlay, fetchKits, saveGgPage } from "../src/gg/fetch";
 import { importGgData } from "../src/gg/import";
 import { parseGgData } from "../src/gg/parse";
+import { createSnapshotStore } from "../src/snapshot/store";
 
 try {
   process.loadEnvFile(fileURLToPath(new URL("../../../.env", import.meta.url)));
@@ -20,11 +22,20 @@ try {
 }
 
 const dryRun = process.argv.includes("--dry-run");
-const files = await fetchGgFiles();
+// Saved copies of what the site served last time: used when it is down, kept in the private store.
+const store = createSnapshotStore();
+const restored = await restoreSnapshots(store);
+if (restored > 0) console.warn(`Restored ${restored} saved copies from the private store.`);
+const files = await fetchGgFiles(store);
 const images = ((files.champions as { data?: { image?: string }[] }).data ?? []).flatMap((row) =>
   row.image ? [row.image] : [],
 );
-const data = parseGgData(files, await fetchHowToPlay(images), await fetchKits(images));
+const data = parseGgData(
+  files,
+  await fetchHowToPlay(images, store),
+  await fetchKits(images, store),
+);
+console.warn(`Saved ${await saveGgPage(store)} page files (styles, scripts, template).`);
 console.warn(
   `mcoc.gg: ${data.stats.length} champions, ${data.relics.length} relics, ` +
     `${data.championRelics.length} with recommended relics.`,
