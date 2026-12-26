@@ -2,6 +2,7 @@ import { Search } from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
+import { DateInput } from "./date-input";
 
 const fieldBase =
   "w-full min-w-0 rounded-card border border-line bg-surface text-fg placeholder:text-fg-muted outline-none focus-visible:border-accent-ink aria-invalid:border-danger disabled:pointer-events-none disabled:opacity-45";
@@ -19,6 +20,9 @@ export function Input({
   size = "md",
   ...props
 }: Omit<ComponentProps<"input">, "size"> & { size?: FieldSize }) {
+  if (type === "date") {
+    return <DateInput className={cn(fieldClassName(size), className)} {...props} />;
+  }
   return (
     <input
       data-slot="input"

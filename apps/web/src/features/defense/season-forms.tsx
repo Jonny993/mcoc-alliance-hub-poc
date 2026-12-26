@@ -1,6 +1,8 @@
 "use client";
 
 import { Button } from "@mcoc/ui/button";
+import type { ChampionRowContent } from "@mcoc/ui/champion-row";
+import { ChampionSearch } from "@mcoc/ui/champion-search";
 import {
   Dialog,
   DialogBody,
@@ -15,9 +17,7 @@ import {
 
 import { FormDialog } from "@mcoc/ui/form-dialog";
 import { Globe, Pencil, Plus, Trash2 } from "lucide-react";
-import { startTransition, useActionState, useId, useState } from "react";
-
-import { useResultKeys } from "@mcoc/ui/lib/use-result-keys";
+import { startTransition, useActionState, useState } from "react";
 
 import {
   removeGlobal,
@@ -28,7 +28,7 @@ import {
   type DefenseActionState,
 } from "./actions";
 import { searchByName } from "@mcoc/ui/lib/champion-match";
-import { Input, NativeSelect, SearchField } from "@mcoc/ui/input";
+import { Input, NativeSelect } from "@mcoc/ui/input";
 
 import { resolveNameList, splitNameList } from "./name-list";
 import { nextSeasonSuggestions } from "./rules";
@@ -196,7 +196,7 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
                 ))}
               </ul>
             </DialogBody>
-            <DialogFooter message={<Feedback state={state} />}>
+            <DialogFooter message={!state.ok && <Feedback state={state} />}>
               <Button
                 variant="primary"
                 loading={pending}
@@ -281,7 +281,7 @@ export function StartSeason({
         }
         submitLabel="Start"
         pending={pending}
-        feedback={<Feedback state={state} />}
+        feedback={!state.ok && <Feedback state={state} />}
         onSubmit={(event) => submit(event, action)}
       >
         {suggestions.length > 1 && (
@@ -324,10 +324,14 @@ export function StartSeason({
   );
 }
 
-/** One global (attack or defense) of a season: shows it and lets an admin or officer set or remove it. */
+/** A champion that can be picked, with what its row shows. */
+export type CatalogChampion = ChampionRowContent["champion"] & { id: number };
+
+const MAX_RESULTS = 8;
+
 /**
- * Picks the champions a global applies to: type to search, tick to add, untick to remove. Every
- * control is a checkbox so the surrounding form notices the change; the ids travel in one field.
+ * Picks several champions, for example those a global applies to: search as everywhere (tap or
+ * Enter adds one and empties the search), untick to remove. The ids travel in one field.
  */
 export function ChampionSetField({
   catalog,
@@ -336,7 +340,7 @@ export function ChampionSetField({
   label = "Champions it applies to",
   max,
 }: {
-  catalog: readonly { id: number; name: string }[];
+  catalog: readonly CatalogChampion[];
   defaultIds: readonly number[];
   /** Name of the hidden field that carries the ids. */
   name?: string;
@@ -347,27 +351,6 @@ export function ChampionSetField({
   const [ids, setIds] = useState<number[]>([...defaultIds]);
   const [query, setQuery] = useState("");
   const [note, setNote] = useState<string | undefined>();
-  /** Text with commas is a list of names: the champions found are added, the rest stays to fix. */
-  const onSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const value = event.target.value;
-    if (!/[,;]/.test(value)) {
-      setNote(undefined);
-      setQuery(value);
-      return;
-    }
-    const pasted = (event.nativeEvent as InputEvent).inputType === "insertFromPaste";
-    const parts = splitNameList(value);
-    // While typing, the last name is still being written: it stays in the field.
-    const inProgress = !pasted && !/[,;]\s*$/.test(value) ? parts.pop() : undefined;
-    const { ids: found, unresolved } = resolveNameList(parts, catalog);
-    setIds((current) => [...current, ...found.filter((id) => !current.includes(id))]);
-    setQuery([...unresolved, ...(inProgress ? [inProgress] : [])].join(", "));
-    setNote(
-      found.length === 0 && unresolved.length === 0
-        ? undefined
-        : `${found.length} added${unresolved.length > 0 ? `. Not found or unclear: ${unresolved.join(", ")}` : ""}`,
-    );
-  };
   const toggle = (id: number) =>
     setIds((current) =>
       current.includes(id)
@@ -377,10 +360,25 @@ export function ChampionSetField({
           : [...current, id],
     );
   const byId = new Map(catalog.map((champion) => [champion.id, champion.name]));
-  const matches =
-    query.trim() === "" ? [] : searchByName(catalog, query, (champion) => champion.name, 30);
-  // Enter ticks or unticks the highlighted champion and keeps the search for the next one.
-  const keys = useResultKeys(matches, (champion) => toggle(champion.id), `${useId()}-global`);
+  const full = max !== undefined && ids.length >= max;
+  const matches = searchByName(
+    catalog.filter((champion) => !ids.includes(champion.id)),
+    query,
+    (champion) => champion.name,
+    MAX_RESULTS,
+  );
+  const isList = /[,;]/.test(query);
+  /** Text with commas is a list of names: Enter adds all those found. */
+  const addList = (text: string) => {
+    if (!/[,;]/.test(text)) return false;
+    const { ids: found, unresolved } = resolveNameList(splitNameList(text), catalog);
+    const added = found.filter((id) => !ids.includes(id)).slice(0, max && max - ids.length);
+    setIds([...ids, ...added]);
+    setNote(
+      `${added.length} added${unresolved.length > 0 ? `. Not found or unclear: ${unresolved.join(", ")}` : ""}`,
+    );
+    return true;
+  };
   return (
     <div className="text-small text-fg-muted flex min-w-0 flex-col gap-2">
       <span>
@@ -388,41 +386,31 @@ export function ChampionSetField({
         {max === undefined ? "" : `/${max}`})
       </span>
       <input type="hidden" name={name} value={ids.join(",")} />
-      <SearchField
-        aria-label="Search champion"
+      <ChampionSearch
+        label="Search champion"
         placeholder="Search champion to add"
-        autoComplete="off"
-        value={query}
-        {...keys.fieldProps}
-        onKeyDown={keys.onKeyDown}
-        onChange={onSearchChange}
+        listLabel="Results"
+        query={query}
+        onQueryChange={(value) => {
+          if (value !== "") setNote(undefined);
+          setQuery(value);
+        }}
+        results={isList ? [] : matches}
+        resultKey={(champion) => champion.id}
+        row={(champion) => ({ champion })}
+        onPick={(champion) => toggle(champion.id)}
+        onEnterText={addList}
+        empty={isList ? "Press Enter to add them all." : `No champion to add matches “${query}”.`}
+        keepFocus
+        busy={full}
       />
-      <p className="text-caption">Tip: paste a list separated by commas to add them all at once.</p>
+      <p className="text-caption">
+        Tip: separate names with commas, then press Enter to add them all.
+      </p>
       {note && (
         <p role="status" className={note.includes("Not found") ? "text-danger" : "text-fg"}>
           {note}
         </p>
-      )}
-      {matches.length > 0 && (
-        <ul
-          aria-label="Results"
-          className="border-line flex max-h-40 flex-col overflow-y-auto rounded-md border"
-        >
-          {matches.map((champion, index) => (
-            <li key={champion.id} id={keys.optionId(index)}>
-              <label
-                className={`hover:bg-surface-2 text-fg flex min-h-10 cursor-pointer items-center gap-2 px-3 ${index === keys.active ? "bg-surface-2" : ""}`}
-              >
-                <input
-                  type="checkbox"
-                  checked={ids.includes(champion.id)}
-                  onChange={() => toggle(champion.id)}
-                />
-                {champion.name}
-              </label>
-            </li>
-          ))}
-        </ul>
       )}
       {ids.length > 0 && (
         <ul aria-label="Selected champions" className="flex flex-wrap gap-1.5">
@@ -440,6 +428,7 @@ export function ChampionSetField({
   );
 }
 
+/** One global (attack or defense) of a season: shows it and lets an admin or officer set or remove it. */
 export function GlobalEditor({
   seasonId,
   side,
@@ -454,7 +443,7 @@ export function GlobalEditor({
   /** Tags in the catalog, as suggestions. */
   tags: readonly string[];
   /** Every champion, to pick the ones the global applies to. */
-  catalog: readonly { id: number; name: string }[];
+  catalog: readonly CatalogChampion[];
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -535,7 +524,7 @@ export function GlobalEditor({
         title={title}
         description={`The buff set the season applies to ${side === "defense" ? "defenders" : "attackers"} that carry the tag.`}
         pending={savePending}
-        feedback={<Feedback state={saveState} />}
+        feedback={!saveState.ok && <Feedback state={saveState} />}
         onSubmit={(event) => submit(event, save)}
       >
         <input type="hidden" name="seasonId" value={seasonId} />

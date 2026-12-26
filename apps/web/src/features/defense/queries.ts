@@ -168,12 +168,19 @@ export async function getDisabledPlayers(ids: readonly number[]): Promise<Defens
   return rows.map((row) => ({ ...row, disabled: true, roster: [] }));
 }
 
-/** Id and name of every champion, to pick the ones a global applies to. */
-export async function getChampionCatalog(): Promise<{ id: number; name: string }[]> {
-  return db()
-    .select({ id: champions.id, name: champions.name })
+/** Every champion with what a search result shows, to pick the ones a global applies to. */
+export async function getChampionCatalog() {
+  const rows = await db()
+    .select({
+      id: champions.id,
+      name: champions.name,
+      slug: champions.slug,
+      championClass: champions.championClass,
+      imageUrl: champions.imageUrl,
+    })
     .from(champions)
     .orderBy(asc(champions.name));
+  return rows.map((row) => ({ ...row, portraitUrl: championPortraitUrl(row.slug) }));
 }
 
 /** Every champion tag in the catalog, to suggest when a global is entered. */

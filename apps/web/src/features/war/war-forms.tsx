@@ -22,6 +22,7 @@ import { useActionState, useState, useTransition } from "react";
 import type { DefenseActionState } from "@/features/defense/actions";
 import {
   ChampionSetField,
+  type CatalogChampion,
   Feedback,
   Field,
   initial,
@@ -107,7 +108,7 @@ export function OpenWar({
         description="The tier is the one of the previous war: change it if the alliance moved up or down. It applies to the three battlegroups."
         submitLabel="Open war"
         pending={pending}
-        feedback={<Feedback state={state} />}
+        feedback={!state.ok && <Feedback state={state} />}
         onSubmit={(event) => submit(event, action)}
       >
         <input type="hidden" name="seasonId" value={seasonId} />
@@ -216,7 +217,7 @@ export function WarSettings({
 }: {
   war: WarView;
   label: string;
-  catalog: readonly { id: number; name: string }[];
+  catalog: readonly CatalogChampion[];
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -249,7 +250,7 @@ export function WarSettings({
         title={`${label} settings`}
         description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are set in War season."
         pending={pending}
-        feedback={<Feedback state={state} />}
+        feedback={!state.ok && <Feedback state={state} />}
         onSubmit={(event) => submit(event, action)}
       >
         <input type="hidden" name="warId" value={war.id} />
@@ -331,7 +332,7 @@ function TierCard({
 }: {
   seasonId: number;
   settings: TierSettingsView;
-  catalog: readonly { id: number; name: string }[];
+  catalog: readonly CatalogChampion[];
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -372,7 +373,7 @@ function TierCard({
         title={`Tier ${settings.tier}`}
         description="Champions nobody can attack with in any war of this tier, and the champions that bans never affect."
         pending={pending}
-        feedback={<Feedback state={state} />}
+        feedback={!state.ok && <Feedback state={state} />}
         onSubmit={(event) => submit(event, action)}
       >
         <input type="hidden" name="seasonId" value={seasonId} />
@@ -402,7 +403,7 @@ export function TierSettingsEditor({
 }: {
   seasonId: number;
   tiers: readonly TierSettingsView[];
-  catalog: readonly { id: number; name: string }[];
+  catalog: readonly CatalogChampion[];
   canEdit: boolean;
 }) {
   return (
