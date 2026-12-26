@@ -59,6 +59,12 @@ export function ChampionDialog({
     champion.usageMechanics || champion.usageAttacker || champion.usageDefender,
   );
   const hasDefences = sections.immunities.length + sections.resistances.length > 0;
+  const bothDefences = sections.immunities.length > 0 && sections.resistances.length > 0;
+  const defencesTitle = bothDefences
+    ? "Defences"
+    : sections.resistances.length > 0
+      ? "Resistances"
+      : "Immunities";
 
   const detailSections: DetailsSectionSpec[] = [
     { id: "prestige", title: "Prestige", content: prestige },
@@ -85,11 +91,12 @@ export function ChampionDialog({
     },
     {
       id: "defences",
-      title: "Immunities",
+      title: defencesTitle,
       content: hasDefences && (
         <div className="flex flex-col gap-2">
+          {bothDefences && <DetailsSubheading>Immunities</DetailsSubheading>}
           <DetailsPills label="Immunities" items={sections.immunities} tone="success" />
-          {sections.resistances.length > 0 && <DetailsSubheading>Resistances</DetailsSubheading>}
+          {bothDefences && <DetailsSubheading>Resistances</DetailsSubheading>}
           <DetailsPills label="Resistances" items={sections.resistances} />
         </div>
       ),
