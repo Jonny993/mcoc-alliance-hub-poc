@@ -1,10 +1,6 @@
 "use client";
 
-import { Button } from "@mcoc/ui/button";
-import { cn } from "@mcoc/ui/lib/cn";
-
-import { actionButtonClass } from "@/features/shared/action-link";
-import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -155,22 +151,6 @@ export function ChampionDialog({
           sections={detailSections}
           footer={
             <>
-              <div className="border-line flex shrink-0 items-center justify-between gap-3 border-t px-4 py-2 md:px-5">
-                <p className="text-caption text-fg-muted min-w-0">
-                  Wiki text CC BY-SA. Portrait © Kabam and Marvel.
-                </p>
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className={cn(actionButtonClass, "shrink-0")}
-                >
-                  <a href={champion.sourceUrl} target="_blank" rel="noopener noreferrer">
-                    MCOC Wiki
-                    <ExternalLink aria-hidden className="size-3.5" />
-                  </a>
-                </Button>
-              </div>
               <nav
                 aria-label="Other champions"
                 className="border-line flex items-center justify-between gap-3 border-t px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:px-3"
