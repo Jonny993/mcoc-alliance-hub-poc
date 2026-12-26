@@ -2,15 +2,17 @@
 
 PostgreSQL 18 on Neon, accessed through Drizzle ORM from [`@mcoc/db`](../../packages/db/README.md). Decision: [ADR 0004](../adr/0004-postgresql-on-neon-with-drizzle.md).
 
-## Branches
+## Projects and branches
 
-| Neon branch     | ID                       | Used by                                          |
-| --------------- | ------------------------ | ------------------------------------------------ |
-| `production`    | `br-bold-shape-bgevax8j` | `main` / production                              |
-| `backup/*`      | rotated by CI            | [Copies of production](../process/backup.md)     |
-| `develop`       | `br-green-boat-bg4w0cgx` | `develop` / test environment                     |
-| `tmp/*`         | short-lived              | Agents, to verify migrations; deleted afterwards |
-| personal branch | your own                 | Local development                                |
+Production has its own Neon project, `mcoc-alliance-hub-poc-prod` (`broad-glade-50526994`), so that development and tests cannot use up its Free plan limits, which count per project. Everything else lives in `mcoc-alliance-hub-poc` (`blue-queen-34785208`). Never point tests or local work at the production project.
+
+| Neon branch     | ID                           | Used by                                          |
+| --------------- | ---------------------------- | ------------------------------------------------ |
+| `production`    | `br-weathered-star-bhxleqq4` | `main` / production                              |
+| `backup/*`      | rotated by CI                | [Copies of production](../process/backup.md)     |
+| `develop`       | `br-green-boat-bg4w0cgx`     | `develop` / test environment                     |
+| `tmp/*`         | short-lived                  | Agents, to verify migrations; deleted afterwards |
+| personal branch | your own                     | Local development                                |
 
 Never change the `production` branch by hand: every change goes through a migration.
 

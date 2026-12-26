@@ -40,7 +40,7 @@ The console can only restore from root branches, so use the API. Create a tempor
 read -rsp "Neon API key: " NEON_API_KEY; echo
 read -rp "Backup branch ID: " BACKUP_ID
 curl --fail-with-body -X POST \
-  "https://console.neon.tech/api/v2/projects/blue-queen-34785208/branches/br-bold-shape-bgevax8j/restore" \
+  "https://console.neon.tech/api/v2/projects/broad-glade-50526994/branches/br-weathered-star-bhxleqq4/restore" \
   -H "Authorization: Bearer $NEON_API_KEY" -H "Content-Type: application/json" \
   -d "{\"source_branch_id\":\"$BACKUP_ID\",\"preserve_under_name\":\"production-before-restore\"}"
 unset NEON_API_KEY BACKUP_ID

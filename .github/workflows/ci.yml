@@ -76,8 +76,8 @@ jobs:
         run: pnpm --filter @mcoc/db db:backup
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-          NEON_PROJECT_ID: blue-queen-34785208
-          NEON_BRANCH_ID: br-bold-shape-bgevax8j
+          NEON_PROJECT_ID: broad-glade-50526994
+          NEON_BRANCH_ID: br-weathered-star-bhxleqq4
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Apply migrations
