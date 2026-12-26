@@ -513,7 +513,7 @@ export function DetailsTiles({
   return (
     <ul
       aria-label={label}
-      className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(3,minmax(0,1fr))]"
+      className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]"
     >
       {items.map((item, index) => {
         const body = (
