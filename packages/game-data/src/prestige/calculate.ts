@@ -103,3 +103,19 @@ function ascensionBonus(
   if (!counts) return 0;
   return Math.ceil(attack * (attackFactor - 1) + hp * (healthFactor - 1));
 }
+
+/**
+ * The best prestige a champion can reach: its highest rarity and rank, signature 200 and every
+ * ascension tier. Null when the champion has no data for 5★ or higher.
+ */
+export function maxPrestige(shared: PrestigeShared, champion: PrestigeChampion): number | null {
+  for (const rarity of ["t7", "t6", "leg"] as const) {
+    const ranks = champion.ranks[rarity];
+    if (!ranks) continue;
+    const rank = Math.max(...Object.keys(ranks).map(Number));
+    const ascension = Math.max(0, ...(champion.ascensions[rarity] ?? []).map((tier) => tier.tier));
+    const value = calculatePrestige(shared, champion, { rarity, rank, signature: 200, ascension });
+    if (value !== null) return value;
+  }
+  return null;
+}

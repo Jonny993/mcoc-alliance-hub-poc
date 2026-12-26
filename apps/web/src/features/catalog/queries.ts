@@ -1,6 +1,7 @@
 import "server-only";
 
 import {
+  championPrestige,
   championRelics,
   championStats,
   championSynergies,
@@ -28,6 +29,8 @@ type KitStored = Kit;
 
 export interface CatalogChampion {
   slug: string;
+  /** Best prestige the champion can reach (for sorting); null without prestige data. */
+  maxPrestige?: number | null | undefined;
   name: string;
   championClass: ChampionClass;
   maxRarity: number | null;
@@ -374,8 +377,10 @@ export async function getCatalog(filters: CatalogFilters): Promise<CatalogPage> 
       maxRarity: champions.maxRarity,
       sourceUrl: champions.sourceUrl,
       imageUrl: champions.imageUrl,
+      maxPrestige: championPrestige.maxPrestige,
     })
     .from(champions)
+    .leftJoin(championPrestige, eq(championPrestige.championId, champions.id))
     .orderBy(asc(champions.name));
 
   const found = filters.query ? searchByName(all, filters.query, (c) => c.name) : all;

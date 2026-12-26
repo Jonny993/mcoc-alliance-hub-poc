@@ -38,10 +38,26 @@ function entry(overrides: Partial<RosterCardData> & { id: number }): RosterCardD
 }
 
 const roster = [
-  entry({ id: 1, stars: 7, rank: 5, ascension: 1, championClass: "cosmic", signature: 200 }),
-  entry({ id: 2, stars: 7, rank: 4, championClass: "tech" }),
-  entry({ id: 3, stars: 6, rank: 5, championClass: "tech", signature: 20 }),
-  entry({ id: 4, stars: 6, rank: 5, championClass: "tech", signature: 140, name: "Aaa" }),
+  entry({
+    id: 1,
+    stars: 7,
+    rank: 5,
+    ascension: 1,
+    championClass: "cosmic",
+    signature: 200,
+    prestige: 45000,
+  }),
+  entry({ id: 2, stars: 7, rank: 4, championClass: "tech", prestige: 40000 }),
+  entry({ id: 3, stars: 6, rank: 5, championClass: "tech", signature: 20, prestige: 30000 }),
+  entry({
+    id: 4,
+    stars: 6,
+    rank: 5,
+    championClass: "tech",
+    signature: 140,
+    name: "Aaa",
+    prestige: 35000,
+  }),
 ];
 
 describe("parseRosterParams", () => {
@@ -224,7 +240,7 @@ describe("showFilterRow", () => {
 });
 
 describe("sortRoster", () => {
-  it("sorts by stars, rank, ascension, signature, then name by default", () => {
+  it("sorts by prestige, highest first, by default", () => {
     expect(sortRoster(roster).map((e) => e.id)).toEqual([1, 2, 4, 3]);
   });
 

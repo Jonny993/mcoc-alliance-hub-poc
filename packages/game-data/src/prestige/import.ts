@@ -14,9 +14,14 @@ export async function loadCatalog(db: Database): Promise<CatalogEntry[]> {
 /** Entity tags of the files already stored, by source id. */
 export async function loadEtags(db: Database): Promise<Map<string, string | null>> {
   const rows = await db
-    .select({ sourceId: championPrestige.sourceId, etag: championPrestige.etag })
+    .select({
+      sourceId: championPrestige.sourceId,
+      etag: championPrestige.etag,
+      maxPrestige: championPrestige.maxPrestige,
+    })
     .from(championPrestige);
-  return new Map(rows.map((row) => [row.sourceId, row.etag]));
+  // A row without its best prestige is downloaded again, once, to fill it in.
+  return new Map(rows.map((row) => [row.sourceId, row.maxPrestige === null ? null : row.etag]));
 }
 
 export async function saveShared(db: Database, data: PrestigeShared): Promise<void> {
@@ -35,13 +40,14 @@ export async function saveChampion(
   sourceId: string,
   etag: string | null,
   data: PrestigeChampion,
+  maxPrestige: number | null,
 ): Promise<void> {
   await db
     .insert(championPrestige)
-    .values({ championId, sourceId, etag, data })
+    .values({ championId, sourceId, etag, data, maxPrestige })
     .onConflictDoUpdate({
       target: championPrestige.championId,
-      set: { sourceId, etag, data, fetchedAt: sql`now()` },
+      set: { sourceId, etag, data, maxPrestige, fetchedAt: sql`now()` },
     });
 }
 

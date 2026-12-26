@@ -1,4 +1,4 @@
-export { calculatePrestige } from "./calculate";
+export { calculatePrestige, maxPrestige } from "./calculate";
 export { matchChampions, normalizeName, type MatchResult, type PrestigeListEntry } from "./match";
 export { parseChampion, parseShared } from "./parse";
 export { PRESTIGE_SNAPSHOT, readPrestigeSnapshot, writePrestigeSnapshot } from "./snapshot";

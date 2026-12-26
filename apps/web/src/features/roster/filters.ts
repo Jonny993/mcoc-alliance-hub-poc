@@ -42,14 +42,8 @@ export function naturalDirection(key: RosterSortKey): SortDirection {
   return key === "name" || key === "class" ? "asc" : "desc";
 }
 
-/** The default order: prestige, then rarity, rank, ascension and signature, best first. */
-export const defaultRosterSort: readonly SortCriterion[] = [
-  { key: "prestige", direction: "desc" },
-  { key: "stars", direction: "desc" },
-  { key: "rank", direction: "desc" },
-  { key: "ascension", direction: "desc" },
-  { key: "signature", direction: "desc" },
-];
+/** The default order: highest prestige first. */
+export const defaultRosterSort: readonly SortCriterion[] = [{ key: "prestige", direction: "desc" }];
 
 export interface RosterFilters {
   /** Empty lists mean "no filter on this". Several values of one filter are alternatives (7★ or 6★). */
@@ -288,8 +282,8 @@ const compareBy: Record<RosterSortKey, (a: RosterCardData, b: RosterCardData) =>
 };
 
 /**
- * Sorts by the criteria in order. Whatever they leave tied falls back to the default order (rarity, rank,
- * signature, ascension, best first), then to the name.
+ * Sorts by the criteria in order. Whatever they leave tied falls back to the default order (highest
+ * prestige first), then to the name.
  */
 export function sortRoster(
   entries: readonly RosterCardData[],

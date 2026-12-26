@@ -29,6 +29,8 @@ export const championPrestige = pgTable(
     /** Entity tag of the last download, so unchanged files are not downloaded again. */
     etag: text(),
     data: jsonb().notNull(),
+    /** The best prestige this champion can reach, to sort the catalog; null until the next import. */
+    maxPrestige: integer(),
     fetchedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { calculatePrestige } from "./calculate";
+import { calculatePrestige, maxPrestige } from "./calculate";
 import { parseChampion, parseShared } from "./parse";
 import {
   rarityFromStars,
@@ -166,5 +166,22 @@ describe("parsers", () => {
     expect(() => parseChampion({})).toThrow();
     expect(() => parseChampion({ ...rawChampion, hero: {}, heroData: {} })).toThrow(/No rarity/);
     expect(() => parseShared({ statModifiers: [], curves: {}, rarityPropertiesMap: {} })).toThrow();
+  });
+});
+
+describe("maxPrestige", () => {
+  it("is the top rank at signature 200 with every ascension tier", () => {
+    const top = calculatePrestige(shared, champion(), {
+      rarity: "t7",
+      rank: 5,
+      signature: 200,
+      ascension: 2,
+    });
+    expect(top).not.toBeNull();
+    expect(maxPrestige(shared, champion())).toBe(top);
+  });
+
+  it("is null without data for 5★ or higher", () => {
+    expect(maxPrestige(shared, { ...champion(), ranks: {} })).toBeNull();
   });
 });

@@ -204,6 +204,13 @@
       "when": 1798297617984,
       "tag": "0028_prestige",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798298944700,
+      "tag": "0029_prestige_max",
+      "breakpoints": true
     }
   ]
 }

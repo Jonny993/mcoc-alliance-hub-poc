@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { createDatabase } from "@mcoc/db";
 
 import { PRESTIGE_ALIASES } from "../src/prestige/aliases";
-import { calculatePrestige } from "../src/prestige/calculate";
+import { calculatePrestige, maxPrestige } from "../src/prestige/calculate";
 import { loadCatalog, loadEtags, saveChampion, saveShared } from "../src/prestige/import";
 import { matchChampions } from "../src/prestige/match";
 import { readPrestigeSnapshot, writePrestigeSnapshot } from "../src/prestige/snapshot";
@@ -184,7 +184,14 @@ await saveShared(db, shared);
 const bounced = new Set(bad.map((entry) => entry.sourceId));
 for (const entry of fresh) {
   if (bounced.has(entry.sourceId)) continue;
-  await saveChampion(db, entry.championId, entry.sourceId, entry.etag, entry.data);
+  await saveChampion(
+    db,
+    entry.championId,
+    entry.sourceId,
+    entry.etag,
+    entry.data,
+    maxPrestige(shared, entry.data),
+  );
 }
 console.warn(`Saved ${fresh.length - bad.length} champions into ${new URL(url ?? "").host}.`);
 
