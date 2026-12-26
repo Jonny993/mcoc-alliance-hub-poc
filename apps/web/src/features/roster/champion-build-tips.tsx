@@ -57,7 +57,7 @@ export function ChampionBuildTips({
   if (!build || (!showFocus && !showRelics)) return null;
   return (
     <section aria-label="Tips" className="flex flex-col gap-4">
-      <p className="text-small text-fg-muted -mb-2">
+      <p className="text-small text-fg-muted -mb-2.5">
         Tips for this champion. Nothing here is saved.
       </p>
       {showFocus && (

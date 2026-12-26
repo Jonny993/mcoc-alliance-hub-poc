@@ -151,13 +151,16 @@ export function EntryDialog({
           onSubmit={(event) => submitWithoutReset(event, action)}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+          {/* The title and the X stay put; only what is below scrolls. */}
+          <div className="flex shrink-0 flex-col gap-4 p-5 pr-14 pb-4">
             <DialogTitle>{entry ? "Edit champion" : "Add to roster"}</DialogTitle>
             <DialogDescription>
               {entry
                 ? "Change stars, rank, signature or ascension."
                 : "Adding a champion you already have at the same stars updates it."}
             </DialogDescription>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-5">
             <input type="hidden" name="memberId" value={memberId} />
             {champion && (
               // An entry's own id is the roster entry; the champion is what it points to.

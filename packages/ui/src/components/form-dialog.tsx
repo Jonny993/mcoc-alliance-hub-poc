@@ -50,9 +50,12 @@ function OpenFormDialog({
             onSubmit={onSubmit}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+            {/* The title and the X stay put; only the fields scroll. */}
+            <div className="flex shrink-0 flex-col gap-4 p-5 pr-14 pb-4">
               <DialogTitle>{title}</DialogTitle>
               <DialogDescription>{description}</DialogDescription>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-5">
               {children}
             </div>
             <ActionBar message={feedback} className="px-5">
