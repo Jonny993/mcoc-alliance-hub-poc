@@ -16,3 +16,14 @@ const cards = mergeReadings(readingsOfAllScreenshots); // dedupe + flags for the
 - Game art is never part of this package: tests use synthetic images, and your own screenshots and reference portraits stay in `.data/` (git-ignored).
 
 Benchmark: `pnpm --filter @mcoc/roster-import benchmark -- <screenshots-dir> <portraits-dir> [truth.json]`.
+
+## Checking old cases
+
+Every screenshot that was once read wrong is kept, with the cards it should give, in `.data/import-cases/` (git-ignored: game art and other players' rosters never go into the repository).
+
+```bash
+pnpm import:check                      # read them all again and compare
+pnpm import:check --accept <file>...   # save what is read now as right (without files: every picture)
+```
+
+To add a case, copy the picture into the folder, run the check, compare the cards it lists with the picture and `--accept` it once they are right. Each picture is also read smaller and brighter, as phones and chat apps deliver it. Lost or changed values are listed as `BROKEN` and the command fails; values that were unknown and are now read are listed as `better`. It needs the champion portraits (`assets:backup` and `assets:optimize` of `@mcoc/game-data`); champion classes are not used, so a match can differ slightly from the app.
