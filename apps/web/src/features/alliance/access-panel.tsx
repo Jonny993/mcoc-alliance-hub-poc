@@ -5,6 +5,7 @@ import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
 import { Badge } from "@mcoc/ui/badge";
 import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
+import { RowActions } from "@mcoc/ui/row-actions";
 import {
   Dialog,
   DialogBody,
@@ -16,8 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
-import { Copy, Link2, Unlink, UserCheck, UserMinus, Plus, X } from "lucide-react";
-import { useActionState, useState } from "react";
+import { Copy, Link2, Unlink, UserMinus, Plus, X } from "lucide-react";
+import { startTransition, useActionState, useState } from "react";
 
 import { inviteLifetimesInDays, inviteStatus } from "@/features/auth/invite-token";
 
@@ -192,29 +193,25 @@ function LifetimeSelect({ disabled }: { disabled?: boolean }) {
   );
 }
 
-/** The invite button of a player's row: whoever accepts the link is that player. */
-export function PlayerInvite({ memberId, name }: { memberId: number; name: string }) {
-  const [open, setOpen] = useState(false);
+interface PlayerDialogProps {
+  memberId: number;
+  name: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+/** The invite of a player's row: whoever accepts the link is that player. */
+export function PlayerInviteDialog({ memberId, name, open, onOpenChange }: PlayerDialogProps) {
   return (
-    <>
-      <Button
-        size="icon"
-        aria-label={`Invite ${name}`}
-        title={`Invite ${name}`}
-        onClick={() => setOpen(true)}
-      >
-        <Link2 aria-hidden />
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent keepFocusOnDialog className="md:w-[min(92vw,480px)]">
-          <InviteForm
-            title={`Invite ${name}`}
-            description={`Send this link only to ${name}: whoever accepts it becomes that player. It works once, and a new link replaces the previous one. It is shown only once.`}
-            memberId={memberId}
-          />
-        </DialogContent>
-      </Dialog>
-    </>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent keepFocusOnDialog className="md:w-[min(92vw,480px)]">
+        <InviteForm
+          title={`Invite ${name}`}
+          description={`Send this link only to ${name}: whoever accepts it becomes that player. It works once, and a new link replaces the previous one. It is shown only once.`}
+          memberId={memberId}
+        />
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -253,73 +250,55 @@ function InviteForm({
 }
 
 /** For the hub admin who plays but is linked to no player yet: links their own account. */
-export function PlayerClaim({ memberId, name }: { memberId: number; name: string }) {
-  const [open, setOpen] = useState(false);
+export function PlayerClaimDialog({ memberId, name, open, onOpenChange }: PlayerDialogProps) {
   const [state, action, pending] = useActionState(
     async (previous: ActionState, formData: FormData) => {
       const result = await claimPlayer(previous, formData);
-      if (result.ok) setOpen(false);
+      if (result.ok) onOpenChange(false);
       return result;
     },
     initial,
   );
   const shown = useFreshResult(state, open, initial);
   return (
-    <>
-      <Button aria-label="This is me" title="This is me" onClick={() => setOpen(true)}>
-        <UserCheck aria-hidden />
-        <span className="hidden lg:inline">This is me</span>
-      </Button>
-      <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={`Are you ${name}?`}
-        description="Your account is linked to this player, and you are shown by the in-game name."
-        confirmLabel="This is me"
-        confirmVariant="primary"
-        action={action}
-        pending={pending}
-        state={shown}
-        fields={{ memberId }}
-      />
-    </>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Are you ${name}?`}
+      description="Your account is linked to this player, and you are shown by the in-game name."
+      confirmLabel="This is me"
+      confirmVariant="primary"
+      action={action}
+      pending={pending}
+      state={shown}
+      fields={{ memberId }}
+    />
   );
 }
 
 /** Takes the account off a player, after a confirmation. */
-export function PlayerUnlink({ memberId, name }: { memberId: number; name: string }) {
-  const [open, setOpen] = useState(false);
+export function PlayerUnlinkDialog({ memberId, name, open, onOpenChange }: PlayerDialogProps) {
   const [state, action, pending] = useActionState(
     async (previous: ActionState, formData: FormData) => {
       const result = await unlinkMember(previous, formData);
-      if (result.ok) setOpen(false);
+      if (result.ok) onOpenChange(false);
       return result;
     },
     initial,
   );
   const shown = useFreshResult(state, open, initial);
   return (
-    <>
-      <Button
-        size="icon"
-        aria-label={`Unlink the account of ${name}`}
-        title={`Unlink the account of ${name}`}
-        onClick={() => setOpen(true)}
-      >
-        <Unlink aria-hidden />
-      </Button>
-      <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={`Unlink ${name}?`}
-        description="The account loses access to the alliance until it is linked again. It goes back to the waiting list in Invites."
-        confirmLabel="Unlink account"
-        action={action}
-        pending={pending}
-        state={shown}
-        fields={{ memberId }}
-      />
-    </>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Unlink ${name}?`}
+      description="The account loses access to the alliance until it is linked again. It goes back to the waiting list in Invites."
+      confirmLabel="Unlink account"
+      action={action}
+      pending={pending}
+      state={shown}
+      fields={{ memberId }}
+    />
   );
 }
 
@@ -440,29 +419,37 @@ function AccountItem({
         {linked ? <Badge tone="outline">{linked.inGameName}</Badge> : <Badge>not linked</Badge>}
         {canEdit && (
           <>
-            {linked && !locked && (
-              <form action={unlink}>
-                <input type="hidden" name="memberId" value={linked.id} />
-                <Button
-                  type="submit"
-                  size="icon"
-                  aria-label={`Unlink ${account.name} from ${linked.inGameName}`}
-                  disabled={unlinking}
-                >
-                  <Unlink aria-hidden />
-                </Button>
-              </form>
-            )}
-            {!locked && (
-              <Button
-                variant="danger"
-                size="icon"
-                aria-label={`Remove ${account.name} from the alliance`}
-                onClick={() => setRemoveOpen(true)}
-              >
-                <UserMinus aria-hidden />
-              </Button>
-            )}
+            <RowActions
+              name={account.name}
+              pending={unlinking}
+              actions={[
+                ...(linked && !locked
+                  ? [
+                      {
+                        label: `Unlink ${account.name} from ${linked.inGameName}`,
+                        menuLabel: "Unlink player",
+                        icon: Unlink,
+                        onSelect: () => {
+                          const data = new FormData();
+                          data.set("memberId", String(linked.id));
+                          startTransition(() => unlink(data));
+                        },
+                      },
+                    ]
+                  : []),
+                ...(locked
+                  ? []
+                  : [
+                      {
+                        label: `Remove ${account.name} from the alliance`,
+                        menuLabel: "Remove account",
+                        icon: UserMinus,
+                        destructive: true,
+                        onSelect: () => setRemoveOpen(true),
+                      },
+                    ]),
+              ]}
+            />
             <ConfirmDialog
               open={removeOpen}
               onOpenChange={setRemoveOpen}
