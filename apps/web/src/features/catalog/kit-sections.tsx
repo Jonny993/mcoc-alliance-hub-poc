@@ -74,7 +74,7 @@ export function ChampionRefs({ refs, label }: { refs: readonly ChampionRefView[]
   return (
     <ul
       aria-label={label}
-      className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(3,minmax(0,1fr))]"
+      className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(3,minmax(0,1fr))] md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]"
     >
       {refs.map((ref) => (
         <li key={ref.slug}>

@@ -164,7 +164,7 @@ export function ChampionDetails({
       )}
 
       <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 p-4 md:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] md:p-5">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 p-4 md:grid-cols-[minmax(0,180px)_minmax(0,1fr)] md:p-5 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
           {(hero || facts) && (
             <div className="flex items-stretch gap-3 md:sticky md:top-0 md:flex-col md:self-start">
               {hero && <div className="flex w-36 shrink-0 flex-col md:block md:w-auto">{hero}</div>}
@@ -513,7 +513,7 @@ export function DetailsTiles({
   return (
     <ul
       aria-label={label}
-      className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]"
+      className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]"
     >
       {items.map((item, index) => {
         const body = (
@@ -841,10 +841,10 @@ export function DetailsSynergies({ synergies }: { synergies: readonly DetailsSyn
             key={`${synergy.name}-${index}`}
             className="rounded-card border-line group border"
           >
-            <summary className="min-h-touch-target text-control text-fg flex cursor-pointer list-none items-center gap-2 px-3 py-2">
-              <span className="max-w-[70%] flex-none">{synergy.name}</span>
+            <summary className="min-h-touch-target text-control text-fg flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2">
+              <span className="max-w-full flex-none">{synergy.name}</span>
               {only && (
-                <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+                <span className="flex min-w-0 flex-auto items-center justify-end gap-1.5">
                   <span className="flex shrink-0 -space-x-2">
                     {synergy.partners.slice(0, 3).map((partner) => (
                       <PartnerAvatar key={partner.name} partner={partner} />

@@ -262,7 +262,7 @@ export function ChampionDialog({
             </div>
           }
           facts={
-            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
               {champion.maxRarity && (
                 <StatTile label="Max rarity" value={`${champion.maxRarity}★`} />
               )}
