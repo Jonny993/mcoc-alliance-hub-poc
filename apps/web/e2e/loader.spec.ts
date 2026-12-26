@@ -56,8 +56,7 @@ test("one loader, always in the same place and size, from the click to the finis
 }) => {
   await page.goto(await allianceUrl(page, "roster"));
   await page.waitForLoadState("networkidle");
-  // The launch screen is a loader too, over the whole viewport: on a busy machine it is still
-  // there when the network is quiet, and it is not one of the frames under test.
+  // The launch screen may outlast a quiet network: wait, so that each change below counts alone.
   await expect(page.locator("[data-slot=loader]")).toHaveCount(0);
   await slowNavigations(page);
 
@@ -84,8 +83,51 @@ test("one loader, always in the same place and size, from the click to the finis
   for (const frame of seen) expect({ ...frame, loaders: 1 }).toEqual({ ...first, loaders: 1 });
   // One loader at a time, never two on top of each other.
   expect(Math.max(...seen.map((f) => f.loaders))).toBe(1);
-  // Horizontally in the middle of the content area, which is where the page itself starts.
-  const main = await page.getByRole("main").boundingBox();
-  if (!main) throw new Error("no main area");
-  expect(Math.abs(first.x + first.w / 2 - (main.x + main.width / 2))).toBeLessThanOrEqual(2);
+  // In the middle of the screen, on every size: the sidebar does not shift it.
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error("no viewport");
+  expect(Math.abs(first.x + first.w / 2 - viewport.width / 2)).toBeLessThanOrEqual(2);
+});
+
+/** Records the logo of every loader from the first frame of each page load. */
+async function recordFromStart(page: Page) {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __spots: string[] }).__spots = seen;
+    const tick = () => {
+      for (const logo of document.querySelectorAll("[data-slot=loader] svg")) {
+        const box = logo.getBoundingClientRect();
+        if (box.width) seen.push(`${Math.round(box.x)},${Math.round(box.y)}`);
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+test("the logo does not move from the launch screen to a section loader", async ({ page }) => {
+  await recordFromStart(page);
+  const url = await allianceUrl(page, "roster");
+  await slowNavigations(page);
+  const spots = () => page.evaluate(() => (window as unknown as { __spots: string[] }).__spots);
+  const loaders = page.locator("[data-slot=loader]");
+  const seen: string[] = [];
+
+  // A cold open and a reload show the launch screen, then a tap shows the loader of a section.
+  for (const reload of [false, true]) {
+    await page.goto(url);
+    if (reload) await page.reload();
+    await expect(loaders).toHaveCount(0, { timeout: 15_000 });
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .locator("visible=true")
+      .getByRole("link", { name: "Defense", exact: true })
+      .click();
+    await expect(loaders.first()).toBeVisible();
+    await expect(loaders).toHaveCount(0, { timeout: 15_000 });
+    seen.push(...(await spots()));
+  }
+
+  expect(seen.length).toBeGreaterThan(10);
+  expect([...new Set(seen)]).toHaveLength(1);
 });
