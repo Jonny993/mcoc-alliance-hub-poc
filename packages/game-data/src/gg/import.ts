@@ -47,13 +47,26 @@ export async function importGgData(db: Database, data: GgData): Promise<GgImport
   const find = (slug: string) => bySlug.get(SLUG_ALIASES[slug] ?? slug);
   const unmatched = new Set<string>();
 
-  const statRows = data.stats.flatMap(({ slug, ...stats }) => {
+  // Champions the kit points to are given by the slug of the catalog, through the same aliases.
+  const resolved = (list: { name: string; slug: string }[]) =>
+    list.flatMap(({ name, slug }) => {
+      const champion = find(slug);
+      return champion ? [{ name, slug: champion.slug }] : [];
+    });
+  const statRows = data.stats.flatMap(({ slug, kit, ...stats }) => {
     const champion = find(slug);
     if (!champion) {
       unmatched.add(slug);
       return [];
     }
-    return [{ championId: champion.id, ...stats }];
+    const withKit = kit
+      ? {
+          ...kit,
+          strongMatchups: resolved(kit.strongMatchups),
+          strongCounters: resolved(kit.strongCounters),
+        }
+      : null;
+    return [{ championId: champion.id, kit: withKit, ...stats }];
   });
   // Several source rows can point at one champion (class variants): the last one wins.
   const uniqueStats = [...new Map(statRows.map((row) => [row.championId, row])).values()];
@@ -77,6 +90,7 @@ export async function importGgData(db: Database, data: GgData): Promise<GgImport
           physicalResist: sql`excluded.physical_resist`,
           energyResist: sql`excluded.energy_resist`,
           tower: sql`excluded.tower`,
+          kit: sql`excluded.kit`,
           howToPlay: sql`excluded.how_to_play`,
           hits: sql`excluded.hits`,
           focusAttack: sql`excluded.focus_attack`,

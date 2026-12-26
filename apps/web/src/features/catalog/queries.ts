@@ -8,18 +8,23 @@ import {
   champions,
   relics,
   type ChampionClass,
+  type Kit,
+  type KitBlock,
+  type KitTile,
   type RelicEffect,
   type RotationBlock,
 } from "@mcoc/db/schema";
 import { searchByName } from "@mcoc/ui/lib/champion-match";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 
 import { STAT_FIELDS, statRows, type StatRow } from "./stats";
 
-import { effectIconUrl, relicImageUrl } from "@/lib/assets";
+import { championPortraitUrl, effectIconUrl, relicImageUrl } from "@/lib/assets";
 import { db } from "@/lib/db";
 
 import type { CatalogFilters } from "./filters";
+
+type KitStored = Kit;
 
 export interface CatalogChampion {
   slug: string;
@@ -52,6 +57,8 @@ export interface ChampionDetail extends CatalogChampion {
   effects: Record<string, EffectInfo>;
   /** Recommended relics, best pick first. */
   relics: RecommendedRelic[];
+  /** The kit text and the ability, immunity and reaction tiles; null when the source has none. */
+  kit: ChampionKitView | null;
   /** Rotations from mcoc.gg; null when it has none (the wiki notes are shown then). */
   howToPlay: RotationBlock[] | null;
   /** Hits of M1, L1 to L4, M2 and H, as codes ("CP": contact, physical). */
@@ -60,6 +67,27 @@ export interface ChampionDetail extends CatalogChampion {
   focus: { attack: string | null; defense: string | null };
   /** Synergies the champion gives and receives. */
   synergies: ChampionSynergy[];
+}
+
+export type KitTileView = Omit<KitTile, "icon"> & { iconUrl: string };
+
+export interface ChampionRefView {
+  slug: string;
+  name: string;
+  championClass: ChampionClass;
+  portraitUrl: string;
+  imageUrl: string | null;
+}
+
+/** The champion's kit as the details show it: text blocks and tiles with ready icon URLs. */
+export interface ChampionKitView {
+  blocks: KitBlock[];
+  abilities: KitTileView[];
+  immunities: KitTileView[];
+  reacts: KitTileView[];
+  counterAbilities: KitTileView[];
+  strongMatchups: ChampionRefView[];
+  strongCounters: ChampionRefView[];
 }
 
 export type ChampionStat = StatRow & { iconUrl: string };
@@ -143,6 +171,7 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
         attack: championStats.focusAttack,
         defense: championStats.focusDefense,
         howToPlay: championStats.howToPlay,
+        kit: championStats.kit,
         hits: championStats.hits,
       })
       .from(championStats)
@@ -168,8 +197,10 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
     }
   }
   const { id, ...champion } = row;
+  const kit = extra?.kit ? await kitView(extra.kit) : null;
   return {
     ...champion,
+    kit,
     stats: statRows(allStats, id).map((stat) => ({ ...stat, iconUrl: effectIconUrl(stat.icon) })),
     effects,
     relics: recommended.map(({ image, ...relic }) => ({
@@ -210,4 +241,38 @@ export async function getCatalog(filters: CatalogFilters): Promise<CatalogPage> 
     ? found.filter((champion) => champion.championClass === filters.championClass)
     : found;
   return { champions: shown, counts, total: found.length };
+}
+
+/** Tiles with icon URLs, and the champions the kit mentions with what a portrait chip needs. */
+async function kitView(stored: KitStored): Promise<ChampionKitView> {
+  const slugs = [...stored.strongMatchups, ...stored.strongCounters].map((ref) => ref.slug);
+  const known =
+    slugs.length > 0
+      ? await db()
+          .select({
+            slug: champions.slug,
+            name: champions.name,
+            championClass: champions.championClass,
+            imageUrl: champions.imageUrl,
+          })
+          .from(champions)
+          .where(inArray(champions.slug, [...new Set(slugs)]))
+      : [];
+  const bySlug = new Map(known.map((row) => [row.slug, row]));
+  const refs = (list: KitStored["strongMatchups"]): ChampionRefView[] =>
+    list.flatMap((ref) => {
+      const row = bySlug.get(ref.slug);
+      return row ? [{ ...row, portraitUrl: championPortraitUrl(row.slug) }] : [];
+    });
+  const tiles = (list: KitTile[]): KitTileView[] =>
+    list.map(({ icon, ...tile }) => ({ ...tile, iconUrl: effectIconUrl(icon) }));
+  return {
+    blocks: stored.blocks,
+    abilities: tiles(stored.abilities),
+    immunities: tiles(stored.immunities),
+    reacts: tiles(stored.reacts),
+    counterAbilities: tiles(stored.counterAbilities),
+    strongMatchups: refs(stored.strongMatchups),
+    strongCounters: refs(stored.strongCounters),
+  };
 }

@@ -7,6 +7,8 @@ import {
   DetailsPills,
   DetailsRelics,
   DetailsFocus,
+  DetailsKitBlocks,
+  DetailsToggle,
   DetailsHits,
   DetailsRotation,
   DetailsStats,
@@ -238,5 +240,57 @@ describe("DetailsRotation and DetailsHits", () => {
     expect(screen.getByRole("img", { name: "Contact physical" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Projectile energy" })).toBeInTheDocument();
     expect(screen.getByText("L1")).toBeInTheDocument();
+  });
+});
+
+describe("kit tiles, blocks and toggle", () => {
+  it("opens a tile to its glossary, the kit text and a synergy", () => {
+    render(
+      <DetailsTiles
+        items={[
+          {
+            name: "Critical Hits",
+            badge: "Passive",
+            description: "Crits do not happen.",
+            sources: [{ title: "Molecular Duplication", lines: ["Gain 20% Crit Resistance."] }],
+          },
+          {
+            name: "Poison",
+            synergy: { name: "The Worthy", partners: ["Thor"], description: "Thor: Shock." },
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Passive")).toBeInTheDocument();
+    expect(screen.getByText("Crits do not happen.")).toBeInTheDocument();
+    expect(screen.getByText("Molecular Duplication")).toBeInTheDocument();
+    expect(screen.getByText("Gain 20% Crit Resistance.")).toBeInTheDocument();
+    expect(screen.getByText("Synergy with Thor")).toBeInTheDocument();
+  });
+
+  it("lists the kit text block by block", () => {
+    render(
+      <DetailsKitBlocks
+        blocks={[{ title: "Signature Ability - Mach", content: ["Faster.", "Much faster."] }]}
+      />,
+    );
+    expect(screen.getByText("Signature Ability - Mach")).toBeInTheDocument();
+    expect(screen.getByText("Much faster.")).toBeInTheDocument();
+  });
+
+  it("switches between two views", () => {
+    const onChange = vi.fn();
+    render(
+      <DetailsToggle
+        value="summary"
+        onChange={onChange}
+        options={[
+          { id: "summary", label: "Summary" },
+          { id: "detail", label: "Detail" },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Detail" }));
+    expect(onChange).toHaveBeenCalledWith("detail");
   });
 });

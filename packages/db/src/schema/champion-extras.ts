@@ -32,6 +32,8 @@ export const championStats = pgTable("champion_stats", {
   /** What to focus on when picking stats, by name ("Special Damage"); null when unknown. */
   /** Tower rating (30, 35 or 40); null when the source has none. */
   tower: smallint(),
+  /** The kit text with the ability, immunity and reaction tiles built from it. */
+  kit: jsonb().$type<Kit | null>(),
   /** How to play, as the source writes it; null when it has none. */
   howToPlay: jsonb().$type<RotationBlock[] | null>(),
   /**
@@ -54,6 +56,49 @@ export interface RotationStep {
 export interface RotationBlock {
   heading: string;
   steps: RotationStep[];
+}
+
+/** A paragraph group of the champion's kit text: a title and its lines. */
+export interface KitBlock {
+  title: string;
+  content: string[];
+}
+
+/** Where a tile's explanation comes from: a titled part of the kit and the lines that apply. */
+export interface KitSource {
+  title: string;
+  lines: string[];
+}
+
+/** An ability, immunity or reaction as the details show it: icon, the game glossary and its sources. */
+export interface KitTile {
+  name: string;
+  /** Icon file name (`gg-icons/<icon>.svg`). */
+  icon: string;
+  /** 1 active, 2 passive, 3 both; null when the source does not say. */
+  type: number | null;
+  glossary: string | null;
+  sources: KitSource[];
+  /** Set when the tile comes from a synergy rather than the champion's own kit. */
+  synergy: { name: string; partners: string[]; description: string } | null;
+}
+
+export interface KitChampion {
+  name: string;
+  slug: string;
+}
+
+/** The champion's kit as the source lays it out, text only. */
+export interface Kit {
+  blocks: KitBlock[];
+  abilities: KitTile[];
+  immunities: KitTile[];
+  /** "Reacts to". */
+  reacts: KitTile[];
+  /** "Counters these abilities". */
+  counterAbilities: KitTile[];
+  strongMatchups: KitChampion[];
+  strongCounters: KitChampion[];
 }
 
 /** One named effect of a relic: an innate, an ability or an attribute, with its text. */

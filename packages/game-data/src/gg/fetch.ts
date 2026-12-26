@@ -14,6 +14,28 @@ export async function fetchGgFiles(): Promise<GgFiles> {
   return Object.fromEntries(entries) as GgFiles;
 }
 
+/** The kit text of each champion (`json/champions/<image>.json`), by image name. */
+export async function fetchKits(images: readonly string[]): Promise<Record<string, unknown>> {
+  const kits: Record<string, unknown> = {};
+  let next = 0;
+  async function worker(): Promise<void> {
+    for (let index = next++; index < images.length; index = next++) {
+      const image = images[index] as string;
+      const response = await fetch(
+        `${GG_ORIGIN}/json/champions/${encodeURIComponent(image)}.json`,
+        {
+          headers: { "User-Agent": USER_AGENT },
+        },
+      );
+      if (response.status === 404) continue;
+      if (!response.ok) throw new Error(`kit of ${image} answered ${response.status}`);
+      kits[image] = (await response.json()) as unknown;
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker));
+  return kits;
+}
+
 /**
  * The "how to play" page of each champion, by image name. Only some champions have one: a 404
  * is normal, any other failure stops the import. A few requests at a time.

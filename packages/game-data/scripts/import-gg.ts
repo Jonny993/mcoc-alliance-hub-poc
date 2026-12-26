@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import { createDatabase } from "@mcoc/db";
 
-import { fetchGgFiles, fetchHowToPlay } from "../src/gg/fetch";
+import { fetchGgFiles, fetchHowToPlay, fetchKits } from "../src/gg/fetch";
 import { importGgData } from "../src/gg/import";
 import { parseGgData } from "../src/gg/parse";
 
@@ -24,7 +24,7 @@ const files = await fetchGgFiles();
 const images = ((files.champions as { data?: { image?: string }[] }).data ?? []).flatMap((row) =>
   row.image ? [row.image] : [],
 );
-const data = parseGgData(files, await fetchHowToPlay(images));
+const data = parseGgData(files, await fetchHowToPlay(images), await fetchKits(images));
 console.warn(
   `mcoc.gg: ${data.stats.length} champions, ${data.relics.length} relics, ` +
     `${data.championRelics.length} with recommended relics.`,

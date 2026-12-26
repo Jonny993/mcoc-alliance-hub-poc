@@ -17,8 +17,10 @@ import { ClassIcon } from "./class-icon";
 export interface DetailsSectionSpec {
   /** Anchor of the section and key of its jump chip. */
   id: string;
-  /** Heading of the section and label of its jump chip. */
+  /** Heading of the section (and of its jump chip, unless `chip` is given). */
   title: string;
+  /** A shorter label for the jump chip. */
+  chip?: string;
   /** The body. Nothing (null, undefined, false) hides the section and its chip. */
   content: ReactNode;
 }
@@ -134,7 +136,7 @@ export function ChampionDetails({
               aria-current={active === section.id}
               onClick={() => jump(section.id)}
             >
-              {section.title}
+              {section.chip ?? section.title}
             </Chip>
           ))}
         </nav>
@@ -409,16 +411,28 @@ export function DetailsFocus({
   );
 }
 
+export interface DetailsTileSource {
+  title: string;
+  lines: readonly string[];
+}
+
 export interface DetailsTileSpec {
   name: string;
   iconUrl?: string | undefined;
-  /** The game's explanation; the tile opens to show it. */
+  /** The game's explanation of the effect (the glossary), in italics at the top of the tile. */
   description?: string | null | undefined;
+  /** The parts of the champion's kit that explain this tile: a title and the lines that apply. */
+  sources?: readonly DetailsTileSource[] | undefined;
+  /** Small label next to the name ("Active", "Passive"). */
+  badge?: string | undefined;
+  /** Comes from a synergy: shown faded, with who it needs and what it does. */
+  synergy?: { name: string; partners: readonly string[]; description: string } | null | undefined;
 }
 
 /**
- * Abilities, immunities and resistances as tiles with their icon, like mcoc.gg. A tile with an
- * explanation opens to show it across the row; a tile without one is plain.
+ * Abilities, immunities and resistances as tiles with their icon, like mcoc.gg. A tile that has
+ * an explanation (the glossary, the kit text it comes from, a synergy) opens to show it across
+ * the row; a tile without one is plain.
  */
 export function DetailsTiles({
   items,
@@ -432,26 +446,62 @@ export function DetailsTiles({
   if (items.length === 0) return null;
   return (
     <ul aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {items.map((item) => {
+      {items.map((item, index) => {
         const body = (
           <>
             <IconChip url={item.iconUrl} championClass={championClass} className="size-9" />
-            <span className="text-control text-fg min-w-0 flex-1 leading-5">{item.name}</span>
+            <span className="min-w-0 flex-1">
+              <span className="text-control text-fg block leading-5">{item.name}</span>
+              {item.badge && (
+                <span className="text-caption text-fg-muted block leading-4">{item.badge}</span>
+              )}
+            </span>
           </>
         );
+        const opens =
+          Boolean(item.description) || Boolean(item.sources?.length) || Boolean(item.synergy);
         return (
-          <li key={item.name} className="contents">
-            {item.description ? (
-              <details className="rounded-card border-line bg-surface-2 border open:col-span-full">
+          <li key={`${item.name}-${index}`} className="contents">
+            {opens ? (
+              <details
+                className={cn(
+                  "rounded-card border-line bg-surface-2 border open:col-span-full",
+                  item.synergy && "opacity-75 open:opacity-100",
+                )}
+              >
                 <summary className="min-h-touch-target flex cursor-pointer list-none items-center gap-2.5 px-2.5 py-2">
                   {body}
                   <span aria-hidden className="text-fg-muted text-caption">
                     i
                   </span>
                 </summary>
-                <p className="text-control text-fg-muted border-line border-t px-3 py-2">
-                  {item.description}
-                </p>
+                <div className="border-line text-control flex flex-col gap-2 border-t px-3 py-2">
+                  {item.synergy && (
+                    <div className="flex flex-col gap-1">
+                      <h5 className="text-fg font-semibold">
+                        Synergy{item.synergy.partners.length > 0 ? " with " : ""}
+                        {item.synergy.partners.join(", ")}
+                      </h5>
+                      <p className="text-fg-muted">{item.synergy.name}</p>
+                      {item.synergy.description.split("\n").map((line) => (
+                        <p key={line} className="text-fg">
+                          {line}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                  {item.description && <p className="text-fg-muted italic">{item.description}</p>}
+                  {item.sources?.map((source) => (
+                    <div key={source.title} className="flex flex-col gap-1">
+                      <h5 className="text-fg font-semibold">{source.title}</h5>
+                      {source.lines.map((line) => (
+                        <p key={line} className="text-fg">
+                          {line}
+                        </p>
+                      ))}
+                    </div>
+                  ))}
+                </div>
               </details>
             ) : (
               <div className="rounded-card border-line bg-surface-2 min-h-touch-target flex items-center gap-2.5 border px-2.5 py-2">
@@ -462,6 +512,65 @@ export function DetailsTiles({
         );
       })}
     </ul>
+  );
+}
+
+export interface DetailsKitBlockSpec {
+  title: string;
+  content: readonly string[];
+}
+
+/** The champion's whole kit text, a titled block per part (the "Detail" view of the abilities). */
+export function DetailsKitBlocks({ blocks }: { blocks: readonly DetailsKitBlockSpec[] }) {
+  if (blocks.length === 0) return null;
+  return (
+    <dl className="border-line divide-line rounded-card divide-y overflow-hidden border">
+      {blocks.map((block, index) => (
+        <div
+          key={`${block.title}-${index}`}
+          className="grid gap-1 px-3 py-2.5 sm:grid-cols-[minmax(0,11rem)_1fr] sm:gap-4"
+        >
+          <dt
+            className={cn(
+              "text-control font-semibold",
+              /^signature ability/i.test(block.title) ? "text-accent" : "text-fg",
+            )}
+          >
+            {block.title}
+          </dt>
+          <dd className="text-control text-fg flex flex-col gap-1.5">
+            {block.content.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Two buttons that switch a section between its summary and its detail view. */
+export function DetailsToggle({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly { id: string; label: string }[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <div role="group" aria-label="View" className="flex gap-2">
+      {options.map((option) => (
+        <Chip
+          key={option.id}
+          aria-pressed={value === option.id}
+          onClick={() => onChange(option.id)}
+        >
+          {option.label}
+        </Chip>
+      ))}
+    </div>
   );
 }
 

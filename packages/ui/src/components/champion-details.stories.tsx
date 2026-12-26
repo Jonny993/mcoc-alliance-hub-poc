@@ -4,6 +4,7 @@ import {
   ChampionDetails,
   DetailsNote,
   DetailsFocus,
+  DetailsKitBlocks,
   DetailsHits,
   DetailsRotation,
   DetailsPills,
@@ -219,6 +220,51 @@ export const Hits: Story = {
           { label: "L4", hits: [] },
           { label: "M2", hits: ["CP"] },
           { label: "H", hits: ["PP"] },
+        ]}
+      />
+    </div>
+  ),
+};
+
+/** Tiles that open to the glossary, the kit text they come from, or a synergy. */
+export const KitTiles: Story = {
+  render: () => (
+    <div className="max-w-md p-4">
+      <DetailsTiles
+        items={[
+          {
+            name: "Critical Hits",
+            badge: "Passive",
+            description: "The glossary text of the effect.",
+            sources: [
+              {
+                title: "Molecular Duplication - Always Active",
+                lines: ["Gain 20% Crit Resistance."],
+              },
+            ],
+          },
+          { name: "Armor Break", badge: "Active" },
+          {
+            name: "Poison",
+            synergy: { name: "The Worthy", partners: ["Thor"], description: "Thor: Shock." },
+          },
+        ]}
+      />
+    </div>
+  ),
+};
+
+/** The whole kit text. */
+export const KitBlocks: Story = {
+  render: () => (
+    <div className="max-w-xl p-4">
+      <DetailsKitBlocks
+        blocks={[
+          {
+            title: "Molecular Duplication",
+            content: ["Gain 20% Crit Resistance.", "Second line."],
+          },
+          { title: "Signature Ability - Breaker of Wills", content: ["Forms last longer."] },
         ]}
       />
     </div>

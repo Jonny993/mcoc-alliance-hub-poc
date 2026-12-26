@@ -1,4 +1,12 @@
-import type { ChampionClass, RelicEffect, RotationBlock } from "@mcoc/db/schema";
+import type {
+  ChampionClass,
+  Kit,
+  KitBlock,
+  KitChampion,
+  KitTile,
+  RelicEffect,
+  RotationBlock,
+} from "@mcoc/db/schema";
 import { championClasses } from "@mcoc/db/schema";
 
 import { slugify } from "../wiki/champions";
@@ -18,6 +26,7 @@ export interface StatRecord {
   critResist: number;
   physicalResist: number;
   energyResist: number;
+  kit: Kit | null;
   howToPlay: RotationBlock[] | null;
   hits: string[][] | null;
   /** Tower rating (30, 35 or 40). */
@@ -218,7 +227,11 @@ function hitsOf(value: unknown): string[][] | null {
   return lists.some((list) => list.length > 0) ? lists : null;
 }
 
-export function parseGgData(files: GgFiles, howToPlayHtml: Record<string, string> = {}): GgData {
+export function parseGgData(
+  files: GgFiles,
+  howToPlayHtml: Record<string, string> = {},
+  kitFiles: Record<string, unknown> = {},
+): GgData {
   const effect = (list: Row[]) => {
     const byId = new Map(list.map((row) => [row.id as number, row]));
     return (id: unknown): RelicEffect | null => {
@@ -268,6 +281,7 @@ export function parseGgData(files: GgFiles, howToPlayHtml: Record<string, string
       critResist: num(row.critresist),
       physicalResist: num(row.physicalresist),
       energyResist: num(row.energyresist),
+      kit: null,
       howToPlay: howToPlayHtml[String(row.image)]
         ? parseHowToPlay(howToPlayHtml[String(row.image)] as string)
         : null,
@@ -352,6 +366,112 @@ export function parseGgData(files: GgFiles, howToPlayHtml: Record<string, string
         });
       }
     });
+  }
+
+  // The kit: the champion's own text, and the tiles that point into it.
+  const abilityRows = new Map(rows(files.abilities).map((r) => [String(r.id), r]));
+  const immunityRows = new Map(rows(files.immunities).map((r) => [String(r.id), r]));
+  const glossaryByName = new Map(
+    rows(files.abilities).map((r) => [plain(r.name), plain(r.glossary) || null]),
+  );
+  const statBySlug = new Map(stats.map((stat) => [stat.slug, stat]));
+  const championRef = (id: unknown): KitChampion[] => {
+    const name = nameById.get(Number(id));
+    return name ? [{ name, slug: slugify(name) }] : [];
+  };
+
+  for (const row of all) {
+    const image = String(row.image);
+    const slug = slugify(plain(row.name));
+    const stat = statBySlug.get(slug);
+    const file = kitFiles[image] as { abilities?: unknown } | undefined;
+    if (!stat || !Array.isArray(file?.abilities)) continue;
+    const blocks: KitBlock[] = (file.abilities as Row[]).map((block) => ({
+      title: plain(block.title),
+      content: ids(block.content).map((line) => plain(line)),
+    }));
+    const sourcesOf = (map: unknown): KitTile["sources"] =>
+      ids(map).flatMap((entry) => {
+        const ref = entry as unknown as { t?: number; c?: number[] };
+        const block = blocks[(ref.t ?? 0) - 1];
+        if (!block) return [];
+        const lines = (ref.c ?? []).flatMap((index) => block.content[index - 1] ?? []);
+        return [{ title: block.title, lines }];
+      });
+    const mapOf = (value: unknown, index: number): unknown =>
+      Array.isArray(value) ? value[index] : undefined;
+    const ownSynergies = synergies.filter((entry) => entry.slug === slug);
+    const synergyOf = (id: unknown): KitTile["synergy"] => {
+      const found = ownSynergies.find((entry) => entry.sourceId === Number(id));
+      return found
+        ? { name: found.name, partners: found.partners, description: found.description }
+        : null;
+    };
+    const tile = (
+      source: Row | undefined,
+      glossary: string | null,
+      map: unknown,
+      type: unknown,
+      synergy: KitTile["synergy"],
+    ): KitTile[] => {
+      if (!source || source.hidden || !plain(source.class)) return [];
+      return [
+        {
+          name: plain(source.name),
+          icon: plain(source.class),
+          type: Array.isArray(type) && typeof type[0] === "number" ? type[0] : null,
+          glossary,
+          sources: sourcesOf(map),
+          synergy,
+        },
+      ];
+    };
+    const abilityTiles = (list: unknown, maps: unknown, types: unknown, synergyMaps?: unknown) =>
+      ids(list).flatMap((id, index) => {
+        const source = abilityRows.get(String(id));
+        return tile(
+          source,
+          glossaryByName.get(plain(source?.name)) ?? null,
+          synergyMaps ? undefined : mapOf(maps, index),
+          mapOf(types, index),
+          synergyMaps ? synergyOf(mapOf(synergyMaps, index)) : null,
+        );
+      });
+    const immuneTiles = (list: unknown, maps: unknown, synergyMaps?: unknown) =>
+      ids(list).flatMap((id, index) => {
+        const source = immunityRows.get(String(id));
+        return tile(
+          source,
+          glossaryByName.get(plain(source?.name)) ?? null,
+          synergyMaps ? undefined : mapOf(maps, index),
+          undefined,
+          synergyMaps ? synergyOf(mapOf(synergyMaps, index)) : null,
+        );
+      });
+
+    stat.kit = {
+      blocks,
+      abilities: [
+        ...abilityTiles(row.ability, row.ability_map, row.ability_type),
+        ...abilityTiles(
+          row.synergy_ability,
+          undefined,
+          row.synergy_ability_type,
+          row.synergy_ability_map,
+        ),
+      ],
+      immunities: [
+        ...immuneTiles(row.immune, row.immune_map),
+        ...immuneTiles(row.synergy_immune, undefined, row.synergy_immune_map),
+      ],
+      reacts: immuneTiles(row.react, row.react_map),
+      counterAbilities: [
+        ...abilityTiles(row.xability, row.xability_map, undefined),
+        ...abilityTiles(row.synergy_xability, undefined, undefined, row.synergy_xability_map),
+      ],
+      strongMatchups: ids(row.xchampion).flatMap(championRef),
+      strongCounters: ids(row.counters).flatMap(championRef),
+    };
   }
 
   const effects: EffectRecord[] = [

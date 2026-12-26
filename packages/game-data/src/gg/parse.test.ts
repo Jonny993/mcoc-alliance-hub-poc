@@ -261,3 +261,64 @@ describe("parseHowToPlay", () => {
     expect(data.stats[1]).toMatchObject({ howToPlay: null, hits: null });
   });
 });
+
+describe("kit", () => {
+  const kitFiles = {
+    northstar: {
+      abilities: [
+        { title: "Always Active", content: ["Gain <h>20%</h> Crit Resistance.", "Second line."] },
+        { title: "Signature Ability - Mach", content: ["Faster."] },
+      ],
+    },
+  };
+  const withKit: GgFiles = {
+    ...files,
+    champions: {
+      data: [
+        {
+          ...(files.champions as { data: Record<string, unknown>[] }).data[0],
+          ability_type: [
+            [2, 1],
+            [1, 2],
+          ],
+          ability_map: [[{ t: 1, c: [1] }], [{ t: 2, c: [1] }]],
+          immune: ["I1"],
+          immune_map: [[{ t: 1, c: [1, 2] }]],
+          xchampion: [2],
+          counters: [2, 999],
+        },
+        (files.champions as { data: Record<string, unknown>[] }).data[1],
+      ],
+    },
+  };
+  const kit = parseGgData(withKit, {}, kitFiles).stats[0]?.kit;
+
+  it("keeps the kit text as titled blocks", () => {
+    expect(kit?.blocks[0]).toEqual({
+      title: "Always Active",
+      content: ["Gain 20% Crit Resistance.", "Second line."],
+    });
+  });
+
+  it("builds ability tiles with their type, glossary and the lines they point to", () => {
+    expect(kit?.abilities[0]).toEqual({
+      name: "Momentum",
+      icon: "momentum",
+      type: 2,
+      glossary: "Builds up.",
+      sources: [{ title: "Always Active", lines: ["Gain 20% Crit Resistance."] }],
+      synergy: null,
+    });
+    expect(kit?.abilities[1]?.sources[0]?.title).toBe("Signature Ability - Mach");
+  });
+
+  it("builds immunity tiles and lists the champions it matches or counters", () => {
+    expect(kit?.immunities[0]).toMatchObject({
+      name: "Bleed",
+      icon: "bleed",
+      sources: [{ lines: ["Gain 20% Crit Resistance.", "Second line."] }],
+    });
+    expect(kit?.strongMatchups).toEqual([{ name: "Plain One", slug: "plain-one" }]);
+    expect(kit?.strongCounters).toEqual([{ name: "Plain One", slug: "plain-one" }]);
+  });
+});

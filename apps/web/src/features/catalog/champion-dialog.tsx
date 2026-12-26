@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@mcoc/ui/
 import { StatTile } from "@mcoc/ui/stat-tile";
 
 import { championSections } from "./groups";
+import { ChampionRefs, KitAbilities, toTile } from "./kit-sections";
 import type { ChampionDetail } from "./queries";
 
 /** The attacks the hits are listed for, in the source's order. */
@@ -70,11 +71,6 @@ export function ChampionDialog({
   );
   const hasDefences = sections.immunities.length + sections.resistances.length > 0;
   const bothDefences = sections.immunities.length > 0 && sections.resistances.length > 0;
-  const defencesTitle = bothDefences
-    ? "Defences"
-    : sections.resistances.length > 0
-      ? "Resistances"
-      : "Immunities";
 
   /** A tile for an effect: its icon and explanation when the source has them. */
   const tile = (key: string, name = key) => ({
@@ -83,6 +79,10 @@ export function ChampionDialog({
     description: champion.effects[key]?.description,
   });
 
+  const kit = champion.kit;
+  const classOf = champion.championClass;
+  const tags = [...sections.playstyle, ...sections.tags];
+
   const detailSections: DetailsSectionSpec[] = [
     { id: "prestige", title: "Prestige", content: prestige },
     {
@@ -90,12 +90,12 @@ export function ChampionDialog({
       title: "Stats",
       content: champion.stats.length > 0 && (
         <div className="flex flex-col gap-4">
-          <DetailsStats stats={champion.stats} championClass={champion.championClass} />
+          <DetailsStats stats={champion.stats} championClass={classOf} />
           {(champion.focus.attack || champion.focus.defense) && (
             <div className="flex flex-col gap-1.5">
               <DetailsSubheading>Stat focus</DetailsSubheading>
               <DetailsFocus
-                championClass={champion.championClass}
+                championClass={classOf}
                 rows={[
                   ...(champion.focus.attack
                     ? [
@@ -123,8 +123,76 @@ export function ChampionDialog({
       ),
     },
     {
+      id: "abilities",
+      title: "Abilities",
+      content: kit
+        ? kit.abilities.length + kit.blocks.length > 0 && (
+            <KitAbilities tiles={kit.abilities} blocks={kit.blocks} championClass={classOf} />
+          )
+        : sections.abilities.length > 0 && (
+            <DetailsTiles
+              label="Abilities"
+              championClass={classOf}
+              items={sections.abilities.map((name) => tile(name))}
+            />
+          ),
+    },
+    {
+      id: "immunities",
+      title: "Immunities & resistances",
+      chip: "Immunities",
+      content: kit
+        ? kit.immunities.length > 0 && (
+            <DetailsTiles
+              label="Immunities and resistances"
+              championClass={classOf}
+              items={kit.immunities.map((entry) => toTile(entry))}
+            />
+          )
+        : hasDefences && (
+            <div className="flex flex-col gap-2">
+              {bothDefences && <DetailsSubheading>Immunities</DetailsSubheading>}
+              <DetailsTiles
+                label="Immunities"
+                championClass={classOf}
+                items={sections.immunities.map((name) => tile(`${name} Immunity`, name))}
+              />
+              {bothDefences && <DetailsSubheading>Resistances</DetailsSubheading>}
+              <DetailsTiles
+                label="Resistances"
+                championClass={classOf}
+                items={sections.resistances.map((name) => tile(`${name} Resistance`, name))}
+              />
+            </div>
+          ),
+    },
+    {
+      id: "reacts",
+      title: "Reacts to",
+      content: kit && kit.reacts.length > 0 && (
+        <DetailsTiles
+          label="Reacts to"
+          championClass={classOf}
+          items={kit.reacts.map((entry) => toTile(entry))}
+        />
+      ),
+    },
+    {
+      id: "counters",
+      title: "Counters these abilities",
+      chip: "Counters",
+      content: kit && kit.counterAbilities.length > 0 && (
+        <DetailsTiles
+          label="Counters these abilities"
+          championClass={classOf}
+          items={kit.counterAbilities.map((entry) => toTile(entry))}
+        />
+      ),
+    },
+    {
       id: "relics",
-      title: "Relics",
+      title: "Recommended relics",
+      chip: "Relics",
       content: champion.relics.length > 0 && (
         <DetailsRelics
           relics={champion.relics.map((relic, index) => ({
@@ -141,18 +209,29 @@ export function ChampionDialog({
       ),
     },
     {
+      id: "matchups",
+      title: "Strong matchups",
+      chip: "Matchups",
+      content: kit && kit.strongMatchups.length > 0 && (
+        <ChampionRefs refs={kit.strongMatchups} label="Strong matchups" />
+      ),
+    },
+    {
+      id: "strong-counters",
+      title: "Strong counters",
+      content: kit && kit.strongCounters.length > 0 && (
+        <ChampionRefs refs={kit.strongCounters} label="Strong counters" />
+      ),
+    },
+    {
       id: "synergies",
       title: "Synergies",
       content: champion.synergies.length > 0 && <DetailsSynergies synergies={champion.synergies} />,
     },
     {
-      id: "play",
-      title: "How to play",
-      content: champion.howToPlay && <DetailsRotation blocks={champion.howToPlay} />,
-    },
-    {
       id: "hits",
-      title: "Hits",
+      title: "Basic hits",
+      chip: "Hits",
       content: champion.hits && (
         <DetailsHits
           attacks={champion.hits.map((hits, index) => ({
@@ -161,6 +240,21 @@ export function ChampionDialog({
           }))}
         />
       ),
+    },
+    {
+      id: "tags",
+      title: "Tags",
+      content: tags.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <DetailsPills label="Playstyle" items={sections.playstyle} tone="accent" />
+          <DetailsPills label="Tags" items={sections.tags} tone="muted" />
+        </div>
+      ),
+    },
+    {
+      id: "play",
+      title: "Rotation",
+      content: champion.howToPlay && <DetailsRotation blocks={champion.howToPlay} />,
     },
     {
       id: "usage",
@@ -172,47 +266,6 @@ export function ChampionDialog({
           <DetailsNote title="On attack" text={champion.usageAttacker} />
           <DetailsNote title="On defense" text={champion.usageDefender} />
         </div>
-      ),
-    },
-    {
-      id: "abilities",
-      title: "Abilities",
-      content: sections.playstyle.length + sections.abilities.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <DetailsPills label="Playstyle" items={sections.playstyle} tone="accent" />
-          <DetailsTiles
-            label="Abilities"
-            championClass={champion.championClass}
-            items={sections.abilities.map((name) => tile(name))}
-          />
-        </div>
-      ),
-    },
-    {
-      id: "defences",
-      title: defencesTitle,
-      content: hasDefences && (
-        <div className="flex flex-col gap-2">
-          {bothDefences && <DetailsSubheading>Immunities</DetailsSubheading>}
-          <DetailsTiles
-            label="Immunities"
-            championClass={champion.championClass}
-            items={sections.immunities.map((name) => tile(`${name} Immunity`, name))}
-          />
-          {bothDefences && <DetailsSubheading>Resistances</DetailsSubheading>}
-          <DetailsTiles
-            label="Resistances"
-            championClass={champion.championClass}
-            items={sections.resistances.map((name) => tile(`${name} Resistance`, name))}
-          />
-        </div>
-      ),
-    },
-    {
-      id: "tags",
-      title: "Tags",
-      content: sections.tags.length > 0 && (
-        <DetailsPills label="Tags" items={sections.tags} tone="muted" />
       ),
     },
   ];
