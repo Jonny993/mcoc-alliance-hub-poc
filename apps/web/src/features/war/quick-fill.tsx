@@ -79,6 +79,8 @@ export function QuickFill({
   const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
+  // While a name is typed the keyboard leaves little room: the node strip and card give way.
+  const compact = query.trim() !== "";
   const input = useRef<HTMLInputElement>(null);
   const strip = useRef<HTMLUListElement>(null);
 
@@ -88,7 +90,6 @@ export function QuickFill({
   const duplicates = duplicateIds(effective);
   const changes = changedPicks(picks, saved);
   const filledCount = NODES.filter((n) => championAt(n) !== undefined).length;
-  const compact = query.trim() !== "";
   const current = championAt(node) === undefined ? undefined : byId.get(championAt(node)!);
 
   // Keep the draft in this browser, so a dropped connection or a closed tab does not lose it.
@@ -105,7 +106,7 @@ export function QuickFill({
     strip.current
       ?.querySelector<HTMLElement>(`[data-node="${node}"]`)
       ?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [node]);
+  }, [node, compact]);
 
   const matches = useMemo(
     () => searchByName(champions, query, (champion) => champion.name, MAX_RESULTS),
@@ -158,41 +159,43 @@ export function QuickFill({
       <Panel onClose={requestClose}>
         <PanelHeader title={`Quick fill · BG${battlegroup}`} aside={`${filledCount}/50`} />
 
-        <ul
-          ref={strip}
-          aria-label="Nodes"
-          className="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5"
-        >
-          {NODES.map((n) => {
-            const id = championAt(n);
-            const dup = id !== undefined && duplicates.has(id);
-            return (
-              <li key={n} data-node={n}>
-                <button
-                  type="button"
-                  aria-label={`Node ${n}${id === undefined ? ", empty" : `, ${byId.get(id)?.name ?? ""}`}`}
-                  aria-current={n === node ? "step" : undefined}
-                  onClick={() => {
-                    setNode(n);
-                    setQuery("");
-                    input.current?.focus();
-                  }}
-                  className={cn(
-                    "text-caption flex size-11 cursor-pointer items-center justify-center rounded-full border font-semibold tabular-nums",
-                    id === undefined
-                      ? "border-line text-fg-muted"
-                      : dup
-                        ? "border-danger bg-danger/20 text-danger"
-                        : "border-accent-ink bg-accent-soft text-fg",
-                    n === node && "ring-accent-ink ring-2",
-                  )}
-                >
-                  {n}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        {!compact && (
+          <ul
+            ref={strip}
+            aria-label="Nodes"
+            className="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5"
+          >
+            {NODES.map((n) => {
+              const id = championAt(n);
+              const dup = id !== undefined && duplicates.has(id);
+              return (
+                <li key={n} data-node={n}>
+                  <button
+                    type="button"
+                    aria-label={`Node ${n}${id === undefined ? ", empty" : `, ${byId.get(id)?.name ?? ""}`}`}
+                    aria-current={n === node ? "step" : undefined}
+                    onClick={() => {
+                      setNode(n);
+                      setQuery("");
+                      input.current?.focus();
+                    }}
+                    className={cn(
+                      "text-caption flex size-11 cursor-pointer items-center justify-center rounded-full border font-semibold tabular-nums",
+                      id === undefined
+                        ? "border-line text-fg-muted"
+                        : dup
+                          ? "border-danger bg-danger/20 text-danger"
+                          : "border-accent-ink bg-accent-soft text-fg",
+                      n === node && "ring-accent-ink ring-2",
+                    )}
+                  >
+                    {n}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
         <div
           className={cn(

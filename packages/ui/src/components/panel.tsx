@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
 import { focusOnOpen, focusTappedField } from "../lib/focus-field";
@@ -48,7 +48,17 @@ export function Panel({ onClose, children }: PanelProps) {
         // On touch screens it fades in where it stays. Sliding in would focus a field that is still
         // off screen, and iOS moves the page to reach it.
         className="pointer-coarse:data-[state=open]:fade-in-0 w-full gap-2 overscroll-none p-0 md:w-[480px] pointer-coarse:data-[state=open]:[--tw-enter-translate-x:0]"
-        style={area ? { top: area.top, bottom: "auto", height: area.height } : undefined}
+        style={
+          area
+            ? ({
+                top: area.top,
+                bottom: "auto",
+                height: area.height,
+                // The keyboard covers the home indicator: no room is kept for it.
+                "--panel-bottom-inset": "0px",
+              } as CSSProperties)
+            : undefined
+        }
         onOpenAutoFocus={focusOnOpen}
       >
         {children}
@@ -86,7 +96,7 @@ export function PanelBody({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="panel-body"
       className={cn(
-        "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-4 *:shrink-0 last:pb-[max(1rem,env(safe-area-inset-bottom))]",
+        "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-4 *:shrink-0 last:pb-[max(1rem,var(--panel-bottom-inset,env(safe-area-inset-bottom)))]",
         className,
       )}
       {...props}
@@ -99,7 +109,7 @@ export function PanelFooter({ message, children }: { message?: ReactNode; childr
   return (
     <div
       data-slot="panel-footer"
-      className="border-line flex shrink-0 flex-col gap-2 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      className="border-line flex shrink-0 flex-col gap-2 border-t px-4 pt-3 pb-[max(0.75rem,var(--panel-bottom-inset,env(safe-area-inset-bottom)))]"
     >
       {message}
       <div className="flex gap-2">{children}</div>
