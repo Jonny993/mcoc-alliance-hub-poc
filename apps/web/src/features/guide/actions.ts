@@ -6,18 +6,24 @@ import { cookies } from "next/headers";
 import { getViewer } from "@/features/auth/access";
 import { db } from "@/lib/db";
 
-import { BATTLE_DECK_TUTORIAL } from "./flag-names";
+import { BATTLE_DECK_TUTORIAL, QUICK_FILL_GUIDE } from "./flag-names";
 
-/** "Ok, I know how": do not show the Battle Deck tutorial to this account again. */
-export async function markBattleDeckTutorialSeen(): Promise<void> {
+async function markSeen(flag: string): Promise<void> {
   const viewer = await getViewer();
   if (!viewer.signedIn) return;
   if (!viewer.userId) {
-    (await cookies()).set(BATTLE_DECK_TUTORIAL, "1", { maxAge: 60 * 60 * 24 * 365 });
+    (await cookies()).set(flag, "1", { maxAge: 60 * 60 * 24 * 365 });
     return;
   }
-  await db()
-    .insert(userFlags)
-    .values({ userId: viewer.userId, flag: BATTLE_DECK_TUTORIAL })
-    .onConflictDoNothing();
+  await db().insert(userFlags).values({ userId: viewer.userId, flag }).onConflictDoNothing();
+}
+
+/** "Ok, I know how": do not show the Battle Deck tutorial to this account again. */
+export async function markBattleDeckTutorialSeen(): Promise<void> {
+  await markSeen(BATTLE_DECK_TUTORIAL);
+}
+
+/** "Ok, I know how": do not show the quick fill guide to this account again. */
+export async function markQuickFillGuideSeen(): Promise<void> {
+  await markSeen(QUICK_FILL_GUIDE);
 }

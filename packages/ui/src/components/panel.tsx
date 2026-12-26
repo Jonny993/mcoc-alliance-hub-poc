@@ -76,7 +76,10 @@ export function PanelHeader({ title, aside }: { title: ReactNode; aside?: ReactN
     >
       <SheetTitle className="min-w-0 flex-1 truncate pr-0">{title}</SheetTitle>
       {aside !== undefined && (
-        <span className="text-small text-fg-muted tabular-nums" aria-live="polite">
+        <span
+          className="text-small text-fg-muted inline-flex items-center gap-3 tabular-nums"
+          aria-live="polite"
+        >
           {aside}
         </span>
       )}
