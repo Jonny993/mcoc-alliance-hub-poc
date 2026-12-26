@@ -1,0 +1,1 @@
+ALTER TABLE "champion_stats" ADD COLUMN "kit" jsonb;

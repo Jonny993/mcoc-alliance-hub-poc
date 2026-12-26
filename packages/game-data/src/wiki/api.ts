@@ -9,6 +9,15 @@ export interface WikiPage {
   imageUrl?: string | undefined;
   /** The infobox `ascendable` flag: true/false, or null when the page does not say. */
   ascendable?: boolean | null | undefined;
+  /** Usage notes from the page's "Mechanics" and "Champion Summary" sections. */
+  usage?: UsageNotes | undefined;
+}
+
+/** How a champion plays, from the wiki (CC BY-SA). Each part is plain text or null. */
+export interface UsageNotes {
+  mechanics: string | null;
+  attacker: string | null;
+  defender: string | null;
 }
 
 interface ApiPage {
@@ -32,6 +41,49 @@ export function parseAscendable(wikitext: string | undefined): boolean | null {
   if (/^yes\b/i.test(value)) return true;
   if (/^no\b/i.test(value)) return false;
   return null;
+}
+
+/** Wiki markup to plain text: links keep their label, templates, tags and quote marks go. */
+function cleanWikitext(markup: string): string {
+  return markup
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>/gi, "")
+    .replace(/\{\{[^{}]*\}\}/g, "")
+    .replace(/\[\[(?:File|Image|Category):[^\]]*\]\]/gi, "")
+    .replace(/\[\[([^\]|]*)\|([^\]]*)\]\]/g, "$2")
+    .replace(/\[\[([^\]]*)\]\]/g, "$1")
+    .replace(/\[https?:\/\/\S+\s+([^\]]*)\]/g, "$1")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/'{2,}/g, "")
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .filter((line) => line.length > 0)
+    .map((line) => {
+      const depth = /^\*+/.exec(line)?.[0].length ?? 0;
+      return depth > 0 ? `${"*".repeat(depth)} ${line.slice(depth).trim()}` : line;
+    })
+    .join("\n");
+}
+
+/** Body of a wikitext section (`==Title==` or `===Title===`), up to the next heading of any level. */
+function sectionBody(wikitext: string, title: string): string | null {
+  const heading = new RegExp(`^(=+)\\s*${title}\\s*\\1\\s*$`, "im").exec(wikitext);
+  if (!heading) return null;
+  const rest = wikitext.slice(heading.index + heading[0].length);
+  const next = /^=+[^=\n].*=+\s*$/m.exec(rest);
+  const text = cleanWikitext(next ? rest.slice(0, next.index) : rest);
+  return text.length > 0 ? text : null;
+}
+
+/** Reads the usage sections of a champion page; a missing or empty section gives null. */
+export function parseUsageNotes(wikitext: string | undefined): UsageNotes {
+  const text = wikitext ?? "";
+  return {
+    mechanics: sectionBody(text, "Mechanics"),
+    attacker: sectionBody(text, "Attacker Summary"),
+    defender: sectionBody(text, "Defender Summary"),
+  };
 }
 
 interface SearchResponse {
@@ -177,7 +229,10 @@ export async function fetchChampionPages(
       const image = original ? page.original?.source : page.thumbnail?.source;
       if (image) entry.imageUrl = image;
       const content = page.revisions?.[0]?.slots?.main?.content;
-      if (content !== undefined) entry.ascendable = parseAscendable(content);
+      if (content !== undefined) {
+        entry.ascendable = parseAscendable(content);
+        entry.usage = parseUsageNotes(content);
+      }
       pages.set(page.pageid, entry);
     }
 

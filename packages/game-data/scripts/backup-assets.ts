@@ -10,7 +10,8 @@
  * `--refresh=<slug>` downloads again the wiki portrait of those champions, even when a copy is
  * already saved or stored. A portrait whose wiki source changed since the last run is refreshed
  * the same way; champions with no recorded source are listed, never silently accepted.
- * Output: <repo>/.data/assets/champions/<slug>.<ext>, <repo>/.data/assets/classes/<class>.<ext>,
+ * Relic art and the effect icons (abilities, immunities, stat focus, stat rows) come from mcoc.gg too (`relics/<image>.<ext>`, `gg-icons/<icon>.svg`), only what the Blob store lacks.
+ * Output: <repo>/.data/assets/champions/<slug>.<ext>, <repo>/.data/assets/relics/<image>.<ext>, <repo>/.data/assets/classes/<class>.<ext>,
  *         <repo>/.data/assets/icons/<name>.<ext>
  *         and manifest.json in each folder (name, file, source URL).
  */
@@ -25,6 +26,7 @@ import {
   staleChampions,
   unrecordedChampions,
 } from "../src/assets/source-check";
+import { STAT_ICONS } from "../src/gg/parse";
 import { fetchChampionPages } from "../src/wiki/api";
 import { selectChampions } from "../src/wiki/champions";
 import { USER_AGENT, WIKI_ORIGIN } from "../src/wiki/source";
@@ -261,3 +263,51 @@ for (const [name, wikiFile] of [["global", "File:Global_node.png"]] as const) {
 }
 await writeFile(`${iconsDir}manifest.json`, `${JSON.stringify(iconManifest, null, 2)}\n`);
 console.warn(`Icons in ${iconsDir}.`);
+
+// Relic art, from the same mcoc.gg list the relics are imported from (file name = `image`).
+const relicsDir = `${root}relics/`;
+await mkdir(relicsDir, { recursive: true });
+const relicManifest: Entry[] = [];
+try {
+  const response = await download(`${MCOC_GG}/json/relics.json`);
+  if (!response?.ok) throw new Error(response ? `${response.status}` : "no answer");
+  const list = (await response.json()) as { data: { name: string; image?: string }[] };
+  const images = [...new Set(list.data.flatMap((item) => (item.image ? [item.image] : [])))];
+  for (const image of images) {
+    if (inBlob.has(`relics/${image}.webp`)) continue;
+    const url = `${MCOC_GG}/images/relics/${image}.webp`;
+    const result = await save(relicsDir, image, url);
+    relicManifest.push({ name: image, file: result?.file ?? null, source: result ? url : null });
+  }
+} catch (error) {
+  console.warn(`  mcoc.gg relic list not available: ${String(error)}`);
+}
+await writeFile(`${relicsDir}manifest.json`, `${JSON.stringify(relicManifest, null, 2)}\n`);
+console.warn(`Relic art in ${relicsDir}: ${relicManifest.filter((e) => e.file).length} files.`);
+
+// Icons of abilities, immunities, stat focus and the stat rows: white SVGs named in the same
+// mcoc.gg lists the effects are imported from.
+const iconNames = new Set<string>(Object.values(STAT_ICONS));
+for (const file of ["abilities", "immunities", "focus", "relics_abilities", "relics_attributes"]) {
+  // The relic lists name the icon `icon`, the others `class`.
+  const key = file.startsWith("relics_") ? "icon" : "class";
+  try {
+    const response = await download(`${MCOC_GG}/json/${file}.json`);
+    if (!response?.ok) throw new Error(response ? `${response.status}` : "no answer");
+    const list = (await response.json()) as { data: Record<string, unknown>[] };
+    for (const item of list.data) {
+      const name = item[key];
+      if (typeof name === "string" && name) iconNames.add(name);
+    }
+  } catch (error) {
+    console.warn(`  mcoc.gg ${file} list not available: ${String(error)}`);
+  }
+}
+const ggIconsDir = `${root}gg-icons/`;
+await mkdir(ggIconsDir, { recursive: true });
+let ggIcons = 0;
+for (const icon of iconNames) {
+  if (inBlob.has(`gg-icons/${icon}.svg`)) continue;
+  if (await save(ggIconsDir, icon, `${MCOC_GG}/images/icons/${icon}.svg`)) ggIcons++;
+}
+console.warn(`Effect icons in ${ggIconsDir}: ${ggIcons} files.`);

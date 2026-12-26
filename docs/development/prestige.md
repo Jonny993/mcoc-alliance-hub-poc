@@ -23,7 +23,7 @@ Prestige itself is never stored: it is computed from these inputs, so a roster e
 
 ## Weekly import
 
-`pnpm --filter @mcoc/game-data import:prestige [--dry-run]` runs as a step of the weekly refresh, after the champion import. It downloads one file per champion, one at a time with a pause between requests, and skips files whose entity tag did not change. Champions are paired with the catalog by name (`PRESTIGE_ALIASES` lists the exceptions). It never deletes rows and writes nothing when the shared data is too small, too few champions match, or too many champions fail the sanity checks (prestige must grow with rank and signature).
+`pnpm --filter @mcoc/game-data import:prestige [--dry-run]` runs as a step of the weekly refresh, after the champion import. It downloads one file per champion, one at a time with a pause between requests, and skips files whose entity tag did not change. Champions are paired with the catalog by name (`PRESTIGE_ALIASES` lists the exceptions). What the server serves is also kept as a saved copy (see Saved copies of the source in [game data](game-data.md)), used when the server is down. It never deletes rows and writes nothing when the shared data is too small, too few champions match, or too many champions fail the sanity checks (prestige must grow with rank and signature).
 
 The source's terms of use limit automated copying. The maintainer accepted that for this personal proof of concept; nothing downloaded is committed or redistributed.
 

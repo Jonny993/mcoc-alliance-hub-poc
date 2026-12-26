@@ -10,6 +10,11 @@ const MIN_GOLD = 0.04;
 
 /** The digit takes 14 pixels on the reference screenshots (2556x1179). */
 const MIN_DIGIT_WIDTH = 11;
+/**
+ * In a cut-down picture a digit this wide is already sharp enough to compare shapes. A whole screen
+ * enlarged to that size is not: its digit is still told by where its ink lies.
+ */
+const MIN_SHARP_DIGIT_WIDTH = 10;
 
 /** On real screenshots a "1" is up to 4.0 wide (3.7 or less in most cases) and a "3" 4.2 or more: see `inkWidth`. */
 const MAX_ONE_WIDTH = 3.85;
@@ -41,9 +46,11 @@ export async function readAscension(
   crest: Rect,
   digit: Rect,
   reader: TextReader,
+  { sharp = false }: { sharp?: boolean | undefined } = {},
 ): Promise<number | null> {
   if (!hasAscensionCrest(image, crest)) return 0;
-  if (isSmallDigit(digit)) return readSmallDigit(image, digit);
+  if (digit.width < (sharp ? MIN_SHARP_DIGIT_WIDTH : MIN_DIGIT_WIDTH))
+    return readSmallDigit(image, digit);
   // A "1" is a thin stroke and the OCR often misses it; its shape gives it away.
   const one = isOne(image, digit);
   if (one === true) return 1;
@@ -51,6 +58,8 @@ export async function readAscension(
     const shape = readCrestDigit(image, digit, "234");
     if (shape) return shape;
   }
+  // Too wide for a "1", even when its spread does not say so: a "3" must not end up as a "1".
+  const notOne = one === false || inkWidth(image, digit) >= MAX_ONE_WIDTH;
   // The digit is tiny and the engine is picky about size: try a few framings and take the first answer.
   const grow = [0, 0.2, -0.1, 0.1, 0.1];
   const scales = [5, 8, 3, 6, 4];
@@ -63,11 +72,11 @@ export async function readAscension(
       height: digit.height + g,
     };
     const text = await reader.read(prepareForOcr(image, area, scales[i]!), {
-      whitelist: one === false ? "234" : "1234",
+      whitelist: notOne ? "234" : "1234",
       kind: "word",
     });
     const value = Number(text.replace(/\D/g, "").slice(0, 1));
-    if (value >= 1 && value <= 4) return value;
+    if (value >= (notOne ? 2 : 1) && value <= 4) return value;
   }
   return null;
 }

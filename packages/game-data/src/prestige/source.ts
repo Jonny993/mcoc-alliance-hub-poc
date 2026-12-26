@@ -1,7 +1,6 @@
 import { USER_AGENT } from "../wiki/source";
 
 import { parseChampion, parseShared } from "./parse";
-import type { PrestigeChampion, PrestigeShared } from "./types";
 import type { PrestigeListEntry } from "./match";
 
 /** Where the prestige data is read from. Kept as one constant so a change of address is one edit. */
@@ -21,8 +20,12 @@ async function get(url: string, etag?: string | null): Promise<Response> {
   return response;
 }
 
-export async function fetchChampionList(): Promise<PrestigeListEntry[]> {
-  const raw: unknown = await (await get(`${PRESTIGE_ORIGIN}/champions_map.json`)).json();
+/** The files as the server sent them: kept as they are for the saved copy, parsed afterwards. */
+export async function fetchChampionListRaw(): Promise<unknown> {
+  return (await get(`${PRESTIGE_ORIGIN}/champions_map.json`)).json();
+}
+
+export function parseChampionList(raw: unknown): PrestigeListEntry[] {
   if (!Array.isArray(raw)) throw new Error("The champion list is not an array");
   return raw.flatMap((item: unknown) => {
     if (typeof item !== "object" || item === null) return [];
@@ -31,20 +34,25 @@ export async function fetchChampionList(): Promise<PrestigeListEntry[]> {
   });
 }
 
-export async function fetchShared(): Promise<PrestigeShared> {
-  return parseShared(await (await get(`${PRESTIGE_ORIGIN}/shared_prestige_calc.json`)).json());
+export async function fetchSharedRaw(): Promise<unknown> {
+  return (await get(`${PRESTIGE_ORIGIN}/shared_prestige_calc.json`)).json();
 }
 
-export interface FetchedChampion {
+export { parseChampion, parseShared };
+
+export interface FetchedChampionRaw {
   /** Null when the server says the file has not changed since `etag`. */
-  data: PrestigeChampion | null;
+  raw: unknown;
   etag: string | null;
 }
 
-export async function fetchChampion(id: string, etag?: string | null): Promise<FetchedChampion> {
+export async function fetchChampionRaw(
+  id: string,
+  etag?: string | null,
+): Promise<FetchedChampionRaw> {
   const response = await get(`${PRESTIGE_ORIGIN}/${id}/${id}_prestige_calc.json`, etag);
-  if (response.status === 304) return { data: null, etag: etag ?? null };
-  return { data: parseChampion(await response.json()), etag: response.headers.get("etag") };
+  if (response.status === 304) return { raw: null, etag: etag ?? null };
+  return { raw: await response.json(), etag: response.headers.get("etag") };
 }
 
 export function sleep(ms: number): Promise<void> {

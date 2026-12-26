@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChampionCard, championClassLabels } from "@mcoc/ui/champion-card";
 import { Button } from "@mcoc/ui/button";
 import { Chip, ChipCount, ChipDot } from "@mcoc/ui/chip";
+import { DetailsPrestige } from "@mcoc/ui/champion-details";
 import { PageTitle } from "@mcoc/ui/page-title";
 
 import { ChampionDialog, type Neighbour } from "@/features/catalog/champion-dialog";
@@ -17,6 +18,8 @@ import {
   parseCatalogFilters,
   sortCatalog,
 } from "@/features/catalog/filters";
+import { getAscensionLimits } from "@/features/game/queries";
+import { prestigeTableFor } from "@/features/roster/prestige-data";
 import { FilterPending } from "@/features/shared/filter-pending";
 import { LinkPending } from "@/features/shared/link-pending";
 import { SortChips, SortReset } from "@/features/shared/sort-chips";
@@ -31,8 +34,6 @@ import {
 } from "@/features/catalog/queries";
 
 export const metadata: Metadata = { title: "Champions" };
-
-const WIKI_URL = "https://marvel-contestofchampions.fandom.com";
 
 export default async function ChampionsPage({ searchParams }: PageProps<"/commons/champions">) {
   const rawParams = await searchParams;
@@ -60,6 +61,10 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
   } catch (error) {
     console.error("Champion catalog unavailable", error);
   }
+
+  const prestigeEntries = detail
+    ? await prestigeTableFor(detail.championId, await getAscensionLimits(), detail.ascendable)
+    : [];
 
   const hrefFor = (champion?: string) => {
     const query = new URLSearchParams(catalogQuery({ ...listFilters, champion })).toString();
@@ -220,22 +225,11 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
           closeHref={hrefFor(undefined)}
           previous={neighbour(-1)}
           next={neighbour(1)}
+          prestige={
+            prestigeEntries.length > 0 ? <DetailsPrestige entries={prestigeEntries} /> : undefined
+          }
         />
       )}
-
-      <footer className="text-caption text-fg-muted mt-auto pt-6">
-        Champion list from the{" "}
-        <a
-          href={WIKI_URL}
-          className="text-accent-ink underline"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Marvel Contest of Champions Wiki
-        </a>{" "}
-        (CC BY-SA), updated on every deploy. Rarity is the highest available. Champion portraits ©
-        Kabam and Marvel, as published by the wiki. Not affiliated with Kabam or Marvel.
-      </footer>
     </div>
   );
 }

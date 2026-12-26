@@ -80,7 +80,7 @@ for (const pathname of pending) {
       access,
       contentType: assetContentType(pathname) ?? "application/octet-stream",
       addRandomSuffix: false,
-      allowOverwrite: force,
+      allowOverwrite: force || pathname.startsWith("snapshots/"),
       cacheControlMaxAge: 60 * 60 * 24 * 30,
     });
     uploaded++;
