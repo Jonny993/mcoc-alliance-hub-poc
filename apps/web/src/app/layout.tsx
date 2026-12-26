@@ -7,6 +7,7 @@ import { defaultTheme } from "@mcoc/ui/themes";
 import { splashStartupImages } from "@/features/install/splash-sizes";
 import { installScript } from "@/features/install/install-script";
 import { LaunchSplash } from "@/features/shared/launch-splash";
+import { OrientationLock } from "@/features/shared/orientation-lock";
 import { KeyboardViewportFix } from "@/features/shared/keyboard-viewport-fix";
 import { themeScript } from "@/features/settings/theme-script";
 
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         </Script>
         <LaunchSplash />
         <KeyboardViewportFix />
+        <OrientationLock />
         {children}
       </body>
     </html>

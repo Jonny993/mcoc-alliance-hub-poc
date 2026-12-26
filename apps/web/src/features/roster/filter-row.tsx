@@ -27,7 +27,7 @@ export function FilterRow({
         aria-label={`Filter by ${label.toLowerCase()}`}
         className={cn(
           "flex gap-2 md:mx-0 md:flex-wrap md:px-0 md:pb-0",
-          wrap ? "flex-wrap" : "no-scrollbar -mx-4 overflow-x-auto px-4 pb-1",
+          wrap ? "flex-wrap" : "no-scrollbar relative -mx-4 overflow-x-auto px-4 pb-1",
         )}
       >
         {children}

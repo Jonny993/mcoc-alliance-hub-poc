@@ -21,6 +21,8 @@ export function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        // Never flush against the screen edge.
+        collisionPadding={8}
         className={cn(
           "border-line bg-surface text-fg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 z-50 min-w-[10rem] overflow-hidden rounded-md border p-1 shadow-xl",
           className,

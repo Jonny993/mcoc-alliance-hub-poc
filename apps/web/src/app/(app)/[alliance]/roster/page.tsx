@@ -24,6 +24,7 @@ import {
   sortRoster,
   type RosterQueryInput,
 } from "@/features/roster/filters";
+import { RosterFilters } from "@/features/roster/roster-filters";
 import { ButtonLink } from "@/features/shared/button-link";
 import { ActionLink } from "@/features/shared/action-link";
 import { SortChips, SortReset } from "@/features/shared/sort-chips";
@@ -195,15 +196,9 @@ export default async function RosterPage({
       )}
 
       {roster.length > 0 && (
-        <section aria-labelledby="roster-filters" className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-3">
-            <h2
-              id="roster-filters"
-              className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase"
-            >
-              Filters
-            </h2>
-            <div className="flex flex-wrap justify-end gap-2">
+        <RosterFilters
+          actions={
+            <>
               {hasChangedFilters(filters) && (
                 <ActionLink
                   href={link({ filters: defaultRosterFilters })}
@@ -220,8 +215,9 @@ export default async function RosterPage({
                   Show all
                 </ActionLink>
               )}
-            </div>
-          </div>
+            </>
+          }
+        >
           <RosterFilterChips
             pathname={`/${slug}/roster`}
             member={member.id}
@@ -240,7 +236,7 @@ export default async function RosterPage({
               hrefFor={(next) => link({ sort: next })}
             />
           </FilterRow>
-        </section>
+        </RosterFilters>
       )}
 
       <RosterBoard

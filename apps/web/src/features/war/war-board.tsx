@@ -442,7 +442,7 @@ export function WarBoard({
                         setOnlyFree(false);
                         setFocus(focus === plan.memberId ? undefined : plan.memberId);
                       }}
-                      className="flex w-full min-w-0 cursor-pointer flex-col items-start gap-1 text-left"
+                      className="-my-1.5 flex w-full min-w-0 cursor-pointer flex-col items-start gap-1 py-1.5 text-left"
                     >
                       <span className="text-body-strong w-full truncate">
                         {exportName({ telegramName: plan.telegramName, memberName: plan.name })}
@@ -490,7 +490,7 @@ export function WarBoard({
                             type="button"
                             aria-label={`Champion missing: add one to the team of ${plan.name}`}
                             onClick={() => setEditing(plan.memberId)}
-                            className="border-fg-muted/60 hover:border-accent-ink text-fg-muted flex size-7 cursor-pointer items-center justify-center rounded-full border-2 border-dashed"
+                            className="border-fg-muted/60 hover:border-accent-ink text-fg-muted relative flex size-7 cursor-pointer items-center justify-center rounded-full border-2 border-dashed after:absolute after:-inset-x-0.5 after:-inset-y-2"
                           >
                             +
                           </button>

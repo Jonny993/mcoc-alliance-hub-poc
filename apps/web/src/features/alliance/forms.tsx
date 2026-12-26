@@ -1,6 +1,7 @@
 "use client";
 
 import { MEMBERS_PER_BATTLEGROUP, type AllianceMember } from "@mcoc/db/schema";
+import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
 import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import {
@@ -108,6 +109,7 @@ export function AddMemberDialog({
     },
     initial,
   );
+  const shown = useFreshResult(state, open, initial);
   return (
     <>
       <Button
@@ -140,7 +142,7 @@ export function AddMemberDialog({
                 disabled={false}
               />
             </DialogBody>
-            <DialogFooter message={!state.ok && <Feedback state={state} />}>
+            <DialogFooter message={!shown.ok && <Feedback state={shown} />}>
               <Button type="submit" variant="primary" loading={pending}>
                 <Plus aria-hidden /> Add member
               </Button>
@@ -186,6 +188,7 @@ export function MemberRow({
     },
     initial,
   );
+  const saveShown = useFreshResult(saveState, editing, initial);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [removeState, remove, removing] = useActionState(
     async (previous: ActionState, formData: FormData) => {
@@ -195,11 +198,12 @@ export function MemberRow({
     },
     initial,
   );
+  const removeShown = useFreshResult(removeState, confirmOpen, initial);
   const [roleState, changeRole, changingRole] = useActionState(setMemberRole, initial);
 
   return (
-    <li className="border-line flex items-center gap-3 border-t px-4 py-2">
-      <div className="min-w-0 flex-1">
+    <li className="border-line flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 md:flex-nowrap">
+      <div className="min-w-0 flex-auto md:flex-1">
         <div className="flex items-center gap-2">
           <p className="text-body-strong text-fg truncate">{member.inGameName}</p>
           {member.role !== "member" && (
@@ -223,7 +227,7 @@ export function MemberRow({
         {member.role !== "member" && <Badge tone="outline">{roleLabels[member.role]}</Badge>}
       </div>
       {canEdit && (
-        <div className="flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1">
           {/* Phone: change the role in the edit modal; the shortcut needs the room of a tablet. */}
           <div className="hidden w-28 shrink-0 md:flex">
             <form action={changeRole} className={locked ? "hidden" : "w-full"}>
@@ -280,7 +284,7 @@ export function MemberRow({
                       stay.
                     </DialogDescription>
                   </DialogBody>
-                  <DialogFooter message={<Feedback state={removeState} />}>
+                  <DialogFooter message={<Feedback state={removeShown} />}>
                     <Button type="submit" variant="danger" loading={removing}>
                       Remove member
                     </Button>
@@ -335,7 +339,7 @@ export function MemberRow({
                 </Field>
               )}
             </DialogBody>
-            <DialogFooter message={!saveState.ok && <Feedback state={saveState} />}>
+            <DialogFooter message={!saveShown.ok && <Feedback state={saveShown} />}>
               <Button type="submit" variant="primary" loading={saving}>
                 Save
               </Button>

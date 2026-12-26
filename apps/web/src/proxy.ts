@@ -37,7 +37,10 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  const slug = first && isAllianceSection(second) && !reservedSlugs.has(first) ? first : undefined;
+  // /<slug> alone counts too: it redirects to the war plan and must be allowed in.
+  const inAlliance =
+    second === undefined ? /^[a-z0-9]+$/.test(first ?? "") : isAllianceSection(second);
+  const slug = first && inAlliance && !reservedSlugs.has(first) ? first : undefined;
   const headers = new Headers(request.headers);
   headers.delete(ALLIANCE_HEADER);
   if (slug) headers.set(ALLIANCE_HEADER, slug);

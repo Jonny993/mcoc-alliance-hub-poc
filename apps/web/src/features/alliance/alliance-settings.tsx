@@ -1,5 +1,6 @@
 "use client";
 
+import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
 import { Button } from "@mcoc/ui/button";
 import {
   Dialog,
@@ -44,6 +45,7 @@ export function AllianceHeader({
     },
     initial,
   );
+  const renameShown = useFreshResult(renameState, renaming, initial);
   const [deleteState, remove, deleting] = useActionState(deleteAlliance, initial);
 
   return (
@@ -91,10 +93,10 @@ export function AllianceHeader({
                 </DialogBody>
                 <DialogFooter
                   message={
-                    !renameState.ok &&
-                    renameState.message && (
+                    !renameShown.ok &&
+                    renameShown.message && (
                       <p role="alert" className="text-small text-danger">
-                        {renameState.message}
+                        {renameShown.message}
                       </p>
                     )
                   }

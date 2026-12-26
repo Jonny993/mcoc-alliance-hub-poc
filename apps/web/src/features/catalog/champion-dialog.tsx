@@ -22,6 +22,8 @@ import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@mcoc/ui/dialog";
 import { StatTile } from "@mcoc/ui/stat-tile";
 
+import { LinkPending } from "@/features/shared/link-pending";
+
 import { BuildFocus, BuildRelics } from "./champion-build";
 import { championSections } from "./groups";
 import { ChampionRefs, KitAbilities, toTile } from "./kit-sections";
@@ -283,7 +285,9 @@ export function ChampionDialog({
                     replace
                     className="min-h-touch-target text-control text-fg hover:bg-surface-2 inline-flex min-w-0 items-center gap-1 rounded-md px-2"
                   >
-                    <ChevronLeft aria-hidden className="size-4 shrink-0" />
+                    <LinkPending>
+                      <ChevronLeft aria-hidden className="size-4 shrink-0" />
+                    </LinkPending>
                     <span className="truncate">{previous.name}</span>
                   </Link>
                 ) : (
@@ -297,7 +301,9 @@ export function ChampionDialog({
                     className="min-h-touch-target text-control text-fg hover:bg-surface-2 inline-flex min-w-0 items-center gap-1 rounded-md px-2"
                   >
                     <span className="truncate">{next.name}</span>
-                    <ChevronRight aria-hidden className="size-4 shrink-0" />
+                    <LinkPending>
+                      <ChevronRight aria-hidden className="size-4 shrink-0" />
+                    </LinkPending>
                   </Link>
                 )}
               </nav>

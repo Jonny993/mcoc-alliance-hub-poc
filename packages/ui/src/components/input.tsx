@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
@@ -42,8 +42,23 @@ export function NativeSelect({
   size = "md",
   ...props
 }: Omit<ComponentProps<"select">, "size"> & { size?: FieldSize }) {
+  // Without its own appearance the select looks like the other fields in every browser; the
+  // wrapper takes the layout classes and draws the arrow.
   return (
-    <select data-slot="native-select" className={cn(fieldClassName(size), className)} {...props} />
+    <span
+      data-slot="native-select-field"
+      className={cn("relative block w-full min-w-0", className)}
+    >
+      <select
+        data-slot="native-select"
+        className={cn(fieldClassName(size), "appearance-none pr-10")}
+        {...props}
+      />
+      <ChevronDown
+        aria-hidden
+        className="text-fg-muted pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
+      />
+    </span>
   );
 }
 

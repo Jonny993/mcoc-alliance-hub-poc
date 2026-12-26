@@ -644,7 +644,16 @@ export function ImportDialog({
               <DialogClose asChild>
                 <Button>{rows.length === 0 ? "Close" : "Cancel"}</Button>
               </DialogClose>
-              <Button onClick={() => setStep({ kind: "pick" })}>Pick other screenshots</Button>
+              {/* Icon alone, so the three actions stay on one row on a phone. */}
+              <Button
+                size="icon"
+                className="ml-auto"
+                aria-label="Pick other screenshots"
+                title="Pick other screenshots"
+                onClick={() => setStep({ kind: "pick" })}
+              >
+                <ImagePlus aria-hidden />
+              </Button>
             </DialogFooter>
           </DialogForm>
         )}

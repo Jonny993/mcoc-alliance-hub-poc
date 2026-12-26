@@ -33,7 +33,7 @@ export const buttonVariants = cva(
 export interface ButtonProps extends ComponentProps<"button">, VariantProps<typeof buttonVariants> {
   /** Render the child element (for example a link) with the button styles instead of a `<button>`. */
   asChild?: boolean;
-  /** Busy: shows a spinner before the label and blocks clicks. Not with `asChild`. */
+  /** Busy: shows a spinner over the label, keeping the size, and blocks clicks. Not with `asChild`. */
   loading?: boolean;
 }
 
@@ -63,13 +63,22 @@ export function Button({
     <button
       data-slot="button"
       type={type ?? "button"}
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={cn(buttonVariants({ variant, size }), loading && "relative", className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
     >
-      {loading ? <Spinner size={16} label="Loading" current /> : null}
-      {children}
+      {loading ? (
+        <>
+          <span className="absolute inset-0 flex items-center justify-center">
+            <Spinner size={16} label="Loading" current />
+          </span>
+          {/* Still laid out, so the button and its neighbours do not move. */}
+          <span className="inline-flex items-center gap-[inherit] opacity-0">{children}</span>
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }
