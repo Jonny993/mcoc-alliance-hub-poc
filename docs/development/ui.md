@@ -130,4 +130,5 @@ Every panel where the user edits something (defense node, war node, quick fill, 
 - Pick champions with `ChampionSearch`. Set `autoFocus` only when typing is the obvious next step (an empty node); without it the panel itself takes the focus and a phone keeps its keyboard closed.
 - Ask with `ConfirmDialog` before discarding or deleting.
 - The installed app asks for portrait on phones and landscape on tablets (`OrientationLock`). Android obeys; iOS and browser tabs rotate freely, so every page still has to work both ways.
+- Two variants for a phone either way up: `phone:` (narrower than the tablet or shorter than 500px) and `short:` (shorter than 500px, a phone in landscape).
 - A dialog whose action state lives outside its content shows it through `useFreshResult` (`@mcoc/ui/lib/use-fresh-result`), so a reopened dialog never shows the previous error.
