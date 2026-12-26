@@ -98,7 +98,9 @@ export function ChampionDialog({
       id: "relics",
       title: "Recommended relics",
       chip: "Relics",
-      content: champion.relics.length > 0 && <BuildRelics relics={champion.relics} />,
+      content: champion.relics.length > 0 && (
+        <BuildRelics championClass={classOf} relics={champion.relics} />
+      ),
     },
     {
       id: "abilities",

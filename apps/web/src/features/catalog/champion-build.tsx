@@ -1,6 +1,8 @@
 "use client";
 
 import type { ChampionClass } from "@mcoc/db/schema";
+import { classColor } from "@mcoc/ui/champion-card";
+import type { CSSProperties } from "react";
 import { DetailsFocus, DetailsRelics, DetailsSubheading } from "@mcoc/ui/champion-details";
 
 import type { ChampionBuild } from "./queries";
@@ -36,21 +38,32 @@ export function BuildFocus({
   );
 }
 
-/** The recommended relics, as in the champion details. Null without relics. */
-export function BuildRelics({ relics }: { relics: ChampionBuild["relics"] }) {
+/**
+ * The recommended relics, as in the champion details. Null without relics. The backdrop and the
+ * Battlecast icons take the champion's class colour, so the class is needed wherever they are shown.
+ */
+export function BuildRelics({
+  championClass,
+  relics,
+}: {
+  championClass: ChampionClass;
+  relics: ChampionBuild["relics"];
+}) {
   if (relics.length === 0) return null;
   return (
-    <DetailsRelics
-      relics={relics.map((relic) => ({
-        name: relic.name,
-        type: relic.relicType,
-        striker: relic.striker,
-        innate: relic.innate,
-        abilities: relic.abilities,
-        attributes: relic.attributes,
-        picks: relic.picks,
-        imageUrl: relic.imageUrl,
-      }))}
-    />
+    <div style={{ "--cls": classColor(championClass) } as CSSProperties}>
+      <DetailsRelics
+        relics={relics.map((relic) => ({
+          name: relic.name,
+          type: relic.relicType,
+          striker: relic.striker,
+          innate: relic.innate,
+          abilities: relic.abilities,
+          attributes: relic.attributes,
+          picks: relic.picks,
+          imageUrl: relic.imageUrl,
+        }))}
+      />
+    </div>
   );
 }
