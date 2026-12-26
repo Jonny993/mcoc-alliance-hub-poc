@@ -47,6 +47,12 @@ export const champions = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    /** Wiki "Mechanics" text: what the champion's kit does. Plain text, null when the page has none. */
+    usageMechanics: text(),
+    /** Wiki "Attacker Summary": how to use the champion on attack. Bullet lines start with "* ". */
+    usageAttacker: text(),
+    /** Wiki "Defender Summary": what the champion does on defense. Bullet lines start with "* ". */
+    usageDefender: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

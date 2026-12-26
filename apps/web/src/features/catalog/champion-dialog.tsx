@@ -10,9 +10,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { championClassLabels, championInitials, classColor } from "@mcoc/ui/champion-card";
-import { ClassIcon } from "@mcoc/ui/class-icon";
+import {
+  ChampionDetails,
+  DetailsNote,
+  DetailsPills,
+  DetailsSubheading,
+  type DetailsSectionSpec,
+} from "@mcoc/ui/champion-details";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@mcoc/ui/dialog";
+import { StatTile } from "@mcoc/ui/stat-tile";
 
 import { championSections } from "./groups";
 import type { ChampionDetail } from "./queries";
@@ -20,25 +27,6 @@ import type { ChampionDetail } from "./queries";
 export interface Neighbour {
   name: string;
   href: string;
-}
-
-function Section({ title, items }: { title: string; items: string[] }) {
-  if (items.length === 0) return null;
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-overline text-fg-muted uppercase">{title}</h3>
-      <ul className="flex flex-wrap gap-1.5">
-        {items.map((item) => (
-          <li
-            key={item}
-            className="rounded-pill border-line bg-surface-2 text-fg border px-2.5 py-1 text-[13px] leading-4"
-          >
-            {item}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
 }
 
 /**
@@ -51,6 +39,7 @@ export function ChampionDialog({
   closeHref,
   previous,
   next,
+  prestige,
 }: {
   champion: ChampionDetail;
   /** Our own copy of the portrait; the source-site image is the fallback. */
@@ -58,6 +47,8 @@ export function ChampionDialog({
   closeHref: string;
   previous?: Neighbour | undefined;
   next?: Neighbour | undefined;
+  /** The prestige block, once the app has one: shown as the first section, with its jump chip. */
+  prestige?: React.ReactNode;
 }) {
   const router = useRouter();
   const sections = championSections(champion.tags, champion.abilities);
@@ -68,6 +59,53 @@ export function ChampionDialog({
     ...sections.alignment,
     sections.size ? `Size ${sections.size}` : undefined,
   ].filter(Boolean);
+  const hasUsage = Boolean(
+    champion.usageMechanics || champion.usageAttacker || champion.usageDefender,
+  );
+  const hasDefences = sections.immunities.length + sections.resistances.length > 0;
+
+  const detailSections: DetailsSectionSpec[] = [
+    { id: "prestige", title: "Prestige", content: prestige },
+    {
+      id: "usage",
+      title: "How to use",
+      content: hasUsage && (
+        <div className="flex flex-col gap-3">
+          <DetailsNote text={champion.usageMechanics} />
+          <DetailsNote title="On attack" text={champion.usageAttacker} />
+          <DetailsNote title="On defense" text={champion.usageDefender} />
+        </div>
+      ),
+    },
+    {
+      id: "abilities",
+      title: "Abilities",
+      content: sections.playstyle.length + sections.abilities.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <DetailsPills label="Playstyle" items={sections.playstyle} tone="accent" />
+          <DetailsPills label="Abilities" items={sections.abilities} />
+        </div>
+      ),
+    },
+    {
+      id: "defences",
+      title: "Immunities",
+      content: hasDefences && (
+        <div className="flex flex-col gap-2">
+          <DetailsPills label="Immunities" items={sections.immunities} tone="success" />
+          {sections.resistances.length > 0 && <DetailsSubheading>Resistances</DetailsSubheading>}
+          <DetailsPills label="Resistances" items={sections.resistances} />
+        </div>
+      ),
+    },
+    {
+      id: "tags",
+      title: "Tags",
+      content: sections.tags.length > 0 && (
+        <DetailsPills label="Tags" items={sections.tags} tone="muted" />
+      ),
+    },
+  ];
 
   return (
     <Dialog
@@ -78,18 +116,13 @@ export function ChampionDialog({
         style={{ "--cls": classColor(champion.championClass) } as React.CSSProperties}
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
-        <header className="border-line flex items-center gap-3 border-b py-3 pr-14 pl-4 md:px-5">
-          <ClassIcon championClass={champion.championClass} size={14} className="rounded-[5px]" />
-          <div className="flex min-w-0 flex-col">
-            <DialogTitle className="truncate">{champion.name}</DialogTitle>
-            <DialogDescription>{facts.join(" · ")}</DialogDescription>
-          </div>
-        </header>
-
-        <div className="grid flex-1 gap-5 overflow-y-auto p-4 md:grid-cols-[minmax(220px,300px)_1fr] md:p-5">
-          <div className="flex flex-col gap-3">
+        <ChampionDetails
+          championClass={champion.championClass}
+          title={<DialogTitle className="truncate">{champion.name}</DialogTitle>}
+          description={<DialogDescription>{facts.join(" · ")}</DialogDescription>}
+          hero={
             <div
-              className="rounded-card border-line relative flex aspect-square items-center justify-center overflow-hidden border"
+              className="rounded-card border-line relative flex aspect-[16/10] items-center justify-center overflow-hidden border md:aspect-square"
               style={{
                 background:
                   "radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--cls) 30%, var(--surface)) 0%, var(--bg) 75%)",
@@ -105,68 +138,71 @@ export function ChampionDialog({
                 src={portraitUrl}
                 fallbackSrc={champion.imageUrl}
                 alt={`${champion.name} portrait`}
-                className="absolute inset-0 size-full object-contain"
+                className="absolute inset-0 size-full object-cover object-top md:object-contain"
               />
             </div>
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className={cn(actionButtonClass, "self-start")}
-            >
-              <a href={champion.sourceUrl} target="_blank" rel="noopener noreferrer">
-                Abilities and stats on the MCOC Wiki
-                <ExternalLink aria-hidden className="size-3.5" />
-              </a>
-            </Button>
-          </div>
-
-          <div className="flex flex-col gap-5">
-            <Section title="Playstyle" items={sections.playstyle} />
-            <Section title="Abilities" items={sections.abilities} />
-            <Section title="Immunities" items={sections.immunities} />
-            <Section title="Resistances" items={sections.resistances} />
-            <Section title="Tags" items={sections.tags} />
-            {sections.abilities.length + sections.tags.length + sections.playstyle.length === 0 && (
-              <p className="text-body text-fg-muted">
-                The wiki lists no abilities or tags for this champion yet.
-              </p>
-            )}
-            <p className="text-caption text-fg-muted">
-              From the Marvel Contest of Champions Wiki (CC BY-SA). Portrait © Kabam and Marvel.
-            </p>
-          </div>
-        </div>
-
-        <nav
-          aria-label="Other champions"
-          className="border-line flex items-center justify-between gap-3 border-t px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:px-3"
-        >
-          {previous ? (
-            <Link
-              href={previous.href as Route}
-              scroll={false}
-              replace
-              className="min-h-touch-target text-control text-fg hover:bg-surface-2 inline-flex min-w-0 items-center gap-1 rounded-md px-2"
-            >
-              <ChevronLeft aria-hidden className="size-4 shrink-0" />
-              <span className="truncate">{previous.name}</span>
-            </Link>
-          ) : (
-            <span />
-          )}
-          {next && (
-            <Link
-              href={next.href as Route}
-              scroll={false}
-              replace
-              className="min-h-touch-target text-control text-fg hover:bg-surface-2 inline-flex min-w-0 items-center gap-1 rounded-md px-2"
-            >
-              <span className="truncate">{next.name}</span>
-              <ChevronRight aria-hidden className="size-4 shrink-0" />
-            </Link>
-          )}
-        </nav>
+          }
+          facts={
+            <div className="grid grid-cols-2 gap-2">
+              {champion.maxRarity && (
+                <StatTile label="Max rarity" value={`${champion.maxRarity}★`} />
+              )}
+              {champion.ascendable !== null && (
+                <StatTile label="Ascension" value={champion.ascendable ? "Yes" : "No"} />
+              )}
+            </div>
+          }
+          sections={detailSections}
+          footer={
+            <>
+              <div className="border-line flex shrink-0 items-center justify-between gap-3 border-t px-4 py-2 md:px-5">
+                <p className="text-caption text-fg-muted min-w-0">
+                  Wiki text CC BY-SA. Portrait © Kabam and Marvel.
+                </p>
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className={cn(actionButtonClass, "shrink-0")}
+                >
+                  <a href={champion.sourceUrl} target="_blank" rel="noopener noreferrer">
+                    MCOC Wiki
+                    <ExternalLink aria-hidden className="size-3.5" />
+                  </a>
+                </Button>
+              </div>
+              <nav
+                aria-label="Other champions"
+                className="border-line flex items-center justify-between gap-3 border-t px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:px-3"
+              >
+                {previous ? (
+                  <Link
+                    href={previous.href as Route}
+                    scroll={false}
+                    replace
+                    className="min-h-touch-target text-control text-fg hover:bg-surface-2 inline-flex min-w-0 items-center gap-1 rounded-md px-2"
+                  >
+                    <ChevronLeft aria-hidden className="size-4 shrink-0" />
+                    <span className="truncate">{previous.name}</span>
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                {next && (
+                  <Link
+                    href={next.href as Route}
+                    scroll={false}
+                    replace
+                    className="min-h-touch-target text-control text-fg hover:bg-surface-2 inline-flex min-w-0 items-center gap-1 rounded-md px-2"
+                  >
+                    <span className="truncate">{next.name}</span>
+                    <ChevronRight aria-hidden className="size-4 shrink-0" />
+                  </Link>
+                )}
+              </nav>
+            </>
+          }
+        />
       </DialogContent>
     </Dialog>
   );

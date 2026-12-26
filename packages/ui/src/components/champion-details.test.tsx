@@ -1,0 +1,104 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  ChampionDetails,
+  DetailsNote,
+  DetailsPills,
+  type DetailsSectionSpec,
+} from "./champion-details";
+
+const scrollTo = vi.fn();
+beforeEach(() => {
+  scrollTo.mockClear();
+  Element.prototype.scrollTo = scrollTo as unknown as typeof Element.prototype.scrollTo;
+});
+
+function details(sections: DetailsSectionSpec[]) {
+  return render(
+    <ChampionDetails
+      championClass="mystic"
+      title={<h2>Doctor Strange</h2>}
+      description={<p>Mystic · up to 7★</p>}
+      hero={<div>portrait</div>}
+      facts={<div>tiles</div>}
+      sections={sections}
+      footer={<footer>previous and next</footer>}
+    />,
+  );
+}
+
+describe("ChampionDetails", () => {
+  it("shows the header, the facts, the sections and the footer", () => {
+    details([
+      { id: "abilities", title: "Abilities", content: <p>Stun</p> },
+      { id: "tags", title: "Tags", content: <p>Defenders</p> },
+    ]);
+    expect(screen.getByRole("heading", { name: "Doctor Strange" })).toBeInTheDocument();
+    expect(screen.getByText("portrait")).toBeInTheDocument();
+    expect(screen.getByText("tiles")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Abilities" })).toBeInTheDocument();
+    expect(screen.getByText("previous and next")).toBeInTheDocument();
+  });
+
+  it("leaves out sections without content, and their chips", () => {
+    details([
+      { id: "prestige", title: "Prestige", content: null },
+      { id: "usage", title: "How to use", content: false },
+      { id: "abilities", title: "Abilities", content: <p>Stun</p> },
+      { id: "tags", title: "Tags", content: <p>Defenders</p> },
+    ]);
+    expect(screen.queryByText("Prestige")).not.toBeInTheDocument();
+    expect(screen.queryByText("How to use")).not.toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    expect(nav.querySelectorAll("button")).toHaveLength(2);
+  });
+
+  it("shows no chips when there is a single section", () => {
+    details([{ id: "tags", title: "Tags", content: <p>Defenders</p> }]);
+    expect(screen.queryByRole("navigation", { name: "Sections" })).not.toBeInTheDocument();
+  });
+
+  it("jumps to a section when its chip is tapped and marks it current", () => {
+    details([
+      { id: "abilities", title: "Abilities", content: <p>Stun</p> },
+      { id: "tags", title: "Tags", content: <p>Defenders</p> },
+    ]);
+    const chip = screen.getByRole("button", { name: "Tags" });
+    expect(screen.getByRole("button", { name: "Abilities" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    fireEvent.click(chip);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(chip).toHaveAttribute("aria-current", "true");
+  });
+});
+
+describe("DetailsPills", () => {
+  it("lists the items and renders nothing when empty", () => {
+    const { container, rerender } = render(
+      <DetailsPills label="Tags" items={["Flying", "Hero"]} />,
+    );
+    expect(screen.getByRole("list", { name: "Tags" }).children).toHaveLength(2);
+    rerender(<DetailsPills items={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("DetailsNote", () => {
+  it("splits paragraphs from bullet lines", () => {
+    render(<DetailsNote title="On attack" text={"Plain line.\n* First\n* Second"} />);
+    expect(screen.getByText("On attack")).toBeInTheDocument();
+    expect(screen.getByText("Plain line.")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "First",
+      "Second",
+    ]);
+  });
+
+  it("renders nothing for empty text", () => {
+    const { container } = render(<DetailsNote text="  " />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

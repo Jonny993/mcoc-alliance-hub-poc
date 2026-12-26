@@ -27,6 +27,12 @@ export interface CatalogPage {
 export interface ChampionDetail extends CatalogChampion {
   tags: string[];
   abilities: string[];
+  /** Whether the champion can be ascended; null when the wiki does not say. */
+  ascendable: boolean | null;
+  /** How to use the champion, from the wiki: what the kit does, on attack, on defense. */
+  usageMechanics: string | null;
+  usageAttacker: string | null;
+  usageDefender: string | null;
 }
 
 /** One champion with its tags and abilities, or null when the slug is unknown. */
@@ -41,6 +47,10 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
       imageUrl: champions.imageUrl,
       tags: champions.tags,
       abilities: champions.abilities,
+      ascendable: champions.ascendable,
+      usageMechanics: champions.usageMechanics,
+      usageAttacker: champions.usageAttacker,
+      usageDefender: champions.usageDefender,
     })
     .from(champions)
     .where(eq(champions.slug, slug))

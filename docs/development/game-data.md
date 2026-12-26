@@ -29,6 +29,7 @@ The workflow `.github/workflows/weekly-refresh.yml` runs every Thursday at 06:00
 - `develop` always runs. `production` runs only when the repository variable `WEEKLY_REFRESH_PRODUCTION` is `true`; set it once `main` is in use.
 - Each GitHub environment (`develop`, `production`) needs the secrets `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` (from the Vercel Blob store; the same token in both).
 - When a run fails, the job "Report failure" opens or updates the issue "Weekly champion refresh failed" with the run link.
+- Usage notes: the champion import also reads three sections of each wiki page, "Mechanics", "Attacker Summary" and "Defender Summary", as plain text (links and markup removed, bullets kept as `* `) into `champions.usage_mechanics`, `usage_attacker` and `usage_defender`. Most pages have Mechanics, only some have the two summaries; a missing section is null. The champion details show them as "How to use" with the wiki attribution (CC BY-SA).
 - Ascension limits are not refreshed: the wiki only has the ascendable flag. The hub admin sets the highest level for 7★ and for 4★ to 6★ in **Game settings** (stored in `app_meta`, defaults A4 and A1). The database accepts up to A9. Screenshot imports only read the digits 1 to 4.
 
 ## Tags and abilities

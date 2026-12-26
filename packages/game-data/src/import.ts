@@ -25,6 +25,9 @@ export async function upsertChampions(db: Database, records: ChampionRecord[]): 
         ascendable: sql`excluded.ascendable`,
         tags: sql`excluded.tags`,
         abilities: sql`excluded.abilities`,
+        usageMechanics: sql`excluded.usage_mechanics`,
+        usageAttacker: sql`excluded.usage_attacker`,
+        usageDefender: sql`excluded.usage_defender`,
         updatedAt: sql`now()`,
       },
     })

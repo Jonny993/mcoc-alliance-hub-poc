@@ -1,0 +1,248 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+
+import { cn } from "../lib/cn";
+import { classColor, type ChampionClass } from "./champion-card";
+import { Chip } from "./chip";
+import { ClassIcon } from "./class-icon";
+
+export interface DetailsSectionSpec {
+  /** Anchor of the section and key of its jump chip. */
+  id: string;
+  /** Heading of the section and label of its jump chip. */
+  title: string;
+  /** The body. Nothing (null, undefined, false) hides the section and its chip. */
+  content: ReactNode;
+}
+
+export interface ChampionDetailsProps {
+  championClass: ChampionClass;
+  /** The name, as a `DialogTitle` when the details sit in a dialog (it labels the dialog). */
+  title: ReactNode;
+  /** One line under the name, as a `DialogDescription`: class, rarity, alignment. */
+  description?: ReactNode;
+  /** Portrait banner. On phone it is the first block of the scrolling area; from tablet it stays on the left. */
+  hero?: ReactNode;
+  /** Tiles under the portrait (`StatTile`s): max rarity, ascension, and so on. */
+  facts?: ReactNode;
+  /** Sections in reading order. Sections without content are left out, jump chips included. */
+  sections: DetailsSectionSpec[];
+  /** Pinned under the scrolling area: previous and next champion. */
+  footer?: ReactNode;
+  className?: string;
+}
+
+const isShown = (content: ReactNode) =>
+  content !== null && content !== undefined && content !== false;
+
+/**
+ * Details of one champion: a header and a row of jump chips that stay in view, a scrolling body
+ * made of sections, and a footer. The chips follow the scroll and jump to a section on tap.
+ * Content comes in through props, so the same layout serves the catalog and any later place that
+ * shows a champion. Meant to fill a `DialogContent` (or any flex column of fixed height).
+ */
+export function ChampionDetails({
+  championClass,
+  title,
+  description,
+  hero,
+  facts,
+  sections,
+  footer,
+  className,
+}: ChampionDetailsProps) {
+  const shown = sections.filter((section) => isShown(section.content));
+  const scroller = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(shown[0]?.id);
+  const ids = shown.map((section) => section.id).join("|");
+
+  const update = useCallback(() => {
+    const root = scroller.current;
+    if (!root) return;
+    const list = ids.split("|").filter(Boolean);
+    const atEnd = root.scrollTop + root.clientHeight >= root.scrollHeight - 4;
+    let current = list[0];
+    if (atEnd && root.scrollTop > 0) current = list[list.length - 1];
+    else if (root.scrollTop > 0)
+      for (const id of list) {
+        const element = root.querySelector<HTMLElement>(`[data-section="${id}"]`);
+        if (element && element.offsetTop - root.offsetTop <= root.scrollTop + 24) current = id;
+      }
+    setActive(current);
+  }, [ids]);
+
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root) return;
+    let frame = 0;
+    const onScroll = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(update);
+    };
+    update();
+    root.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      root.removeEventListener("scroll", onScroll);
+    };
+  }, [update]);
+
+  const jump = (id: string) => {
+    const root = scroller.current;
+    const element = root?.querySelector<HTMLElement>(`[data-section="${id}"]`);
+    if (!root || !element) return;
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    root.scrollTo({
+      top: element.offsetTop - root.offsetTop,
+      behavior: smooth ? "smooth" : "auto",
+    });
+    setActive(id);
+  };
+
+  return (
+    <div
+      data-slot="champion-details"
+      data-class={championClass}
+      style={{ "--cls": classColor(championClass) } as CSSProperties}
+      className={cn("flex min-h-0 flex-1 flex-col", className)}
+    >
+      <header className="border-line flex shrink-0 items-center gap-3 border-b py-3 pr-14 pl-4 md:px-5">
+        <ClassIcon championClass={championClass} size={14} className="rounded-[5px]" />
+        <div className="flex min-w-0 flex-col">
+          {title}
+          {description}
+        </div>
+      </header>
+
+      {shown.length > 1 && (
+        <nav
+          aria-label="Sections"
+          className="border-line flex shrink-0 [scrollbar-width:none] gap-2 overflow-x-auto border-b px-4 py-2 md:px-5 [&::-webkit-scrollbar]:hidden"
+        >
+          {shown.map((section) => (
+            <Chip
+              key={section.id}
+              aria-pressed={undefined}
+              aria-current={active === section.id}
+              onClick={() => jump(section.id)}
+            >
+              {section.title}
+            </Chip>
+          ))}
+        </nav>
+      )}
+
+      <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="grid gap-5 p-4 md:grid-cols-[minmax(220px,300px)_1fr] md:p-5">
+          {(hero || facts) && (
+            <div className="flex flex-col gap-3 md:sticky md:top-0 md:self-start">
+              {hero}
+              {facts}
+            </div>
+          )}
+          <div className={cn("flex flex-col gap-6", !(hero || facts) && "md:col-span-2")}>
+            {shown.map((section) => (
+              <section
+                key={section.id}
+                data-section={section.id}
+                aria-labelledby={`details-${section.id}`}
+                className="flex scroll-mt-2 flex-col gap-2"
+              >
+                <h3 id={`details-${section.id}`} className="text-overline text-fg-muted uppercase">
+                  {section.title}
+                </h3>
+                {section.content}
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {footer}
+    </div>
+  );
+}
+
+const pillTone = {
+  default: "border-line bg-surface-2",
+  accent: "border-accent-ink bg-accent-soft text-accent-ink font-semibold",
+  success: "border-success/50 bg-success/10",
+  muted: "border-line bg-transparent text-fg-muted",
+} as const;
+
+/** Wrapping list of small labels: abilities, immunities, tags. */
+export function DetailsPills({
+  items,
+  tone = "default",
+  label,
+}: {
+  items: readonly string[];
+  tone?: keyof typeof pillTone;
+  /** Accessible name of the list. */
+  label?: string;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <ul aria-label={label} className="flex flex-wrap gap-1.5">
+      {items.map((item) => (
+        <li
+          key={item}
+          className={cn(
+            "rounded-pill text-fg border px-2.5 py-1 text-[13px] leading-4",
+            pillTone[tone],
+          )}
+        >
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Small heading for a group inside a section (for example "Resists" under "Immunities"). */
+export function DetailsSubheading({ children }: { children: ReactNode }) {
+  return <h4 className="text-caption text-fg-muted mt-2 font-semibold">{children}</h4>;
+}
+
+/**
+ * Plain text from the wiki: paragraphs, and lines that start with "* " as a bullet list.
+ * Returns nothing for empty text.
+ */
+export function DetailsNote({ text, title }: { text: string | null | undefined; title?: string }) {
+  if (!text?.trim()) return null;
+  const blocks: { bullets: boolean; lines: string[] }[] = [];
+  for (const line of text.split("\n").filter((entry) => entry.trim().length > 0)) {
+    const bullet = line.startsWith("* ");
+    const last = blocks.at(-1);
+    if (last && last.bullets === bullet) last.lines.push(bullet ? line.slice(2) : line);
+    else blocks.push({ bullets: bullet, lines: [bullet ? line.slice(2) : line] });
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      {title && <h4 className="text-caption text-fg-muted font-semibold">{title}</h4>}
+      {blocks.map((block, index) =>
+        block.bullets ? (
+          <ul key={index} className="text-body text-fg flex list-disc flex-col gap-1 pl-5">
+            {block.lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        ) : (
+          block.lines.map((line) => (
+            <p key={line} className="text-body text-fg">
+              {line}
+            </p>
+          ))
+        ),
+      )}
+    </div>
+  );
+}
