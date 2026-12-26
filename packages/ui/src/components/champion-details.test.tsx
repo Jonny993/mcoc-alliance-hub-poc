@@ -6,8 +6,10 @@ import {
   DetailsNote,
   DetailsPills,
   DetailsRelics,
+  DetailsFocus,
   DetailsStats,
   DetailsSynergies,
+  DetailsTiles,
   type DetailsSectionSpec,
 } from "./champion-details";
 
@@ -116,11 +118,15 @@ describe("DetailsStats and DetailsRelics", () => {
   it("shows each stat with its value and rank", () => {
     render(
       <DetailsStats
-        stats={[{ label: "Attack", value: 10657, rank: 71, total: 339, max: 20000 }]}
+        stats={[
+          { label: "Attack", value: 10657, rank: 71, fill: 0.8, tone: "mid" },
+          { label: "Towers rating", value: 35, fill: 0.9, tone: "good", badge: "+35" },
+        ]}
       />,
     );
     expect(screen.getByText("10,657")).toBeInTheDocument();
-    expect(screen.getByText("#71/339")).toBeInTheDocument();
+    expect(screen.getByText("#71")).toBeInTheDocument();
+    expect(screen.getByText("+35")).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Attack" })).toBeInTheDocument();
   });
 
@@ -169,5 +175,30 @@ describe("DetailsSynergies", () => {
   it("renders nothing without synergies", () => {
     const { container } = render(<DetailsSynergies synergies={[]} />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("DetailsTiles and DetailsFocus", () => {
+  it("opens a tile that has an explanation", () => {
+    render(
+      <DetailsTiles
+        items={[{ name: "Poison", description: "Deals damage over time." }, { name: "Stun" }]}
+      />,
+    );
+    expect(screen.getByText("Stun")).toBeInTheDocument();
+    expect(screen.getByText("Deals damage over time.")).toBeInTheDocument();
+  });
+
+  it("lists the stat focus per side", () => {
+    render(
+      <DetailsFocus
+        rows={[
+          { label: "Attack", value: "Special Damage" },
+          { label: "Defense", value: "Block Penetration" },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Special Damage")).toBeInTheDocument();
+    expect(screen.getByText("Defense")).toBeInTheDocument();
   });
 });

@@ -103,3 +103,12 @@ for (const file of await list(`${root}relics/`)) {
   }
 }
 console.warn(`Relic art: ${relicArt} converted.`);
+
+let effectIcons = 0;
+await mkdir(`${out}gg-icons`, { recursive: true });
+for (const file of await list(`${root}gg-icons/`)) {
+  if (!file.endsWith(".svg")) continue;
+  await copyFile(`${root}gg-icons/${file}`, `${out}gg-icons/${file}`);
+  effectIcons++;
+}
+console.warn(`Effect icons: ${effectIcons} copied.`);

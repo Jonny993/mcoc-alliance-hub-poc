@@ -10,7 +10,7 @@
  * `--refresh=<slug>` downloads again the wiki portrait of those champions, even when a copy is
  * already saved or stored. A portrait whose wiki source changed since the last run is refreshed
  * the same way; champions with no recorded source are listed, never silently accepted.
- * Relic art comes from mcoc.gg too (`relics/<image>.<ext>`), only what the Blob store lacks.
+ * Relic art and the effect icons (abilities, immunities, stat focus, stat rows) come from mcoc.gg too (`relics/<image>.<ext>`, `gg-icons/<icon>.svg`), only what the Blob store lacks.
  * Output: <repo>/.data/assets/champions/<slug>.<ext>, <repo>/.data/assets/relics/<image>.<ext>, <repo>/.data/assets/classes/<class>.<ext>,
  *         <repo>/.data/assets/icons/<name>.<ext>
  *         and manifest.json in each folder (name, file, source URL).
@@ -26,6 +26,7 @@ import {
   staleChampions,
   unrecordedChampions,
 } from "../src/assets/source-check";
+import { STAT_ICONS } from "../src/gg/parse";
 import { fetchChampionPages } from "../src/wiki/api";
 import { selectChampions } from "../src/wiki/champions";
 import { USER_AGENT, WIKI_ORIGIN } from "../src/wiki/source";
@@ -283,3 +284,25 @@ try {
 }
 await writeFile(`${relicsDir}manifest.json`, `${JSON.stringify(relicManifest, null, 2)}\n`);
 console.warn(`Relic art in ${relicsDir}: ${relicManifest.filter((e) => e.file).length} files.`);
+
+// Icons of abilities, immunities, stat focus and the stat rows: white SVGs named in the same
+// mcoc.gg lists the effects are imported from.
+const iconNames = new Set<string>(Object.values(STAT_ICONS));
+for (const file of ["abilities", "immunities", "focus"]) {
+  try {
+    const response = await download(`${MCOC_GG}/json/${file}.json`);
+    if (!response?.ok) throw new Error(response ? `${response.status}` : "no answer");
+    const list = (await response.json()) as { data: { class?: string }[] };
+    for (const item of list.data) if (item.class) iconNames.add(item.class);
+  } catch (error) {
+    console.warn(`  mcoc.gg ${file} list not available: ${String(error)}`);
+  }
+}
+const ggIconsDir = `${root}gg-icons/`;
+await mkdir(ggIconsDir, { recursive: true });
+let ggIcons = 0;
+for (const icon of iconNames) {
+  if (inBlob.has(`gg-icons/${icon}.svg`)) continue;
+  if (await save(ggIconsDir, icon, `${MCOC_GG}/images/icons/${icon}.svg`)) ggIcons++;
+}
+console.warn(`Effect icons in ${ggIconsDir}: ${ggIcons} files.`);

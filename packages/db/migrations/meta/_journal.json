@@ -176,6 +176,13 @@
       "when": 1798283739837,
       "tag": "0024_champion_synergies_focus_relic_art",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798284169527,
+      "tag": "0025_game_effects_and_tower",
+      "breakpoints": true
     }
   ]
 }

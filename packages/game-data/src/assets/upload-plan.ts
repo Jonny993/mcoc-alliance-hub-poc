@@ -5,7 +5,14 @@ const contentTypes: Record<string, string> = {
 };
 
 /** Folders uploaded to the Blob store, in the layout the app asks for. */
-export const assetFolders = ["champions", "classes", "icons", "relics", "tutorial"] as const;
+export const assetFolders = [
+  "champions",
+  "classes",
+  "icons",
+  "relics",
+  "gg-icons",
+  "tutorial",
+] as const;
 
 /** Content type for an optimized asset path, or `undefined` when the file is not an asset. */
 export function assetContentType(pathname: string): string | undefined {

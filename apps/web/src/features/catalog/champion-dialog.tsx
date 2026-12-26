@@ -9,10 +9,12 @@ import { championClassLabels, championInitials, classColor } from "@mcoc/ui/cham
 import {
   ChampionDetails,
   DetailsNote,
+  DetailsFocus,
   DetailsPills,
   DetailsRelics,
   DetailsStats,
   DetailsSynergies,
+  DetailsTiles,
   DetailsSubheading,
   type DetailsSectionSpec,
 } from "@mcoc/ui/champion-details";
@@ -69,6 +71,13 @@ export function ChampionDialog({
       ? "Resistances"
       : "Immunities";
 
+  /** A tile for an effect: its icon and explanation when the source has them. */
+  const tile = (key: string, name = key) => ({
+    name,
+    iconUrl: champion.effects[key]?.iconUrl,
+    description: champion.effects[key]?.description,
+  });
+
   const detailSections: DetailsSectionSpec[] = [
     { id: "prestige", title: "Prestige", content: prestige },
     {
@@ -80,13 +89,28 @@ export function ChampionDialog({
           {(champion.focus.attack || champion.focus.defense) && (
             <div className="flex flex-col gap-1.5">
               <DetailsSubheading>Stat focus</DetailsSubheading>
-              <DetailsPills
-                label="Stat focus"
-                tone="accent"
-                items={[
-                  champion.focus.attack ? `Attack: ${champion.focus.attack}` : "",
-                  champion.focus.defense ? `Defense: ${champion.focus.defense}` : "",
-                ].filter(Boolean)}
+              <DetailsFocus
+                championClass={champion.championClass}
+                rows={[
+                  ...(champion.focus.attack
+                    ? [
+                        {
+                          label: "Attack",
+                          value: champion.focus.attack,
+                          iconUrl: champion.effects[`focus:${champion.focus.attack}`]?.iconUrl,
+                        },
+                      ]
+                    : []),
+                  ...(champion.focus.defense
+                    ? [
+                        {
+                          label: "Defense",
+                          value: champion.focus.defense,
+                          iconUrl: champion.effects[`focus:${champion.focus.defense}`]?.iconUrl,
+                        },
+                      ]
+                    : []),
+                ]}
               />
             </div>
           )}
@@ -133,7 +157,11 @@ export function ChampionDialog({
       content: sections.playstyle.length + sections.abilities.length > 0 && (
         <div className="flex flex-col gap-2">
           <DetailsPills label="Playstyle" items={sections.playstyle} tone="accent" />
-          <DetailsPills label="Abilities" items={sections.abilities} />
+          <DetailsTiles
+            label="Abilities"
+            championClass={champion.championClass}
+            items={sections.abilities.map((name) => tile(name))}
+          />
         </div>
       ),
     },
@@ -143,9 +171,17 @@ export function ChampionDialog({
       content: hasDefences && (
         <div className="flex flex-col gap-2">
           {bothDefences && <DetailsSubheading>Immunities</DetailsSubheading>}
-          <DetailsPills label="Immunities" items={sections.immunities} tone="success" />
+          <DetailsTiles
+            label="Immunities"
+            championClass={champion.championClass}
+            items={sections.immunities.map((name) => tile(`${name} Immunity`, name))}
+          />
           {bothDefences && <DetailsSubheading>Resistances</DetailsSubheading>}
-          <DetailsPills label="Resistances" items={sections.resistances} />
+          <DetailsTiles
+            label="Resistances"
+            championClass={champion.championClass}
+            items={sections.resistances.map((name) => tile(`${name} Resistance`, name))}
+          />
         </div>
       ),
     },

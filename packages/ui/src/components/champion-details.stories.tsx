@@ -3,10 +3,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   ChampionDetails,
   DetailsNote,
+  DetailsFocus,
   DetailsPills,
   DetailsRelics,
   DetailsStats,
   DetailsSubheading,
+  DetailsTiles,
 } from "./champion-details";
 import { StatTile } from "./stat-tile";
 
@@ -113,9 +115,11 @@ export const Stats: Story = {
       <DetailsStats
         championClass="mutant"
         stats={[
-          { label: "Attack", value: 10657, rank: 71, total: 339, max: 20000 },
-          { label: "Health", value: 136082, rank: 131, total: 339, max: 250000 },
-          { label: "Physical resist", value: 240, rank: 21, total: 32, max: 700 },
+          { label: "Attack", value: 10657, rank: 71, fill: 0.72, tone: "mid" },
+          { label: "Health", value: 136082, rank: 131, fill: 0.6, tone: "low" },
+          { label: "Crit rate", value: 822, rank: 300, fill: 0.1, tone: "bad" },
+          { label: "Energy resist", value: 688, rank: 4, fill: 0.95, tone: "top" },
+          { label: "Towers rating", value: 35, fill: 0.88, tone: "good", badge: "+35" },
         ]}
       />
     </div>
@@ -145,6 +149,35 @@ export const Relics: Story = {
             abilities: [],
             attributes: [],
           },
+        ]}
+      />
+    </div>
+  ),
+};
+
+/** Abilities as tiles; the ones with an explanation open across the row. */
+export const Tiles: Story = {
+  render: () => (
+    <div className="max-w-md p-4">
+      <DetailsTiles
+        items={[
+          { name: "Poison", description: "Deals Direct Damage and reduces Regeneration Rate." },
+          { name: "Unblockable" },
+          { name: "Stun" },
+        ]}
+      />
+    </div>
+  ),
+};
+
+/** Stat focus rows. */
+export const Focus: Story = {
+  render: () => (
+    <div className="max-w-md p-4">
+      <DetailsFocus
+        rows={[
+          { label: "Attack", value: "Critical Rating" },
+          { label: "Defense", value: "Block Penetration" },
         ]}
       />
     </div>

@@ -3,6 +3,7 @@ import {
   championRelics,
   championStats,
   championSynergies,
+  gameEffects,
   champions,
   relics,
 } from "@mcoc/db/schema";
@@ -73,6 +74,7 @@ export async function importGgData(db: Database, data: GgData): Promise<GgImport
           critResist: sql`excluded.crit_resist`,
           physicalResist: sql`excluded.physical_resist`,
           energyResist: sql`excluded.energy_resist`,
+          tower: sql`excluded.tower`,
           focusAttack: sql`excluded.focus_attack`,
           focusDefense: sql`excluded.focus_defense`,
           updatedAt: sql`now()`,
@@ -150,6 +152,16 @@ export async function importGgData(db: Database, data: GgData): Promise<GgImport
       db.delete(championSynergies).where(inArray(championSynergies.championId, synergyChampions)),
       ...inserts,
     ]);
+  }
+
+  if (data.effects.length > 0) {
+    await db
+      .insert(gameEffects)
+      .values(data.effects)
+      .onConflictDoUpdate({
+        target: [gameEffects.kind, gameEffects.name],
+        set: { icon: sql`excluded.icon`, description: sql`excluded.description` },
+      });
   }
 
   let filled = 0;

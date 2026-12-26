@@ -13,7 +13,6 @@ import { cn } from "../lib/cn";
 import { classColor, type ChampionClass } from "./champion-card";
 import { Chip } from "./chip";
 import { ClassIcon } from "./class-icon";
-import { ProgressBar } from "./progress-bar";
 
 export interface DetailsSectionSpec {
   /** Anchor of the section and key of its jump chip. */
@@ -260,18 +259,86 @@ export function DetailsNote({ text, title }: { text: string | null | undefined; 
   );
 }
 
+export type DetailsTone = "top" | "good" | "mid" | "low" | "bad";
+
+/** Colour of a rank tier, best to worst, as mcoc.gg draws it. */
+const toneColor: Record<DetailsTone, string> = {
+  top: "#abff00",
+  good: "#fffc00",
+  mid: "#e7ae02",
+  low: "#ff8d07",
+  bad: "#e22a2a",
+};
+
 export interface DetailsStat {
   label: string;
   value: number;
   /** Position among the champions that have this stat (1 is the highest), when known. */
   rank?: number | undefined;
-  /** How many champions were compared, for "rank of total". */
-  total?: number | undefined;
-  /** The highest value of the stat, which fills the bar. */
-  max: number;
+  /** How full the bar is, 0 to 1. */
+  fill: number;
+  /** Colour tier of the bar and the rank badge. */
+  tone: DetailsTone;
+  /** Shown in the badge in place of the rank, for example "+35". */
+  badge?: string | undefined;
+  /** Picture in front of the name (white on transparent). */
+  iconUrl?: string | undefined;
 }
 
-/** Base stats, one row each: the name, a bar against the best champion, the value and the rank. */
+/** A white icon on a small dark chip, so it reads on every theme. */
+function IconChip({
+  url,
+  className,
+  championClass,
+}: {
+  url: string | undefined | null;
+  className?: string;
+  championClass?: ChampionClass | undefined;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (!url || failed) return null;
+  return (
+    <span
+      aria-hidden
+      className={cn("flex shrink-0 items-center justify-center rounded-md", className)}
+      style={{
+        background: `color-mix(in srgb, ${championClass ? classColor(championClass) : "#4a5170"} 30%, #0b0e1a)`,
+      }}
+    >
+      <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} className="size-3/4" />
+    </span>
+  );
+}
+
+/** Seven segments, filled from the left by `fill`: the bar mcoc.gg uses for each stat. */
+function SegmentBar({ fill, tone, label }: { fill: number; tone: DetailsTone; label: string }) {
+  const percent = Math.round(Math.min(1, Math.max(0, fill)) * 100);
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+      className="bg-surface-2 h-2.5 overflow-hidden"
+      style={{
+        maskImage:
+          "repeating-linear-gradient(90deg, #000 0, #000 calc(100% / 7 - 3px), transparent calc(100% / 7 - 3px), transparent calc(100% / 7))",
+        transform: "skewX(-20deg)",
+      }}
+    >
+      <span
+        className="block h-full"
+        style={{ width: `${percent}%`, background: toneColor[tone] }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Base stats as mcoc.gg lays them out: icon and name, a segmented bar and a coloured badge with
+ * the rank (or a fixed value such as the towers rating). The bar and the badge share the tier.
+ */
 export function DetailsStats({
   stats,
   championClass,
@@ -281,30 +348,120 @@ export function DetailsStats({
 }) {
   if (stats.length === 0) return null;
   return (
-    <dl className="grid grid-cols-[minmax(0,6.5rem)_1fr_auto] items-center gap-x-3 gap-y-2.5">
+    <ul className="border-line divide-line rounded-card divide-y overflow-hidden border">
       {stats.map((stat) => (
-        <div key={stat.label} className="col-span-3 grid grid-cols-subgrid items-center">
-          <dt className="text-control text-fg-muted truncate">{stat.label}</dt>
-          <dd className="contents">
-            <ProgressBar
-              label={stat.label}
-              value={stat.value}
-              max={stat.max}
-              championClass={championClass}
-            />
-            <span className="text-control text-fg flex items-baseline justify-end gap-1.5 text-right tabular-nums">
+        <li
+          key={stat.label}
+          className="grid min-h-11 grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2 sm:grid-cols-[1.75rem_minmax(0,9rem)_1fr_auto]"
+        >
+          <IconChip url={stat.iconUrl} championClass={championClass} className="size-7" />
+          <div className="min-w-0">
+            <div className="text-control text-fg truncate">{stat.label}</div>
+            <div className="text-caption text-fg-muted tabular-nums">
               {stat.value.toLocaleString("en-US")}
-              {stat.rank !== undefined && (
-                <span className="text-caption text-fg-muted w-[4.5rem]">
-                  #{stat.rank}
-                  {stat.total ? `/${stat.total}` : ""}
-                </span>
-              )}
-            </span>
-          </dd>
-        </div>
+            </div>
+          </div>
+          <div className="order-last col-span-3 sm:order-none sm:col-span-1">
+            <SegmentBar fill={stat.fill} tone={stat.tone} label={stat.label} />
+          </div>
+          <span
+            className="text-caption min-w-12 rounded-sm px-1.5 py-0.5 text-center font-bold text-black tabular-nums"
+            style={{ background: toneColor[stat.tone] }}
+          >
+            {stat.badge ?? (stat.rank !== undefined ? `#${stat.rank}` : "-")}
+          </span>
+        </li>
       ))}
-    </dl>
+    </ul>
+  );
+}
+
+export interface DetailsFocusRow {
+  /** "Attack" or "Defense". */
+  label: string;
+  /** What to focus on ("Critical Rating"). */
+  value: string;
+  iconUrl?: string | undefined;
+}
+
+/** Stat focus: one row per side with the stat to build and its icon. */
+export function DetailsFocus({
+  rows,
+  championClass,
+}: {
+  rows: readonly DetailsFocusRow[];
+  championClass?: ChampionClass | undefined;
+}) {
+  if (rows.length === 0) return null;
+  return (
+    <ul className="border-line divide-line rounded-card divide-y overflow-hidden border">
+      {rows.map((row) => (
+        <li
+          key={row.label}
+          className="grid min-h-11 grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2"
+        >
+          <span className="text-control text-fg-muted">{row.label}</span>
+          <span className="text-control text-fg">{row.value}</span>
+          <IconChip url={row.iconUrl} championClass={championClass} className="size-8" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export interface DetailsTileSpec {
+  name: string;
+  iconUrl?: string | undefined;
+  /** The game's explanation; the tile opens to show it. */
+  description?: string | null | undefined;
+}
+
+/**
+ * Abilities, immunities and resistances as tiles with their icon, like mcoc.gg. A tile with an
+ * explanation opens to show it across the row; a tile without one is plain.
+ */
+export function DetailsTiles({
+  items,
+  label,
+  championClass,
+}: {
+  items: readonly DetailsTileSpec[];
+  label?: string;
+  championClass?: ChampionClass | undefined;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <ul aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {items.map((item) => {
+        const body = (
+          <>
+            <IconChip url={item.iconUrl} championClass={championClass} className="size-9" />
+            <span className="text-control text-fg min-w-0 flex-1 leading-5">{item.name}</span>
+          </>
+        );
+        return (
+          <li key={item.name} className="contents">
+            {item.description ? (
+              <details className="rounded-card border-line bg-surface-2 border open:col-span-full">
+                <summary className="min-h-touch-target flex cursor-pointer list-none items-center gap-2.5 px-2.5 py-2">
+                  {body}
+                  <span aria-hidden className="text-fg-muted text-caption">
+                    i
+                  </span>
+                </summary>
+                <p className="text-control text-fg-muted border-line border-t px-3 py-2">
+                  {item.description}
+                </p>
+              </details>
+            ) : (
+              <div className="rounded-card border-line bg-surface-2 min-h-touch-target flex items-center gap-2.5 border px-2.5 py-2">
+                {body}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

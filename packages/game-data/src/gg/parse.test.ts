@@ -22,6 +22,7 @@ const files: GgFiles = {
         alt_relics: [3, 4],
         runes: [1, 7, 9],
         tags: ["S3", "A9", "AW10", "R11"],
+        tower: 35,
         focus_attack: 5,
         focus_defense: 2,
         synergy: [[2]],
@@ -82,20 +83,20 @@ const files: GgFiles = {
   },
   abilities: {
     data: [
-      { id: "5", name: "Momentum" },
-      { id: "6", name: "Prowess" },
+      { id: "5", name: "Momentum", class: "momentum", glossary: "Builds <h>up</h>." },
+      { id: "6", name: "Prowess", class: "prowess" },
     ],
   },
   immunities: {
     data: [
-      { id: "I1", name: "Bleed" },
-      { id: "I1C", name: "Bleed" },
+      { id: "I1", name: "Bleed", class: "bleed" },
+      { id: "I1C", name: "Bleed", class: "bleed" },
     ],
   },
   focus: {
     data: [
       { id: 2, name: "Block Penetration" },
-      { id: 5, name: "Special Damage" },
+      { id: 5, name: "Special Damage", class: "special" },
     ],
   },
   synergies: {
@@ -139,6 +140,24 @@ describe("parseGgData", () => {
 
   it("reads the stats", () => {
     expect(data.stats[0]).toMatchObject({ slug: "northstar", attack: 10657, physicalResist: 240 });
+  });
+
+  it("reads the tower rating and the icons of abilities, immunities and focus", () => {
+    expect(data.stats[0]).toMatchObject({ tower: 35 });
+    expect(data.stats[1]).toMatchObject({ tower: null });
+    expect(data.effects).toContainEqual({
+      kind: "ability",
+      name: "Momentum",
+      icon: "momentum",
+      description: "Builds up.",
+    });
+    expect(data.effects.filter((e) => e.name === "Bleed Immunity")).toHaveLength(1);
+    expect(data.effects).toContainEqual({
+      kind: "focus",
+      name: "Special Damage",
+      icon: "special",
+      description: null,
+    });
   });
 
   it("reads the stat focus by name", () => {

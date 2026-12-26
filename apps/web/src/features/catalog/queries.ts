@@ -4,6 +4,7 @@ import {
   championRelics,
   championStats,
   championSynergies,
+  gameEffects,
   champions,
   relics,
   type ChampionClass,
@@ -14,7 +15,7 @@ import { asc, eq } from "drizzle-orm";
 
 import { STAT_FIELDS, statRows, type StatRow } from "./stats";
 
-import { relicImageUrl } from "@/lib/assets";
+import { effectIconUrl, relicImageUrl } from "@/lib/assets";
 import { db } from "@/lib/db";
 
 import type { CatalogFilters } from "./filters";
@@ -45,13 +46,22 @@ export interface ChampionDetail extends CatalogChampion {
   usageAttacker: string | null;
   usageDefender: string | null;
   /** Base stats with their rank among all champions; empty when the source has none. */
-  stats: StatRow[];
+  stats: ChampionStat[];
+  /** Icon and explanation of the abilities and immunities, by name; `focus:<name>` for stat focus. */
+  effects: Record<string, EffectInfo>;
   /** Recommended relics, best pick first. */
   relics: RecommendedRelic[];
   /** What to focus on when picking stats, by name. */
   focus: { attack: string | null; defense: string | null };
   /** Synergies the champion gives and receives. */
   synergies: ChampionSynergy[];
+}
+
+export type ChampionStat = StatRow & { iconUrl: string };
+
+export interface EffectInfo {
+  iconUrl: string;
+  description: string | null;
 }
 
 export interface ChampionSynergy {
@@ -95,7 +105,7 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
     .limit(1);
   if (!row) return null;
 
-  const [allStats, recommended, synergies, focusRow] = await Promise.all([
+  const [allStats, recommended, synergies, focusRow, effectRows] = await Promise.all([
     db()
       .select({ championId: championStats.championId, ...STAT_FIELDS })
       .from(championStats),
@@ -128,16 +138,34 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
       .from(championStats)
       .where(eq(championStats.championId, row.id))
       .limit(1),
+    db().select().from(gameEffects),
   ]);
+  const wanted = new Set(row.abilities);
+  const focus = focusRow[0] ?? { attack: null, defense: null };
+  const effects: Record<string, EffectInfo> = {};
+  for (const effect of effectRows) {
+    const key =
+      effect.kind === "focus"
+        ? [focus.attack, focus.defense].includes(effect.name)
+          ? `focus:${effect.name}`
+          : null
+        : wanted.has(effect.name)
+          ? effect.name
+          : null;
+    if (key) {
+      effects[key] = { iconUrl: effectIconUrl(effect.icon), description: effect.description };
+    }
+  }
   const { id, ...champion } = row;
   return {
     ...champion,
-    stats: statRows(allStats, id),
+    stats: statRows(allStats, id).map((stat) => ({ ...stat, iconUrl: effectIconUrl(stat.icon) })),
+    effects,
     relics: recommended.map(({ image, ...relic }) => ({
       ...relic,
       imageUrl: image ? relicImageUrl(image) : null,
     })),
-    focus: focusRow[0] ?? { attack: null, defense: null },
+    focus,
     synergies,
   };
 }

@@ -30,6 +30,8 @@ export const championStats = pgTable("champion_stats", {
   physicalResist: integer().notNull().default(0),
   energyResist: integer().notNull().default(0),
   /** What to focus on when picking stats, by name ("Special Damage"); null when unknown. */
+  /** Tower rating (30, 35 or 40); null when the source has none. */
+  tower: smallint(),
   focusAttack: text(),
   focusDefense: text(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -114,4 +116,21 @@ export const championSynergies = pgTable(
       .default(sql`'{}'::text[]`),
   },
   (table) => [primaryKey({ columns: [table.championId, table.sourceId, table.position] })],
+);
+
+/**
+ * Abilities, immunities and stat focus the details show as tiles: the name as the champions list
+ * it, the icon (file name in the private asset store, `gg-icons/<icon>.svg`) and the game's
+ * explanation when there is one.
+ */
+export const gameEffects = pgTable(
+  "game_effects",
+  {
+    /** "ability", "immunity" (named "<Name> Immunity", as in the champion lists) or "focus". */
+    kind: text().notNull(),
+    name: text().notNull(),
+    icon: text().notNull(),
+    description: text(),
+  },
+  (table) => [primaryKey({ columns: [table.kind, table.name] })],
 );

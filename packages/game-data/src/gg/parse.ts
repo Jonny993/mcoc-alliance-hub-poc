@@ -18,6 +18,8 @@ export interface StatRecord {
   critResist: number;
   physicalResist: number;
   energyResist: number;
+  /** Tower rating (30, 35 or 40). */
+  tower: number | null;
   focusAttack: string | null;
   focusDefense: string | null;
 }
@@ -62,7 +64,30 @@ export interface SynergyRecord {
   partners: string[];
 }
 
+export interface EffectRecord {
+  kind: "ability" | "immunity" | "focus";
+  name: string;
+  /** Icon file name, without extension (`gg-icons/<icon>.svg`). */
+  icon: string;
+  description: string | null;
+}
+
+/** Icons of the stat rows; the source names them by what they look like. */
+export const STAT_ICONS = {
+  attack: "attackstat",
+  health: "health",
+  critRate: "precision",
+  critDamage: "cruelty",
+  armor: "armor",
+  block: "protection",
+  critResist: "resistance",
+  physicalResist: "physicalresist",
+  energyResist: "energyresist",
+  tower: "tower",
+} as const;
+
 export interface GgData {
+  effects: EffectRecord[];
   synergies: SynergyRecord[];
   stats: StatRecord[];
   relics: RelicRecord[];
@@ -87,7 +112,7 @@ const ids = (value: unknown): (string | number)[] =>
 export function plain(text: unknown): string {
   return typeof text === "string"
     ? text
-        .replace(/<\/h>/g, ": ")
+        .replace(/^<h>(.*?)<\/h>\s*/, "$1: ")
         .replace(/<[^>]+>/g, "")
         .replace(/\s+/g, " ")
         .trim()
@@ -162,6 +187,7 @@ export function parseGgData(files: GgFiles): GgData {
       critResist: num(row.critresist),
       physicalResist: num(row.physicalresist),
       energyResist: num(row.energyresist),
+      tower: num(row.tower) || null,
       focusAttack: focusNames.get(Number(row.focus_attack)) ?? null,
       focusDefense: focusNames.get(Number(row.focus_defense)) ?? null,
     });
@@ -243,5 +269,28 @@ export function parseGgData(files: GgFiles): GgData {
     });
   }
 
-  return { stats, relics, championRelics, kits, synergies };
+  const effects: EffectRecord[] = [
+    ...rows(files.abilities).map((row) => ({
+      kind: "ability" as const,
+      name: plain(row.name),
+      icon: plain(row.class),
+      description: plain(row.glossary) || null,
+    })),
+    ...rows(files.immunities).map((row) => ({
+      kind: "immunity" as const,
+      name: `${plain(row.name)} Immunity`,
+      icon: plain(row.class),
+      description: null,
+    })),
+    ...rows(files.focus).map((row) => ({
+      kind: "focus" as const,
+      name: plain(row.name),
+      icon: plain(row.class),
+      description: null,
+    })),
+  ].filter((effect) => effect.name && effect.icon);
+  // The first entry of a name wins (the immunity list repeats a name for its variants).
+  const unique = [...new Map(effects.map((e) => [`${e.kind}|${e.name}`, e])).values()];
+
+  return { stats, relics, championRelics, kits, synergies, effects: unique };
 }
