@@ -647,6 +647,8 @@ export interface DetailsRelicEffect {
   description: string;
   /** The effect's white icon. */
   iconUrl?: string | undefined;
+  /** The source's icon name ("precision"): a Statcast tile takes the colour of that stat. */
+  icon?: string | undefined;
 }
 
 export interface DetailsRelicSpec {
@@ -689,30 +691,39 @@ function RelicArt({ url }: { url?: string | null | undefined }) {
   );
 }
 
-const relicTileColor = {
-  /** Statcast abilities. */
-  statcast: "#1fa9d6",
-  /** Battlecast attributes. */
-  attribute: "#d9b227",
-} as const;
+/** Colour of a tile, as a CSS background and its border. */
+interface RelicTint {
+  background: string;
+  border: string;
+}
 
-/** The icons that say what a relic gives: its two abilities (Statcast), or the picked ones. */
-function relicTiles(relic: DetailsRelicSpec): { name: string; iconUrl: string; color: string }[] {
+const classTint: RelicTint = {
+  background: "linear-gradient(color-mix(in srgb, var(--cls) 55%, #000), var(--cls))",
+  border: "var(--cls)",
+};
+const fallbackTint: RelicTint = { background: "#1fa9d6", border: "#1fa9d6" };
+
+/**
+ * The icons that say what a relic gives. Statcast: its two abilities, each in the colour of its
+ * stat (as the stat focus). Battlecast: the picked ability and attributes, all in the class colour.
+ */
+function relicTiles(relic: DetailsRelicSpec): { name: string; iconUrl: string; tint: RelicTint }[] {
   const statcast = relic.type.toLowerCase() === "statcast";
   const picks = new Set(relic.picks ?? []);
   const chosen = statcast
-    ? relic.abilities.slice(0, 2).map((effect) => ({ effect, color: relicTileColor.statcast }))
-    : [
-        ...relic.abilities
-          .filter((effect) => picks.has(effect.name))
-          .map((effect) => ({ effect, color: "var(--cls)" })),
-        ...relic.attributes
-          .filter((effect) => picks.has(effect.name))
-          .map((effect) => ({ effect, color: relicTileColor.attribute })),
-      ];
-  return chosen.flatMap(({ effect, color }) =>
-    effect.iconUrl ? [{ name: effect.name, iconUrl: effect.iconUrl, color }] : [],
-  );
+    ? relic.abilities.slice(0, 2)
+    : [...relic.abilities, ...relic.attributes].filter((effect) => picks.has(effect.name));
+  return chosen.flatMap((effect) => {
+    if (!effect.iconUrl) return [];
+    const stat = effect.icon ? focusTints[effect.icon] : undefined;
+    const tint: RelicTint =
+      statcast && stat
+        ? { background: `linear-gradient(${stat.from}, ${stat.to})`, border: stat.to }
+        : statcast
+          ? fallbackTint
+          : classTint;
+    return [{ name: effect.name, iconUrl: effect.iconUrl, tint }];
+  });
 }
 
 /**
@@ -744,8 +755,8 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
               {tiles.map((tile) => (
                 <span
                   key={tile.name}
-                  className="flex size-6 items-center justify-center rounded-[6px]"
-                  style={{ background: tile.color }}
+                  className="flex size-6 items-center justify-center rounded-[6px] border"
+                  style={{ background: tile.tint.background, borderColor: tile.tint.border }}
                 >
                   <img src={tile.iconUrl} alt={tile.name} className="size-[70%]" />
                 </span>

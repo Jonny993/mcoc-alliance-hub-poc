@@ -81,8 +81,7 @@ export interface ChampionRefView {
 
 /** A relic effect with the URL of its icon, when the data has one. */
 function withIcon(effect: RelicEffect): RelicEffect & { iconUrl?: string } {
-  const { icon, ...rest } = effect;
-  return icon ? { ...rest, iconUrl: effectIconUrl(icon) } : rest;
+  return effect.icon ? { ...effect, iconUrl: effectIconUrl(effect.icon) } : effect;
 }
 
 /** The champion's kit as the details show it: text blocks and tiles with ready icon URLs. */
