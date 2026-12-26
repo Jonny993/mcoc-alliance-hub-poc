@@ -134,26 +134,40 @@ describe("DetailsStats and DetailsRelics", () => {
     expect(screen.getByRole("progressbar", { name: "Attack" })).toBeInTheDocument();
   });
 
-  it("shows the best relic open, marks the picks and lists the alternatives", () => {
+  it("shows each relic with the icons of what to take, the best pick first", () => {
     render(
       <DetailsRelics
         relics={[
           {
             name: "Gambit Battlecast",
             type: "Battlecast",
-            striker: "Final hit.",
             innate: null,
-            abilities: [{ name: "High Stakes", description: "Does a thing." }],
-            attributes: [],
-            picks: ["High Stakes"],
+            abilities: [
+              { name: "High Stakes", description: "Does a thing.", iconUrl: "/a.svg" },
+              { name: "Other", description: "Not picked.", iconUrl: "/b.svg" },
+            ],
+            attributes: [{ name: "Crit Up", description: "+1%", iconUrl: "/c.svg" }],
+            picks: ["High Stakes", "Crit Up"],
           },
-          { name: "Tough Relic", type: "Statcast", abilities: [], attributes: [] },
+          {
+            name: "Tough Relic",
+            type: "Statcast",
+            abilities: [
+              { name: "First", description: "", iconUrl: "/d.svg" },
+              { name: "Second", description: "", iconUrl: "/e.svg" },
+            ],
+            attributes: [],
+          },
         ]}
       />,
     );
-    expect(screen.getByText("Best pick · Battlecast")).toBeInTheDocument();
-    expect(screen.getByText("Pick")).toBeInTheDocument();
-    expect(screen.getByText("Tough Relic")).toBeInTheDocument();
+    expect(screen.getByText("Best")).toBeInTheDocument();
+    expect(screen.getByAltText("High Stakes")).toBeInTheDocument();
+    expect(screen.getByAltText("Crit Up")).toBeInTheDocument();
+    expect(screen.queryByAltText("Other")).not.toBeInTheDocument();
+    expect(screen.getByAltText("First")).toBeInTheDocument();
+    expect(screen.getByAltText("Second")).toBeInTheDocument();
+    expect(screen.queryByText("Does a thing.")).not.toBeInTheDocument();
   });
 
   it("renders nothing without data", () => {

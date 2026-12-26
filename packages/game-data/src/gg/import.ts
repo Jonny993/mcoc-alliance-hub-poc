@@ -140,7 +140,7 @@ export async function importGgData(db: Database, data: GgData): Promise<GgImport
               championId: champion.id,
               relicId,
               position,
-              picks: position === 0 ? entry.picks : [],
+              picks: entry.picks[position] ?? [],
             },
           ];
     });

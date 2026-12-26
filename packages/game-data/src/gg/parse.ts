@@ -54,7 +54,8 @@ export interface ChampionRelicRecord {
   /** Source ids of the recommended relics, first choice first. */
   relicSourceIds: number[];
   /** For a Battlecast first choice: the ability and attributes to pick, by name. */
-  picks: string[];
+  /** The picks of each relic, in the order of `relicSourceIds` (empty for a Statcast). */
+  picks: string[][];
 }
 
 /** What the source knows about a champion's kit, used only where the wiki has nothing. */
@@ -236,7 +237,9 @@ export function parseGgData(
     const byId = new Map(list.map((row) => [row.id as number, row]));
     return (id: unknown): RelicEffect | null => {
       const row = byId.get(Number(id));
-      return row ? { name: plain(row.name), description: plain(row.desc) } : null;
+      return row
+        ? { name: plain(row.name), description: plain(row.desc), icon: plain(row.icon) }
+        : null;
     };
   };
   const ability = effect(rows(files.relics_abilities));
@@ -291,24 +294,32 @@ export function parseGgData(
       focusDefense: focusNames.get(Number(row.focus_defense)) ?? null,
     });
 
-    const relicIds = [row.relic, ...ids(row.alt_relics)]
-      .map(Number)
-      .filter((id, index, all) => id > 0 && relicById.has(id) && all.indexOf(id) === index);
-    if (relicIds.length > 0) {
+    // The primary relic and its runes, then each alternative with its own runes.
+    const pairs = [
+      { id: Number(row.relic), runes: ids(row.runes).map(Number) },
+      ...ids(row.alt_relics).map((id, index) => ({
+        id: Number(id),
+        runes: ids((row.alt_runes as unknown[] | undefined)?.[index]).map(Number),
+      })),
+    ].filter(
+      (pair, index, all) =>
+        pair.id > 0 &&
+        relicById.has(pair.id) &&
+        all.findIndex((other) => other.id === pair.id) === index,
+    );
+    if (pairs.length > 0) {
       // A Battlecast comes with the ability and attributes to pick: [ability, attribute, attribute].
-      const first = relicById.get(relicIds[0] as number);
-      const runes = ids(row.runes).map(Number);
-      const picks: string[] = [];
-      if (first?.relicType === "Battlecast" && runes.length === 3) {
+      const picks = pairs.map(({ id, runes }): string[] => {
+        const relic = relicById.get(id);
+        if (relic?.relicType !== "Battlecast" || runes.length !== 3) return [];
         const [abilityPick, ...attributePicks] = runes as [number, number, number];
-        // The ability is the 1-based position among the relic's own abilities; attributes are ids.
-        const names = [
-          first.abilities[abilityPick - 1]?.name,
-          ...attributePicks.map((id) => attribute(id)?.name),
-        ];
-        picks.push(...names.filter((name): name is string => Boolean(name)));
-      }
-      championRelics.push({ slug, relicSourceIds: relicIds, picks });
+        // The ability is the 0-based position among the relic's own abilities; attributes are ids.
+        return [
+          relic.abilities[abilityPick]?.name,
+          ...attributePicks.map((attributeId) => attribute(attributeId)?.name),
+        ].filter((name): name is string => Boolean(name));
+      });
+      championRelics.push({ slug, relicSourceIds: pairs.map((pair) => pair.id), picks });
     }
 
     const unique = (list: (string | undefined)[]) => [

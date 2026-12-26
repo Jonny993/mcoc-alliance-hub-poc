@@ -288,12 +288,17 @@ console.warn(`Relic art in ${relicsDir}: ${relicManifest.filter((e) => e.file).l
 // Icons of abilities, immunities, stat focus and the stat rows: white SVGs named in the same
 // mcoc.gg lists the effects are imported from.
 const iconNames = new Set<string>(Object.values(STAT_ICONS));
-for (const file of ["abilities", "immunities", "focus"]) {
+for (const file of ["abilities", "immunities", "focus", "relics_abilities", "relics_attributes"]) {
+  // The relic lists name the icon `icon`, the others `class`.
+  const key = file.startsWith("relics_") ? "icon" : "class";
   try {
     const response = await download(`${MCOC_GG}/json/${file}.json`);
     if (!response?.ok) throw new Error(response ? `${response.status}` : "no answer");
-    const list = (await response.json()) as { data: { class?: string }[] };
-    for (const item of list.data) if (item.class) iconNames.add(item.class);
+    const list = (await response.json()) as { data: Record<string, unknown>[] };
+    for (const item of list.data) {
+      const name = item[key];
+      if (typeof name === "string" && name) iconNames.add(name);
+    }
   } catch (error) {
     console.warn(`  mcoc.gg ${file} list not available: ${String(error)}`);
   }

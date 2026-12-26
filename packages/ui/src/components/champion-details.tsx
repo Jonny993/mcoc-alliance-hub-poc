@@ -645,13 +645,15 @@ export function DetailsToggle({
 export interface DetailsRelicEffect {
   name: string;
   description: string;
+  /** The effect's white icon. */
+  iconUrl?: string | undefined;
 }
 
 export interface DetailsRelicSpec {
   name: string;
   /** "Statcast" or "Battlecast". */
   type: string;
-  /** What the relic does when its Striker is activated. */
+  /** Kept with the relic but not shown: the tiles say what matters. */
   striker?: string | null | undefined;
   innate?: DetailsRelicEffect | null | undefined;
   abilities: readonly DetailsRelicEffect[];
@@ -663,85 +665,87 @@ export interface DetailsRelicSpec {
 }
 
 /** The relic picture, hidden when there is none or it fails to load. */
-function RelicArt({ url, small = false }: { url?: string | null | undefined; small?: boolean }) {
+function RelicArt({ url }: { url?: string | null | undefined }) {
   const [failed, setFailed] = useState(false);
-  if (!url || failed) return null;
+  if (!url || failed) return <span aria-hidden className="size-16 shrink-0" />;
   return (
     <img
       src={url}
       alt=""
       loading="lazy"
       onError={() => setFailed(true)}
-      className={cn("shrink-0 object-contain", small ? "size-8" : "size-14")}
+      className="size-16 shrink-0 object-contain"
     />
   );
 }
 
-function RelicBody({ relic }: { relic: DetailsRelicSpec }) {
+const relicTileColor = {
+  /** Statcast abilities. */
+  statcast: "#1fa9d6",
+  /** Battlecast attributes. */
+  attribute: "#d9b227",
+} as const;
+
+/** The icons that say what a relic gives: its two abilities (Statcast), or the picked ones. */
+function relicTiles(relic: DetailsRelicSpec): { name: string; iconUrl: string; color: string }[] {
+  const statcast = relic.type.toLowerCase() === "statcast";
   const picks = new Set(relic.picks ?? []);
-  const effects = [
-    ...(relic.innate ? [{ ...relic.innate, kind: "Innate" }] : []),
-    ...relic.abilities.map((effect) => ({ ...effect, kind: "Ability" })),
-    ...relic.attributes.map((effect) => ({ ...effect, kind: "Attribute" })),
-  ];
-  return (
-    <div className="flex flex-col gap-2">
-      {relic.striker && <p className="text-body text-fg">{relic.striker}</p>}
-      <ul className="flex flex-col gap-1.5">
-        {effects.map((effect) => (
-          <li key={`${effect.kind}-${effect.name}`} className="text-control text-fg">
-            <span className="font-semibold">{effect.name}</span>
-            {picks.has(effect.name) && (
-              <span className="text-caption text-accent ml-1.5 font-semibold">Pick</span>
-            )}
-            <span className="text-fg-muted"> · {effect.kind}</span>
-            {effect.description && <p className="text-fg-muted">{effect.description}</p>}
-          </li>
-        ))}
-      </ul>
-    </div>
+  const chosen = statcast
+    ? relic.abilities.slice(0, 2).map((effect) => ({ effect, color: relicTileColor.statcast }))
+    : [
+        ...relic.abilities
+          .filter((effect) => picks.has(effect.name))
+          .map((effect) => ({ effect, color: "var(--cls)" })),
+        ...relic.attributes
+          .filter((effect) => picks.has(effect.name))
+          .map((effect) => ({ effect, color: relicTileColor.attribute })),
+      ];
+  return chosen.flatMap(({ effect, color }) =>
+    effect.iconUrl ? [{ name: effect.name, iconUrl: effect.iconUrl, color }] : [],
   );
 }
 
 /**
- * The recommended relic with its effects, then the alternatives, each a closed row that opens to
- * the same detail. Text only: relic art is never stored.
+ * The recommended relics as a row, the best pick first: the relic art with the icons of what to
+ * take (Statcast: its two abilities; Battlecast: the picked ability and attributes), like mcoc.gg.
+ * The effect texts are kept with the data and shown as a tooltip only.
  */
 export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] }) {
-  const [first, ...others] = relics;
-  if (!first) return null;
+  if (relics.length === 0) return null;
   return (
-    <div className="flex flex-col gap-3">
-      <div className="rounded-card border-line bg-surface-2 flex flex-col gap-2 border p-3">
-        <div className="flex items-center gap-3">
-          <RelicArt url={first.imageUrl} />
-          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
-            <h4 className="text-body-strong text-fg">{first.name}</h4>
-            <span className="rounded-pill border-accent text-caption text-fg border px-2 py-0.5">
-              Best pick · {first.type}
+    <ul aria-label="Recommended relics" className="flex flex-wrap gap-x-5 gap-y-3">
+      {relics.map((relic, index) => {
+        const tiles = relicTiles(relic);
+        return (
+          <li
+            key={relic.name}
+            title={[relic.name, ...tiles.map((tile) => tile.name)].join(" · ")}
+            className="flex items-center gap-1.5"
+          >
+            <span className="relative">
+              <RelicArt url={relic.imageUrl} />
+              {index === 0 && (
+                <span className="bg-accent text-micro text-bg absolute -top-1 -left-1 rounded-sm px-1 font-bold">
+                  Best
+                </span>
+              )}
             </span>
-          </div>
-        </div>
-        <RelicBody relic={first} />
-      </div>
-      {others.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <DetailsSubheading>Alternatives</DetailsSubheading>
-          {others.map((relic) => (
-            <details key={relic.name} className="rounded-card border-line group border">
-              <summary className="min-h-touch-target text-control text-fg flex cursor-pointer list-none items-center gap-2 px-3 py-2">
-                <RelicArt url={relic.imageUrl} small />
-                <span className="min-w-0 flex-1 truncate">{relic.name}</span>
-                <span className="text-caption text-fg-muted shrink-0">{relic.type}</span>
-              </summary>
-              <div className="border-line border-t px-3 py-2">
-                <RelicBody relic={relic} />
-              </div>
-            </details>
-          ))}
-        </div>
-      )}
-    </div>
+            <span className="flex flex-col gap-1">
+              {tiles.map((tile) => (
+                <span
+                  key={tile.name}
+                  className="flex size-7 items-center justify-center rounded-[6px]"
+                  style={{ background: tile.color }}
+                >
+                  <img src={tile.iconUrl} alt={tile.name} className="size-[70%]" />
+                </span>
+              ))}
+            </span>
+            {tiles.length === 0 && <span className="text-caption text-fg-muted">{relic.name}</span>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

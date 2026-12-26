@@ -105,6 +105,8 @@ export interface Kit {
 export interface RelicEffect {
   name: string;
   description: string;
+  /** Icon file name in the effect icons (`gg-icons/<icon>.svg`); empty for data saved before icons. */
+  icon?: string;
 }
 
 /** Relics (Statcast and Battlecast): text only, the game art is never stored. */

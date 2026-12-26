@@ -20,7 +20,7 @@ const files: GgFiles = {
         energyresist: 0,
         relic: 3,
         alt_relics: [3, 4],
-        runes: [1, 7, 9],
+        runes: [0, 7, 9],
         tags: ["S3", "A9", "AW10", "R11"],
         image: "northstar",
         hits: [["CP", "CP"], ["CE"], [], [], [], [], ["PP"], ["CP"], []],
@@ -206,9 +206,9 @@ describe("parseGgData", () => {
     expect(data.championRelics[0]).toEqual({
       slug: "northstar",
       relicSourceIds: [3, 4],
-      picks: ["First Pick", "Physical Resist Up", "Crit Resist Up"],
+      picks: [["First Pick", "Physical Resist Up", "Crit Resist Up"], []],
     });
-    expect(data.championRelics[1]).toMatchObject({ relicSourceIds: [4], picks: [] });
+    expect(data.championRelics[1]).toMatchObject({ relicSourceIds: [4], picks: [[]] });
   });
 
   it("builds a kit from shown tags, abilities and immunities", () => {

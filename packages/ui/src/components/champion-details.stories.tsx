@@ -129,7 +129,7 @@ export const Stats: Story = {
   ),
 };
 
-/** The best relic open, the alternatives closed. */
+/** The relics as a row: the art and the icons of what to take. */
 export const Relics: Story = {
   render: () => (
     <div className="max-w-md p-4">
