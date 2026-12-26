@@ -30,7 +30,8 @@ Each theme changes the colour tokens and, through `src/styles/theme.css`, the he
 
 | Entry             | Components                                                                                                                |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `champion-card`   | `ChampionCard`, `championClassLabels`, `classColor`, `championInitials`                                                   |
+| `champion-card`   | `ChampionCard` (optional `value` at the end of the second line), `championClassLabels`, `classColor`, `championInitials`  |
+| `summary-bar`     | `SummaryBar`: a total that stays above the bottom menu while a list scrolls (roster prestige)                             |
 | `champion-badges` | `ClassBadge`, `StarBadge`, `RankBadge`, `AscensionBadge`                                                                  |
 | `class-icon`      | `ClassIcon`, `ClassIconProvider` (original icon URLs from the wiki, like portraits), `classIcons` fallback symbols        |
 | `ban-chip`        | `BanChip`: a banned champion, shown once for the whole war                                                                |

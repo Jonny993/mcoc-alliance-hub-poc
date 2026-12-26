@@ -32,6 +32,7 @@ function entry(overrides: Partial<RosterCardData> & { id: number }): RosterCardD
     ascension: 0,
     rankEstimated: false,
     signatureEstimated: false,
+    prestige: null,
     ...overrides,
   };
 }
@@ -229,6 +230,14 @@ describe("sortRoster", () => {
 
   it("puts the chosen criteria first, in either direction, and falls back to the default", () => {
     expect(sortRoster(roster, [{ key: "name", direction: "asc" }])[0]!.name).toBe("Aaa");
+    const valued = [
+      entry({ id: 1, prestige: 30000 }),
+      entry({ id: 2, prestige: null }),
+      entry({ id: 3, prestige: 40000 }),
+    ];
+    expect(sortRoster(valued, [{ key: "prestige", direction: "desc" }]).map((e) => e.id)).toEqual([
+      3, 1, 2,
+    ]);
     expect(sortRoster(roster, [{ key: "name", direction: "desc" }])[0]!.name).toBe("Champion 3");
     expect(sortRoster(roster, [{ key: "rank", direction: "asc" }]).map((e) => e.id)).toEqual([
       2, 1, 4, 3,

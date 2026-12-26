@@ -30,3 +30,9 @@ The source's terms of use limit automated copying. The maintainer accepted that 
 ## Tests
 
 Unit tests use small made-up numbers that can be checked by hand, not game data. To check against the real data, run the import with `--dry-run` and compare a few champions with the game.
+
+## In the app
+
+- **Roster** (`/<alliance>/roster`): each card shows its prestige at the end of the second line, a "Prestige" sort chip orders by it (entries without data last), and a `SummaryBar` stays above the bottom menu with the player's prestige (`playerPrestige`: average of the 30 highest champions, a champion counted once with its best version) and the number of entries. The bar always covers the whole roster, not the filtered cards. Numbers are formatted with thousands separators (`40,600`).
+- Prestige is computed on the server for the roster entries of the member being viewed (`features/roster/prestige-data.ts`). When the tables are empty or missing the page shows no prestige and works as before.
+- The champion details get a prestige block with the rarity, rank, ascension and signature selectors once the new details page (layout E) is in.
