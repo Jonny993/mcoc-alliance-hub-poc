@@ -90,7 +90,7 @@ interface SearchResponse {
   query?: { search?: { title: string }[] };
 }
 
-interface ApiResponse {
+export interface ApiResponse {
   continue?: Record<string, string>;
   query?: { pages?: ApiPage[]; categorymembers?: { title: string }[] };
   error?: { code: string; info: string };
@@ -146,18 +146,61 @@ export function championQuery(
   });
 }
 
-async function getJson(fetchImpl: Fetch, params: URLSearchParams): Promise<ApiResponse> {
-  const url = `${WIKI_API}?${params.toString()}`;
-  const response = await fetchImpl(url, {
-    headers: { "User-Agent": USER_AGENT, "Api-User-Agent": USER_AGENT, Accept: "application/json" },
-  });
-  if (!response.ok) throw new Error(`Wiki API answered ${response.status} for ${url}`);
-  const body = (await response.json()) as ApiResponse;
-  if (body.error) throw new Error(`Wiki API error ${body.error.code}: ${body.error.info}`);
-  return body;
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Longest wait between two attempts, whatever the wiki asks for. */
+const MAX_RETRY_WAIT_MS = 30_000;
+
+export interface RetryOptions {
+  /** Tries in all, the first included. */
+  attempts?: number;
+  /** Waits; replaced in tests. */
+  sleep?: (ms: number) => Promise<unknown>;
 }
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/**
+ * How long to wait before asking again: what the wiki's `Retry-After` header says (in seconds), or
+ * a growing pause when it says nothing, never more than half a minute.
+ */
+export function retryWaitMs(response: Response, attempt: number): number {
+  const asked = Number(response.headers.get("Retry-After"));
+  const wanted = Number.isFinite(asked) && asked > 0 ? asked * 1000 : 2000 * 2 ** attempt;
+  return Math.min(wanted, MAX_RETRY_WAIT_MS);
+}
+
+/**
+ * One call of the wiki API. When the wiki is busy (`maxlag` error, or a 429/503 answer) it asks
+ * again after the pause it wants, a few times, so a short overload does not stop an import.
+ */
+export async function getJson(
+  fetchImpl: Fetch,
+  params: URLSearchParams,
+  { attempts = 5, sleep = pause }: RetryOptions = {},
+): Promise<ApiResponse> {
+  const url = `${WIKI_API}?${params.toString()}`;
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetchImpl(url, {
+      headers: {
+        "User-Agent": USER_AGENT,
+        "Api-User-Agent": USER_AGENT,
+        Accept: "application/json",
+      },
+    });
+    const busyStatus = response.status === 429 || response.status === 503;
+    if (!response.ok && !busyStatus) {
+      throw new Error(`Wiki API answered ${response.status} for ${url}`);
+    }
+    const body = busyStatus ? undefined : ((await response.json()) as ApiResponse);
+    const busy = busyStatus || body?.error?.code === "maxlag";
+    if (busy && attempt + 1 < attempts) {
+      await sleep(retryWaitMs(response, attempt));
+      continue;
+    }
+    if (!body) throw new Error(`Wiki API answered ${response.status} for ${url}`);
+    if (body.error) throw new Error(`Wiki API error ${body.error.code}: ${body.error.info}`);
+    return body;
+  }
+}
 
 /**
  * Names of the subcategories of a wiki category, without the "Category:" prefix.
