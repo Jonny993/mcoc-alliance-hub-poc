@@ -15,7 +15,7 @@ export interface SummaryBarProps extends Omit<ComponentProps<"div">, "children">
 /**
  * A total that stays at the bottom of the screen while the list above it scrolls: full width and
  * opaque, so nothing shows through or around it, above the bottom menu on a phone. Place it at the
- * end of the page content.
+ * end of the page content (it cancels the page's extra bottom space, so it ends flush on the menu).
  */
 export function SummaryBar({ label, value, note, count, className, ...props }: SummaryBarProps) {
   return (
@@ -24,7 +24,7 @@ export function SummaryBar({ label, value, note, count, className, ...props }: S
       className={cn(
         "border-line bg-surface sticky z-[5] mt-3 flex items-center gap-3 border-y px-4 pt-3 pb-3.5",
         // Stuck to the bottom edge, as wide as the screen area: over the page padding, above the bottom menu on a phone.
-        "bottom-[calc(var(--spacing-nav-bottom)+env(safe-area-inset-bottom)/2)] -mx-4",
+        "bottom-[calc(var(--spacing-nav-bottom)+env(safe-area-inset-bottom)/2)] -mx-4 -mb-6",
         "md:bottom-0 md:-mx-6 md:-mb-8 md:border-b-0 md:px-6 md:pb-4 lg:-mx-8 lg:px-8",
         className,
       )}
