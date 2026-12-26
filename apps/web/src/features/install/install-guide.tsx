@@ -2,7 +2,15 @@
 
 import { Button } from "@mcoc/ui/button";
 import { StepGuide, type GuideStep } from "@mcoc/ui/step-guide";
-import { Check, Download, EllipsisVertical, Share, Smartphone, SquarePlus } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Download,
+  EllipsisVertical,
+  Share,
+  Smartphone,
+  SquarePlus,
+} from "lucide-react";
 
 import type { Platform } from "./browser";
 import { promptInstall, type InstallState } from "./install-store";
@@ -19,12 +27,17 @@ const manualSteps: Record<Platform, GuideStep[]> = {
   ios: [
     {
       title: "Tap the Share button",
-      body: "It is next to the address bar. In Safari it may be inside the ⋯ or ☰ menu.",
+      body: "It is in the Safari toolbar.",
       icon: <Share />,
     },
     {
+      title: "Tap View More",
+      body: "At the bottom right of the menu, tap the arrow icon.",
+      icon: <ChevronDown />,
+    },
+    {
       title: "Tap Add to Home Screen",
-      body: "Scroll down the list. If you do not see it, tap View More first.",
+      body: "Scroll down the list until you see it, marked with a + icon.",
       icon: <SquarePlus />,
     },
     { title: "Tap Add", body: "Leave Open as Web App switched on.", icon: <Check /> },
