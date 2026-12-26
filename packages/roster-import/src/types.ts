@@ -78,6 +78,8 @@ export interface CardReading {
   ascension: number | null;
   /** The ascension was read, but another value looks much the same at this size. */
   ascensionDoubt?: boolean;
+  /** Rank and signature come from the text reader, not from the shapes of the digits: less to be trusted. */
+  textRead?: boolean;
   championClass: ChampionClass | null;
   /** Best guesses for the champion, best first. */
   candidates: Candidate[];
