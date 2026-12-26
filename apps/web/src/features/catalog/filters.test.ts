@@ -57,6 +57,7 @@ describe("catalog sort", () => {
   it("reads criteria with their direction, like the roster", () => {
     expect(parseCatalogFilters({ sort: "rarity:asc,bogus,name,rarity" }).sort).toEqual([
       { key: "rarity", direction: "asc" },
+      { key: "name", direction: "asc" },
     ]);
     expect(parseCatalogFilters({ sort: "rarity" }).sort).toEqual([
       { key: "rarity", direction: "desc" },

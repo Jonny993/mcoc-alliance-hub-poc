@@ -10,17 +10,18 @@ import {
   type SortDirection,
 } from "@/lib/multi-sort";
 
-export const catalogSorts = ["prestige", "rarity"] as const;
+export const catalogSorts = ["prestige", "rarity", "name"] as const;
 export type CatalogSort = (typeof catalogSorts)[number];
 export type CatalogSortCriterion = SortCriterion<CatalogSort>;
 export const catalogSortLabels: Record<CatalogSort, string> = {
   prestige: "Prestige",
   rarity: "Highest rarity",
+  name: "Name",
 };
 
-/** Best first for the rarity, A to Z for names and classes: the same rule as the roster. */
-export function catalogNaturalDirection(): SortDirection {
-  return "desc";
+/** Best first for prestige and rarity, A to Z for names: the same rule as the roster. */
+export function catalogNaturalDirection(key: CatalogSort): SortDirection {
+  return key === "name" ? "asc" : "desc";
 }
 
 /** The default order: the highest prestige a champion can reach, then by name. */
@@ -110,6 +111,7 @@ export function sortCatalog<
 >(champions: readonly T[], sort: readonly CatalogSortCriterion[] = defaultCatalogSort): T[] {
   const compareBy: Record<CatalogSort, (a: T, b: T) => number> = {
     prestige: (a, b) => (a.maxPrestige ?? -1) - (b.maxPrestige ?? -1),
+    name: (a, b) => a.name.localeCompare(b.name),
     rarity: (a, b) => (a.maxRarity ?? 0) - (b.maxRarity ?? 0),
   };
   return sortByCriteria(champions, [...sort, ...defaultCatalogSort], compareBy, (a, b) =>
