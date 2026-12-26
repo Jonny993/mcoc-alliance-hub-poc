@@ -6,6 +6,7 @@ import {
   ChampionDetails,
   DetailsNote,
   DetailsPills,
+  DetailsPrestige,
   DetailsRelics,
   DetailsFocus,
   DetailsKitBlocks,
@@ -336,5 +337,43 @@ describe("kit tiles, blocks and toggle", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Detail" }));
     expect(onChange).toHaveBeenCalledWith("detail");
+  });
+});
+
+describe("DetailsPrestige", () => {
+  const values = (base: number, max: number) => Array.from({ length: max + 1 }, (_, i) => base + i);
+  const entries = [
+    { stars: 7, rank: 5, ascension: 0, values: values(30000, 200) },
+    { stars: 7, rank: 5, ascension: 1, values: values(32000, 200) },
+    { stars: 7, rank: 4, ascension: 0, values: values(25000, 200) },
+    { stars: 6, rank: 5, ascension: 0, values: values(20000, 200) },
+  ];
+
+  it("starts on the best rarity, rank and ascension at the top signature", () => {
+    render(<DetailsPrestige entries={entries} />);
+    expect(screen.getByTestId("prestige-value")).toHaveTextContent("32,200");
+    expect(screen.getByRole("button", { name: "7★" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "R5" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("follows the selectors and the signature slider", async () => {
+    const user = userEvent.setup();
+    render(<DetailsPrestige entries={entries} />);
+    await user.click(screen.getByRole("button", { name: "R4" }));
+    expect(screen.getByTestId("prestige-value")).toHaveTextContent("25,200");
+    fireEvent.change(screen.getByRole("slider", { name: "Signature level" }), {
+      target: { value: "100" },
+    });
+    expect(screen.getByTestId("prestige-value")).toHaveTextContent("25,100");
+    await user.click(screen.getByRole("button", { name: "6★" }));
+    expect(screen.getByTestId("prestige-value")).toHaveTextContent("20,100");
+  });
+
+  it("lists signature 0, 100 and 200 and renders nothing without data", () => {
+    const { container, rerender } = render(<DetailsPrestige entries={entries} />);
+    const rows = screen.getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows).toEqual(["Signature 032,000", "Signature 10032,100", "Signature 20032,200"]);
+    rerender(<DetailsPrestige entries={[]} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

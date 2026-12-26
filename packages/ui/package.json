@@ -43,6 +43,7 @@
     "./page-title": "./src/components/page-title.tsx",
     "./champion-card": "./src/components/champion-card.tsx",
     "./champion-details": "./src/components/champion-details.tsx",
+    "./summary-bar": "./src/components/summary-bar.tsx",
     "./champion-portrait": "./src/components/champion-portrait.tsx",
     "./chip": "./src/components/chip.tsx",
     "./dialog": "./src/components/dialog.tsx",

@@ -32,15 +32,32 @@ function entry(overrides: Partial<RosterCardData> & { id: number }): RosterCardD
     ascension: 0,
     rankEstimated: false,
     signatureEstimated: false,
+    prestige: null,
     ...overrides,
   };
 }
 
 const roster = [
-  entry({ id: 1, stars: 7, rank: 5, ascension: 1, championClass: "cosmic", signature: 200 }),
-  entry({ id: 2, stars: 7, rank: 4, championClass: "tech" }),
-  entry({ id: 3, stars: 6, rank: 5, championClass: "tech", signature: 20 }),
-  entry({ id: 4, stars: 6, rank: 5, championClass: "tech", signature: 140, name: "Aaa" }),
+  entry({
+    id: 1,
+    stars: 7,
+    rank: 5,
+    ascension: 1,
+    championClass: "cosmic",
+    signature: 200,
+    prestige: 45000,
+  }),
+  entry({ id: 2, stars: 7, rank: 4, championClass: "tech", prestige: 40000 }),
+  entry({ id: 3, stars: 6, rank: 5, championClass: "tech", signature: 20, prestige: 30000 }),
+  entry({
+    id: 4,
+    stars: 6,
+    rank: 5,
+    championClass: "tech",
+    signature: 140,
+    name: "Aaa",
+    prestige: 35000,
+  }),
 ];
 
 describe("parseRosterParams", () => {
@@ -223,12 +240,20 @@ describe("showFilterRow", () => {
 });
 
 describe("sortRoster", () => {
-  it("sorts by stars, rank, ascension, signature, then name by default", () => {
+  it("sorts by prestige, highest first, by default", () => {
     expect(sortRoster(roster).map((e) => e.id)).toEqual([1, 2, 4, 3]);
   });
 
   it("puts the chosen criteria first, in either direction, and falls back to the default", () => {
     expect(sortRoster(roster, [{ key: "name", direction: "asc" }])[0]!.name).toBe("Aaa");
+    const valued = [
+      entry({ id: 1, prestige: 30000 }),
+      entry({ id: 2, prestige: null }),
+      entry({ id: 3, prestige: 40000 }),
+    ];
+    expect(sortRoster(valued, [{ key: "prestige", direction: "desc" }]).map((e) => e.id)).toEqual([
+      3, 1, 2,
+    ]);
     expect(sortRoster(roster, [{ key: "name", direction: "desc" }])[0]!.name).toBe("Champion 3");
     expect(sortRoster(roster, [{ key: "rank", direction: "asc" }]).map((e) => e.id)).toEqual([
       2, 1, 4, 3,
@@ -252,7 +277,7 @@ describe("cycleSort", () => {
   it("adds a criterion first, flips it, then removes it", () => {
     const one = cycleSort(defaultRosterSort, "name");
     expect(one[0]).toEqual({ key: "name", direction: "asc" });
-    expect(one).toHaveLength(5);
+    expect(one).toHaveLength(defaultRosterSort.length + 1);
     const flipped = cycleSort(one, "name");
     expect(flipped[0]).toEqual({ key: "name", direction: "desc" });
     expect(cycleSort(flipped, "name")).toEqual(defaultRosterSort);

@@ -6,7 +6,8 @@
   "description": "Game data ingestion: imports the champion catalog from community sources into the database",
   "exports": {
     ".": "./src/index.ts",
-    "./war": "./src/war/index.ts"
+    "./war": "./src/war/index.ts",
+    "./prestige": "./src/prestige/index.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -16,6 +17,7 @@
     "test:coverage": "vitest run --coverage",
     "import:champions": "tsx scripts/import-champions.ts",
     "import:gg": "tsx scripts/import-gg.ts",
+    "import:prestige": "tsx scripts/import-prestige.ts",
     "assets:backup": "tsx scripts/backup-assets.ts",
     "assets:optimize": "tsx scripts/optimize-assets.ts",
     "assets:upload": "tsx scripts/upload-assets.ts"
