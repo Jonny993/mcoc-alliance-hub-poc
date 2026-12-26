@@ -4,9 +4,12 @@ import { Button } from "@mcoc/ui/button";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import {
@@ -265,14 +268,18 @@ export function DefenseBoard({
 
       <Dialog open={confirmFill} onOpenChange={setConfirmFill}>
         <DialogContent className="md:w-[min(92vw,440px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Fill battlegroup {battlegroup} at random?</DialogTitle>
-            <DialogDescription>
-              The {50 - defenders.length} empty nodes get random defenders: each player goes up to
-              five, only with champions not already on the map. The {defenders.length} defenders
-              already placed stay where they are.
-            </DialogDescription>
-            <div className="flex gap-2">
+          <>
+            <DialogHeader>
+              <DialogTitle>Fill battlegroup {battlegroup} at random?</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <DialogDescription>
+                The {50 - defenders.length} empty nodes get random defenders: each player goes up to
+                five, only with champions not already on the map. The {defenders.length} defenders
+                already placed stay where they are.
+              </DialogDescription>
+            </DialogBody>
+            <DialogFooter>
               <Button
                 variant="primary"
                 loading={pending}
@@ -291,8 +298,8 @@ export function DefenseBoard({
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </div>
+            </DialogFooter>
+          </>
         </DialogContent>
       </Dialog>
 

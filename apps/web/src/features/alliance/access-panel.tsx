@@ -5,9 +5,13 @@ import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogForm,
+  DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { Copy, Link2, Unlink, UserCheck, UserMinus, UserPlus, Plus, X } from "lucide-react";
@@ -74,22 +78,25 @@ function ConfirmDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="md:w-[min(92vw,480px)]">
-        <form action={action} className="flex flex-col gap-4 p-5">
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-          {Object.entries(fields).map(([name, value]) => (
-            <input key={name} type="hidden" name={name} value={value} />
-          ))}
-          <Feedback state={state} />
-          <div className="flex gap-2">
+        <DialogForm action={action}>
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            {Object.entries(fields).map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
+            <DialogDescription>{description}</DialogDescription>
+          </DialogBody>
+          <DialogFooter message={<Feedback state={state} />}>
             <Button type="submit" variant={confirmVariant} loading={pending}>
               {confirmLabel}
             </Button>
             <DialogClose asChild>
               <Button>Cancel</Button>
             </DialogClose>
-          </div>
-        </form>
+          </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );
@@ -221,22 +228,25 @@ function InviteForm({
 }) {
   const [state, action, pending] = useActionState(createInvite, initialInvite);
   return (
-    <form action={action} className="flex flex-col gap-4 p-5">
-      <DialogTitle>{title}</DialogTitle>
-      <DialogDescription>{description}</DialogDescription>
-      {memberId !== undefined && <input type="hidden" name="memberId" value={memberId} />}
-      <LifetimeSelect />
-      <Feedback state={state} />
-      {state.ok && state.url && <InviteUrl url={state.url} />}
-      <div className="flex gap-2">
+    <DialogForm action={action}>
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{description}</DialogDescription>
+      </DialogHeader>
+      <DialogBody>
+        {memberId !== undefined && <input type="hidden" name="memberId" value={memberId} />}
+        <LifetimeSelect />
+        {state.ok && state.url && <InviteUrl url={state.url} />}
+      </DialogBody>
+      <DialogFooter message={<Feedback state={state} />}>
         <Button type="submit" variant="primary" loading={pending}>
           <Link2 aria-hidden /> Create link
         </Button>
         <DialogClose asChild>
           <Button>Close</Button>
         </DialogClose>
-      </div>
-    </form>
+      </DialogFooter>
+    </DialogForm>
   );
 }
 
@@ -327,24 +337,27 @@ function NewPlayer({ account, allianceId }: { account: AccountRow; allianceId: n
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="md:w-[min(92vw,560px)]">
-          <form action={action} className="flex flex-col gap-4 p-5">
-            <DialogTitle>New player for {account.name}</DialogTitle>
-            <DialogDescription>
-              Adds the player to the alliance, already linked to this account.
-            </DialogDescription>
-            <input type="hidden" name="allianceId" value={allianceId} />
-            <input type="hidden" name="accountId" value={account.id} />
-            <MemberFields defaultName={account.name} disabled={false} />
-            {!state.ok && <Feedback state={state} />}
-            <div className="flex gap-2">
+          <DialogForm action={action}>
+            <DialogHeader>
+              <DialogTitle>New player for {account.name}</DialogTitle>
+              <DialogDescription>
+                Adds the player to the alliance, already linked to this account.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <input type="hidden" name="allianceId" value={allianceId} />
+              <input type="hidden" name="accountId" value={account.id} />
+              <MemberFields defaultName={account.name} disabled={false} />
+            </DialogBody>
+            <DialogFooter message={!state.ok && <Feedback state={state} />}>
               <Button type="submit" variant="primary" loading={pending}>
                 <Plus aria-hidden /> Add player
               </Button>
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </form>
+            </DialogFooter>
+          </DialogForm>
         </DialogContent>
       </Dialog>
     </>

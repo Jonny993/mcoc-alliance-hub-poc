@@ -5,9 +5,13 @@ import { Button } from "@mcoc/ui/button";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogForm,
+  DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { FormDialog } from "@mcoc/ui/form-dialog";
@@ -292,23 +296,26 @@ export function WarSettings({
 
       <Dialog open={deleting} onOpenChange={setDeleting}>
         <DialogContent className="md:w-[min(92vw,460px)]">
-          <form action={remove} className="flex flex-col gap-4 p-5">
-            <DialogTitle className="text-danger">Delete {label}?</DialogTitle>
-            <DialogDescription>
-              The whole plan of the three battlegroups (opposing defenders, attackers and notes) is
-              deleted with it. This cannot be undone.
-            </DialogDescription>
-            <input type="hidden" name="warId" value={war.id} />
-            {!deleteState.ok && <Feedback state={deleteState} />}
-            <div className="flex gap-2">
+          <DialogForm action={remove}>
+            <DialogHeader>
+              <DialogTitle className="text-danger">Delete {label}?</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <input type="hidden" name="warId" value={war.id} />
+              <DialogDescription>
+                The whole plan of the three battlegroups (opposing defenders, attackers and notes)
+                is deleted with it. This cannot be undone.
+              </DialogDescription>
+            </DialogBody>
+            <DialogFooter message={!deleteState.ok && <Feedback state={deleteState} />}>
               <Button type="submit" variant="danger" loading={deletePending}>
                 <Trash2 aria-hidden /> Delete
               </Button>
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </form>
+            </DialogFooter>
+          </DialogForm>
         </DialogContent>
       </Dialog>
     </>

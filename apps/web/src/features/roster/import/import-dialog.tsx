@@ -4,11 +4,16 @@ import { Button } from "@mcoc/ui/button";
 import { championClassLabels, championInitials } from "@mcoc/ui/champion-card";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
 import { cn } from "@mcoc/ui/lib/cn";
+import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogForm,
+  DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { Spinner } from "@mcoc/ui/loader";
@@ -452,8 +457,8 @@ export function ImportDialog({
           step.kind === "pick" && showingTutorial && "md:h-[min(88dvh,720px)]",
         )}
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
-          <div className="flex items-start gap-2 pr-10">
+        <DialogHeader>
+          <div className="flex items-start gap-2">
             <DialogTitle>Import your Battle Deck</DialogTitle>
             {step.kind === "pick" && !showingTutorial && (
               <Button
@@ -467,22 +472,24 @@ export function ImportDialog({
               </Button>
             )}
           </div>
+        </DialogHeader>
 
-          {step.kind === "pick" && showingTutorial && (
-            <>
-              <DialogDescription>How to take the screenshots in the game.</DialogDescription>
-              <BattleDeckTutorial
-                imageUrls={tutorialImageUrls}
-                onDone={() => {
-                  setShowingTutorial(false);
-                  onTutorialDone();
-                }}
-              />
-            </>
-          )}
+        {step.kind === "pick" && showingTutorial && (
+          <DialogBody>
+            <DialogDescription>How to take the screenshots in the game.</DialogDescription>
+            <BattleDeckTutorial
+              imageUrls={tutorialImageUrls}
+              onDone={() => {
+                setShowingTutorial(false);
+                onTutorialDone();
+              }}
+            />
+          </DialogBody>
+        )}
 
-          {step.kind === "pick" && !showingTutorial && (
-            <>
+        {step.kind === "pick" && !showingTutorial && (
+          <>
+            <DialogBody>
               <DialogDescription>
                 Pick the screenshots of your Battle Deck (in the game: Battlegrounds). Overlapping
                 screenshots are fine: duplicates are merged, and the same champion at different
@@ -510,32 +517,32 @@ export function ImportDialog({
                   void start(files);
                 }}
               />
-              <div className="flex flex-wrap gap-2">
-                <Button variant="primary" onClick={() => fileInput.current?.click()}>
-                  <ImagePlus aria-hidden /> Choose screenshots
-                </Button>
-                <DialogClose asChild>
-                  <Button>Close</Button>
-                </DialogClose>
-              </div>
-            </>
-          )}
+            </DialogBody>
+            <DialogFooter>
+              <Button variant="primary" onClick={() => fileInput.current?.click()}>
+                <ImagePlus aria-hidden /> Choose screenshots
+              </Button>
+              <DialogClose asChild>
+                <Button>Close</Button>
+              </DialogClose>
+            </DialogFooter>
+          </>
+        )}
 
-          {progress && (
-            <>
-              <DialogDescription>
-                This takes a little while. Keep this window open.
-              </DialogDescription>
-              <ProgressBar value={progress.value} max={progress.max} label={progress.text} />
-              <p role="status" className="text-small text-fg-muted flex items-center gap-3">
-                {progress.text}
-                <Spinner size={20} label="Working" />
-              </p>
-            </>
-          )}
+        {progress && (
+          <DialogBody>
+            <DialogDescription>This takes a little while. Keep this window open.</DialogDescription>
+            <ProgressBar value={progress.value} max={progress.max} label={progress.text} />
+            <p role="status" className="text-small text-fg-muted flex items-center gap-3">
+              {progress.text}
+              <Spinner size={20} label="Working" />
+            </p>
+          </DialogBody>
+        )}
 
-          {step.kind === "review" && (
-            <form action={saveAction} className="flex flex-col gap-4">
+        {step.kind === "review" && (
+          <DialogForm action={saveAction}>
+            <DialogBody>
               <DialogDescription>
                 Check what was read. Cards that need a look come first. Fix anything that is wrong
                 or drop a card; nothing is saved until you confirm.
@@ -609,65 +616,67 @@ export function ImportDialog({
                   />
                 ))}
               </ul>
-              {!saveState.ok && saveState.message && (
-                <p role="alert" className="text-small text-danger">
-                  {saveState.message}
-                </p>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  loading={saving}
-                  disabled={summary.invalid > 0 || rows.length === 0}
-                >
-                  Import {saveable.length} {saveable.length === 1 ? "champion" : "champions"}
-                </Button>
-                <DialogClose asChild>
-                  <Button>{rows.length === 0 ? "Close" : "Cancel"}</Button>
-                </DialogClose>
-                <Button onClick={() => setStep({ kind: "pick" })}>Pick other screenshots</Button>
-                {summary.invalid > 0 && (
-                  <p className="text-caption text-fg-muted self-center">
-                    Fix or drop the cards marked in red to import.
-                  </p>
-                )}
-              </div>
-            </form>
-          )}
+            </DialogBody>
+            <DialogFooter
+              message={
+                <>
+                  {!saveState.ok && saveState.message && (
+                    <p role="alert" className="text-small text-danger">
+                      {saveState.message}
+                    </p>
+                  )}
+                  {summary.invalid > 0 && (
+                    <p className="text-caption text-fg-muted">
+                      Fix or drop the cards marked in red to import.
+                    </p>
+                  )}
+                </>
+              }
+            >
+              <Button
+                type="submit"
+                variant="primary"
+                loading={saving}
+                disabled={summary.invalid > 0 || rows.length === 0}
+              >
+                Import {saveable.length} {saveable.length === 1 ? "champion" : "champions"}
+              </Button>
+              <DialogClose asChild>
+                <Button>{rows.length === 0 ? "Close" : "Cancel"}</Button>
+              </DialogClose>
+              <Button onClick={() => setStep({ kind: "pick" })}>Pick other screenshots</Button>
+            </DialogFooter>
+          </DialogForm>
+        )}
 
-          {step.kind === "done" && (
-            <>
+        {step.kind === "done" && (
+          <>
+            <DialogBody>
               <DialogDescription>
                 {step.created} added, {step.updated} updated.
               </DialogDescription>
-              <div className="flex gap-2">
-                <DialogClose asChild>
-                  <Button variant="primary">Done</Button>
-                </DialogClose>
-              </div>
-            </>
-          )}
-        </div>
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="primary">Done</Button>
+              </DialogClose>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
-      <Dialog open={confirmingClose} onOpenChange={setConfirmingClose}>
-        <DialogContent className="md:w-[min(94vw,440px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Discard the import?</DialogTitle>
-            <DialogDescription>
-              {step.kind === "review"
-                ? `The ${rows.length} cards read from your screenshots will be lost. Nothing has been saved to your roster yet.`
-                : "The screenshots are still being read. If you leave now, the work is lost and nothing is saved."}
-            </DialogDescription>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="primary" onClick={() => setConfirmingClose(false)}>
-                Keep reviewing
-              </Button>
-              <Button onClick={discard}>Discard</Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmingClose}
+        onOpenChange={setConfirmingClose}
+        title="Discard the import?"
+        description={
+          step.kind === "review"
+            ? `The ${rows.length} cards read from your screenshots will be lost. Nothing has been saved to your roster yet.`
+            : "The screenshots are still being read. If you leave now, the work is lost and nothing is saved."
+        }
+        confirmLabel="Discard"
+        cancelLabel="Keep reviewing"
+        onConfirm={discard}
+      />
     </Dialog>
   );
 }

@@ -3,7 +3,16 @@
 import type { ReactNode } from "react";
 
 import { Button } from "./button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "./dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./dialog";
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -37,25 +46,27 @@ export function ConfirmDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="md:w-[min(92vw,440px)]">
-        <div className="flex flex-col gap-4 p-5">
+        <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
           <DialogDescription>{description}</DialogDescription>
-          <div className="flex gap-2">
-            <Button
-              variant={tone}
-              loading={pending}
-              onClick={() => {
-                if (closeOnConfirm) onOpenChange(false);
-                onConfirm();
-              }}
-            >
-              {confirmLabel}
-            </Button>
-            <DialogClose asChild>
-              <Button>{cancelLabel}</Button>
-            </DialogClose>
-          </div>
-        </div>
+        </DialogBody>
+        <DialogFooter>
+          <Button
+            variant={tone}
+            loading={pending}
+            onClick={() => {
+              if (closeOnConfirm) onOpenChange(false);
+              onConfirm();
+            }}
+          >
+            {confirmLabel}
+          </Button>
+          <DialogClose asChild>
+            <Button>{cancelLabel}</Button>
+          </DialogClose>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -103,19 +103,19 @@ The phone viewport (390px) is the default; tablet (834px) and desktop (1440px) a
 
 ## Overlays and data display
 
-| Entry            | Components                                                                                                                                                                                            |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dialog`         | `Dialog` (full screen on phone, centred panel from tablet; on touch screens only a field marked `data-autofocus` is focused on opening)                                                               |
-| `sheet`          | `Sheet`: bottom sheet on phone and right panel from tablet; `side="left"` or `"right"` for a fixed edge                                                                                               |
-| `action-bar`     | `ActionBar`: the buttons of a panel or dialog, fixed at the bottom clear of the home indicator, with the error above them (`PanelFooter` is the same; `FormDialog` and the roster edit dialog use it) |
-| `panel`          | `Panel`, `PanelHeader`, `PanelBody`, `PanelFooter`: working side panel (node panels, quick fill)                                                                                                      |
-| `confirm-dialog` | `ConfirmDialog`: asks before a step; `tone="primary"` when nothing is lost                                                                                                                            |
-| `notice`         | `Notice`: a boxed sentence about the page (read-only, missing, still to do); `tone="danger"` for a problem                                                                                            |
-| `toast`          | `Toaster` (mount once) and `toast()` from sonner, styled with the tokens                                                                                                                              |
-| `step-guide`     | `StepGuide`: illustrated instructions, all steps at once (`list`) or one per page with Back and Next (`pages`); `GuideImage`, a picture that takes no room when it cannot load                        |
-| `table`          | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`                                                                                                             |
-| `tooltip`        | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent`: never the only place for information                                                                                                |
-| `dropdown-menu`  | `DropdownMenu` with items, checkbox items, labels and separators                                                                                                                                      |
+| Entry            | Components                                                                                                                                                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dialog`         | `Dialog`, `DialogHeader`, `DialogBody`, `DialogFooter`, `DialogForm` (only the body scrolls; full screen on phone, centred panel from tablet; on touch screens only a field marked `data-autofocus` is focused on opening; fits above the keyboard) |
+| `sheet`          | `Sheet`: bottom sheet on phone and right panel from tablet; `side="left"` or `"right"` for a fixed edge                                                                                                                                             |
+| `action-bar`     | `ActionBar`: the buttons of a panel or dialog, fixed at the bottom clear of the home indicator, with the error above them (`PanelFooter` is the same; `DialogFooter` uses it)                                                                       |
+| `panel`          | `Panel`, `PanelHeader`, `PanelBody`, `PanelFooter`: working side panel (node panels, quick fill)                                                                                                                                                    |
+| `confirm-dialog` | `ConfirmDialog`: asks before a step; `tone="primary"` when nothing is lost                                                                                                                                                                          |
+| `notice`         | `Notice`: a boxed sentence about the page (read-only, missing, still to do); `tone="danger"` for a problem                                                                                                                                          |
+| `toast`          | `Toaster` (mount once) and `toast()` from sonner, styled with the tokens                                                                                                                                                                            |
+| `step-guide`     | `StepGuide`: illustrated instructions, all steps at once (`list`) or one per page with Back and Next (`pages`); `GuideImage`, a picture that takes no room when it cannot load                                                                      |
+| `table`          | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`                                                                                                                                                           |
+| `tooltip`        | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent`: never the only place for information                                                                                                                                              |
+| `dropdown-menu`  | `DropdownMenu` with items, checkbox items, labels and separators                                                                                                                                                                                    |
 
 ### Working panels
 

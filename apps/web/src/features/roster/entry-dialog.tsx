@@ -1,15 +1,18 @@
 "use client";
 
-import { ActionBar } from "@mcoc/ui/action-bar";
 import { Button } from "@mcoc/ui/button";
 import { championClassLabels, championInitials } from "@mcoc/ui/champion-card";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
 import { ClassIcon } from "@mcoc/ui/class-icon";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogForm,
+  DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
@@ -147,20 +150,16 @@ export function EntryDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="md:w-[min(92vw,560px)]">
-        <form
-          onSubmit={(event) => submitWithoutReset(event, action)}
-          className="flex min-h-0 flex-1 flex-col"
-        >
-          {/* The title and the X stay put; only what is below scrolls. */}
-          <div className="flex shrink-0 flex-col gap-4 p-5 pr-14 pb-4">
+        <DialogForm onSubmit={(event) => submitWithoutReset(event, action)}>
+          <DialogHeader>
             <DialogTitle>{entry ? "Edit champion" : "Add to roster"}</DialogTitle>
             <DialogDescription>
               {entry
                 ? "Change stars, rank, signature or ascension."
                 : "Adding a champion you already have at the same stars updates it."}
             </DialogDescription>
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-5">
+          </DialogHeader>
+          <DialogBody>
             <input type="hidden" name="memberId" value={memberId} />
             {champion && (
               // An entry's own id is the roster entry; the champion is what it points to.
@@ -290,9 +289,9 @@ export function EntryDialog({
                 stars={shownStars}
               />
             )}
-          </div>
+          </DialogBody>
 
-          <ActionBar message={<Feedback state={state} />} className="px-5">
+          <DialogFooter message={<Feedback state={state} />}>
             <Button type="submit" variant="primary" loading={pending} disabled={!champion}>
               Save
             </Button>
@@ -326,8 +325,8 @@ export function EntryDialog({
                 <Trash2 aria-hidden /> Remove
               </Button>
             )}
-          </ActionBar>
-        </form>
+          </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );
@@ -355,24 +354,27 @@ export function ConfirmRemoveDialog({
     <Dialog open={Boolean(entry)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="md:w-[min(92vw,440px)]">
         {entry && (
-          <form action={action} className="flex flex-col gap-4 p-5">
-            <DialogTitle>Remove from roster?</DialogTitle>
-            <DialogDescription>
-              {entry.name} {entry.stars}★ R{entry.rank} will be removed from this roster. You can
-              add it again later.
-            </DialogDescription>
-            <input type="hidden" name="memberId" value={memberId} />
-            <input type="hidden" name="entryId" value={entry.id} />
-            {!state.ok && <Feedback state={state} />}
-            <div className="flex gap-2">
+          <DialogForm action={action}>
+            <DialogHeader>
+              <DialogTitle>Remove from roster?</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <input type="hidden" name="memberId" value={memberId} />
+              <input type="hidden" name="entryId" value={entry.id} />
+              <DialogDescription>
+                {entry.name} {entry.stars}★ R{entry.rank} will be removed from this roster. You can
+                add it again later.
+              </DialogDescription>
+            </DialogBody>
+            <DialogFooter message={!state.ok && <Feedback state={state} />}>
               <Button type="submit" variant="danger" loading={pending}>
                 <Trash2 aria-hidden /> Remove
               </Button>
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </form>
+            </DialogFooter>
+          </DialogForm>
         )}
       </DialogContent>
     </Dialog>

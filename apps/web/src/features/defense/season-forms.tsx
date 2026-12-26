@@ -3,9 +3,13 @@
 import { Button } from "@mcoc/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogForm,
+  DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
 
@@ -178,18 +182,21 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
 
       <Dialog open={staged !== undefined} onOpenChange={(open) => !open && setStaged(undefined)}>
         <DialogContent className="md:w-[min(92vw,460px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Save the changes to {seasonLabel(season)}?</DialogTitle>
-            <DialogDescription>
-              {diff.length === 0 ? "Nothing has changed." : "These changes will be saved:"}
-            </DialogDescription>
-            <ul className="text-small flex flex-col gap-1">
-              {diff.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-            <Feedback state={state} />
-            <div className="flex gap-2">
+          <>
+            <DialogHeader>
+              <DialogTitle>Save the changes to {seasonLabel(season)}?</DialogTitle>
+              <DialogDescription>
+                {diff.length === 0 ? "Nothing has changed." : "These changes will be saved:"}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <ul className="text-small flex flex-col gap-1">
+                {diff.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </DialogBody>
+            <DialogFooter message={<Feedback state={state} />}>
               <Button
                 variant="primary"
                 loading={pending}
@@ -201,31 +208,34 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </div>
+            </DialogFooter>
+          </>
         </DialogContent>
       </Dialog>
 
       <Dialog open={deleting} onOpenChange={setDeleting}>
         <DialogContent className="md:w-[min(92vw,460px)]">
-          <form action={remove} className="flex flex-col gap-4 p-5">
-            <DialogTitle className="text-danger">Delete {seasonLabel(season)}?</DialogTitle>
-            <DialogDescription>
-              Its defense and its globals are deleted with it. This cannot be undone.
-              {!season.closed &&
-                " It is the open season: the previous one becomes the open season again."}
-            </DialogDescription>
-            <input type="hidden" name="seasonId" value={season.id} />
-            {!deleteState.ok && <Feedback state={deleteState} />}
-            <div className="flex gap-2">
+          <DialogForm action={remove}>
+            <DialogHeader>
+              <DialogTitle className="text-danger">Delete {seasonLabel(season)}?</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <input type="hidden" name="seasonId" value={season.id} />
+              <DialogDescription>
+                Its defense and its globals are deleted with it. This cannot be undone.
+                {!season.closed &&
+                  " It is the open season: the previous one becomes the open season again."}
+              </DialogDescription>
+            </DialogBody>
+            <DialogFooter message={!deleteState.ok && <Feedback state={deleteState} />}>
               <Button type="submit" variant="danger" loading={deletePending}>
                 <Trash2 aria-hidden /> Delete
               </Button>
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </form>
+            </DialogFooter>
+          </DialogForm>
         </DialogContent>
       </Dialog>
     </>
@@ -565,23 +575,26 @@ export function GlobalEditor({
 
       <Dialog open={removing} onOpenChange={setRemoving}>
         <DialogContent className="md:w-[min(92vw,440px)]">
-          <form action={remove} className="flex flex-col gap-4 p-5">
-            <DialogTitle>Remove this global?</DialogTitle>
-            <DialogDescription>
-              “{global?.name}” will be removed from this season.
-            </DialogDescription>
-            <input type="hidden" name="seasonId" value={seasonId} />
-            <input type="hidden" name="side" value={side} />
-            {!removeState.ok && <Feedback state={removeState} />}
-            <div className="flex gap-2">
+          <DialogForm action={remove}>
+            <DialogHeader>
+              <DialogTitle>Remove this global?</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <input type="hidden" name="seasonId" value={seasonId} />
+              <input type="hidden" name="side" value={side} />
+              <DialogDescription>
+                “{global?.name}” will be removed from this season.
+              </DialogDescription>
+            </DialogBody>
+            <DialogFooter message={!removeState.ok && <Feedback state={removeState} />}>
               <Button type="submit" variant="danger" loading={removePending}>
                 <Trash2 aria-hidden /> Remove
               </Button>
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </form>
+            </DialogFooter>
+          </DialogForm>
         </DialogContent>
       </Dialog>
     </section>
