@@ -1,3 +1,4 @@
+import { readLineNumbers } from "../digits";
 import { clampRect } from "../image";
 import { components, erode, median } from "../shapes";
 import type { CardGeometry, CardLayout, Rect, RgbaImage } from "../types";
@@ -30,6 +31,15 @@ const ROW_PITCHES = 258 / 25;
 /** How far from the grid a card may be found, as a share of the distance between two of them. */
 const COLUMN_TOLERANCE = 0.12;
 const ROW_TOLERANCE = 0.08;
+
+/** Width divided by height of the reference screenshots. */
+const REFERENCE_ASPECT = 2556 / 1179;
+
+/**
+ * The height the whole screen had. A picture cut down to a few rows of cards is much wider than a screen,
+ * so its own height says nothing about how big a star can be.
+ */
+const screenHeight = (image: RgbaImage) => Math.max(image.height, image.width / REFERENCE_ASPECT);
 
 /** Light, neutral-to-cool pixels (silver stars) and gold ones (stars of champions that are not awakened). */
 export function isStarPixel(r: number, g: number, b: number): boolean {
@@ -146,20 +156,21 @@ function findStarRowsWith(
   isStar: (r: number, g: number, b: number) => boolean,
 ): StarRow[] {
   const { width, height, data } = image;
+  const screen = screenHeight(image);
   const mask = new Uint8Array(width * height);
   for (let p = 0; p < mask.length; p++) {
     const i = p * 4;
     if (isStar(data[i]!, data[i + 1]!, data[i + 2]!)) mask[p] = 1;
   }
-  const radius = Math.max(1, Math.round(height * 0.0025));
+  const radius = Math.max(1, Math.round(screen * 0.0025));
   const blobs = components(erode(mask, width, height, radius), width, height).filter((c) => {
     const w = c.x1 - c.x0 + 1;
     const h = c.y1 - c.y0 + 1;
     return (
-      w >= height * 0.004 &&
-      w <= height * 0.035 &&
-      h >= height * 0.004 &&
-      h <= height * 0.035 &&
+      w >= screen * 0.004 &&
+      w <= screen * 0.035 &&
+      h >= screen * 0.004 &&
+      h <= screen * 0.035 &&
       Math.abs(w - h) <= 6
     );
   });
@@ -214,7 +225,66 @@ function findStarRowsWith(
     }
     flush();
   }
-  return snapToGrid(keepGridAligned(dropDraftedList(rows.filter((r) => r.stars >= 2))));
+  return dropDoubles(
+    snapToGrid(keepGridAligned(dropDraftedList(rows.filter((r) => r.stars >= 2)))),
+  ).map((row) => countHiddenStars(image, row));
+}
+
+/** How alike two places must look for the second one to hold a star too: stars are all drawn the same. */
+const SAME_STAR = 0.85;
+
+/**
+ * The last star of a full row can touch the light frame of the card and be lost with it. Where the next
+ * star would be, look for the same picture as the last one that was found.
+ */
+function countHiddenStars(image: RgbaImage, row: StarRow): StarRow {
+  if (row.stars < 5) return row;
+  const radius = Math.round(row.pitch * 0.4);
+  const patch = (cx: number, cy: number) => {
+    const values: number[] = [];
+    for (let y = Math.round(cy) - radius; y <= Math.round(cy) + radius; y++) {
+      for (let x = Math.round(cx) - radius; x <= Math.round(cx) + radius; x++) {
+        const p = (y * image.width + x) * 4;
+        const inside = x >= 0 && y >= 0 && x < image.width && y < image.height;
+        values.push(inside ? Math.min(image.data[p]!, image.data[p + 1]!, image.data[p + 2]!) : 0);
+      }
+    }
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+    const centred = values.map((v) => v - mean);
+    const norm = Math.hypot(...centred) || 1;
+    return centred.map((v) => v / norm);
+  };
+  let { stars } = row;
+  while (stars < MAX_STARS) {
+    const last = patch(row.x + (stars - 1) * row.pitch, row.y);
+    let best = 0;
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const next = patch(row.x + stars * row.pitch + dx, row.y + dy);
+        best = Math.max(
+          best,
+          next.reduce((sum, v, i) => sum + v * last[i]!, 0),
+        );
+      }
+    }
+    if (best < SAME_STAR) break;
+    stars++;
+  }
+  return stars === row.stars ? row : { ...row, stars };
+}
+
+/** The stars of one card can end up on two lines: after snapping, both sit on the same spot. */
+function dropDoubles(rows: StarRow[]): StarRow[] {
+  return rows.filter(
+    (row, i) =>
+      !rows.some(
+        (other, j) =>
+          j !== i &&
+          Math.abs(other.x - row.x) < row.pitch * 2 &&
+          Math.abs(other.y - row.y) < row.pitch * 2 &&
+          (other.stars > row.stars || (other.stars === row.stars && j < i)),
+      ),
+  );
 }
 
 /**
@@ -356,6 +426,19 @@ export const battleDeckLayout: CardLayout = {
     const ratio = (rows[0]?.pitch ?? 0) / image.height;
     if (Math.abs(ratio / REFERENCE_PITCH_RATIO - 1) > PITCH_TOLERANCE) return [];
     return rows.map((row) => toCard(row, image));
+  },
+};
+
+/**
+ * A picture cut down to some rows of cards: the stars are too big for its height, about as big as those of
+ * the My Champions screen. What tells the two apart is the "Rank N Sig. NNN" line under the stars.
+ */
+export const battleDeckCroppedLayout: CardLayout = {
+  id: "battle-deck-cropped",
+  detect(image) {
+    const cards = battleDeckAnySizeLayout.detect(image);
+    const readable = cards.filter((card) => readLineNumbers(image, card.rankLine)).length;
+    return readable * 2 >= cards.length ? cards.map((card) => ({ ...card, cropped: true })) : [];
   },
 };
 
