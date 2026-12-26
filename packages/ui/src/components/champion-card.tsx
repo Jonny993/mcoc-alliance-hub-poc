@@ -41,7 +41,7 @@ export interface ChampionCardProps extends Omit<ComponentProps<"article">, "chil
   ascension?: `A${number}` | undefined;
   /** Second line; defaults to the class name. */
   subtitle?: string | undefined;
-  /** A figure shown at the end of the second line in the accent colour, for example a prestige. */
+  /** A figure on its own line under the subtitle, in the accent colour, for example a prestige. */
   value?: string | undefined;
   /** Portrait URL. Without it (or if it fails to load) the initials are shown. */
   imageUrl?: string | null | undefined;
@@ -123,12 +123,10 @@ export function ChampionCard({
         <span className="text-caption text-fg-muted flex min-w-0 items-center gap-1.5">
           <ClassIcon championClass={championClass} size={9} className="rounded-[3px]" />
           <span className="truncate">{subtitle ?? championClassLabels[championClass]}</span>
-          {value && (
-            <span className="text-body-strong text-accent-ink ml-auto shrink-0 tabular-nums">
-              {value}
-            </span>
-          )}
         </span>
+        {value !== undefined && (
+          <span className="text-body-strong text-accent-ink tabular-nums">{value}</span>
+        )}
       </div>
     </article>
   );

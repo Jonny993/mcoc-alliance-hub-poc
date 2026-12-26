@@ -28,20 +28,20 @@ Each theme changes the colour tokens and, through `src/styles/theme.css`, the he
 
 ## Game components
 
-| Entry             | Components                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `champion-card`   | `ChampionCard` (optional `value` at the end of the second line), `championClassLabels`, `classColor`, `championInitials`  |
-| `summary-bar`     | `SummaryBar`: a total that stays above the bottom menu while a list scrolls (roster prestige)                             |
-| `champion-badges` | `ClassBadge`, `StarBadge`, `RankBadge`, `AscensionBadge`                                                                  |
-| `class-icon`      | `ClassIcon`, `ClassIconProvider` (original icon URLs from the wiki, like portraits), `classIcons` fallback symbols        |
-| `ban-chip`        | `BanChip`: a banned champion, shown once for the whole war                                                                |
-| `map-node`        | `MapNode` (`default`, `mine`, `boss`, `fight`): 40px tap target, label with number and defender                           |
-| `war-map`         | `WarMap` (50-node classic layout, content through `renderNode`) and `WarMapSlot`: shared by war defense and attack        |
-| `champion-avatar` | `ChampionAvatar`: round portrait with class ring, red when duplicate; `GlobalAvatar` adds the global's icon               |
-| `class-bar`       | `ClassBar` and `championClassOrder` (Cosmic, Tech, Mutant, Skill, Science, Mystic)                                        |
-| `champion-row`    | `ChampionRow`: a champion to tap in a list (portrait, name, note, details)                                                |
-| `champion-search` | `ChampionSearch`: search field with `ChampionRow` results, arrow keys and Enter; the caller filters (with `searchByName`) |
-| `champion-picker` | `ChampionPicker`: search by name plus class chips, filtering done locally on the list it is given                         |
+| Entry             | Components                                                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `champion-card`   | `ChampionCard` (optional `value` on its own line under the subtitle), `championClassLabels`, `classColor`, `championInitials` |
+| `summary-bar`     | `SummaryBar`: a total that stays above the bottom menu while a list scrolls (roster prestige)                                 |
+| `champion-badges` | `ClassBadge`, `StarBadge`, `RankBadge`, `AscensionBadge`                                                                      |
+| `class-icon`      | `ClassIcon`, `ClassIconProvider` (original icon URLs from the wiki, like portraits), `classIcons` fallback symbols            |
+| `ban-chip`        | `BanChip`: a banned champion, shown once for the whole war                                                                    |
+| `map-node`        | `MapNode` (`default`, `mine`, `boss`, `fight`): 40px tap target, label with number and defender                               |
+| `war-map`         | `WarMap` (50-node classic layout, content through `renderNode`) and `WarMapSlot`: shared by war defense and attack            |
+| `champion-avatar` | `ChampionAvatar`: round portrait with class ring, red when duplicate; `GlobalAvatar` adds the global's icon                   |
+| `class-bar`       | `ClassBar` and `championClassOrder` (Cosmic, Tech, Mutant, Skill, Science, Mystic)                                            |
+| `champion-row`    | `ChampionRow`: a champion to tap in a list (portrait, name, note, details)                                                    |
+| `champion-search` | `ChampionSearch`: search field with `ChampionRow` results, arrow keys and Enter; the caller filters (with `searchByName`)     |
+| `champion-picker` | `ChampionPicker`: search by name plus class chips, filtering done locally on the list it is given                             |
 
 ## Tokens
 

@@ -18,7 +18,7 @@ describe("ChampionCard on the server", () => {
     expect(html.indexOf(">JG<")).toBeLessThan(html.indexOf("<img"));
   });
 
-  it("shows the value at the end of the second line", () => {
+  it("shows the value under the subtitle", () => {
     const html = renderToString(
       <ChampionCard name="Jean Grey" championClass="mutant" subtitle="Sig 200" value="40.600" />,
     );

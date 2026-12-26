@@ -124,7 +124,7 @@ export function RosterBoard({
                 rank={`R${entry.rank}${entry.rankEstimated ? "?" : ""}`}
                 ascension={entry.ascension > 0 ? (`A${entry.ascension}` as const) : undefined}
                 subtitle={`Sig ${entry.signature}${entry.signatureEstimated ? "?" : ""}`}
-                value={entry.prestige === null ? undefined : formatPrestige(entry.prestige)}
+                value={formatPrestige(entry.prestige)}
                 imageUrl={entry.portraitUrl}
                 fallbackImageUrl={entry.imageUrl}
                 className="hover:border-accent-ink transition-colors"
