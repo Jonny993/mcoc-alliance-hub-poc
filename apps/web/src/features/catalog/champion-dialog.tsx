@@ -125,6 +125,25 @@ export function ChampionDialog({
       ),
     },
     {
+      id: "relics",
+      title: "Recommended relics",
+      chip: "Relics",
+      content: champion.relics.length > 0 && (
+        <DetailsRelics
+          relics={champion.relics.map((relic, index) => ({
+            name: relic.name,
+            type: relic.relicType,
+            striker: relic.striker,
+            innate: relic.innate,
+            abilities: relic.abilities,
+            attributes: relic.attributes,
+            picks: index === 0 ? relic.picks : [],
+            imageUrl: relic.imageUrl,
+          }))}
+        />
+      ),
+    },
+    {
       id: "abilities",
       title: "Abilities",
       content: kit
@@ -188,25 +207,6 @@ export function ChampionDialog({
           label="Counters these abilities"
           championClass={classOf}
           items={kit.counterAbilities.map((entry) => toTile(entry))}
-        />
-      ),
-    },
-    {
-      id: "relics",
-      title: "Recommended relics",
-      chip: "Relics",
-      content: champion.relics.length > 0 && (
-        <DetailsRelics
-          relics={champion.relics.map((relic, index) => ({
-            name: relic.name,
-            type: relic.relicType,
-            striker: relic.striker,
-            innate: relic.innate,
-            abilities: relic.abilities,
-            attributes: relic.attributes,
-            picks: index === 0 ? relic.picks : [],
-            imageUrl: relic.imageUrl,
-          }))}
         />
       ),
     },

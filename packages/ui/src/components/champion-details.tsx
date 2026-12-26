@@ -64,6 +64,7 @@ export function ChampionDetails({
 }: ChampionDetailsProps) {
   const shown = sections.filter((section) => isShown(section.content));
   const scroller = useRef<HTMLDivElement>(null);
+  const chips = useRef<HTMLElement>(null);
   const [active, setActive] = useState(shown[0]?.id);
   const ids = shown.map((section) => section.id).join("|");
 
@@ -98,6 +99,23 @@ export function ChampionDetails({
     };
   }, [update]);
 
+  // Keep the chip of the section in view: the bar follows the page, sideways only.
+  useEffect(() => {
+    const bar = chips.current;
+    const chip = bar?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!bar || !chip) return;
+    const barBox = bar.getBoundingClientRect();
+    const chipBox = chip.getBoundingClientRect();
+    const left = chipBox.left - barBox.left + bar.scrollLeft;
+    if (chipBox.left < barBox.left + 16 || chipBox.right > barBox.right - 16) {
+      const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      bar.scrollTo({
+        left: left - (bar.clientWidth - chipBox.width) / 2,
+        behavior: smooth ? "smooth" : "auto",
+      });
+    }
+  }, [active]);
+
   const jump = (id: string) => {
     const root = scroller.current;
     const element = root?.querySelector<HTMLElement>(`[data-section="${id}"]`);
@@ -127,6 +145,7 @@ export function ChampionDetails({
 
       {shown.length > 1 && (
         <nav
+          ref={chips}
           aria-label="Sections"
           className="border-line flex shrink-0 [scrollbar-width:none] gap-2 overflow-x-auto border-b px-4 py-2 md:px-5 [&::-webkit-scrollbar]:hidden"
         >
