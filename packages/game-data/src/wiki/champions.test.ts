@@ -244,7 +244,7 @@ describe("parseUsageNotes", () => {
   it("reads the three sections as plain text", () => {
     expect(parseUsageNotes(page)).toEqual({
       mechanics: "Weaving spells and slinging them.",
-      attacker: "* Has a chance to Nullify.\n* Ramps up.",
+      attacker: "* Has a chance to Nullify.\n** Ramps up.",
       defender: "* Generates Power.",
     });
   });

@@ -59,7 +59,10 @@ function cleanWikitext(markup: string): string {
     .split("\n")
     .map((line) => line.replace(/[ \t]+/g, " ").trim())
     .filter((line) => line.length > 0)
-    .map((line) => (line.startsWith("*") ? `* ${line.replace(/^\*+\s*/, "")}` : line))
+    .map((line) => {
+      const depth = /^\*+/.exec(line)?.[0].length ?? 0;
+      return depth > 0 ? `${"*".repeat(depth)} ${line.slice(depth).trim()}` : line;
+    })
     .join("\n");
 }
 

@@ -97,6 +97,12 @@ describe("DetailsNote", () => {
     ]);
   });
 
+  it("indents nested bullets", () => {
+    render(<DetailsNote text={"* Rotate:\n** Cyan heals.\n** Orange hits."} />);
+    expect(screen.getByText("Rotate:").className).toContain("ml-5");
+    expect(screen.getByText("Cyan heals.").className).toContain("ml-9");
+  });
+
   it("renders nothing for empty text", () => {
     const { container } = render(<DetailsNote text="  " />);
     expect(container).toBeEmptyDOMElement();

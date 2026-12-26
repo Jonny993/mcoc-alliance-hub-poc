@@ -218,27 +218,39 @@ export function DetailsSubheading({ children }: { children: ReactNode }) {
  */
 export function DetailsNote({ text, title }: { text: string | null | undefined; title?: string }) {
   if (!text?.trim()) return null;
-  const blocks: { bullets: boolean; lines: string[] }[] = [];
-  for (const line of text.split("\n").filter((entry) => entry.trim().length > 0)) {
-    const bullet = line.startsWith("* ");
+  const lines = text
+    .split("\n")
+    .filter((entry) => entry.trim().length > 0)
+    .map((entry) => {
+      const depth = /^\*+(?= )/.exec(entry)?.[0].length ?? 0;
+      return { depth, text: depth > 0 ? entry.slice(depth + 1) : entry };
+    });
+  const blocks: { bullets: boolean; lines: typeof lines }[] = [];
+  for (const line of lines) {
+    const bullets = line.depth > 0;
     const last = blocks.at(-1);
-    if (last && last.bullets === bullet) last.lines.push(bullet ? line.slice(2) : line);
-    else blocks.push({ bullets: bullet, lines: [bullet ? line.slice(2) : line] });
+    if (last && last.bullets === bullets) last.lines.push(line);
+    else blocks.push({ bullets, lines: [line] });
   }
   return (
     <div className="flex flex-col gap-1.5">
       {title && <h4 className="text-caption text-fg-muted font-semibold">{title}</h4>}
       {blocks.map((block, index) =>
         block.bullets ? (
-          <ul key={index} className="text-body text-fg flex list-disc flex-col gap-1 pl-5">
+          <ul key={index} className="text-body text-fg flex flex-col gap-1">
             {block.lines.map((line) => (
-              <li key={line}>{line}</li>
+              <li
+                key={line.text}
+                className={cn("list-disc", line.depth > 1 ? "ml-9 list-[circle]" : "ml-5")}
+              >
+                {line.text}
+              </li>
             ))}
           </ul>
         ) : (
           block.lines.map((line) => (
-            <p key={line} className="text-body text-fg">
-              {line}
+            <p key={line.text} className="text-body text-fg">
+              {line.text}
             </p>
           ))
         ),

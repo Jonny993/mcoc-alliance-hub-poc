@@ -118,7 +118,7 @@ export function ChampionDialog({
       >
         <ChampionDetails
           championClass={champion.championClass}
-          title={<DialogTitle className="truncate">{champion.name}</DialogTitle>}
+          title={<DialogTitle className="line-clamp-2 leading-6">{champion.name}</DialogTitle>}
           description={<DialogDescription>{facts.join(" · ")}</DialogDescription>}
           hero={
             <div
