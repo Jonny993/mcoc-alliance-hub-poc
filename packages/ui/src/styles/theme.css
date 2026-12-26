@@ -92,6 +92,11 @@
 }
 
 /* A phone either way up: narrower than the tablet, or too short to be one (landscape). */
-@custom-variant phone (@media (width < 48rem), (height < 31.25rem));
+/* In block form: written on one line, the list is split at its comma and breaks the dev build. */
+@custom-variant phone {
+  @media (width < 48rem), (height < 31.25rem) {
+    @slot;
+  }
+}
 /* A screen with little height (a phone in landscape): bars at the edges take less of it. */
 @custom-variant short (@media (height < 31.25rem));
