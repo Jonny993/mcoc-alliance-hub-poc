@@ -133,3 +133,4 @@ Every panel where the user edits something (defense node, war node, quick fill, 
 - Page loaders (launch screen, section change, `PageLoading`) put the logo in the middle of the screen, so it never moves when one follows another.
 - Two variants for a phone either way up: `phone:` (narrower than the tablet or shorter than 500px) and `short:` (shorter than 500px, a phone in landscape).
 - A dialog whose action state lives outside its content shows it through `useFreshResult` (`@mcoc/ui/lib/use-fresh-result`), so a reopened dialog never shows the previous error.
+- A control whose value lives in React state must not take input before the page is ready. `NativeSelect` with an `onChange` handles it itself; for any other control use `useHydrated` (`@mcoc/ui/lib/use-hydrated`).

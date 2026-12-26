@@ -29,10 +29,32 @@ test("the chosen theme is applied and kept after a reload", async ({ page }) => 
   await page.goto("/settings");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "cosmic-dark");
 
+  await expect(page.getByRole("radio", { name: /Clean Ops · Light/ })).toBeEnabled();
   await page.getByText("Clean Ops · Light").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "clean-light");
 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "clean-light");
   await expect(page.getByRole("radio", { name: /Clean Ops · Light/ })).toBeChecked();
+});
+
+test("a theme cannot be chosen before the page is ready", async ({ page }) => {
+  // Hold the scripts back, as on a slow phone.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  await page.goto("/settings", { waitUntil: "commit" });
+  const theme = page.getByRole("radio", { name: /Clean Ops · Light/ });
+  await expect(theme).toBeDisabled();
+  release();
+
+  await expect(theme).toBeEnabled();
+  await page.getByText("Clean Ops · Light").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "clean-light");
 });

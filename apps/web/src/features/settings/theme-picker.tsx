@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
+import { useHydrated } from "@mcoc/ui/lib/use-hydrated";
 import { themes } from "@mcoc/ui/themes";
 
 import { getServerTheme, getTheme, setTheme, subscribeTheme } from "./theme-store";
@@ -10,8 +11,10 @@ import { getServerTheme, getTheme, setTheme, subscribeTheme } from "./theme-stor
 /** Six themes, stored per device. Applies the choice to `<html data-theme>` at once. */
 export function ThemePicker() {
   const theme = useSyncExternalStore(subscribeTheme, getTheme, getServerTheme);
+  // A tap before the page is ready would check a theme without applying it.
+  const hydrated = useHydrated();
   return (
-    <fieldset className="flex flex-col gap-3">
+    <fieldset disabled={!hydrated} className="flex flex-col gap-3">
       <legend className="text-overline text-fg-muted mb-3 uppercase">Theme</legend>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {themes.map((option) => {
