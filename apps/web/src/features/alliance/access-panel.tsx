@@ -268,7 +268,7 @@ export function PlayerClaim({ memberId, name }: { memberId: number; name: string
     <>
       <Button aria-label="This is me" title="This is me" onClick={() => setOpen(true)}>
         <UserCheck aria-hidden />
-        <span className="hidden md:inline">This is me</span>
+        <span className="hidden lg:inline">This is me</span>
       </Button>
       <ConfirmDialog
         open={open}
