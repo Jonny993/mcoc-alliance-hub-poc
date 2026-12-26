@@ -5,7 +5,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { championClassLabels, championInitials, classColor } from "@mcoc/ui/champion-card";
+import { championClassLabels, classColor } from "@mcoc/ui/champion-card";
 import {
   ChampionDetails,
   DetailsNote,
@@ -286,18 +286,12 @@ export function ChampionDialog({
           description={<DialogDescription>{facts.join(" · ")}</DialogDescription>}
           hero={
             <div
-              className="rounded-card border-line relative flex min-h-36 flex-1 items-center justify-center overflow-hidden border md:aspect-square md:flex-none"
+              className="rounded-card border-line relative flex min-h-36 flex-1 items-center justify-center overflow-hidden border border-b-2 border-b-[var(--cls)] md:aspect-square md:flex-none"
               style={{
                 background:
-                  "radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--cls) 30%, var(--surface)) 0%, var(--bg) 75%)",
+                  "linear-gradient(180deg, color-mix(in srgb, var(--cls) 26%, var(--surface)) 0%, var(--surface) 100%)",
               }}
             >
-              <span
-                aria-hidden
-                className="heading text-[64px] leading-none font-bold text-[var(--cls)] normal-case"
-              >
-                {championInitials(champion.name)}
-              </span>
               <ChampionPortrait
                 src={portraitUrl}
                 fallbackSrc={champion.imageUrl}
