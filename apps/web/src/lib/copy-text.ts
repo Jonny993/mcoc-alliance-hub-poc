@@ -17,7 +17,9 @@ export async function copyText(text: string): Promise<boolean> {
   field.setAttribute("readonly", "");
   // Off screen, and at 16px so iOS does not zoom into it.
   field.style.cssText = "position:fixed;top:0;left:-9999px;font-size:16px;opacity:0";
-  document.body.append(field);
+  // Inside the open dialog, when there is one: its focus trap takes the focus back from anything outside.
+  const dialog = [...document.querySelectorAll("[role=dialog]")].at(-1);
+  (dialog ?? document.body).append(field);
   field.focus();
   field.select();
   field.setSelectionRange(0, text.length);

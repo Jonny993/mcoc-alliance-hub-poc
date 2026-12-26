@@ -29,6 +29,7 @@ import {
   type InviteState,
 } from "./access-actions";
 import { addMember, type ActionState } from "./actions";
+import { copyText } from "@/lib/copy-text";
 import { MemberFields } from "./member-fields";
 import type { AccountRow, InviteRow } from "./queries";
 
@@ -159,13 +160,11 @@ function InviteUrl({ url }: { url: string }) {
         size="icon"
         aria-label="Copy the invite link"
         onClick={async (event) => {
-          try {
-            await navigator.clipboard.writeText(url);
-            setCopied(true);
-          } catch {
-            // No clipboard over plain http (a phone on the local network): select it instead.
-            event.currentTarget.parentElement?.querySelector("input")?.select();
-          }
+          const field = event.currentTarget.parentElement?.querySelector("input");
+          const done = await copyText(url);
+          setCopied(done);
+          // Nothing could be copied: leave the link selected, to copy by hand.
+          if (!done) field?.select();
         }}
       >
         <Copy aria-hidden />
