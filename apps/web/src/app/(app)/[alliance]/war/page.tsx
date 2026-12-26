@@ -390,11 +390,6 @@ export default async function WarPage({
           />
         </>
       )}
-
-      <footer className="text-caption text-fg-muted mt-auto pt-6">
-        Champion portraits © Kabam and Marvel, as published by the Marvel Contest of Champions Wiki
-        (CC BY-SA). Not affiliated with Kabam or Marvel.
-      </footer>
     </>,
   );
 }
