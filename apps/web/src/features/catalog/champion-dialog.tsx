@@ -10,6 +10,8 @@ import {
   ChampionDetails,
   DetailsNote,
   DetailsPills,
+  DetailsRelics,
+  DetailsStats,
   DetailsSubheading,
   type DetailsSectionSpec,
 } from "@mcoc/ui/champion-details";
@@ -68,6 +70,30 @@ export function ChampionDialog({
 
   const detailSections: DetailsSectionSpec[] = [
     { id: "prestige", title: "Prestige", content: prestige },
+    {
+      id: "stats",
+      title: "Stats",
+      content: champion.stats.length > 0 && (
+        <DetailsStats stats={champion.stats} championClass={champion.championClass} />
+      ),
+    },
+    {
+      id: "relics",
+      title: "Relics",
+      content: champion.relics.length > 0 && (
+        <DetailsRelics
+          relics={champion.relics.map((relic, index) => ({
+            name: relic.name,
+            type: relic.relicType,
+            striker: relic.striker,
+            innate: relic.innate,
+            abilities: relic.abilities,
+            attributes: relic.attributes,
+            picks: index === 0 ? relic.picks : [],
+          }))}
+        />
+      ),
+    },
     {
       id: "usage",
       title: "How to use",

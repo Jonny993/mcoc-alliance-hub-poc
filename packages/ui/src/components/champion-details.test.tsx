@@ -5,6 +5,8 @@ import {
   ChampionDetails,
   DetailsNote,
   DetailsPills,
+  DetailsRelics,
+  DetailsStats,
   type DetailsSectionSpec,
 } from "./champion-details";
 
@@ -105,6 +107,46 @@ describe("DetailsNote", () => {
 
   it("renders nothing for empty text", () => {
     const { container } = render(<DetailsNote text="  " />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("DetailsStats and DetailsRelics", () => {
+  it("shows each stat with its value and rank", () => {
+    render(
+      <DetailsStats
+        stats={[{ label: "Attack", value: 10657, rank: 71, total: 339, max: 20000 }]}
+      />,
+    );
+    expect(screen.getByText("10,657")).toBeInTheDocument();
+    expect(screen.getByText("#71/339")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Attack" })).toBeInTheDocument();
+  });
+
+  it("shows the best relic open, marks the picks and lists the alternatives", () => {
+    render(
+      <DetailsRelics
+        relics={[
+          {
+            name: "Gambit Battlecast",
+            type: "Battlecast",
+            striker: "Final hit.",
+            innate: null,
+            abilities: [{ name: "High Stakes", description: "Does a thing." }],
+            attributes: [],
+            picks: ["High Stakes"],
+          },
+          { name: "Tough Relic", type: "Statcast", abilities: [], attributes: [] },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Best pick · Battlecast")).toBeInTheDocument();
+    expect(screen.getByText("Pick")).toBeInTheDocument();
+    expect(screen.getByText("Tough Relic")).toBeInTheDocument();
+  });
+
+  it("renders nothing without data", () => {
+    const { container } = render(<DetailsRelics relics={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

@@ -13,6 +13,7 @@ import { cn } from "../lib/cn";
 import { classColor, type ChampionClass } from "./champion-card";
 import { Chip } from "./chip";
 import { ClassIcon } from "./class-icon";
+import { ProgressBar } from "./progress-bar";
 
 export interface DetailsSectionSpec {
   /** Anchor of the section and key of its jump chip. */
@@ -254,6 +255,136 @@ export function DetailsNote({ text, title }: { text: string | null | undefined; 
             </p>
           ))
         ),
+      )}
+    </div>
+  );
+}
+
+export interface DetailsStat {
+  label: string;
+  value: number;
+  /** Position among the champions that have this stat (1 is the highest), when known. */
+  rank?: number | undefined;
+  /** How many champions were compared, for "rank of total". */
+  total?: number | undefined;
+  /** The highest value of the stat, which fills the bar. */
+  max: number;
+}
+
+/** Base stats, one row each: the name, a bar against the best champion, the value and the rank. */
+export function DetailsStats({
+  stats,
+  championClass,
+}: {
+  stats: readonly DetailsStat[];
+  championClass?: ChampionClass | undefined;
+}) {
+  if (stats.length === 0) return null;
+  return (
+    <dl className="grid grid-cols-[minmax(0,6.5rem)_1fr_auto] items-center gap-x-3 gap-y-2.5">
+      {stats.map((stat) => (
+        <div key={stat.label} className="col-span-3 grid grid-cols-subgrid items-center">
+          <dt className="text-control text-fg-muted truncate">{stat.label}</dt>
+          <dd className="contents">
+            <ProgressBar
+              label={stat.label}
+              value={stat.value}
+              max={stat.max}
+              championClass={championClass}
+            />
+            <span className="text-control text-fg flex items-baseline justify-end gap-1.5 text-right tabular-nums">
+              {stat.value.toLocaleString("en-US")}
+              {stat.rank !== undefined && (
+                <span className="text-caption text-fg-muted w-[4.5rem]">
+                  #{stat.rank}
+                  {stat.total ? `/${stat.total}` : ""}
+                </span>
+              )}
+            </span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export interface DetailsRelicEffect {
+  name: string;
+  description: string;
+}
+
+export interface DetailsRelicSpec {
+  name: string;
+  /** "Statcast" or "Battlecast". */
+  type: string;
+  /** What the relic does when its Striker is activated. */
+  striker?: string | null | undefined;
+  innate?: DetailsRelicEffect | null | undefined;
+  abilities: readonly DetailsRelicEffect[];
+  attributes: readonly DetailsRelicEffect[];
+  /** For a Battlecast: the ability and attributes to pick, by name. */
+  picks?: readonly string[] | undefined;
+}
+
+function RelicBody({ relic }: { relic: DetailsRelicSpec }) {
+  const picks = new Set(relic.picks ?? []);
+  const effects = [
+    ...(relic.innate ? [{ ...relic.innate, kind: "Innate" }] : []),
+    ...relic.abilities.map((effect) => ({ ...effect, kind: "Ability" })),
+    ...relic.attributes.map((effect) => ({ ...effect, kind: "Attribute" })),
+  ];
+  return (
+    <div className="flex flex-col gap-2">
+      {relic.striker && <p className="text-body text-fg">{relic.striker}</p>}
+      <ul className="flex flex-col gap-1.5">
+        {effects.map((effect) => (
+          <li key={`${effect.kind}-${effect.name}`} className="text-control text-fg">
+            <span className="font-semibold">{effect.name}</span>
+            {picks.has(effect.name) && (
+              <span className="text-caption text-accent ml-1.5 font-semibold">Pick</span>
+            )}
+            <span className="text-fg-muted"> · {effect.kind}</span>
+            {effect.description && <p className="text-fg-muted">{effect.description}</p>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * The recommended relic with its effects, then the alternatives, each a closed row that opens to
+ * the same detail. Text only: relic art is never stored.
+ */
+export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] }) {
+  const [first, ...others] = relics;
+  if (!first) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="rounded-card border-line bg-surface-2 flex flex-col gap-2 border p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-body-strong text-fg">{first.name}</h4>
+          <span className="rounded-pill border-accent text-caption text-fg border px-2 py-0.5">
+            Best pick · {first.type}
+          </span>
+        </div>
+        <RelicBody relic={first} />
+      </div>
+      {others.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <DetailsSubheading>Alternatives</DetailsSubheading>
+          {others.map((relic) => (
+            <details key={relic.name} className="rounded-card border-line group border">
+              <summary className="min-h-touch-target text-control text-fg flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2">
+                <span className="min-w-0 truncate">{relic.name}</span>
+                <span className="text-caption text-fg-muted shrink-0">{relic.type}</span>
+              </summary>
+              <div className="border-line border-t px-3 py-2">
+                <RelicBody relic={relic} />
+              </div>
+            </details>
+          ))}
+        </div>
       )}
     </div>
   );

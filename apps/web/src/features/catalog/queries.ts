@@ -1,8 +1,17 @@
 import "server-only";
 
-import { champions, type ChampionClass } from "@mcoc/db/schema";
+import {
+  championRelics,
+  championStats,
+  champions,
+  relics,
+  type ChampionClass,
+  type RelicEffect,
+} from "@mcoc/db/schema";
 import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { asc, eq } from "drizzle-orm";
+
+import { STAT_FIELDS, statRows, type StatRow } from "./stats";
 
 import { db } from "@/lib/db";
 
@@ -33,12 +42,27 @@ export interface ChampionDetail extends CatalogChampion {
   usageMechanics: string | null;
   usageAttacker: string | null;
   usageDefender: string | null;
+  /** Base stats with their rank among all champions; empty when the source has none. */
+  stats: StatRow[];
+  /** Recommended relics, best pick first. */
+  relics: RecommendedRelic[];
 }
 
-/** One champion with its tags and abilities, or null when the slug is unknown. */
+export interface RecommendedRelic {
+  name: string;
+  relicType: string;
+  striker: string | null;
+  innate: RelicEffect | null;
+  abilities: RelicEffect[];
+  attributes: RelicEffect[];
+  picks: string[];
+}
+
+/** One champion with its tags, abilities, stats and relics, or null when the slug is unknown. */
 export async function getChampionDetail(slug: string): Promise<ChampionDetail | null> {
   const [row] = await db()
     .select({
+      id: champions.id,
       slug: champions.slug,
       name: champions.name,
       championClass: champions.championClass,
@@ -55,7 +79,29 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
     .from(champions)
     .where(eq(champions.slug, slug))
     .limit(1);
-  return row ?? null;
+  if (!row) return null;
+
+  const [allStats, recommended] = await Promise.all([
+    db()
+      .select({ championId: championStats.championId, ...STAT_FIELDS })
+      .from(championStats),
+    db()
+      .select({
+        name: relics.name,
+        relicType: relics.relicType,
+        striker: relics.striker,
+        innate: relics.innate,
+        abilities: relics.abilities,
+        attributes: relics.attributes,
+        picks: championRelics.picks,
+      })
+      .from(championRelics)
+      .innerJoin(relics, eq(relics.id, championRelics.relicId))
+      .where(eq(championRelics.championId, row.id))
+      .orderBy(asc(championRelics.position)),
+  ]);
+  const { id, ...champion } = row;
+  return { ...champion, stats: statRows(allStats, id), relics: recommended };
 }
 
 /**

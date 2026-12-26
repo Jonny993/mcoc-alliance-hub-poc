@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+
+import { classOf, isShownTag, parseGgData, plain, type GgFiles } from "./parse";
+
+const files: GgFiles = {
+  champions: {
+    data: [
+      {
+        id: 1,
+        name: "Northstar",
+        class: 3,
+        attack: 10657,
+        health: 136082,
+        critrate: 822,
+        critdamage: 1686,
+        armor: 688,
+        block: 4889,
+        critresist: 0,
+        physicalresist: 240,
+        energyresist: 0,
+        relic: 3,
+        alt_relics: [3, 4],
+        runes: [1, 7, 9],
+        tags: ["S3", "A9", "AW10", "R11"],
+        ability: [5, 6],
+        immune: ["I1", "I1C"],
+      },
+      {
+        id: 2,
+        name: "Plain One",
+        class: 1,
+        relic: 4,
+        runes: [],
+        tags: [],
+        ability: [],
+        immune: [],
+      },
+    ],
+  },
+  relics: {
+    data: [
+      {
+        id: 3,
+        type: "Battlecast",
+        name: "Gambit Battlecast",
+        class: 3,
+        striker: "<h>Gambit</h>Final hit <em>Rogue:</em> pauses.",
+        innate: 7,
+        abilities: [8, 9],
+        attributes: [7, 9],
+        rarity: [4, 5],
+      },
+      {
+        id: 4,
+        type: "Statcast",
+        name: "Tough Relic",
+        class: 8,
+        striker: "",
+        innate: "",
+        abilities: [],
+        attributes: [],
+        rarity: [1],
+      },
+    ],
+  },
+  relics_abilities: {
+    data: [
+      { id: 7, name: "Innate", desc: "Does <g>things</g>." },
+      { id: 8, name: "First Pick", desc: "One" },
+      { id: 9, name: "Second Pick", desc: "Two" },
+    ],
+  },
+  relics_attributes: {
+    data: [
+      { id: 7, name: "Physical Resist Up", desc: "+1" },
+      { id: 9, name: "Crit Resist Up", desc: "+2" },
+    ],
+  },
+  abilities: {
+    data: [
+      { id: "5", name: "Momentum" },
+      { id: "6", name: "Prowess" },
+    ],
+  },
+  immunities: {
+    data: [
+      { id: "I1", name: "Bleed" },
+      { id: "I1C", name: "Bleed" },
+    ],
+  },
+  tags: {
+    data: [
+      { id: "S3", tag: "Offensive: Burst" },
+      { id: "A9", tag: "Hero" },
+      { id: "AW10", tag: "War tag" },
+      { id: "R11", tag: "2024" },
+    ],
+  },
+};
+
+describe("plain", () => {
+  it("drops markup and keeps the words apart", () => {
+    expect(plain("<h>Storm</h>Gain <g>Rampage</g>")).toBe("Storm: Gain Rampage");
+  });
+});
+
+describe("classOf", () => {
+  it("maps 1-6 to the classes in game order and anything else to null", () => {
+    expect(classOf(1)).toBe("cosmic");
+    expect(classOf(6)).toBe("mystic");
+    expect(classOf(8)).toBeNull();
+  });
+});
+
+describe("isShownTag", () => {
+  it("keeps playstyle, alignment and origin tags only", () => {
+    expect(["S3", "A9", "O25"].every(isShownTag)).toBe(true);
+    expect(["AW10", "R11", "AQ0", "SC1"].some(isShownTag)).toBe(false);
+  });
+});
+
+describe("parseGgData", () => {
+  const data = parseGgData(files);
+
+  it("reads the stats", () => {
+    expect(data.stats[0]).toMatchObject({ slug: "northstar", attack: 10657, physicalResist: 240 });
+  });
+
+  it("reads relics with their effects and classes", () => {
+    expect(data.relics[0]).toMatchObject({
+      relicType: "Battlecast",
+      championClass: "mutant",
+      striker: "Gambit: Final hit Rogue: pauses.",
+      innate: { name: "Innate", description: "Does things." },
+    });
+    expect(data.relics[1]).toMatchObject({ championClass: null, innate: null, striker: null });
+  });
+
+  it("lists the primary relic first, without repeats, and the Battlecast picks", () => {
+    expect(data.championRelics[0]).toEqual({
+      slug: "northstar",
+      relicSourceIds: [3, 4],
+      picks: ["First Pick", "Physical Resist Up", "Crit Resist Up"],
+    });
+    expect(data.championRelics[1]).toMatchObject({ relicSourceIds: [4], picks: [] });
+  });
+
+  it("builds a kit from shown tags, abilities and immunities", () => {
+    expect(data.kits[0]).toEqual({
+      slug: "northstar",
+      tags: ["Offensive: Burst", "Hero"],
+      abilities: ["Momentum", "Prowess", "Bleed Immunity"],
+    });
+  });
+});

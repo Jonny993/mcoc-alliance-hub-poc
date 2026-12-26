@@ -69,6 +69,8 @@ The admin can rename and delete the alliance (members cascade). Tables that belo
 
 ### Rosters
 
+`champion_stats`, `relics` and `champion_relics` (`packages/db/src/schema/champion-extras.ts`) hold the base stats, the relic catalog (text only) and the relics recommended for each champion, written by the mcoc.gg import.
+
 `roster_entries` (`packages/db/src/schema/roster.ts`) holds the champions a member owns: member, champion, stars (1–7), rank (1–6), signature level (0–200) and ascension (0–4, 0 = none). There is one entry per member, champion and star level; saving the same combination again updates it. "Awakened" is not stored: in the game it is a signature level above 0. Entries belong to the **member**, not to an account, and are deleted with the member (`on delete cascade`).
 
 The roster is personal. `canEditRoster` in `apps/web/src/features/roster/permissions.ts` is the single place that decides who may edit a member's roster: the member (through the linked account), the officers of the alliance and the hub admin. Everyone in the alliance can view every roster. `pnpm db:mock:reset` seeds the roster from the snapshot (see above), or 25 random champions per mock member with `--random`.

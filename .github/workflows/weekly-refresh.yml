@@ -76,6 +76,12 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
+      # Stats, relics and the recommended relics; fills tags the wiki lacks.
+      - name: Import champion stats and relics
+        run: pnpm --filter @mcoc/game-data import:gg
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
       # Only art missing from the Blob store is downloaded. Nothing is committed: the files
       # live on this runner until the job ends.
       - name: Download new portraits

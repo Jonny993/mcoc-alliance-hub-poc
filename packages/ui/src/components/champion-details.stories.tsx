@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { ChampionDetails, DetailsNote, DetailsPills, DetailsSubheading } from "./champion-details";
+import {
+  ChampionDetails,
+  DetailsNote,
+  DetailsPills,
+  DetailsRelics,
+  DetailsStats,
+  DetailsSubheading,
+} from "./champion-details";
 import { StatTile } from "./stat-tile";
 
 const meta = { title: "Catalog/Champion details" } satisfies Meta;
@@ -96,5 +103,50 @@ export const OnlyTags: Story = {
         sections={[sections[3]!, { id: "relics", title: "Relics", content: null }]}
       />
     </Frame>
+  ),
+};
+
+/** Base stats with bars against the best champion and the rank. */
+export const Stats: Story = {
+  render: () => (
+    <div className="max-w-md p-4">
+      <DetailsStats
+        championClass="mutant"
+        stats={[
+          { label: "Attack", value: 10657, rank: 71, total: 339, max: 20000 },
+          { label: "Health", value: 136082, rank: 131, total: 339, max: 250000 },
+          { label: "Physical resist", value: 240, rank: 21, total: 32, max: 700 },
+        ]}
+      />
+    </div>
+  ),
+};
+
+/** The best relic open, the alternatives closed. */
+export const Relics: Story = {
+  render: () => (
+    <div className="max-w-md p-4">
+      <DetailsRelics
+        relics={[
+          {
+            name: "Gambit Battlecast",
+            type: "Battlecast",
+            striker: "Gambit: The final hit grants a Physical Resistance Passive for 8s.",
+            innate: { name: "Innate", description: "Does something on its own." },
+            abilities: [{ name: "High Stakes Game", description: "A pick for this champion." }],
+            attributes: [
+              { name: "Crit Resist Up", description: "+[8 - 16]% Critical Resistance." },
+            ],
+            picks: ["High Stakes Game", "Crit Resist Up"],
+          },
+          {
+            name: "Tough Science Relic of Finesse",
+            type: "Statcast",
+            abilities: [],
+            attributes: [],
+          },
+        ]}
+      />
+    </div>
   ),
 };

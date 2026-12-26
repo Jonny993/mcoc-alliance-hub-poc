@@ -1,0 +1,88 @@
+import { sql } from "drizzle-orm";
+import {
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+import { championClass, champions } from "./catalog";
+
+/**
+ * Maximum base stats of a champion, from the community data the weekly refresh reads. One row per
+ * champion; ranks are worked out when shown, by comparing with the other rows.
+ */
+export const championStats = pgTable("champion_stats", {
+  championId: integer()
+    .primaryKey()
+    .references(() => champions.id, { onDelete: "cascade" }),
+  attack: integer().notNull().default(0),
+  health: integer().notNull().default(0),
+  critRate: integer().notNull().default(0),
+  critDamage: integer().notNull().default(0),
+  armor: integer().notNull().default(0),
+  block: integer().notNull().default(0),
+  critResist: integer().notNull().default(0),
+  physicalResist: integer().notNull().default(0),
+  energyResist: integer().notNull().default(0),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+/** One named effect of a relic: an innate, an ability or an attribute, with its text. */
+export interface RelicEffect {
+  name: string;
+  description: string;
+}
+
+/** Relics (Statcast and Battlecast): text only, the game art is never stored. */
+export const relics = pgTable(
+  "relics",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    /** Identifier in the source, kept for updates. */
+    sourceId: integer().notNull(),
+    name: text().notNull(),
+    /** "Statcast" or "Battlecast". */
+    relicType: text().notNull(),
+    /** The class the relic belongs to; null for a relic open to every class. */
+    championClass: championClass(),
+    /** The champion the relic is modelled on, as the source writes it. */
+    striker: text(),
+    innate: jsonb().$type<RelicEffect | null>(),
+    abilities: jsonb().$type<RelicEffect[]>().notNull().default([]),
+    attributes: jsonb().$type<RelicEffect[]>().notNull().default([]),
+    /** Rarities (stars) the relic can have. */
+    rarities: smallint()
+      .array()
+      .notNull()
+      .default(sql`'{}'::smallint[]`),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("relics_source_unique").on(table.sourceId)],
+);
+
+/** The relics recommended for a champion. Position 0 is the first choice, then the alternatives. */
+export const championRelics = pgTable(
+  "champion_relics",
+  {
+    championId: integer()
+      .notNull()
+      .references(() => champions.id, { onDelete: "cascade" }),
+    relicId: integer()
+      .notNull()
+      .references(() => relics.id, { onDelete: "cascade" }),
+    position: smallint().notNull(),
+    /** The ability and attributes to pick on a Battlecast relic, by name; empty when there is no pick. */
+    picks: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+  },
+  (table) => [primaryKey({ columns: [table.championId, table.relicId] })],
+);
+
+export type Relic = typeof relics.$inferSelect;
