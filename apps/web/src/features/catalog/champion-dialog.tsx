@@ -9,10 +9,8 @@ import { championClassLabels, classColor } from "@mcoc/ui/champion-card";
 import {
   ChampionDetails,
   DetailsNote,
-  DetailsFocus,
   DetailsHits,
   DetailsPills,
-  DetailsRelics,
   DetailsRotation,
   DetailsStats,
   DetailsSynergies,
@@ -24,6 +22,7 @@ import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@mcoc/ui/dialog";
 import { StatTile } from "@mcoc/ui/stat-tile";
 
+import { BuildFocus, BuildRelics } from "./champion-build";
 import { championSections } from "./groups";
 import { ChampionRefs, KitAbilities, toTile } from "./kit-sections";
 import type { ChampionDetail } from "./queries";
@@ -91,36 +90,7 @@ export function ChampionDialog({
       content: champion.stats.length > 0 && (
         <div className="flex flex-col gap-4">
           <DetailsStats stats={champion.stats} championClass={classOf} />
-          {(champion.focus.attack || champion.focus.defense) && (
-            <div className="flex flex-col gap-1.5">
-              <DetailsSubheading>Stat focus</DetailsSubheading>
-              <DetailsFocus
-                championClass={classOf}
-                rows={[
-                  ...(champion.focus.attack
-                    ? [
-                        {
-                          label: "Attack",
-                          value: champion.focus.attack,
-                          iconUrl: champion.effects[`focus:${champion.focus.attack}`]?.iconUrl,
-                          icon: champion.effects[`focus:${champion.focus.attack}`]?.icon,
-                        },
-                      ]
-                    : []),
-                  ...(champion.focus.defense
-                    ? [
-                        {
-                          label: "Defense",
-                          value: champion.focus.defense,
-                          iconUrl: champion.effects[`focus:${champion.focus.defense}`]?.iconUrl,
-                          icon: champion.effects[`focus:${champion.focus.defense}`]?.icon,
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-            </div>
-          )}
+          <BuildFocus championClass={classOf} focus={champion.focus} effects={champion.effects} />
         </div>
       ),
     },
@@ -128,20 +98,7 @@ export function ChampionDialog({
       id: "relics",
       title: "Recommended relics",
       chip: "Relics",
-      content: champion.relics.length > 0 && (
-        <DetailsRelics
-          relics={champion.relics.map((relic) => ({
-            name: relic.name,
-            type: relic.relicType,
-            striker: relic.striker,
-            innate: relic.innate,
-            abilities: relic.abilities,
-            attributes: relic.attributes,
-            picks: relic.picks,
-            imageUrl: relic.imageUrl,
-          }))}
-        />
-      ),
+      content: champion.relics.length > 0 && <BuildRelics relics={champion.relics} />,
     },
     {
       id: "abilities",

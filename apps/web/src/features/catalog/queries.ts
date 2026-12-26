@@ -129,6 +129,113 @@ export interface RecommendedRelic {
   picks: string[];
 }
 
+type StoredRelic = {
+  name: string;
+  image: string | null;
+  relicType: string;
+  striker: string | null;
+  innate: RelicEffect | null;
+  abilities: RelicEffect[];
+  attributes: RelicEffect[];
+  picks: string[];
+};
+
+type EffectRow = { kind: string; name: string; icon: string; description: string | null };
+
+/** The game's relic attributes by name: a pick need not be one of its relic's own. */
+function relicAttributeMap(effectRows: readonly EffectRow[]): Map<string, RelicEffect> {
+  return new Map(
+    effectRows
+      .filter((effect) => effect.kind === "relic-attribute")
+      .map((effect) => [
+        effect.name,
+        { name: effect.name, description: effect.description ?? "", icon: effect.icon },
+      ]),
+  );
+}
+
+/** Relics as the details show them: icons resolved, picked attributes completed. */
+function recommendedRelics(
+  stored: readonly StoredRelic[],
+  relicAttributes: ReadonlyMap<string, RelicEffect>,
+): RecommendedRelic[] {
+  return stored.map(({ image, ...relic }) => ({
+    ...relic,
+    abilities: relic.abilities.map(withIcon),
+    // A picked attribute need not be one of the relic's own: add it from the game's list.
+    attributes: [
+      ...relic.attributes,
+      ...relic.picks.flatMap((name) => {
+        const known = [...relic.abilities, ...relic.attributes].some((e) => e.name === name);
+        const found = relicAttributes.get(name);
+        return known || !found ? [] : [found];
+      }),
+    ].map(withIcon),
+    innate: relic.innate ? withIcon(relic.innate) : null,
+    imageUrl: image ? relicImageUrl(image) : null,
+  }));
+}
+
+/** Icon and explanation of the stat focus of a champion, by `focus:<name>`. */
+function focusEffects(
+  effectRows: readonly EffectRow[],
+  focus: { attack: string | null; defense: string | null },
+): Record<string, EffectInfo> {
+  const effects: Record<string, EffectInfo> = {};
+  for (const effect of effectRows) {
+    if (effect.kind !== "focus" || ![focus.attack, focus.defense].includes(effect.name)) continue;
+    effects[`focus:${effect.name}`] = {
+      iconUrl: effectIconUrl(effect.icon),
+      icon: effect.icon,
+      description: effect.description,
+    };
+  }
+  return effects;
+}
+
+/** What a player needs to build a champion: its stat focus and recommended relics. */
+export interface ChampionBuild {
+  focus: { attack: string | null; defense: string | null };
+  effects: Record<string, EffectInfo>;
+  relics: RecommendedRelic[];
+}
+
+/** The stat focus and relics of one champion; empty when the source has none. */
+export async function getChampionBuild(championId: number): Promise<ChampionBuild> {
+  const [stored, [extra], effectRows] = await Promise.all([
+    db()
+      .select({
+        name: relics.name,
+        image: relics.image,
+        relicType: relics.relicType,
+        striker: relics.striker,
+        innate: relics.innate,
+        abilities: relics.abilities,
+        attributes: relics.attributes,
+        picks: championRelics.picks,
+      })
+      .from(championRelics)
+      .innerJoin(relics, eq(relics.id, championRelics.relicId))
+      .where(eq(championRelics.championId, championId))
+      .orderBy(asc(championRelics.position)),
+    db()
+      .select({ attack: championStats.focusAttack, defense: championStats.focusDefense })
+      .from(championStats)
+      .where(eq(championStats.championId, championId))
+      .limit(1),
+    db()
+      .select()
+      .from(gameEffects)
+      .where(inArray(gameEffects.kind, ["focus", "relic-attribute"])),
+  ]);
+  const focus = { attack: extra?.attack ?? null, defense: extra?.defense ?? null };
+  return {
+    focus,
+    effects: focusEffects(effectRows, focus),
+    relics: recommendedRelics(stored, relicAttributeMap(effectRows)),
+  };
+}
+
 /** One champion with its tags, abilities, stats and relics, or null when the slug is unknown. */
 export async function getChampionDetail(slug: string): Promise<ChampionDetail | null> {
   const [row] = await db()
@@ -221,35 +328,19 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
         : { name };
     }),
   }));
-  const relicAttributes = new Map<string, RelicEffect>(
-    effectRows
-      .filter((effect) => effect.kind === "relic-attribute")
-      .map((effect) => [
-        effect.name,
-        { name: effect.name, description: effect.description ?? "", icon: effect.icon },
-      ]),
-  );
+  const relicAttributes = relicAttributeMap(effectRows);
   const wanted = new Set(row.abilities);
   const extra = focusRow[0];
   const focus = { attack: extra?.attack ?? null, defense: extra?.defense ?? null };
-  const effects: Record<string, EffectInfo> = {};
+  const effects: Record<string, EffectInfo> = focusEffects(effectRows, focus);
   for (const effect of effectRows) {
-    if (effect.kind === "relic-attribute") continue;
-    const key =
-      effect.kind === "focus"
-        ? [focus.attack, focus.defense].includes(effect.name)
-          ? `focus:${effect.name}`
-          : null
-        : wanted.has(effect.name)
-          ? effect.name
-          : null;
-    if (key) {
-      effects[key] = {
-        iconUrl: effectIconUrl(effect.icon),
-        icon: effect.icon,
-        description: effect.description,
-      };
-    }
+    if (effect.kind === "focus" || effect.kind === "relic-attribute") continue;
+    if (!wanted.has(effect.name)) continue;
+    effects[effect.name] = {
+      iconUrl: effectIconUrl(effect.icon),
+      icon: effect.icon,
+      description: effect.description,
+    };
   }
   const { id, ...champion } = row;
   const kit = extra?.kit ? await kitView(extra.kit) : null;
@@ -258,21 +349,7 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
     kit,
     stats: statRows(allStats, id).map((stat) => ({ ...stat, iconUrl: effectIconUrl(stat.icon) })),
     effects,
-    relics: recommended.map(({ image, ...relic }) => ({
-      ...relic,
-      abilities: relic.abilities.map(withIcon),
-      // A picked attribute need not be one of the relic's own: add it from the game's list.
-      attributes: [
-        ...relic.attributes,
-        ...relic.picks.flatMap((name) => {
-          const known = [...relic.abilities, ...relic.attributes].some((e) => e.name === name);
-          const found = relicAttributes.get(name);
-          return known || !found ? [] : [found];
-        }),
-      ].map(withIcon),
-      innate: relic.innate ? withIcon(relic.innate) : null,
-      imageUrl: image ? relicImageUrl(image) : null,
-    })),
+    relics: recommendedRelics(recommended, relicAttributes),
     focus,
     howToPlay: extra?.howToPlay ?? null,
     hits: extra?.hits ?? null,

@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionBar } from "./action-bar";
 import { Button } from "./button";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog";
@@ -47,20 +48,21 @@ function OpenFormDialog({
           <form
             onChange={() => setDirty(true)}
             onSubmit={onSubmit}
-            className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5"
+            className="flex min-h-0 flex-1 flex-col"
           >
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
-            {children}
-            {feedback}
-            <div className="flex gap-2">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+              <DialogTitle>{title}</DialogTitle>
+              <DialogDescription>{description}</DialogDescription>
+              {children}
+            </div>
+            <ActionBar message={feedback} className="px-5">
               <Button type="submit" variant="primary" loading={pending}>
                 {submitLabel}
               </Button>
               <Button type="button" onClick={requestClose}>
                 Cancel
               </Button>
-            </div>
+            </ActionBar>
           </form>
         </DialogContent>
       </Dialog>

@@ -12,6 +12,7 @@
     "./lib/champion-match": "./src/lib/champion-match.ts",
     "./themes": "./src/tokens/themes.ts",
     "./sheet": "./src/components/sheet.tsx",
+    "./action-bar": "./src/components/action-bar.tsx",
     "./panel": "./src/components/panel.tsx",
     "./confirm-dialog": "./src/components/confirm-dialog.tsx",
     "./notice": "./src/components/notice.tsx",

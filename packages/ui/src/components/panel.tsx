@@ -6,6 +6,7 @@ import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactN
 import { cn } from "../lib/cn";
 import { focusOnOpen, focusTappedField } from "../lib/focus-field";
 import { useFrozenPage, useVisibleArea } from "../lib/use-panel-viewport";
+import { ActionBar } from "./action-bar";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "./sheet";
 
 export interface PanelProps {
@@ -108,14 +109,4 @@ export function PanelBody({ className, ...props }: ComponentProps<"div">) {
 }
 
 /** Actions, always in sight at the bottom. `message` (an error) shows right above them. */
-export function PanelFooter({ message, children }: { message?: ReactNode; children: ReactNode }) {
-  return (
-    <div
-      data-slot="panel-footer"
-      className="border-line flex shrink-0 flex-col gap-2 border-t px-4 pt-3 pb-[max(0.75rem,var(--panel-bottom-inset,env(safe-area-inset-bottom)))]"
-    >
-      {message}
-      <div className="flex gap-2">{children}</div>
-    </div>
-  );
-}
+export const PanelFooter = ActionBar;
