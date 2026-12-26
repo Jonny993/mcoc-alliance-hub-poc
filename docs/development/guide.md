@@ -6,6 +6,10 @@
 
 All the copy is in `apps/web/src/features/guide/content.ts`, apart from the components, so that a second language only needs a second file ([#164](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/164)). Update it when a screen it describes changes.
 
+## Quick fill guide
+
+The war quick fill (officers only) opens with a five-step guide the first time. **Ok, I know how** on the last step saves `quick-fill-guide` in `user_flags` (a cookie in local open mode), and the **?** button next to the node count opens it again. It has no game pictures: the order of the nodes is drawn from the app's own list, so nothing needs uploading. The copy is `quickFillSteps` in `content.ts`; change it when the order or the screen changes.
+
 ## Battle Deck tutorial
 
 The screenshot import shows it first. **Ok, I know how** on the last step saves `battle-deck-tutorial` in `user_flags`, one row per account, so it does not come back on any device; the **?** button of the import opens it again. In local open mode there is no account and a cookie is used instead.

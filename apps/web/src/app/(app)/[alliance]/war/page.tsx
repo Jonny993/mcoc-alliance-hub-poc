@@ -24,6 +24,7 @@ import {
   type ChampionLite,
 } from "@/features/war/types";
 import { OpenWar, ReopenWar, WarSettings } from "@/features/war/war-forms";
+import { hasSeen, QUICK_FILL_GUIDE } from "@/features/guide/flags";
 import { WarBoard } from "@/features/war/war-board";
 import { WarPicker } from "@/features/war/war-picker";
 import { globalIconUrl } from "@/lib/assets";
@@ -178,6 +179,7 @@ export default async function WarPage({
   const planner = await canPlanDefense();
   const canPlanSeason = planner && !season.closed;
   const canEdit = canPlanSeason && !closed;
+  const quickFillGuideSeen = canEdit && (await hasSeen(QUICK_FILL_GUIDE));
   const nextNumber = (wars[0]?.number ?? 0) + 1;
   const nextLabel = warLabel(season, { number: nextNumber });
   const href = (query: { war?: number; bg?: number }) => ({
@@ -375,6 +377,7 @@ export default async function WarPage({
             immuneIds={tier?.immuneIds ?? []}
             limit={season.attackersPerMember}
             canEdit={canEdit}
+            quickFillGuideSeen={quickFillGuideSeen}
             closed={closed}
             nodeEffects={nodeEffects}
             defenseGlobal={globals.defense}

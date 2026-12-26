@@ -7,9 +7,9 @@ import { cookies } from "next/headers";
 import { getViewer } from "@/features/auth/access";
 import { db } from "@/lib/db";
 
-import { BATTLE_DECK_TUTORIAL } from "./flag-names";
+import { BATTLE_DECK_TUTORIAL, QUICK_FILL_GUIDE } from "./flag-names";
 
-export { BATTLE_DECK_TUTORIAL };
+export { BATTLE_DECK_TUTORIAL, QUICK_FILL_GUIDE };
 
 /**
  * Whether the viewer has seen it. Saved on the account; without one (local open mode) in a cookie

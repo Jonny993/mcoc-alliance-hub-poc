@@ -200,3 +200,28 @@ export const battleDeckSteps: readonly (GuideText & { image?: string; warning?: 
     body: "Choose all the screenshots at once. Fix the cards marked in red, look at the violet ones, then import.",
   },
 ];
+
+/** Shown inside the war quick fill (officers only). `route` adds the order in which the nodes are walked. */
+export const quickFillSteps: readonly (GuideText & { route?: boolean })[] = [
+  {
+    title: "Fill a whole battlegroup in minutes",
+    body: "Copy the opposing defenders from the game map, node after node, with the keyboard always open. Nothing is saved until you tap Save.",
+  },
+  {
+    title: "Follow the order of the map",
+    body: "Walk the map the way you scroll it in the game: down the first column, back up the next one, then the islands and the diamond. The next node comes up by itself after every champion.",
+    route: true,
+  },
+  {
+    title: "Type the name, tap the result",
+    body: "Punctuation and spaces do not matter: modok finds M.O.D.O.K. and spiderwoman finds Spider-Woman. Tap the champion and you are on the next node.",
+  },
+  {
+    title: "Fix a mistake",
+    body: "Use the arrows at the bottom to go back or forward, or the eraser to empty a node. While the search is empty, the numbers at the top jump to any node. A red node has a champion that appears twice.",
+  },
+  {
+    title: "Save the battlegroup",
+    body: "Tap Save. If you close without saving, the app asks first, and your picks stay on this device until you save.",
+  },
+];
