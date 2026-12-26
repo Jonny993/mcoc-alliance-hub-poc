@@ -60,3 +60,37 @@ export function fakePortrait(seed: number, size = 128): RgbaImage {
   }
   return image;
 }
+
+/** Digits drawn with straight bars, like a clock: top, left up, right up, middle, left down, right down, bottom. */
+const BARS: Record<string, string> = {
+  "1": "0010010",
+  "5": "1101011",
+  "6": "1101111",
+  "8": "1111111",
+};
+const WHITE: [number, number, number] = [250, 250, 250];
+
+export function drawNumber(image: RgbaImage, x: number, text: string, top = 0): void {
+  for (const [i, digit] of [...text].entries()) {
+    const left = x + Math.round(i * 13.5);
+    const bars = BARS[digit]!;
+    const across = (y: number) => fillRect(image, left, top + y, 11, 2, WHITE);
+    const down = (dx: number, y: number) => fillRect(image, left + dx, top + y, 2, 8, WHITE);
+    if (bars[0] === "1") across(4);
+    if (bars[1] === "1") down(0, 4);
+    if (bars[2] === "1") down(digit === "1" ? 5 : 9, 4);
+    if (bars[3] === "1") across(10);
+    if (bars[4] === "1") down(0, 11);
+    if (bars[5] === "1") down(digit === "1" ? 5 : 9, 11);
+    if (bars[6] === "1") across(17);
+    // The ends of the open strokes.
+    if (digit === "5") fillRect(image, left, top + 15, 2, 4, WHITE);
+    if (digit === "6") fillRect(image, left + 9, top + 4, 2, 4, WHITE);
+    // Round corners, as in the game.
+    if (digit !== "1") {
+      for (const dx of [0, 9]) {
+        for (const y of [4, 17]) fillRect(image, left + dx, top + y, 2, 2, [130, 130, 130]);
+      }
+    }
+  }
+}

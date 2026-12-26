@@ -2,7 +2,11 @@ import { isSmallDigit, readAscension } from "./ascension";
 import { readClassIcon } from "./class-icon";
 import { prepareForOcr } from "./image";
 import { readLineNumbers } from "./digits";
-import { battleDeckAnySizeLayout, battleDeckLayout } from "./layouts/battle-deck";
+import {
+  battleDeckAnySizeLayout,
+  battleDeckCroppedLayout,
+  battleDeckLayout,
+} from "./layouts/battle-deck";
 import { myChampionsLayout } from "./layouts/my-champions";
 import type { NamedChampion } from "./names";
 import { readMyChampionsCard } from "./read-my-champions";
@@ -27,10 +31,11 @@ export interface ReadOptions {
 /**
  * The order matters. On a Battle Deck screenshot that is slightly brighter or smaller than usual (as a phone
  * can deliver it) the My Champions layout may find a few cards that are not there, so the Battle Deck, which
- * measures the stars reliably, goes first.
+ * measures the stars reliably, goes first, followed by a cropped Battle Deck, which needs readable rank lines.
  */
 export const defaultLayouts: CardLayout[] = [
   battleDeckLayout,
+  battleDeckCroppedLayout,
   myChampionsLayout,
   battleDeckAnySizeLayout,
 ];
@@ -126,7 +131,9 @@ async function readCard(
     card.classIcon && !card.clipped ? readClassIcon(image, card.classIcon) : null;
   let ascension: number | null = 0;
   if (card.ascensionCrest && card.ascensionDigit && !card.clipped) {
-    ascension = await readAscension(image, card.ascensionCrest, card.ascensionDigit, reader);
+    ascension = await readAscension(image, card.ascensionCrest, card.ascensionDigit, reader, {
+      sharp: card.cropped,
+    });
   } else if (card.clipped) {
     ascension = null;
   }
