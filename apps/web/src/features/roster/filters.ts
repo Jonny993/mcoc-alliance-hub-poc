@@ -15,13 +15,13 @@ import { needsVerification } from "./import-merge";
 import type { RosterCardData } from "./types";
 
 export const rosterSortKeys = [
+  "prestige",
   "stars",
   "rank",
   "signature",
   "ascension",
   "name",
   "class",
-  "prestige",
 ] as const;
 export type RosterSortKey = (typeof rosterSortKeys)[number];
 export type { SortDirection };
