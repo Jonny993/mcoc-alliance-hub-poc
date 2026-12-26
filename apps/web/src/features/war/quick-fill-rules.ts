@@ -20,15 +20,17 @@ const range = (from: number, to: number) =>
 
 /**
  * The nodes in the order they are walked, the way the map is filled in: 1 to 9, back from 18 to
- * 10, 19 to 27, back from 36 to 28, then the islands (37 to 45), the left column of the diamond
- * (46, 48), its right column (47, 49) and the boss.
+ * 10, 19 to 27, back from 36 to 28, then the islands (left 40 to 42, right 37 to 39, centre 43 to
+ * 45), the left column of the diamond (46, 48), its right column (47, 49) and the boss.
  */
 export const NODE_ORDER: readonly number[] = [
   ...range(1, 9),
   ...range(18, 10),
   ...range(19, 27),
   ...range(36, 28),
-  ...range(37, 45),
+  ...range(40, 42),
+  ...range(37, 39),
+  ...range(43, 45),
   46,
   48,
   47,

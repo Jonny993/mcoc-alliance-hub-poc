@@ -17,12 +17,13 @@ describe("duplicateIds", () => {
 });
 
 describe("NODE_ORDER", () => {
-  it("walks 1-9, 18-10, 19-27, 36-28, the islands, the diamond columns and the boss", () => {
+  it("walks 1-9, 18-10, 19-27, 36-28, the islands (40-42, 37-39, 43-45), the diamond columns and the boss", () => {
     expect(NODE_ORDER.slice(0, 20)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 18, 17, 16, 15, 14, 13, 12, 11, 10, 19, 20,
     ]);
     expect(NODE_ORDER.slice(25, 29)).toEqual([26, 27, 36, 35]);
-    expect(NODE_ORDER.slice(34, 38)).toEqual([29, 28, 37, 38]);
+    expect(NODE_ORDER.slice(34, 38)).toEqual([29, 28, 40, 41]);
+    expect(NODE_ORDER.slice(36, 45)).toEqual([40, 41, 42, 37, 38, 39, 43, 44, 45]);
     expect(NODE_ORDER.slice(-6)).toEqual([45, 46, 48, 47, 49, 50]);
     expect(NODE_ORDER).toHaveLength(50);
     expect(new Set(NODE_ORDER).size).toBe(50);
