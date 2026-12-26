@@ -21,7 +21,7 @@ import {
 import { getAscensionLimits } from "@/features/game/queries";
 import { prestigeTableFor } from "@/features/roster/prestige-data";
 import { FilterPending } from "@/features/shared/filter-pending";
-import { LinkPending } from "@/features/shared/link-pending";
+import { LinkPending, LinkPendingOverlay } from "@/features/shared/link-pending";
 import { SortChips, SortReset } from "@/features/shared/sort-chips";
 import { SearchBox } from "@/features/catalog/search-box";
 import { championPortraitUrl } from "@/lib/assets";
@@ -184,7 +184,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
                 }}
                 scroll={false}
                 aria-label={`${champion.name}, ${championClassLabels[champion.championClass]}: show details`}
-                className="rounded-card focus-visible:outline-accent-ink block focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="rounded-card focus-visible:outline-accent-ink relative block focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <ChampionCard
                   name={champion.name}
@@ -194,6 +194,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
                   fallbackImageUrl={champion.imageUrl}
                   className="hover:border-accent-ink transition-colors"
                 />
+                <LinkPendingOverlay />
               </Link>
             </li>
           ))}

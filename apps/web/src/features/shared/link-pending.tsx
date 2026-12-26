@@ -24,3 +24,17 @@ export function LinkPending({ children, size = 14 }: { children: ReactNode; size
     </span>
   );
 }
+
+/**
+ * The same for a link that is a whole card: a spinner over it while what it opens loads. The link
+ * must be `relative`.
+ */
+export function LinkPendingOverlay() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <span className="rounded-card bg-bg/60 absolute inset-0 flex items-center justify-center">
+      <Spinner size={28} label="Loading" />
+    </span>
+  );
+}
