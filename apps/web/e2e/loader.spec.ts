@@ -56,6 +56,9 @@ test("one loader, always in the same place and size, from the click to the finis
 }) => {
   await page.goto(await allianceUrl(page, "roster"));
   await page.waitForLoadState("networkidle");
+  // The launch screen is a loader too, over the whole viewport: on a busy machine it is still
+  // there when the network is quiet, and it is not one of the frames under test.
+  await expect(page.locator("[data-slot=loader]")).toHaveCount(0);
   await slowNavigations(page);
 
   const nav = () => page.getByRole("navigation", { name: "Main" }).locator("visible=true");
