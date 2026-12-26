@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
@@ -194,9 +195,12 @@ export function NodeSheet({
                 </p>
               </div>
               {canEdit && (
-                <Button variant="danger" size="sm" onClick={() => setRemoving(true)}>
-                  <Trash2 aria-hidden /> Remove
-                </Button>
+                <ActionButton
+                  action="remove"
+                  label="Remove"
+                  size="sm"
+                  onClick={() => setRemoving(true)}
+                />
               )}
             </section>
           )}

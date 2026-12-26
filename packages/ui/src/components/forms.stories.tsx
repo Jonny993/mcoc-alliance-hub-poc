@@ -3,6 +3,18 @@ import { useState } from "react";
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
 import { Button } from "./button";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogForm,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "./dialog";
 import { FormDialog } from "./form-dialog";
 import { GlobalMark } from "./global-mark";
 import { Input, NativeSelect, Textarea } from "./input";
@@ -95,5 +107,36 @@ export const AccordionCards: Story = {
         <AccordionContent>Hidden until opened.</AccordionContent>
       </AccordionItem>
     </Accordion>
+  ),
+};
+
+export const DialogWithLongContent: Story = {
+  render: () => (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button>Edit players</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogForm onSubmit={(event) => event.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>Edit players</DialogTitle>
+            <DialogDescription>Only the list scrolls.</DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            {Array.from({ length: 30 }, (_, index) => (
+              <Input key={index} aria-label={`Player ${index + 1}`} />
+            ))}
+          </DialogBody>
+          <DialogFooter>
+            <Button type="submit" variant="primary">
+              Save
+            </Button>
+            <DialogClose asChild>
+              <Button>Cancel</Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogForm>
+      </DialogContent>
+    </Dialog>
   ),
 };

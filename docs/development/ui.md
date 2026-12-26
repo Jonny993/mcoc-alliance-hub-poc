@@ -75,23 +75,23 @@ Components follow shadcn/ui conventions (`components.json`): source owned by the
 
 Import each from its own entry, for example `@mcoc/ui/select`.
 
-| Entry                  | Components                                                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------- |
-| `badge`                | `Badge`, `SeasonBadge`                                                                               |
-| `chip`                 | `Chip`, `ChipDot`, `ChipCount`, `ChipPending` (the chip lights up and pulses while its filter loads) |
-| `icon`                 | `Icon` (17 design system names mapped to lucide-react), `iconNames`                                  |
-| `input`                | `Input`, `NativeSelect`, `Textarea` (one field look, `sm` for dense tables), `SearchField`           |
-| `select`               | `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem` (Radix, keyboard friendly)   |
-| `tabs`                 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`, `SegmentedControl` (accent-filled tab list)        |
-| `nav-tabs`             | `NavTabs`: tabs that are links to sibling pages (pass the router link with `renderLink`)             |
-| `form-dialog`          | `FormDialog`: dialog with a form that asks before discarding what was typed                          |
-| `global-mark`          | `GlobalMark`: the war global icon, with a globe fallback                                             |
-| `accordion`            | `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionContent`: collapsible cards (Radix)      |
-| `card`                 | `Card` (optional section title)                                                                      |
-| `stat-tile`            | `StatTile`                                                                                           |
-| `progress-bar`         | `ProgressBar` (`role="progressbar"`, optional class colour)                                          |
-| `list-row`             | `ListRow`                                                                                            |
-| `avatar`, `page-title` | `Avatar`, `PageTitle`                                                                                |
+| Entry                  | Components                                                                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `badge`                | `Badge`, `SeasonBadge`                                                                                                                                                  |
+| `chip`                 | `Chip`, `ChipDot`, `ChipCount`, `ChipPending` (the chip lights up and pulses while its filter loads)                                                                    |
+| `icon`                 | `Icon` (17 design system names mapped to lucide-react), `iconNames`                                                                                                     |
+| `input`                | `Input`, `NativeSelect`, `Textarea` (one field look, `sm` for dense tables), `SearchField`; `type="date"` adds the calendar icon and closes the phone's picker on reset |
+| `select`               | `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem` (Radix, keyboard friendly)                                                                      |
+| `tabs`                 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`, `SegmentedControl` (accent-filled tab list)                                                                           |
+| `nav-tabs`             | `NavTabs`: tabs that are links to sibling pages (pass the router link with `renderLink`)                                                                                |
+| `form-dialog`          | `FormDialog`: dialog with a form that asks before discarding what was typed                                                                                             |
+| `global-mark`          | `GlobalMark`: the war global icon, with a globe fallback                                                                                                                |
+| `accordion`            | `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionContent`: collapsible cards (Radix)                                                                         |
+| `card`                 | `Card` (optional section title)                                                                                                                                         |
+| `stat-tile`            | `StatTile`                                                                                                                                                              |
+| `progress-bar`         | `ProgressBar` (`role="progressbar"`, optional class colour)                                                                                                             |
+| `list-row`             | `ListRow`                                                                                                                                                               |
+| `avatar`, `page-title` | `Avatar`, `PageTitle`                                                                                                                                                   |
 
 ## Storybook
 
@@ -104,19 +104,20 @@ The phone viewport (390px) is the default; tablet (834px) and desktop (1440px) a
 
 ## Overlays and data display
 
-| Entry            | Components                                                                                                                                                                                            |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dialog`         | `Dialog` (full screen on phone, centred panel from tablet; on touch screens only a field marked `data-autofocus` is focused on opening)                                                               |
-| `sheet`          | `Sheet`: bottom sheet on phone and right panel from tablet; `side="left"` or `"right"` for a fixed edge                                                                                               |
-| `action-bar`     | `ActionBar`: the buttons of a panel or dialog, fixed at the bottom clear of the home indicator, with the error above them (`PanelFooter` is the same; `FormDialog` and the roster edit dialog use it) |
-| `panel`          | `Panel`, `PanelHeader`, `PanelBody`, `PanelFooter`: working side panel (node panels, quick fill)                                                                                                      |
-| `confirm-dialog` | `ConfirmDialog`: asks before a step; `tone="primary"` when nothing is lost                                                                                                                            |
-| `notice`         | `Notice`: a boxed sentence about the page (read-only, missing, still to do); `tone="danger"` for a problem                                                                                            |
-| `toast`          | `Toaster` (mount once) and `toast()` from sonner, styled with the tokens                                                                                                                              |
-| `step-guide`     | `StepGuide`: illustrated instructions, all steps at once (`list`) or one per page with Back and Next (`pages`); `GuideImage`, a picture that takes no room when it cannot load                        |
-| `table`          | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`                                                                                                             |
-| `tooltip`        | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent`: never the only place for information                                                                                                |
-| `dropdown-menu`  | `DropdownMenu` with items, checkbox items, labels and separators                                                                                                                                      |
+| Entry            | Components                                                                                                                                                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dialog`         | `Dialog`, `DialogHeader`, `DialogBody`, `DialogFooter`, `DialogForm` (only the body scrolls; full screen on phone, centred panel from tablet; on touch screens only a field marked `data-autofocus` is focused on opening; fits above the keyboard) |
+| `sheet`          | `Sheet`: bottom sheet on phone and right panel from tablet; `side="left"` or `"right"` for a fixed edge                                                                                                                                             |
+| `action-bar`     | `ActionBar`: the buttons of a panel or dialog, fixed at the bottom clear of the home indicator, with the error above them (`PanelFooter` is the same; `DialogFooter` uses it)                                                                       |
+| `action-button`  | `ActionButton`: add, edit or remove; the icon alone on phone, with its label from the tablet up                                                                                                                                                     |
+| `panel`          | `Panel`, `PanelHeader`, `PanelBody`, `PanelFooter`: working side panel (node panels, quick fill)                                                                                                                                                    |
+| `confirm-dialog` | `ConfirmDialog`: asks before a step; `tone="primary"` when nothing is lost                                                                                                                                                                          |
+| `notice`         | `Notice`: a boxed sentence about the page (read-only, missing, still to do); `tone="danger"` for a problem                                                                                                                                          |
+| `toast`          | `Toaster` (mount once) and `toast()` from sonner, styled with the tokens                                                                                                                                                                            |
+| `step-guide`     | `StepGuide`: illustrated instructions, all steps at once (`list`) or one per page with Back and Next (`pages`); `GuideImage`, a picture that takes no room when it cannot load                                                                      |
+| `table`          | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`                                                                                                                                                           |
+| `tooltip`        | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent`: never the only place for information                                                                                                                                              |
+| `dropdown-menu`  | `DropdownMenu` with items, checkbox items, labels and separators                                                                                                                                                                                    |
 
 ### Working panels
 

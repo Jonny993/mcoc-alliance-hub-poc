@@ -1,19 +1,24 @@
 "use client";
 
+import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
+import type { ChampionRowContent } from "@mcoc/ui/champion-row";
+import { ChampionSearch } from "@mcoc/ui/champion-search";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogForm,
+  DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
 
 import { FormDialog } from "@mcoc/ui/form-dialog";
-import { Globe, Pencil, Plus, Trash2 } from "lucide-react";
-import { startTransition, useActionState, useId, useState } from "react";
-
-import { useResultKeys } from "@mcoc/ui/lib/use-result-keys";
+import { Globe, Trash2 } from "lucide-react";
+import { startTransition, useActionState, useState } from "react";
 
 import {
   removeGlobal,
@@ -24,7 +29,7 @@ import {
   type DefenseActionState,
 } from "./actions";
 import { searchByName } from "@mcoc/ui/lib/champion-match";
-import { Input, NativeSelect, SearchField } from "@mcoc/ui/input";
+import { Input, NativeSelect } from "@mcoc/ui/input";
 
 import { resolveNameList, splitNameList } from "./name-list";
 import { nextSeasonSuggestions } from "./rules";
@@ -160,36 +165,37 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
         <Feedback state={deleteState} />
         {canEdit && (
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" size="sm" loading={pending}>
+            <Button type="submit" variant="primary" loading={pending}>
               Save season
             </Button>
-            <Button
+            <ActionButton
+              action="remove"
+              label="Delete season"
               type="button"
-              variant="danger"
-              size="sm"
               className="ml-auto"
               onClick={() => setDeleting(true)}
-            >
-              <Trash2 aria-hidden /> Delete season
-            </Button>
+            />
           </div>
         )}
       </form>
 
       <Dialog open={staged !== undefined} onOpenChange={(open) => !open && setStaged(undefined)}>
         <DialogContent className="md:w-[min(92vw,460px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Save the changes to {seasonLabel(season)}?</DialogTitle>
-            <DialogDescription>
-              {diff.length === 0 ? "Nothing has changed." : "These changes will be saved:"}
-            </DialogDescription>
-            <ul className="text-small flex flex-col gap-1">
-              {diff.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-            <Feedback state={state} />
-            <div className="flex gap-2">
+          <>
+            <DialogHeader>
+              <DialogTitle>Save the changes to {seasonLabel(season)}?</DialogTitle>
+              <DialogDescription>
+                {diff.length === 0 ? "Nothing has changed." : "These changes will be saved:"}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <ul className="text-small flex flex-col gap-1">
+                {diff.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </DialogBody>
+            <DialogFooter message={!state.ok && <Feedback state={state} />}>
               <Button
                 variant="primary"
                 loading={pending}
@@ -201,31 +207,34 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </div>
+            </DialogFooter>
+          </>
         </DialogContent>
       </Dialog>
 
       <Dialog open={deleting} onOpenChange={setDeleting}>
         <DialogContent className="md:w-[min(92vw,460px)]">
-          <form action={remove} className="flex flex-col gap-4 p-5">
-            <DialogTitle className="text-danger">Delete {seasonLabel(season)}?</DialogTitle>
-            <DialogDescription>
-              Its defense and its globals are deleted with it. This cannot be undone.
-              {!season.closed &&
-                " It is the open season: the previous one becomes the open season again."}
-            </DialogDescription>
-            <input type="hidden" name="seasonId" value={season.id} />
-            {!deleteState.ok && <Feedback state={deleteState} />}
-            <div className="flex gap-2">
+          <DialogForm action={remove}>
+            <DialogHeader>
+              <DialogTitle className="text-danger">Delete {seasonLabel(season)}?</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <input type="hidden" name="seasonId" value={season.id} />
+              <DialogDescription>
+                Its defense and its globals are deleted with it. This cannot be undone.
+                {!season.closed &&
+                  " It is the open season: the previous one becomes the open season again."}
+              </DialogDescription>
+            </DialogBody>
+            <DialogFooter message={!deleteState.ok && <Feedback state={deleteState} />}>
               <Button type="submit" variant="danger" loading={deletePending}>
                 <Trash2 aria-hidden /> Delete
               </Button>
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </form>
+            </DialogFooter>
+          </DialogForm>
         </DialogContent>
       </Dialog>
     </>
@@ -258,7 +267,7 @@ export function StartSeason({
   return (
     <>
       <Button variant="primary" size="sm" onClick={() => setOpenDialog(true)}>
-        <Plus aria-hidden /> Start a season
+        New Season
       </Button>
       <FormDialog
         open={openDialog}
@@ -271,7 +280,7 @@ export function StartSeason({
         }
         submitLabel="Start"
         pending={pending}
-        feedback={<Feedback state={state} />}
+        feedback={!state.ok && <Feedback state={state} />}
         onSubmit={(event) => submit(event, action)}
       >
         {suggestions.length > 1 && (
@@ -314,10 +323,14 @@ export function StartSeason({
   );
 }
 
-/** One global (attack or defense) of a season: shows it and lets an admin or officer set or remove it. */
+/** A champion that can be picked, with what its row shows. */
+export type CatalogChampion = ChampionRowContent["champion"] & { id: number };
+
+const MAX_RESULTS = 8;
+
 /**
- * Picks the champions a global applies to: type to search, tick to add, untick to remove. Every
- * control is a checkbox so the surrounding form notices the change; the ids travel in one field.
+ * Picks several champions, for example those a global applies to: search as everywhere (tap or
+ * Enter adds one and empties the search), untick to remove. The ids travel in one field.
  */
 export function ChampionSetField({
   catalog,
@@ -326,7 +339,7 @@ export function ChampionSetField({
   label = "Champions it applies to",
   max,
 }: {
-  catalog: readonly { id: number; name: string }[];
+  catalog: readonly CatalogChampion[];
   defaultIds: readonly number[];
   /** Name of the hidden field that carries the ids. */
   name?: string;
@@ -337,27 +350,6 @@ export function ChampionSetField({
   const [ids, setIds] = useState<number[]>([...defaultIds]);
   const [query, setQuery] = useState("");
   const [note, setNote] = useState<string | undefined>();
-  /** Text with commas is a list of names: the champions found are added, the rest stays to fix. */
-  const onSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const value = event.target.value;
-    if (!/[,;]/.test(value)) {
-      setNote(undefined);
-      setQuery(value);
-      return;
-    }
-    const pasted = (event.nativeEvent as InputEvent).inputType === "insertFromPaste";
-    const parts = splitNameList(value);
-    // While typing, the last name is still being written: it stays in the field.
-    const inProgress = !pasted && !/[,;]\s*$/.test(value) ? parts.pop() : undefined;
-    const { ids: found, unresolved } = resolveNameList(parts, catalog);
-    setIds((current) => [...current, ...found.filter((id) => !current.includes(id))]);
-    setQuery([...unresolved, ...(inProgress ? [inProgress] : [])].join(", "));
-    setNote(
-      found.length === 0 && unresolved.length === 0
-        ? undefined
-        : `${found.length} added${unresolved.length > 0 ? `. Not found or unclear: ${unresolved.join(", ")}` : ""}`,
-    );
-  };
   const toggle = (id: number) =>
     setIds((current) =>
       current.includes(id)
@@ -367,10 +359,25 @@ export function ChampionSetField({
           : [...current, id],
     );
   const byId = new Map(catalog.map((champion) => [champion.id, champion.name]));
-  const matches =
-    query.trim() === "" ? [] : searchByName(catalog, query, (champion) => champion.name, 30);
-  // Enter ticks or unticks the highlighted champion and keeps the search for the next one.
-  const keys = useResultKeys(matches, (champion) => toggle(champion.id), `${useId()}-global`);
+  const full = max !== undefined && ids.length >= max;
+  const matches = searchByName(
+    catalog.filter((champion) => !ids.includes(champion.id)),
+    query,
+    (champion) => champion.name,
+    MAX_RESULTS,
+  );
+  const isList = /[,;]/.test(query);
+  /** Text with commas is a list of names: Enter adds all those found. */
+  const addList = (text: string) => {
+    if (!/[,;]/.test(text)) return false;
+    const { ids: found, unresolved } = resolveNameList(splitNameList(text), catalog);
+    const added = found.filter((id) => !ids.includes(id)).slice(0, max && max - ids.length);
+    setIds([...ids, ...added]);
+    setNote(
+      `${added.length} added${unresolved.length > 0 ? `. Not found or unclear: ${unresolved.join(", ")}` : ""}`,
+    );
+    return true;
+  };
   return (
     <div className="text-small text-fg-muted flex min-w-0 flex-col gap-2">
       <span>
@@ -378,41 +385,31 @@ export function ChampionSetField({
         {max === undefined ? "" : `/${max}`})
       </span>
       <input type="hidden" name={name} value={ids.join(",")} />
-      <SearchField
-        aria-label="Search champion"
+      <ChampionSearch
+        label="Search champion"
         placeholder="Search champion to add"
-        autoComplete="off"
-        value={query}
-        {...keys.fieldProps}
-        onKeyDown={keys.onKeyDown}
-        onChange={onSearchChange}
+        listLabel="Results"
+        query={query}
+        onQueryChange={(value) => {
+          if (value !== "") setNote(undefined);
+          setQuery(value);
+        }}
+        results={isList ? [] : matches}
+        resultKey={(champion) => champion.id}
+        row={(champion) => ({ champion })}
+        onPick={(champion) => toggle(champion.id)}
+        onEnterText={addList}
+        empty={isList ? "Press Enter to add them all." : `No champion to add matches “${query}”.`}
+        keepFocus
+        busy={full}
       />
-      <p className="text-caption">Tip: paste a list separated by commas to add them all at once.</p>
+      <p className="text-caption">
+        Tip: separate names with commas, then press Enter to add them all.
+      </p>
       {note && (
         <p role="status" className={note.includes("Not found") ? "text-danger" : "text-fg"}>
           {note}
         </p>
-      )}
-      {matches.length > 0 && (
-        <ul
-          aria-label="Results"
-          className="border-line flex max-h-40 flex-col overflow-y-auto rounded-md border"
-        >
-          {matches.map((champion, index) => (
-            <li key={champion.id} id={keys.optionId(index)}>
-              <label
-                className={`hover:bg-surface-2 text-fg flex min-h-10 cursor-pointer items-center gap-2 px-3 ${index === keys.active ? "bg-surface-2" : ""}`}
-              >
-                <input
-                  type="checkbox"
-                  checked={ids.includes(champion.id)}
-                  onChange={() => toggle(champion.id)}
-                />
-                {champion.name}
-              </label>
-            </li>
-          ))}
-        </ul>
       )}
       {ids.length > 0 && (
         <ul aria-label="Selected champions" className="flex flex-wrap gap-1.5">
@@ -430,6 +427,7 @@ export function ChampionSetField({
   );
 }
 
+/** One global (attack or defense) of a season: shows it and lets an admin or officer set or remove it. */
 export function GlobalEditor({
   seasonId,
   side,
@@ -444,7 +442,7 @@ export function GlobalEditor({
   /** Tags in the catalog, as suggestions. */
   tags: readonly string[];
   /** Every champion, to pick the ones the global applies to. */
-  catalog: readonly { id: number; name: string }[];
+  catalog: readonly CatalogChampion[];
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -478,13 +476,19 @@ export function GlobalEditor({
         </h3>
         {canEdit && (
           <div className="ml-auto flex gap-2">
-            <Button size="sm" onClick={() => setEditing(true)}>
-              <Pencil aria-hidden /> {global ? "Edit" : "Add"}
-            </Button>
+            <ActionButton
+              action={global ? "edit" : "add"}
+              label={global ? "Edit" : "Add"}
+              size="sm"
+              onClick={() => setEditing(true)}
+            />
             {global && (
-              <Button size="sm" variant="danger" onClick={() => setRemoving(true)}>
-                <Trash2 aria-hidden /> Remove
-              </Button>
+              <ActionButton
+                action="remove"
+                label="Remove"
+                size="sm"
+                onClick={() => setRemoving(true)}
+              />
             )}
           </div>
         )}
@@ -525,7 +529,7 @@ export function GlobalEditor({
         title={title}
         description={`The buff set the season applies to ${side === "defense" ? "defenders" : "attackers"} that carry the tag.`}
         pending={savePending}
-        feedback={<Feedback state={saveState} />}
+        feedback={!saveState.ok && <Feedback state={saveState} />}
         onSubmit={(event) => submit(event, save)}
       >
         <input type="hidden" name="seasonId" value={seasonId} />
@@ -565,23 +569,26 @@ export function GlobalEditor({
 
       <Dialog open={removing} onOpenChange={setRemoving}>
         <DialogContent className="md:w-[min(92vw,440px)]">
-          <form action={remove} className="flex flex-col gap-4 p-5">
-            <DialogTitle>Remove this global?</DialogTitle>
-            <DialogDescription>
-              “{global?.name}” will be removed from this season.
-            </DialogDescription>
-            <input type="hidden" name="seasonId" value={seasonId} />
-            <input type="hidden" name="side" value={side} />
-            {!removeState.ok && <Feedback state={removeState} />}
-            <div className="flex gap-2">
+          <DialogForm action={remove}>
+            <DialogHeader>
+              <DialogTitle>Remove this global?</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <input type="hidden" name="seasonId" value={seasonId} />
+              <input type="hidden" name="side" value={side} />
+              <DialogDescription>
+                “{global?.name}” will be removed from this season.
+              </DialogDescription>
+            </DialogBody>
+            <DialogFooter message={!removeState.ok && <Feedback state={removeState} />}>
               <Button type="submit" variant="danger" loading={removePending}>
                 <Trash2 aria-hidden /> Remove
               </Button>
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </form>
+            </DialogFooter>
+          </DialogForm>
         </DialogContent>
       </Dialog>
     </section>

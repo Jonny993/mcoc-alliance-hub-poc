@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import { ChampionCard, championClassLabels } from "@mcoc/ui/champion-card";
 import {
@@ -8,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@mcoc/ui/dropdown-menu";
-import { ChevronDown, ImagePlus, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ImagePlus, ListChecks, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import type { AscensionLimits } from "@/features/game/limits";
@@ -87,10 +88,9 @@ export function RosterBoard({
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="primary">
-                  <Plus aria-hidden /> Add<span className="max-md:hidden"> champion(s)</span>{" "}
+                <ActionButton action="add" label="Add champion(s)" variant="primary">
                   <ChevronDown aria-hidden />
-                </Button>
+                </ActionButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => setEditing({ kind: "add" })}>

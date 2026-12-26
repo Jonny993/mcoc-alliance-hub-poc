@@ -1,23 +1,29 @@
 "use client";
 
 import { MAX_WAR_BANS, WAR_RESULTS, type WarResult } from "@mcoc/db/schema";
+import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogForm,
+  DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { FormDialog } from "@mcoc/ui/form-dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
-import { Lock, LockOpen, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
+import { CirclePlus, Lock, LockOpen, Settings2, Trash2 } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
 import {
   ChampionSetField,
+  type CatalogChampion,
   Feedback,
   Field,
   initial,
@@ -94,7 +100,7 @@ export function OpenWar({
   return (
     <>
       <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
-        <Plus aria-hidden /> Open {nextLabel}
+        <CirclePlus aria-hidden /> Open {nextLabel}
       </Button>
       <FormDialog
         open={open}
@@ -103,7 +109,7 @@ export function OpenWar({
         description="The tier is the one of the previous war: change it if the alliance moved up or down. It applies to the three battlegroups."
         submitLabel="Open war"
         pending={pending}
-        feedback={<Feedback state={state} />}
+        feedback={!state.ok && <Feedback state={state} />}
         onSubmit={(event) => submit(event, action)}
       >
         <input type="hidden" name="seasonId" value={seasonId} />
@@ -212,7 +218,7 @@ export function WarSettings({
 }: {
   war: WarView;
   label: string;
-  catalog: readonly { id: number; name: string }[];
+  catalog: readonly CatalogChampion[];
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -245,7 +251,7 @@ export function WarSettings({
         title={`${label} settings`}
         description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are set in War season."
         pending={pending}
-        feedback={<Feedback state={state} />}
+        feedback={!state.ok && <Feedback state={state} />}
         onSubmit={(event) => submit(event, action)}
       >
         <input type="hidden" name="warId" value={war.id} />
@@ -292,23 +298,26 @@ export function WarSettings({
 
       <Dialog open={deleting} onOpenChange={setDeleting}>
         <DialogContent className="md:w-[min(92vw,460px)]">
-          <form action={remove} className="flex flex-col gap-4 p-5">
-            <DialogTitle className="text-danger">Delete {label}?</DialogTitle>
-            <DialogDescription>
-              The whole plan of the three battlegroups (opposing defenders, attackers and notes) is
-              deleted with it. This cannot be undone.
-            </DialogDescription>
-            <input type="hidden" name="warId" value={war.id} />
-            {!deleteState.ok && <Feedback state={deleteState} />}
-            <div className="flex gap-2">
+          <DialogForm action={remove}>
+            <DialogHeader>
+              <DialogTitle className="text-danger">Delete {label}?</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <input type="hidden" name="warId" value={war.id} />
+              <DialogDescription>
+                The whole plan of the three battlegroups (opposing defenders, attackers and notes)
+                is deleted with it. This cannot be undone.
+              </DialogDescription>
+            </DialogBody>
+            <DialogFooter message={!deleteState.ok && <Feedback state={deleteState} />}>
               <Button type="submit" variant="danger" loading={deletePending}>
                 <Trash2 aria-hidden /> Delete
               </Button>
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </form>
+            </DialogFooter>
+          </DialogForm>
         </DialogContent>
       </Dialog>
     </>
@@ -324,7 +333,7 @@ function TierCard({
 }: {
   seasonId: number;
   settings: TierSettingsView;
-  catalog: readonly { id: number; name: string }[];
+  catalog: readonly CatalogChampion[];
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -343,14 +352,18 @@ function TierCard({
   return (
     <div className="border-line flex flex-col gap-1 rounded-md border p-3">
       <div className="flex items-center gap-2">
-        <h4 className="heading text-[14px] font-bold">Tier {settings.tier}</h4>
+        <h4 className="heading text-[14px] font-bold whitespace-nowrap">Tier {settings.tier}</h4>
         <span className="text-small text-fg-muted">
           {settings.fixedBanIds.length} fixed + up to {MAX_WAR_BANS} bans per war
         </span>
         {canEdit && (
-          <Button size="sm" className="ml-auto" onClick={() => setEditing(true)}>
-            <Pencil aria-hidden /> Edit
-          </Button>
+          <ActionButton
+            action="edit"
+            label="Edit"
+            size="sm"
+            className="ml-auto"
+            onClick={() => setEditing(true)}
+          />
         )}
       </div>
       <p className="text-small text-fg-muted">
@@ -365,7 +378,7 @@ function TierCard({
         title={`Tier ${settings.tier}`}
         description="Champions nobody can attack with in any war of this tier, and the champions that bans never affect."
         pending={pending}
-        feedback={<Feedback state={state} />}
+        feedback={!state.ok && <Feedback state={state} />}
         onSubmit={(event) => submit(event, action)}
       >
         <input type="hidden" name="seasonId" value={seasonId} />
@@ -395,7 +408,7 @@ export function TierSettingsEditor({
 }: {
   seasonId: number;
   tiers: readonly TierSettingsView[];
-  catalog: readonly { id: number; name: string }[];
+  catalog: readonly CatalogChampion[];
   canEdit: boolean;
 }) {
   return (

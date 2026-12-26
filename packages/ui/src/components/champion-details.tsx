@@ -136,7 +136,7 @@ export function ChampionDetails({
       style={{ "--cls": classColor(championClass) } as CSSProperties}
       className={cn("flex min-h-0 flex-1 flex-col", className)}
     >
-      <header className="border-line flex shrink-0 items-center gap-3 border-b py-3 pr-14 pl-4 md:px-5">
+      <header className="border-line flex shrink-0 items-center gap-3 border-b py-3 pr-14 pl-4 max-md:pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-5">
         <ClassIcon championClass={championClass} size={14} className="rounded-[5px]" />
         <div className="flex min-w-0 flex-col">
           {title}

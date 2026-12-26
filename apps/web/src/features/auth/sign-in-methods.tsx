@@ -3,9 +3,12 @@
 import { Button } from "@mcoc/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { Link2, Unlink } from "lucide-react";
@@ -125,12 +128,16 @@ export function SignInMethods({
       </ul>
       <Dialog open={leaving !== null} onOpenChange={(open) => !open && setLeaving(null)}>
         <DialogContent className="md:w-[min(92vw,480px)]">
-          <div className="flex flex-col gap-4 p-5">
-            <DialogTitle>Disconnect {leaving?.option.name}?</DialogTitle>
-            <DialogDescription>
-              It no longer opens this profile. You can connect it again later.
-            </DialogDescription>
-            <div className="flex gap-2">
+          <>
+            <DialogHeader>
+              <DialogTitle>Disconnect {leaving?.option.name}?</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <DialogDescription>
+                It no longer opens this profile. You can connect it again later.
+              </DialogDescription>
+            </DialogBody>
+            <DialogFooter>
               <Button
                 variant="danger"
                 loading={pending !== null}
@@ -141,8 +148,8 @@ export function SignInMethods({
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </div>
+            </DialogFooter>
+          </>
         </DialogContent>
       </Dialog>
     </section>

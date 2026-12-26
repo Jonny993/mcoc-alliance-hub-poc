@@ -5,14 +5,18 @@ import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogForm,
+  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@mcoc/ui/dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { CirclePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import {
@@ -41,6 +45,7 @@ function Feedback({ state }: { state: ActionState }) {
   );
 }
 
+/** Body and actions of the dialog that adds an alliance. */
 export function CreateAllianceForm({
   canEdit,
   onCreated,
@@ -57,24 +62,24 @@ export function CreateAllianceForm({
     initial,
   );
   return (
-    <form action={action} className="flex flex-col gap-3">
-      <Field label="Alliance name">
-        <Input name="name" required maxLength={40} disabled={!canEdit} />
-      </Field>
-      <Field label="Tag">
-        <Input name="tag" required maxLength={10} disabled={!canEdit} />
-      </Field>
-      <Feedback state={state} />
-      <Button
-        type="submit"
-        variant="primary"
-        loading={pending}
-        disabled={!canEdit}
-        className="self-start"
-      >
-        Create alliance
-      </Button>
-    </form>
+    <DialogForm action={action}>
+      <DialogBody>
+        <Field label="Alliance name">
+          <Input name="name" required maxLength={40} disabled={!canEdit} />
+        </Field>
+        <Field label="Tag">
+          <Input name="tag" required maxLength={10} disabled={!canEdit} />
+        </Field>
+      </DialogBody>
+      <DialogFooter message={<Feedback state={state} />}>
+        <Button type="submit" variant="primary" loading={pending} disabled={!canEdit}>
+          Create alliance
+        </Button>
+        <DialogClose asChild>
+          <Button>Cancel</Button>
+        </DialogClose>
+      </DialogFooter>
+    </DialogForm>
   );
 }
 
@@ -117,30 +122,33 @@ export function AddMemberDialog({
           setOpen(true);
         }}
       >
-        <Plus aria-hidden />
+        <CirclePlus aria-hidden />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="md:w-[min(92vw,560px)]">
-          <form action={action} className="flex flex-col gap-4 p-5">
-            <DialogTitle>Add to battlegroup {battlegroup}</DialogTitle>
-            <DialogDescription>The new member joins battlegroup {battlegroup}.</DialogDescription>
-            <input type="hidden" name="allianceId" value={allianceId} />
-            <MemberFields
-              defaultBattlegroup={battlegroup}
-              lockBattlegroup
-              focusName
-              disabled={false}
-            />
-            {!state.ok && <Feedback state={state} />}
-            <div className="flex gap-2">
+          <DialogForm action={action}>
+            <DialogHeader>
+              <DialogTitle>Add to battlegroup {battlegroup}</DialogTitle>
+              <DialogDescription>The new member joins battlegroup {battlegroup}.</DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <input type="hidden" name="allianceId" value={allianceId} />
+              <MemberFields
+                defaultBattlegroup={battlegroup}
+                lockBattlegroup
+                focusName
+                disabled={false}
+              />
+            </DialogBody>
+            <DialogFooter message={!state.ok && <Feedback state={state} />}>
               <Button type="submit" variant="primary" loading={pending}>
                 <Plus aria-hidden /> Add member
               </Button>
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </form>
+            </DialogFooter>
+          </DialogForm>
         </DialogContent>
       </Dialog>
     </>
@@ -260,24 +268,27 @@ export function MemberRow({
                 </Button>
               </DialogTrigger>
               <DialogContent className="md:w-[min(92vw,480px)]">
-                <div className="flex flex-col gap-4 p-5">
-                  <DialogTitle>Remove {member.inGameName}?</DialogTitle>
-                  <DialogDescription>
-                    {member.inGameName} leaves the alliance and loses their place in battlegroup{" "}
-                    {member.battlegroup} and in the current defense. War fights already planned
-                    stay.
-                  </DialogDescription>
-                  <Feedback state={removeState} />
-                  <form action={remove} className="flex gap-2">
+                <DialogForm action={remove}>
+                  <DialogHeader>
+                    <DialogTitle>Remove {member.inGameName}?</DialogTitle>
+                  </DialogHeader>
+                  <DialogBody>
                     <input type="hidden" name="memberId" value={member.id} />
+                    <DialogDescription>
+                      {member.inGameName} leaves the alliance and loses their place in battlegroup{" "}
+                      {member.battlegroup} and in the current defense. War fights already planned
+                      stay.
+                    </DialogDescription>
+                  </DialogBody>
+                  <DialogFooter message={<Feedback state={removeState} />}>
                     <Button type="submit" variant="danger" loading={removing}>
                       Remove member
                     </Button>
                     <DialogClose asChild>
                       <Button>Cancel</Button>
                     </DialogClose>
-                  </form>
-                </div>
+                  </DialogFooter>
+                </DialogForm>
               </DialogContent>
             </Dialog>
           )}
@@ -291,43 +302,48 @@ export function MemberRow({
         }}
       >
         <DialogContent keepFocusOnDialog className="md:w-[min(92vw,560px)]">
-          <form action={save} className="flex flex-col gap-4 p-5">
-            <DialogTitle>Edit {member.inGameName}</DialogTitle>
-            <DialogDescription>
-              Change the names, battlegroup or role. If the new battlegroup is full, swap places
-              with one of its members.
-            </DialogDescription>
-            <input type="hidden" name="memberId" value={member.id} />
-            <MemberFields
-              member={member}
-              disabled={false}
-              lockRole={locked}
-              onBattlegroupChange={setTargetGroup}
-            />
-            {needsSwap && (
-              <Field label={`Battlegroup ${targetGroup} is full. Swap ${member.inGameName} with:`}>
-                <NativeSelect name="swapWith" required defaultValue="">
-                  <option value="" disabled>
-                    Choose a member
-                  </option>
-                  {targetMembers.map((other) => (
-                    <option key={other.id} value={other.id}>
-                      {other.inGameName}
+          <DialogForm action={save}>
+            <DialogHeader>
+              <DialogTitle>Edit {member.inGameName}</DialogTitle>
+              <DialogDescription>
+                Change the names, battlegroup or role. If the new battlegroup is full, swap places
+                with one of its members.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <input type="hidden" name="memberId" value={member.id} />
+              <MemberFields
+                member={member}
+                disabled={false}
+                lockRole={locked}
+                onBattlegroupChange={setTargetGroup}
+              />
+              {needsSwap && (
+                <Field
+                  label={`Battlegroup ${targetGroup} is full. Swap ${member.inGameName} with:`}
+                >
+                  <NativeSelect name="swapWith" required defaultValue="">
+                    <option value="" disabled>
+                      Choose a member
                     </option>
-                  ))}
-                </NativeSelect>
-              </Field>
-            )}
-            {!saveState.ok && <Feedback state={saveState} />}
-            <div className="flex gap-2">
+                    {targetMembers.map((other) => (
+                      <option key={other.id} value={other.id}>
+                        {other.inGameName}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              )}
+            </DialogBody>
+            <DialogFooter message={!saveState.ok && <Feedback state={saveState} />}>
               <Button type="submit" variant="primary" loading={saving}>
                 Save
               </Button>
               <DialogClose asChild>
                 <Button>Cancel</Button>
               </DialogClose>
-            </div>
-          </form>
+            </DialogFooter>
+          </DialogForm>
         </DialogContent>
       </Dialog>
     </li>

@@ -1,8 +1,14 @@
 "use client";
 
-import { Button } from "@mcoc/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@mcoc/ui/dialog";
-import { Plus } from "lucide-react";
+import { ActionButton } from "@mcoc/ui/action-button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@mcoc/ui/dialog";
+
 import { useState } from "react";
 
 import { CreateAllianceForm } from "@/features/alliance/forms";
@@ -12,18 +18,16 @@ export function AddAlliance() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <Plus aria-hidden /> Add alliance
-      </Button>
+      <ActionButton action="add" label="Add alliance" onClick={() => setOpen(true)} />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="md:w-[min(92vw,480px)]">
-          <div className="flex flex-col gap-4 p-5">
+          <DialogHeader>
             <DialogTitle>Add an alliance</DialogTitle>
             <DialogDescription>
               After creating it, enter it to add its players in Members.
             </DialogDescription>
-            <CreateAllianceForm canEdit onCreated={() => setOpen(false)} />
-          </div>
+          </DialogHeader>
+          <CreateAllianceForm canEdit onCreated={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
     </>

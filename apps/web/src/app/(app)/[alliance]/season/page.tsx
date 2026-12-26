@@ -83,14 +83,14 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
         aria-label="Current season"
         className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4"
       >
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="heading text-[17px] font-bold">
+        <div className="flex items-center gap-3">
+          <h2 className="heading min-w-0 text-[17px] font-bold">
             {current ? seasonLabel(current) : "No season yet"}
             {current?.closed && (
               <span className="text-fg-muted text-small ml-2 font-normal">closed</span>
             )}
           </h2>
-          <div className="ml-auto">
+          <div className="ml-auto shrink-0">
             <StartSeason latest={current} open={open} canEdit={canEdit} />
           </div>
         </div>

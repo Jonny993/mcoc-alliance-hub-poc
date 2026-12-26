@@ -1,9 +1,17 @@
 "use client";
 
-import { ActionBar } from "./action-bar";
 import { Button } from "./button";
 import { ConfirmDialog } from "./confirm-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogForm,
+  DialogHeader,
+  DialogTitle,
+} from "./dialog";
 import { useState, type FormEvent, type ReactNode } from "react";
 
 /**
@@ -45,28 +53,21 @@ function OpenFormDialog({
     <>
       <Dialog open onOpenChange={(next) => !next && requestClose()}>
         <DialogContent className="md:w-[min(92vw,520px)]">
-          <form
-            onChange={() => setDirty(true)}
-            onSubmit={onSubmit}
-            className="flex min-h-0 flex-1 flex-col"
-          >
-            {/* The title and the X stay put; only the fields scroll. */}
-            <div className="flex shrink-0 flex-col gap-4 p-5 pr-14 pb-4">
+          <DialogForm onChange={() => setDirty(true)} onSubmit={onSubmit}>
+            <DialogHeader>
               <DialogTitle>{title}</DialogTitle>
               <DialogDescription>{description}</DialogDescription>
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-5">
-              {children}
-            </div>
-            <ActionBar message={feedback} className="px-5">
+            </DialogHeader>
+            <DialogBody>{children}</DialogBody>
+            <DialogFooter message={feedback}>
               <Button type="submit" variant="primary" loading={pending}>
                 {submitLabel}
               </Button>
               <Button type="button" onClick={requestClose}>
                 Cancel
               </Button>
-            </ActionBar>
-          </form>
+            </DialogFooter>
+          </DialogForm>
         </DialogContent>
       </Dialog>
       <ConfirmDialog

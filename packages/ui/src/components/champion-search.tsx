@@ -21,6 +21,11 @@ export interface ChampionSearchProps<T> {
   row: (result: T) => ChampionRowContent;
   /** Called with the chosen result; the search is emptied, so the list closes. */
   onPick: (result: T) => void;
+  /**
+   * Enter, before the highlighted result is chosen: return true to take the whole text instead (a
+   * list of names), and the search is emptied.
+   */
+  onEnterText?: (text: string) => boolean;
   /** Shown when something was typed and nothing matches. */
   empty: ReactNode;
   /** Shown under the field while nothing is typed, for example recent picks. */
@@ -49,6 +54,7 @@ export function ChampionSearch<T>({
   resultKey,
   row,
   onPick,
+  onEnterText,
   empty,
   idle,
   autoFocus = false,
@@ -110,7 +116,17 @@ export function ChampionSearch<T>({
           value={query}
           {...keys.fieldProps}
           aria-controls={listId}
-          onKeyDown={keys.onKeyDown}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              // The search never submits the form around it.
+              event.preventDefault();
+              if (onEnterText?.(query)) {
+                onQueryChange("");
+                return;
+              }
+            }
+            keys.onKeyDown(event);
+          }}
           onChange={(event) => onQueryChange(event.target.value)}
           // 16px: iOS zooms into smaller fields.
           className="[&_input]:text-[16px]"
