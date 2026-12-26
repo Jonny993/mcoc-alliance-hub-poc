@@ -3,6 +3,7 @@
 import { Button } from "@mcoc/ui/button";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { ChampionSearch } from "@mcoc/ui/champion-search";
+import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { championClassLabels } from "@mcoc/ui/champion-card";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import { cn } from "@mcoc/ui/lib/cn";
@@ -16,7 +17,6 @@ import {
   duplicateIds,
   nextNode,
   recentIds,
-  searchByName,
   NODE_ORDER,
   stepNode,
   type Picks,
@@ -79,6 +79,8 @@ export function QuickFill({
   const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
+  // While a name is typed the keyboard leaves little room: the node strip and card give way.
+  const compact = query.trim() !== "";
   const input = useRef<HTMLInputElement>(null);
   const strip = useRef<HTMLUListElement>(null);
 
@@ -104,9 +106,12 @@ export function QuickFill({
     strip.current
       ?.querySelector<HTMLElement>(`[data-node="${node}"]`)
       ?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [node]);
+  }, [node, compact]);
 
-  const matches = useMemo(() => searchByName(champions, query, MAX_RESULTS), [champions, query]);
+  const matches = useMemo(
+    () => searchByName(champions, query, (champion) => champion.name, MAX_RESULTS),
+    [champions, query],
+  );
   const recent = recentIds(order)
     .map((id) => byId.get(id))
     .filter((c): c is ChampionLite => c !== undefined);
@@ -154,62 +159,94 @@ export function QuickFill({
       <Panel onClose={requestClose}>
         <PanelHeader title={`Quick fill · BG${battlegroup}`} aside={`${filledCount}/50`} />
 
-        <ul
-          ref={strip}
-          aria-label="Nodes"
-          className="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5"
-        >
-          {NODES.map((n) => {
-            const id = championAt(n);
-            const dup = id !== undefined && duplicates.has(id);
-            return (
-              <li key={n} data-node={n}>
-                <button
-                  type="button"
-                  aria-label={`Node ${n}${id === undefined ? ", empty" : `, ${byId.get(id)?.name ?? ""}`}`}
-                  aria-current={n === node ? "step" : undefined}
-                  onClick={() => {
-                    setNode(n);
-                    setQuery("");
-                    input.current?.focus();
-                  }}
-                  className={cn(
-                    "text-caption flex size-11 cursor-pointer items-center justify-center rounded-full border font-semibold tabular-nums",
-                    id === undefined
-                      ? "border-line text-fg-muted"
-                      : dup
-                        ? "border-danger bg-danger/20 text-danger"
-                        : "border-accent-ink bg-accent-soft text-fg",
-                    n === node && "ring-accent-ink ring-2",
-                  )}
-                >
-                  {n}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        {!compact && (
+          <ul
+            ref={strip}
+            aria-label="Nodes"
+            className="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5"
+          >
+            {NODES.map((n) => {
+              const id = championAt(n);
+              const dup = id !== undefined && duplicates.has(id);
+              return (
+                <li key={n} data-node={n}>
+                  <button
+                    type="button"
+                    aria-label={`Node ${n}${id === undefined ? ", empty" : `, ${byId.get(id)?.name ?? ""}`}`}
+                    aria-current={n === node ? "step" : undefined}
+                    onClick={() => {
+                      setNode(n);
+                      setQuery("");
+                      input.current?.focus();
+                    }}
+                    className={cn(
+                      "text-caption flex size-11 cursor-pointer items-center justify-center rounded-full border font-semibold tabular-nums",
+                      id === undefined
+                        ? "border-line text-fg-muted"
+                        : dup
+                          ? "border-danger bg-danger/20 text-danger"
+                          : "border-accent-ink bg-accent-soft text-fg",
+                      n === node && "ring-accent-ink ring-2",
+                    )}
+                  >
+                    {n}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
-        <div className="border-line mx-4 flex shrink-0 items-center gap-3 rounded-md border p-2">
+        <div
+          className={cn(
+            "border-line mx-4 flex shrink-0 items-center rounded-md border",
+            // While searching, the card shrinks to one line: the keyboard leaves little room.
+            compact ? "gap-2 px-2 py-1" : "gap-3 p-2",
+          )}
+        >
           {current ? (
-            <ChampionAvatar {...current} danger={duplicates.has(current.id)} className="size-12" />
+            <ChampionAvatar
+              {...current}
+              danger={duplicates.has(current.id)}
+              className={compact ? "size-8" : "size-12"}
+            />
           ) : (
             <span
               aria-hidden
-              className="border-fg-muted/60 size-12 shrink-0 rounded-full border-2 border-dashed"
+              className={cn(
+                "border-fg-muted/60 shrink-0 rounded-full border-2 border-dashed",
+                compact ? "size-8" : "size-12",
+              )}
             />
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-caption text-fg-muted">Node {node}</p>
-            <p className={cn("text-body-strong truncate", !current && "text-fg-muted")}>
-              {current?.name ?? "Empty"}
+            <p
+              className={cn(
+                "flex items-baseline gap-1.5",
+                compact ? "text-small" : "text-caption flex-col gap-0",
+              )}
+            >
+              <span className="text-fg-muted shrink-0 text-[length:inherit]">Node {node}</span>
+              {compact && <span aria-hidden>·</span>}
+              <span
+                className={cn(
+                  "text-body-strong min-w-0 truncate",
+                  !current && "text-fg-muted",
+                  compact && "text-small font-semibold",
+                )}
+              >
+                {current?.name ?? "Empty"}
+              </span>
             </p>
-            {current && duplicates.has(current.id) && (
+            {current && duplicates.has(current.id) && !compact && (
               <p className="text-caption text-danger flex items-center gap-1">
                 <TriangleAlert aria-hidden className="size-3.5" /> Already on another node
               </p>
             )}
           </div>
+          {current && duplicates.has(current.id) && compact && (
+            <TriangleAlert aria-label="Already on another node" className="text-danger size-4" />
+          )}
           <Button size="sm" aria-label="Clear node" disabled={!current} onClick={clearNode}>
             <Eraser aria-hidden />
           </Button>

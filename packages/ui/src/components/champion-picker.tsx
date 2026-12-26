@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 
 import { cn } from "../lib/cn";
+import { matchesName } from "../lib/champion-match";
 import { championClassLabels, ChampionCard, type ChampionClass } from "./champion-card";
 import { Chip } from "./chip";
 import { championClassOrder } from "./class-bar";
@@ -27,15 +28,7 @@ export interface ChampionPickerProps {
   className?: string;
 }
 
-/** Case- and accent-insensitive "contains" match. */
-export function matchesName(name: string, query: string): boolean {
-  const fold = (s: string) =>
-    s
-      .normalize("NFD")
-      .replace(/\p{Diacritic}/gu, "")
-      .toLowerCase();
-  return fold(name).includes(fold(query.trim()));
-}
+export { matchesName };
 
 /**
  * Searchable champion list, filtered by class chips. Used to pick a defender, an attacker or a

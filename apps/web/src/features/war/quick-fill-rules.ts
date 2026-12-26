@@ -15,12 +15,22 @@ export function duplicateIds(picks: Picks): Set<number> {
   return duplicates;
 }
 
+const range = (from: number, to: number) =>
+  Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => from + Math.sign(to - from) * i);
+
 /**
- * The nodes in the order they are walked: 1 to 45, then the left column of the diamond (46, 48),
- * its right column (47, 49) and the boss.
+ * The nodes in the order they are walked, the way the map is filled in: 1 to 9, back from 18 to
+ * 10, 19 to 27, back from 36 to 28, then the islands (left 40 to 42, right 37 to 39, centre 43 to
+ * 45), the left column of the diamond (46, 48), its right column (47, 49) and the boss.
  */
 export const NODE_ORDER: readonly number[] = [
-  ...Array.from({ length: 45 }, (_, index) => index + 1),
+  ...range(1, 9),
+  ...range(18, 10),
+  ...range(19, 27),
+  ...range(36, 28),
+  ...range(40, 42),
+  ...range(37, 39),
+  ...range(43, 45),
   46,
   48,
   47,
@@ -58,35 +68,4 @@ export function changedPicks(
 /** Most recent picks first, without repeats, to offer as shortcuts. */
 export function recentIds(order: readonly number[], limit = 6): number[] {
   return [...new Set([...order].reverse())].slice(0, limit);
-}
-
-const fold = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-
-/**
- * Champions whose name has every word typed, ignoring case, accents and punctuation ("spider man"
- * finds "Spider-Man"). Names that start with the first word come first.
- */
-export function searchByName<T extends { name: string }>(
-  champions: readonly T[],
-  query: string,
-  limit = 30,
-): T[] {
-  const words = fold(query).split(" ").filter(Boolean);
-  if (words.length === 0) return [];
-  const found = champions.filter((c) => {
-    const name = fold(c.name);
-    return words.every((word) => name.includes(word));
-  });
-  const first = words[0]!;
-  return found
-    .sort(
-      (a, b) => Number(!fold(a.name).startsWith(first)) - Number(!fold(b.name).startsWith(first)),
-    )
-    .slice(0, limit);
 }
