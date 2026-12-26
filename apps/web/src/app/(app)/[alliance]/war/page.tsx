@@ -341,7 +341,7 @@ export default async function WarPage({
                 href={href({ bg })}
                 aria-current={bg === battlegroup ? "true" : undefined}
                 className={cn(
-                  "border-line rounded-card hover:border-accent-ink flex min-w-24 flex-1 items-center justify-between gap-3 border px-4 py-2 md:flex-none",
+                  "border-line rounded-card hover:border-accent-ink flex min-w-0 flex-1 items-center justify-between gap-2 border px-3 py-2 max-[359px]:flex-col max-[359px]:gap-0 md:min-w-24 md:flex-none md:gap-3 md:px-4",
                   "aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft",
                 )}
               >

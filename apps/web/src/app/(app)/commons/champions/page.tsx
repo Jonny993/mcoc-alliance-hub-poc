@@ -97,7 +97,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
 
       <nav
         aria-label="Filter by class"
-        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
+        className="no-scrollbar relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
       >
         <Chip asChild>
           <Link

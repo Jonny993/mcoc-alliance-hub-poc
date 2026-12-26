@@ -1,6 +1,7 @@
 "use client";
 
 import type { AllianceMember } from "@mcoc/db/schema";
+import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
 import { Badge } from "@mcoc/ui/badge";
 import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
@@ -114,6 +115,7 @@ function InviteItem({ invite }: { invite: InviteRow }) {
     },
     initial,
   );
+  const shown = useFreshResult(state, open, initial);
   return (
     <li className="border-line flex items-center gap-3 border-t px-4 py-2">
       <div className="min-w-0 flex-1">
@@ -138,7 +140,7 @@ function InviteItem({ invite }: { invite: InviteRow }) {
         confirmLabel="Revoke invite"
         action={action}
         pending={pending}
-        state={state}
+        state={shown}
         fields={{ inviteId: invite.id }}
       />
     </li>
@@ -261,6 +263,7 @@ export function PlayerClaim({ memberId, name }: { memberId: number; name: string
     },
     initial,
   );
+  const shown = useFreshResult(state, open, initial);
   return (
     <>
       <Button aria-label="This is me" title="This is me" onClick={() => setOpen(true)}>
@@ -276,7 +279,7 @@ export function PlayerClaim({ memberId, name }: { memberId: number; name: string
         confirmVariant="primary"
         action={action}
         pending={pending}
-        state={state}
+        state={shown}
         fields={{ memberId }}
       />
     </>
@@ -294,6 +297,7 @@ export function PlayerUnlink({ memberId, name }: { memberId: number; name: strin
     },
     initial,
   );
+  const shown = useFreshResult(state, open, initial);
   return (
     <>
       <Button
@@ -312,7 +316,7 @@ export function PlayerUnlink({ memberId, name }: { memberId: number; name: strin
         confirmLabel="Unlink account"
         action={action}
         pending={pending}
-        state={state}
+        state={shown}
         fields={{ memberId }}
       />
     </>
@@ -330,6 +334,7 @@ function NewPlayer({ account, allianceId }: { account: AccountRow; allianceId: n
     },
     initial,
   );
+  const shown = useFreshResult(state, open, initial);
   return (
     <>
       <ActionButton action="add" label="New player" onClick={() => setOpen(true)} />
@@ -347,7 +352,7 @@ function NewPlayer({ account, allianceId }: { account: AccountRow; allianceId: n
               <input type="hidden" name="accountId" value={account.id} />
               <MemberFields defaultName={account.name} disabled={false} />
             </DialogBody>
-            <DialogFooter message={!state.ok && <Feedback state={state} />}>
+            <DialogFooter message={!shown.ok && <Feedback state={shown} />}>
               <Button type="submit" variant="primary" loading={pending}>
                 <Plus aria-hidden /> Add player
               </Button>
@@ -422,6 +427,7 @@ function AccountItem({
     },
     initial,
   );
+  const removeShown = useFreshResult(removeState, removeOpen, initial);
   return (
     <li className="border-line flex flex-col gap-2 border-t px-4 py-2">
       <div className="flex items-center gap-2">
@@ -465,7 +471,7 @@ function AccountItem({
               confirmLabel="Remove account"
               action={remove}
               pending={removing}
-              state={removeState}
+              state={removeShown}
               fields={{ accountId: account.id }}
             />
           </>
