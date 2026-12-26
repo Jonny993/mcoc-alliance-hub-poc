@@ -76,6 +76,13 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
+      # One file per champion, one at a time with a pause; unchanged files are skipped.
+      # Writes nothing when the data fails its sanity checks.
+      - name: Import prestige data
+        run: pnpm --filter @mcoc/game-data import:prestige
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
       # Only art missing from the Blob store is downloaded. Nothing is committed: the files
       # live on this runner until the job ends.
       - name: Download new portraits

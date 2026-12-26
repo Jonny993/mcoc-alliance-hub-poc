@@ -1,0 +1,32 @@
+# Prestige
+
+Prestige (the game's "hero rating") of a champion depends on its rarity, rank, signature level and ascension. The player's prestige is the average of the 30 highest champion values.
+
+## Calculation
+
+`@mcoc/game-data/prestige` holds a pure function, `calculatePrestige(shared, champion, { rarity, rank, signature, ascension })`:
+
+1. Maximum health and attack of the rarity and rank become ratings (health × 0.074, attack × 1), rounded up.
+2. Each rating modifier raises them (rounding up at every step), then the rank multipliers.
+3. If the signature level is above 0, each signature modifier raises them again, following a curve (`a·sig^exp + b·sig + c`) or a logarithmic growth constant.
+4. Ascension tiers add a bonus when they count towards prestige.
+5. Above 10,000 the result keeps four significant digits.
+
+Rarity keys follow the stars: `un` 2★, `rar` 3★, `ep` 4★, `leg` 5★, `t6` 6★, `t7` 7★ (`rarityFromStars`). 1★ champions have no prestige.
+
+## Data
+
+- `prestige_shared`: one row with the modifiers, curves and rarity properties used by every champion.
+- `champion_prestige`: one row per champion with its per-rank inputs, the source id and the entity tag of the last download.
+
+Prestige itself is never stored: it is computed from these inputs, so a roster entry always shows the value for its own rank, signature and ascension. The tables are filled only by the import and the data never goes into the repository.
+
+## Weekly import
+
+`pnpm --filter @mcoc/game-data import:prestige [--dry-run]` runs as a step of the weekly refresh, after the champion import. It downloads one file per champion, one at a time with a pause between requests, and skips files whose entity tag did not change. Champions are paired with the catalog by name (`PRESTIGE_ALIASES` lists the exceptions). It never deletes rows and writes nothing when the shared data is too small, too few champions match, or too many champions fail the sanity checks (prestige must grow with rank and signature).
+
+The source's terms of use limit automated copying. The maintainer accepted that for this personal proof of concept; nothing downloaded is committed or redistributed.
+
+## Tests
+
+Unit tests use small made-up numbers that can be checked by hand, not game data. To check against the real data, run the import with `--dry-run` and compare a few champions with the game.

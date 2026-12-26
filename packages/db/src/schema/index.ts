@@ -5,3 +5,4 @@ export * from "./auth";
 export * from "./roster";
 export * from "./war";
 export * from "./user-flags";
+export * from "./prestige";
