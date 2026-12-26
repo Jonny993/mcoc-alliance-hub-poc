@@ -8,7 +8,7 @@ All the copy is in `apps/web/src/features/guide/content.ts`, apart from the comp
 
 ## Quick fill guide
 
-The war quick fill (officers only) opens with a five-step guide the first time. **Ok, I know how** on the last step saves `quick-fill-guide` in `user_flags` (a cookie in local open mode), and the **?** button next to the node count opens it again. It has no game pictures: the order of the nodes is drawn from the app's own list, so nothing needs uploading. The copy is `quickFillSteps` in `content.ts`; change it when the order or the screen changes.
+The war quick fill (officers only) opens with a five-step guide the first time. **Ok, I know how** on the last step saves `quick-fill-guide` in `user_flags` (a cookie in local open mode), and the **?** button next to the node count opens it again. Six steps show a crop of the war map with the walking order (the arrows on the first four are drawn by the app over the picture); the list in step 2 is the fallback when a picture is missing. The copy is `quickFillSteps` in `content.ts`; change it when the order or the screen changes.
 
 ## Battle Deck tutorial
 
@@ -20,16 +20,23 @@ A step is shown with its picture, or with an icon while it has none. A video or 
 
 The pictures are screenshots of the game, so they are never committed. They live with the rest of the private art, and `/assets/tutorial/` only answers to people in an alliance:
 
-| File in `.data/assets/optimized/tutorial/` | Step                               |
-| ------------------------------------------ | ---------------------------------- |
-| `game-fight.webp`                          | Fight! on the home screen          |
-| `game-battlegrounds.webp`                  | The Battlegrounds card             |
-| `game-battle-deck.webp`                    | The Battle Deck tile               |
-| `battle-deck-empty.webp`                   | The bottom bar with 0 drafted      |
-| `battle-deck-scroll.webp`                  | Two screenshots that share one row |
+| File in `.data/assets/optimized/tutorial/`                      | Step                                                                                            |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `game-fight.webp`                                               | Fight! on the home screen                                                                       |
+| `game-battlegrounds.webp`                                       | The Battlegrounds card                                                                          |
+| `game-battle-deck.webp`                                         | The Battle Deck tile                                                                            |
+| `battle-deck-empty.webp`                                        | The bottom bar with 0 drafted                                                                   |
+| `battle-deck-scroll.webp`                                       | Two screenshots that share one row                                                              |
+| `quick-fill-1.webp` to `quick-fill-5.webp`, `quick-fill-7.webp` | War map crops of the quick fill guide: nodes 1-9, 18-10, 19-27, 36-28, the islands, the diamond |
 
 Upload new or changed pictures to the Blob store (see [Game data](game-data.md)):
 
 ```sh
 pnpm --filter @mcoc/game-data assets:upload --only=tutorial/game-fight.webp,tutorial/game-battlegrounds.webp,tutorial/game-battle-deck.webp,tutorial/battle-deck-empty.webp,tutorial/battle-deck-scroll.webp --force
+```
+
+The quick fill pictures:
+
+```sh
+pnpm --filter @mcoc/game-data assets:upload --only=tutorial/quick-fill-1.webp,tutorial/quick-fill-2.webp,tutorial/quick-fill-3.webp,tutorial/quick-fill-4.webp,tutorial/quick-fill-5.webp,tutorial/quick-fill-7.webp --force
 ```

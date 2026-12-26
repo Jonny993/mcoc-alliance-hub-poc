@@ -1,13 +1,55 @@
 "use client";
 
 import { Badge } from "@mcoc/ui/badge";
-import { StepGuide } from "@mcoc/ui/step-guide";
+import { GuideImage, StepGuide, type GuideArrow } from "@mcoc/ui/step-guide";
 import { Keyboard, Map as MapIcon, Pencil, Route, Save } from "lucide-react";
 import { Fragment } from "react";
 
 import { quickFillSteps } from "./content";
 
-const icons = [Keyboard, Route, Keyboard, Pencil, Save];
+/** The pictures are crops of x 380-2240 and y 100-1015 of a 2556 x 1179 screenshot. */
+const view = [380, 100, 1860, 915] as const;
+const arrows: Record<string, GuideArrow> = {
+  "quick-fill-1": {
+    viewBox: view,
+    points: [
+      [455, 300],
+      [1275, 880],
+    ],
+  },
+  "quick-fill-2": {
+    viewBox: view,
+    points: [
+      [1540, 888],
+      [1780, 860],
+      [1915, 730],
+      [1800, 540],
+      [1500, 380],
+      [1215, 200],
+    ],
+  },
+  "quick-fill-3": {
+    viewBox: view,
+    points: [
+      [500, 370],
+      [1350, 940],
+    ],
+  },
+  "quick-fill-4": {
+    viewBox: view,
+    points: [
+      [1735, 930],
+      [1880, 880],
+      [1910, 720],
+      [1700, 520],
+      [1400, 400],
+      [1115, 320],
+    ],
+  },
+};
+
+// A step shows its icon while it has no picture.
+const icons = [Keyboard, Route, Route, Route, Route, Route, Route, Route, Keyboard, Pencil, Save];
 
 /** The legs of the walk, in order: what to look at on the map and the nodes to fill. */
 const legs: readonly { where: string; nodes: string }[] = [
@@ -40,7 +82,14 @@ function NodeRoute() {
 }
 
 /** How the war quick fill works, one step at a time. */
-export function QuickFillGuide({ onDone }: { onDone: () => void }) {
+export function QuickFillGuide({
+  imageUrls,
+  onDone,
+}: {
+  /** Address of each step's picture, by name. */
+  imageUrls: Readonly<Record<string, string>>;
+  onDone: () => void;
+}) {
   return (
     <StepGuide
       layout="pages"
@@ -48,11 +97,16 @@ export function QuickFillGuide({ onDone }: { onDone: () => void }) {
       onDone={onDone}
       steps={quickFillSteps.map((step, index) => {
         const Icon = icons[index] ?? MapIcon;
+        const src = step.image ? imageUrls[step.image] : undefined;
         return {
           title: step.title,
           body: step.body,
           icon: <Icon />,
-          media: step.route ? <NodeRoute /> : undefined,
+          media: step.route ? (
+            <NodeRoute />
+          ) : src && step.image ? (
+            <GuideImage key={src} src={src} alt={step.title} arrow={arrows[step.image]} />
+          ) : undefined,
         };
       })}
     />

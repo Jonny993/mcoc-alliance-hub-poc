@@ -84,6 +84,7 @@ export function WarBoard({
   limit,
   canEdit,
   quickFillGuideSeen,
+  quickFillGuideImageUrls,
   closed,
   nodeEffects,
   defenseGlobal,
@@ -111,6 +112,8 @@ export function WarBoard({
   canEdit: boolean;
   /** The officer already dismissed the quick fill guide. */
   quickFillGuideSeen: boolean;
+  /** Address of each picture of the quick fill guide, by name. */
+  quickFillGuideImageUrls: Readonly<Record<string, string>>;
   /** The war is over: nothing to complete, only what happened to look at and copy. */
   closed: boolean;
   nodeEffects: Record<number, readonly { title: string; effect: string }[]>;
@@ -658,6 +661,7 @@ export function WarBoard({
           nodes={nodes}
           champions={champions}
           guideSeen={guideSeen}
+          guideImageUrls={quickFillGuideImageUrls}
           onGuideDone={() => {
             if (guideSeen) return;
             setGuideSeen(true);

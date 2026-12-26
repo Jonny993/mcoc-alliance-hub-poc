@@ -57,6 +57,7 @@ export function QuickFill({
   nodes,
   champions,
   guideSeen,
+  guideImageUrls,
   onGuideDone,
   onClose,
   onSaving,
@@ -67,6 +68,7 @@ export function QuickFill({
   champions: readonly ChampionLite[];
   /** The guide was dismissed before: go straight to the search. */
   guideSeen: boolean;
+  guideImageUrls: Readonly<Record<string, string>>;
   onGuideDone: () => void;
   onClose: () => void;
   onSaving?: (saving: boolean) => void;
@@ -187,6 +189,7 @@ export function QuickFill({
         {showingGuide ? (
           <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">
             <QuickFillGuide
+              imageUrls={guideImageUrls}
               onDone={() => {
                 setShowingGuide(false);
                 onGuideDone();

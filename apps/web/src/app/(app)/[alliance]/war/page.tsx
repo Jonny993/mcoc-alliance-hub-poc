@@ -24,10 +24,11 @@ import {
   type ChampionLite,
 } from "@/features/war/types";
 import { OpenWar, ReopenWar, WarSettings } from "@/features/war/war-forms";
+import { quickFillSteps } from "@/features/guide/content";
 import { hasSeen, QUICK_FILL_GUIDE } from "@/features/guide/flags";
 import { WarBoard } from "@/features/war/war-board";
 import { WarPicker } from "@/features/war/war-picker";
-import { globalIconUrl } from "@/lib/assets";
+import { globalIconUrl, tutorialImageUrls } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "War plan" };
 export const dynamic = "force-dynamic";
@@ -378,6 +379,9 @@ export default async function WarPage({
             limit={season.attackersPerMember}
             canEdit={canEdit}
             quickFillGuideSeen={quickFillGuideSeen}
+            quickFillGuideImageUrls={tutorialImageUrls(
+              quickFillSteps.flatMap((step) => step.image ?? []),
+            )}
             closed={closed}
             nodeEffects={nodeEffects}
             defenseGlobal={globals.defense}

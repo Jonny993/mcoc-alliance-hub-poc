@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
 import { Button } from "./button";
@@ -34,15 +34,73 @@ export interface StepGuideProps {
 const mediaClass =
   "[&_img]:mx-auto [&_img]:max-h-[45dvh] [&_img]:max-w-full [&_img]:rounded-md [&_img]:object-contain [&_video]:mx-auto [&_video]:max-h-[45dvh] [&_video]:max-w-full [&_video]:rounded-md";
 
+/** An arrow drawn over a picture, in the coordinates of `viewBox` (x, y, width, height). */
+export interface GuideArrow {
+  viewBox: readonly [number, number, number, number];
+  /** The path of the arrow, from tail to head. */
+  points: readonly (readonly [number, number])[];
+}
+
+function ArrowOverlay({ arrow }: { arrow: GuideArrow }) {
+  const id = useId();
+  const [x, y, w, h] = arrow.viewBox;
+  const d = arrow.points.map(([px, py], i) => `${i === 0 ? "M" : "L"}${px} ${py}`).join(" ");
+  return (
+    <svg
+      aria-hidden
+      viewBox={`${x} ${y} ${w} ${h}`}
+      className="pointer-events-none absolute inset-0 size-full"
+    >
+      <defs>
+        <marker
+          id={id}
+          viewBox="0 0 10 10"
+          refX="6"
+          refY="5"
+          markerWidth="3.2"
+          markerHeight="3.2"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 0 L10 5 L0 10 z" fill="#6ad34a" />
+        </marker>
+      </defs>
+      <path
+        d={d}
+        fill="none"
+        stroke="#6ad34a"
+        strokeWidth="26"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        markerEnd={`url(#${id})`}
+      />
+    </svg>
+  );
+}
+
 /**
- * A picture for a step. One that cannot be loaded (not uploaded yet, no network) takes no room
- * instead of showing a broken image.
+ * A picture for a step, with an optional arrow drawn over it. One that cannot be loaded (not
+ * uploaded yet, no network) takes no room instead of showing a broken image.
  */
-export function GuideImage({ src, alt }: { src: string; alt: string }) {
+export function GuideImage({
+  src,
+  alt,
+  arrow,
+}: {
+  src: string;
+  alt: string;
+  arrow?: GuideArrow | undefined;
+}) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
-  return (
+  const image = (
     <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+  );
+  if (!arrow) return image;
+  return (
+    <span className="relative mx-auto block w-fit max-w-full">
+      {image}
+      <ArrowOverlay arrow={arrow} />
+    </span>
   );
 }
 
