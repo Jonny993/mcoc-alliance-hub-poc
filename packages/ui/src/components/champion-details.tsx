@@ -814,7 +814,18 @@ export interface DetailsSynergySpec {
 }
 
 function PartnerAvatar({ partner }: { partner: DetailsSynergyPartner }) {
-  if (!partner.championClass || !partner.portraitUrl) return null;
+  if (!partner.championClass || !partner.portraitUrl) {
+    // Without a portrait, phones still need a mark: the name is written from the tablet up only.
+    return (
+      <span
+        role="img"
+        aria-label={partner.name}
+        className="border-line bg-surface-2 text-fg-muted flex size-6 items-center justify-center rounded-full border text-[11px] font-semibold md:hidden"
+      >
+        {partner.name.charAt(0)}
+      </span>
+    );
+  }
   return (
     <ChampionAvatar
       name={partner.name}
@@ -827,8 +838,9 @@ function PartnerAvatar({ partner }: { partner: DetailsSynergyPartner }) {
 }
 
 /**
- * Synergies as closed rows, like the relic alternatives: the name on the left, the partner's
- * portrait and name on the right, and the effect of each champion when opened.
+ * Synergies as closed rows, like the relic alternatives: the name on the left, the partners on
+ * the right (portraits only on phone, portrait and first name from the tablet up), and the effect
+ * of each champion when opened.
  */
 export function DetailsSynergies({ synergies }: { synergies: readonly DetailsSynergySpec[] }) {
   if (synergies.length === 0) return null;
@@ -841,18 +853,28 @@ export function DetailsSynergies({ synergies }: { synergies: readonly DetailsSyn
             key={`${synergy.name}-${index}`}
             className="rounded-card border-line group border"
           >
-            <summary className="min-h-touch-target text-control text-fg flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2">
-              <span className="max-w-full flex-none">{synergy.name}</span>
+            <summary className="min-h-touch-target text-control text-fg flex cursor-pointer list-none items-center gap-2 px-3 py-2 md:flex-wrap">
+              <span className="min-w-0 flex-1 md:max-w-full md:flex-none">{synergy.name}</span>
               {only && (
-                <span className="flex min-w-0 flex-auto items-center justify-end gap-1.5">
+                <span className="flex shrink-0 items-center justify-end gap-1.5 md:min-w-0 md:flex-auto md:shrink">
                   <span className="flex shrink-0 -space-x-2">
                     {synergy.partners.slice(0, 3).map((partner) => (
                       <PartnerAvatar key={partner.name} partner={partner} />
                     ))}
                   </span>
-                  <span className="text-caption text-fg-muted min-w-0 truncate">{only.name}</span>
+                  <span className="text-caption text-fg-muted min-w-0 truncate max-md:hidden">
+                    {only.name}
+                  </span>
+                  {/* Beside the name the others are counted; beside icons, those not drawn. */}
                   {rest.length > 0 && (
-                    <span className="text-caption text-fg-muted shrink-0">+{rest.length}</span>
+                    <span className="text-caption text-fg-muted shrink-0 max-md:hidden">
+                      +{rest.length}
+                    </span>
+                  )}
+                  {synergy.partners.length > 3 && (
+                    <span className="text-caption text-fg-muted shrink-0 md:hidden">
+                      +{synergy.partners.length - 3}
+                    </span>
                   )}
                 </span>
               )}
@@ -863,8 +885,8 @@ export function DetailsSynergies({ synergies }: { synergies: readonly DetailsSyn
                   {line}
                 </p>
               ))}
-              {rest.length > 0 && (
-                <p className="text-caption text-fg-muted">
+              {only && (
+                <p className={cn("text-caption text-fg-muted", rest.length === 0 && "md:hidden")}>
                   With {synergy.partners.map((partner) => partner.name).join(", ")}
                 </p>
               )}
