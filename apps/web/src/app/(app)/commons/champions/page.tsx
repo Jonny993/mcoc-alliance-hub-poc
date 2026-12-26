@@ -210,8 +210,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
               }}
               scroll={false}
             >
-              Show more ({sorted.length - show})
-              <LinkPending />
+              <LinkPending>Show more ({sorted.length - show})</LinkPending>
             </Link>
           </Button>
         </div>

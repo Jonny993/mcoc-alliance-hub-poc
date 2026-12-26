@@ -118,8 +118,7 @@ export default async function MembersPage({
           ]}
           renderLink={({ item, ...props }) => (
             <Link {...props} href={item.href as Route}>
-              {item.label}
-              <LinkPending />
+              <LinkPending>{item.label}</LinkPending>
             </Link>
           )}
         />
@@ -136,9 +135,10 @@ export default async function MembersPage({
                 className="border-line rounded-card hover:border-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft flex min-w-0 flex-1 items-center justify-between gap-2 border px-3 py-2 max-[359px]:flex-col max-[359px]:gap-0 md:min-w-24 md:flex-none md:gap-3 md:px-4"
               >
                 <span className="heading font-bold">BG{bg}</span>
-                <span className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums">
-                  <LinkPending />
-                  {counts[bg]}/{MEMBERS_PER_BATTLEGROUP}
+                <span className="text-small text-fg-muted tabular-nums">
+                  <LinkPending>
+                    {counts[bg]}/{MEMBERS_PER_BATTLEGROUP}
+                  </LinkPending>
                 </span>
               </Link>
             ))}

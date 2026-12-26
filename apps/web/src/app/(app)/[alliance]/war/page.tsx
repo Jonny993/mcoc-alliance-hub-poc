@@ -346,9 +346,8 @@ export default async function WarPage({
                 )}
               >
                 <span className="heading font-bold">BG{bg}</span>
-                <span className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums">
-                  <LinkPending />
-                  {assigned[bg - 1]}/50
+                <span className="text-small text-fg-muted tabular-nums">
+                  <LinkPending>{assigned[bg - 1]}/50</LinkPending>
                 </span>
               </Link>
             ))}

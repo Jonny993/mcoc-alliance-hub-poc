@@ -120,9 +120,10 @@ export default async function DefensePage({
             aria-current={s.id === season.id ? "true" : undefined}
             className="border-line text-small hover:border-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft rounded-full border px-3 py-1.5 whitespace-nowrap"
           >
-            {seasonLabel(s)}
-            {s.closed ? "" : " · open"}
-            <LinkPending />
+            <LinkPending>
+              {seasonLabel(s)}
+              {s.closed ? "" : " · open"}
+            </LinkPending>
           </Link>
         ))}
       </nav>
@@ -164,9 +165,8 @@ export default async function DefensePage({
             )}
           >
             <span className="heading font-bold">BG{bg}</span>
-            <span className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums">
-              <LinkPending />
-              {targetCounts[bg - 1]}/50
+            <span className="text-small text-fg-muted tabular-nums">
+              <LinkPending>{targetCounts[bg - 1]}/50</LinkPending>
             </span>
           </Link>
         ))}

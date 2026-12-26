@@ -1,15 +1,26 @@
 "use client";
 
 import { useLinkStatus } from "next/link";
+import type { ReactNode } from "react";
 
 import { Spinner } from "@mcoc/ui/loader";
 
 /**
- * A small spinner for the link it is placed in, while the page behind that link loads.
+ * A small spinner for the link it is placed in, while the page behind that link loads. It takes the
+ * place of `children` without changing their size, so nothing around it moves.
  * Needed for tabs that stay on the same route (season, battlegroup, sort), where the page
  * loader does not show because the previous view stays until the new one is ready.
  */
-export function LinkPending({ size = 14 }: { size?: number }) {
+export function LinkPending({ children, size = 14 }: { children: ReactNode; size?: number }) {
   const { pending } = useLinkStatus();
-  return pending ? <Spinner size={size} label="Loading" /> : null;
+  return (
+    <span className="relative inline-flex items-center">
+      <span className={pending ? "invisible" : "contents"}>{children}</span>
+      {pending && (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <Spinner size={size} label="Loading" />
+        </span>
+      )}
+    </span>
+  );
 }

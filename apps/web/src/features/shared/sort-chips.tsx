@@ -43,8 +43,7 @@ export function SortChips<K extends string>({
                   : `Sort by ${labels[key]}`
               }
             >
-              {labels[key]}
-              <LinkPending size={12} />
+              <LinkPending size={12}>{labels[key]}</LinkPending>
               {criterion && (
                 <>
                   <Arrow aria-hidden size={14} />
