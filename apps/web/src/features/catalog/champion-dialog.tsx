@@ -286,7 +286,7 @@ export function ChampionDialog({
           description={<DialogDescription>{facts.join(" · ")}</DialogDescription>}
           hero={
             <div
-              className="rounded-card border-line relative flex aspect-square items-center justify-center overflow-hidden border"
+              className="rounded-card border-line relative flex min-h-36 flex-1 items-center justify-center overflow-hidden border md:aspect-square md:flex-none"
               style={{
                 background:
                   "radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--cls) 30%, var(--surface)) 0%, var(--bg) 75%)",
@@ -302,7 +302,7 @@ export function ChampionDialog({
                 src={portraitUrl}
                 fallbackSrc={champion.imageUrl}
                 alt={`${champion.name} portrait`}
-                className="absolute inset-0 size-full object-contain object-center"
+                className="absolute inset-0 size-full object-cover object-top md:object-contain md:object-center"
               />
             </div>
           }

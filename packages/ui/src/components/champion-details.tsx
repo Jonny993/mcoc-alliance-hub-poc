@@ -146,9 +146,13 @@ export function ChampionDetails({
       <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 p-4 md:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] md:p-5">
           {(hero || facts) && (
-            <div className="flex items-center gap-3 md:sticky md:top-0 md:flex-col md:items-stretch md:self-start">
-              {hero && <div className="w-36 shrink-0 md:w-auto">{hero}</div>}
-              {facts && <div className="min-w-0 flex-1 md:flex-none">{facts}</div>}
+            <div className="flex items-stretch gap-3 md:sticky md:top-0 md:flex-col md:self-start">
+              {hero && <div className="flex w-36 shrink-0 flex-col md:block md:w-auto">{hero}</div>}
+              {facts && (
+                <div className="flex min-w-0 flex-1 flex-col justify-center md:block md:flex-none">
+                  {facts}
+                </div>
+              )}
             </div>
           )}
           <div className={cn("flex flex-col gap-6", !(hero || facts) && "md:col-span-2")}>
