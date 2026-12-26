@@ -262,7 +262,7 @@ export default async function RosterPage({
 
       {prestige.value !== null && (
         <SummaryBar
-          label={`Prestige · top ${prestige.counted}`}
+          label={`Prestige · top ${prestige.counted} · NO RELICS`}
           value={formatPrestige(prestige.value)}
           note={prestige.missing > 0 ? `${prestige.missing} without data` : undefined}
           count={roster.length}

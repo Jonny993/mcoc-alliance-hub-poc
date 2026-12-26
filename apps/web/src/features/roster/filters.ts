@@ -42,8 +42,9 @@ export function naturalDirection(key: RosterSortKey): SortDirection {
   return key === "name" || key === "class" ? "asc" : "desc";
 }
 
-/** The default order: rarity, rank, ascension and signature, best first. */
+/** The default order: prestige, then rarity, rank, ascension and signature, best first. */
 export const defaultRosterSort: readonly SortCriterion[] = [
+  { key: "prestige", direction: "desc" },
   { key: "stars", direction: "desc" },
   { key: "rank", direction: "desc" },
   { key: "ascension", direction: "desc" },

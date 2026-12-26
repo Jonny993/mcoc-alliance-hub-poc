@@ -261,7 +261,7 @@ describe("cycleSort", () => {
   it("adds a criterion first, flips it, then removes it", () => {
     const one = cycleSort(defaultRosterSort, "name");
     expect(one[0]).toEqual({ key: "name", direction: "asc" });
-    expect(one).toHaveLength(5);
+    expect(one).toHaveLength(defaultRosterSort.length + 1);
     const flipped = cycleSort(one, "name");
     expect(flipped[0]).toEqual({ key: "name", direction: "desc" });
     expect(cycleSort(flipped, "name")).toEqual(defaultRosterSort);
