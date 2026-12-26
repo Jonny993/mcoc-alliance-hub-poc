@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { firstBatch, secondBatch } from "./__fixtures__/champion-pages";
-import { championQuery, fetchChampionPages, fetchSubcategories, parseAscendable } from "./api";
+import {
+  championQuery,
+  fetchChampionPages,
+  fetchSubcategories,
+  parseAscendable,
+  parseUsageNotes,
+} from "./api";
 import { selectChampions, slugify, toChampionRecord } from "./champions";
 
 function fakeFetch(...bodies: unknown[]) {
@@ -126,6 +132,9 @@ describe("selectChampions", () => {
       ascendable: null,
       tags: [],
       abilities: [],
+      usageMechanics: null,
+      usageAttacker: null,
+      usageDefender: null,
     });
   });
 
@@ -209,5 +218,43 @@ describe("parseAscendable", () => {
     expect(parseAscendable("{{Infobox Champion|class = X}}")).toBeNull();
     expect(parseAscendable("|ascendable = ")).toBeNull();
     expect(parseAscendable(undefined)).toBeNull();
+  });
+});
+
+describe("parseUsageNotes", () => {
+  const page = [
+    "==Bio==",
+    "Text.",
+    "==Mechanics==",
+    "Weaving [[Spell|spells]] and '''slinging''' {{Icon}}them.",
+    "",
+    "==Stats==",
+    "{| table",
+    "==Champion Summary==",
+    "===Attacker Summary===",
+    "*Has a chance to [[Nullify]].",
+    "**Ramps up.<ref>note</ref>",
+    "",
+    "===Defender Summary===",
+    "*Generates Power.",
+    "==Trivia==",
+    "*Not included.",
+  ].join("\n");
+
+  it("reads the three sections as plain text", () => {
+    expect(parseUsageNotes(page)).toEqual({
+      mechanics: "Weaving spells and slinging them.",
+      attacker: "* Has a chance to Nullify.\n** Ramps up.",
+      defender: "* Generates Power.",
+    });
+  });
+
+  it("gives null for a missing or empty section", () => {
+    expect(parseUsageNotes("==Bio==\nText.\n==Mechanics==\n\n==Stats==")).toEqual({
+      mechanics: null,
+      attacker: null,
+      defender: null,
+    });
+    expect(parseUsageNotes(undefined).mechanics).toBeNull();
   });
 });

@@ -25,7 +25,7 @@
     "db:mock:refill": "pnpm --filter @mcoc/db db:mock:refill",
     "db:mock:reset": "pnpm --filter @mcoc/db db:mock:reset",
     "db:mock:snapshot": "pnpm --filter @mcoc/db db:mock:snapshot",
-    "db:refresh": "pnpm install && pnpm --filter @mcoc/db db:migrate && pnpm --filter @mcoc/game-data import:champions"
+    "db:refresh": "pnpm install && pnpm --filter @mcoc/db db:migrate && pnpm --filter @mcoc/game-data import:champions && pnpm --filter @mcoc/game-data import:gg"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

@@ -25,6 +25,12 @@ export interface ChampionRecord {
   tags: string[];
   /** Wiki "Ability" categories: abilities, immunities and resistances. */
   abilities: string[];
+  /** Wiki "Mechanics": what the kit does (CC BY-SA). */
+  usageMechanics: string | null;
+  /** Wiki "Attacker Summary": how to use the champion on attack. */
+  usageAttacker: string | null;
+  /** Wiki "Defender Summary": what the champion does on defense. */
+  usageDefender: string | null;
 }
 
 /** How the wiki groups its categories; categories in neither list are ignored. */
@@ -92,6 +98,9 @@ export function toChampionRecord(
     sourceUrl: wikiPageUrl(page.title),
     imageUrl: page.imageUrl ?? null,
     ascendable: page.ascendable ?? null,
+    usageMechanics: page.usage?.mechanics ?? null,
+    usageAttacker: page.usage?.attacker ?? null,
+    usageDefender: page.usage?.defender ?? null,
     ...groupCategories(page.categories, groups),
   };
 }

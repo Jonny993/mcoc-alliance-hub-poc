@@ -92,6 +92,12 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
+      # Stats, relics and the recommended relics; fills tags the wiki lacks.
+      - name: Import champion stats and relics
+        run: pnpm --filter @mcoc/game-data import:gg
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
   e2e:
     name: End-to-end tests
     needs: migrate
