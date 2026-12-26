@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import type { ChampionRowContent } from "@mcoc/ui/champion-row";
 import { ChampionSearch } from "@mcoc/ui/champion-search";
@@ -16,7 +17,7 @@ import {
 } from "@mcoc/ui/dialog";
 
 import { FormDialog } from "@mcoc/ui/form-dialog";
-import { Globe, Pencil, Plus, Trash2 } from "lucide-react";
+import { Globe, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
 
 import {
@@ -164,18 +165,16 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
         <Feedback state={deleteState} />
         {canEdit && (
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" size="sm" loading={pending}>
+            <Button type="submit" variant="primary" loading={pending}>
               Save season
             </Button>
-            <Button
+            <ActionButton
+              action="remove"
+              label="Delete season"
               type="button"
-              variant="danger"
-              size="sm"
               className="ml-auto"
               onClick={() => setDeleting(true)}
-            >
-              <Trash2 aria-hidden /> Delete season
-            </Button>
+            />
           </div>
         )}
       </form>
@@ -268,7 +267,7 @@ export function StartSeason({
   return (
     <>
       <Button variant="primary" size="sm" onClick={() => setOpenDialog(true)}>
-        <Plus aria-hidden /> Start a season
+        New Season
       </Button>
       <FormDialog
         open={openDialog}
@@ -477,13 +476,19 @@ export function GlobalEditor({
         </h3>
         {canEdit && (
           <div className="ml-auto flex gap-2">
-            <Button size="sm" onClick={() => setEditing(true)}>
-              <Pencil aria-hidden /> {global ? "Edit" : "Add"}
-            </Button>
+            <ActionButton
+              action={global ? "edit" : "add"}
+              label={global ? "Edit" : "Add"}
+              size="sm"
+              onClick={() => setEditing(true)}
+            />
             {global && (
-              <Button size="sm" variant="danger" onClick={() => setRemoving(true)}>
-                <Trash2 aria-hidden /> Remove
-              </Button>
+              <ActionButton
+                action="remove"
+                label="Remove"
+                size="sm"
+                onClick={() => setRemoving(true)}
+              />
             )}
           </div>
         )}

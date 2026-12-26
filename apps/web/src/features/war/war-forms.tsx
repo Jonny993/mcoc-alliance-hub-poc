@@ -1,6 +1,7 @@
 "use client";
 
 import { MAX_WAR_BANS, WAR_RESULTS, type WarResult } from "@mcoc/db/schema";
+import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import {
@@ -16,7 +17,7 @@ import {
 } from "@mcoc/ui/dialog";
 import { FormDialog } from "@mcoc/ui/form-dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
-import { Lock, LockOpen, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
+import { CirclePlus, Lock, LockOpen, Settings2, Trash2 } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
@@ -99,7 +100,7 @@ export function OpenWar({
   return (
     <>
       <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
-        <Plus aria-hidden /> Open {nextLabel}
+        <CirclePlus aria-hidden /> Open {nextLabel}
       </Button>
       <FormDialog
         open={open}
@@ -351,14 +352,18 @@ function TierCard({
   return (
     <div className="border-line flex flex-col gap-1 rounded-md border p-3">
       <div className="flex items-center gap-2">
-        <h4 className="heading text-[14px] font-bold">Tier {settings.tier}</h4>
+        <h4 className="heading text-[14px] font-bold whitespace-nowrap">Tier {settings.tier}</h4>
         <span className="text-small text-fg-muted">
           {settings.fixedBanIds.length} fixed + up to {MAX_WAR_BANS} bans per war
         </span>
         {canEdit && (
-          <Button size="sm" className="ml-auto" onClick={() => setEditing(true)}>
-            <Pencil aria-hidden /> Edit
-          </Button>
+          <ActionButton
+            action="edit"
+            label="Edit"
+            size="sm"
+            className="ml-auto"
+            onClick={() => setEditing(true)}
+          />
         )}
       </div>
       <p className="text-small text-fg-muted">

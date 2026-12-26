@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import { championClassLabels, championInitials } from "@mcoc/ui/champion-card";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
@@ -314,16 +315,15 @@ export function EntryDialog({
               <Button>{entry ? "Cancel" : "Close"}</Button>
             </DialogClose>
             {entry && (
-              <Button
-                variant="danger"
+              <ActionButton
+                action="remove"
+                label="Remove"
                 className="ml-auto"
                 onClick={() => {
                   onOpenChange(false);
                   onRemove(entry);
                 }}
-              >
-                <Trash2 aria-hidden /> Remove
-              </Button>
+              />
             )}
           </DialogFooter>
         </DialogForm>

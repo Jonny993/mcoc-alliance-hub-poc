@@ -16,7 +16,7 @@ import {
   DialogTrigger,
 } from "@mcoc/ui/dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { CirclePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import {
@@ -122,7 +122,7 @@ export function AddMemberDialog({
           setOpen(true);
         }}
       >
-        <Plus aria-hidden />
+        <CirclePlus aria-hidden />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="md:w-[min(92vw,560px)]">

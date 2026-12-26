@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@mcoc/ui/button";
+import { ActionButton } from "@mcoc/ui/action-button";
 import {
   Dialog,
   DialogContent,
@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
-import { Plus } from "lucide-react";
+
 import { useState } from "react";
 
 import { CreateAllianceForm } from "@/features/alliance/forms";
@@ -18,9 +18,7 @@ export function AddAlliance() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <Plus aria-hidden /> Add alliance
-      </Button>
+      <ActionButton action="add" label="Add alliance" onClick={() => setOpen(true)} />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="md:w-[min(92vw,480px)]">
           <DialogHeader>

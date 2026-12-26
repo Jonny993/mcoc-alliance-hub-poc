@@ -2,6 +2,7 @@
 
 import type { AllianceMember } from "@mcoc/db/schema";
 import { Badge } from "@mcoc/ui/badge";
+import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import {
   Dialog,
@@ -14,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
-import { Copy, Link2, Unlink, UserCheck, UserMinus, UserPlus, Plus, X } from "lucide-react";
+import { Copy, Link2, Unlink, UserCheck, UserMinus, Plus, X } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import { inviteLifetimesInDays, inviteStatus } from "@/features/auth/invite-token";
@@ -331,9 +332,7 @@ function NewPlayer({ account, allianceId }: { account: AccountRow; allianceId: n
   );
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <UserPlus aria-hidden /> New player
-      </Button>
+      <ActionButton action="add" label="New player" onClick={() => setOpen(true)} />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="md:w-[min(92vw,560px)]">
           <DialogForm action={action}>
