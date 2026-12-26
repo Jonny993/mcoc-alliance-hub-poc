@@ -667,14 +667,14 @@ export interface DetailsRelicSpec {
 /** The relic picture, hidden when there is none or it fails to load. */
 function RelicArt({ url }: { url?: string | null | undefined }) {
   const [failed, setFailed] = useState(false);
-  if (!url || failed) return <span aria-hidden className="size-16 shrink-0" />;
+  if (!url || failed) return <span aria-hidden className="size-[92px] shrink-0" />;
   return (
     <img
       src={url}
       alt=""
       loading="lazy"
       onError={() => setFailed(true)}
-      className="size-16 shrink-0 object-contain"
+      className="size-[92px] shrink-0 object-contain"
     />
   );
 }
@@ -713,7 +713,7 @@ function relicTiles(relic: DetailsRelicSpec): { name: string; iconUrl: string; c
 export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] }) {
   if (relics.length === 0) return null;
   return (
-    <ul aria-label="Recommended relics" className="flex flex-wrap gap-x-5 gap-y-3">
+    <ul aria-label="Recommended relics" className="flex flex-wrap gap-x-4 gap-y-4">
       {relics.map((relic, index) => {
         const tiles = relicTiles(relic);
         return (
@@ -725,12 +725,12 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
             <span className="relative">
               <RelicArt url={relic.imageUrl} />
               {index === 0 && (
-                <span className="bg-accent text-micro text-bg absolute -top-1 -left-1 rounded-sm px-1 font-bold">
+                <span className="bg-accent text-micro text-bg absolute top-0 left-0 rounded-sm px-1 font-bold">
                   Best
                 </span>
               )}
             </span>
-            <span className="flex flex-col gap-1">
+            <span className="flex flex-col justify-center gap-1">
               {tiles.map((tile) => (
                 <span
                   key={tile.name}
