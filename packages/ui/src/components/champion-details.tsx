@@ -103,7 +103,7 @@ export function ChampionDetails({
   useEffect(() => {
     const bar = chips.current;
     const chip = bar?.querySelector<HTMLElement>('[aria-current="true"]');
-    if (!bar || !chip) return;
+    if (!bar || !chip || bar.scrollWidth <= bar.clientWidth) return;
     const barBox = bar.getBoundingClientRect();
     const chipBox = chip.getBoundingClientRect();
     const left = chipBox.left - barBox.left + bar.scrollLeft;
