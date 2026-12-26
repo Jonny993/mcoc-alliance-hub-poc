@@ -15,14 +15,18 @@ import {
   hasActiveFilters,
   hasChangedFilters,
   noRosterFilters,
+  naturalDirection,
   parseRosterParams,
   rosterFacets,
   rosterQuery,
+  rosterSortKeys,
+  rosterSortLabels,
   sortRoster,
   type RosterQueryInput,
 } from "@/features/roster/filters";
 import { ButtonLink } from "@/features/shared/button-link";
 import { ActionLink } from "@/features/shared/action-link";
+import { SortChips, SortReset } from "@/features/shared/sort-chips";
 import { defaultAscensionLimits } from "@/features/game/limits";
 import { getAscensionLimits } from "@/features/game/queries";
 import { MemberSelect } from "@/features/roster/member-select";
@@ -33,6 +37,7 @@ import { getChampionOptions, getRoster } from "@/features/roster/queries";
 import { RosterBoard } from "@/features/roster/roster-board";
 import { needsVerification } from "@/features/roster/import-merge";
 import { formatPrestige, playerPrestige } from "@/features/roster/prestige";
+import { FilterRow } from "@/features/roster/filter-row";
 import { RosterFilterChips } from "@/features/roster/filter-chips";
 import type { ChampionOption, RosterCardData } from "@/features/roster/types";
 
@@ -226,6 +231,15 @@ export default async function RosterPage({
             facets={facets}
             verifyCount={verifyCount}
           />
+          <FilterRow label="Sort" wrap action={<SortReset href={link({ sort: undefined })} />}>
+            <SortChips
+              keys={rosterSortKeys}
+              labels={rosterSortLabels}
+              sort={sort}
+              natural={naturalDirection}
+              hrefFor={(next) => link({ sort: next })}
+            />
+          </FilterRow>
         </section>
       )}
 
