@@ -102,7 +102,10 @@ export function ChampionRefs({
               portraitUrl={ref.portraitUrl}
               imageUrl={ref.imageUrl}
             />
-            <span className="text-control text-fg min-w-0 flex-1 leading-5">{ref.name}</span>
+            {/* One line on a phone, so every row is as high as the next: the portrait tells who it is. */}
+            <span className="text-control text-fg min-w-0 flex-1 leading-5 max-md:truncate">
+              {ref.name}
+            </span>
           </Link>
         </li>
       ))}

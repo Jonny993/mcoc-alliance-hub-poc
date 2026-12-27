@@ -33,6 +33,9 @@ test("filters relics by class and type", async ({ page }) => {
   const names = await page.locator('[data-slot="champion-card"] h3').allTextContents();
   expect(names.length).toBeGreaterThan(2);
   for (const name of names) expect(name).toContain("Battlecast");
+  // One ability and two attributes each.
+  for (const boosts of await page.getByRole("list", { name: "Effects" }).all())
+    await expect(boosts.getByRole("listitem")).toHaveCount(3);
 });
 
 test("a relic leads to its champions, and a champion back to its relics", async ({ page }) => {

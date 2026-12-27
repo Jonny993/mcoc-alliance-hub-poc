@@ -11,6 +11,11 @@ import {
   type SortDirection,
 } from "@/lib/multi-sort";
 
+export interface RelicBoost {
+  name: string;
+  icon: string | null;
+}
+
 /** A relic as the list needs it; the texts come with the details. */
 export interface RelicSummary {
   /** Identifier in the source, used in links. */
@@ -21,7 +26,9 @@ export interface RelicSummary {
   /** Null when it is open to every class. */
   championClass: ChampionClass | null;
   /** The two stats of a Statcast (main, second), or the abilities of a Battlecast. */
-  abilities: { name: string; icon: string | null }[];
+  abilities: RelicBoost[];
+  /** What it gives at its highest rarity, for the card: see `relicBoosts`. */
+  boosts: RelicBoost[];
   rarities: number[];
   releaseDate: string | null;
   /** Prestige at the highest rarity and rank it has; null when the source does not know it. */
@@ -33,12 +40,27 @@ export interface RelicSummary {
 export const isStatcast = (relic: { relicType: string }) =>
   relic.relicType.toLowerCase() === "statcast";
 
-export const relicSorts = ["type", "prestige", "picked", "released", "name"] as const;
+/**
+ * The boosts of a relic at its highest rarity. A Statcast has its two stats. A Battlecast has three
+ * places, one ability and two attributes, to fill from a longer list: the ones most often
+ * recommended to champions are shown, in the source's order when they are even.
+ */
+export function relicBoosts(
+  relic: { relicType: string; abilities: RelicBoost[]; attributes: RelicBoost[] },
+  timesPicked: (name: string) => number,
+): RelicBoost[] {
+  if (isStatcast(relic)) return relic.abilities;
+  const top = (list: RelicBoost[], places: number) =>
+    [...list].sort((a, b) => timesPicked(b.name) - timesPicked(a.name)).slice(0, places);
+  return [...top(relic.abilities, 1), ...top(relic.attributes, 2)];
+}
+
+export const relicSorts = ["prestige", "type", "picked", "released", "name"] as const;
 export type RelicSort = (typeof relicSorts)[number];
 export type RelicSortCriterion = SortCriterion<RelicSort>;
 export const relicSortLabels: Record<RelicSort, string> = {
-  type: "Type",
   prestige: "Prestige",
+  type: "Type",
   picked: "Most picked",
   released: "Newest",
   name: "Name",
@@ -50,7 +72,6 @@ export function relicNaturalDirection(key: RelicSort): SortDirection {
 }
 
 export const defaultRelicSort: readonly RelicSortCriterion[] = [
-  { key: "type", direction: "asc" },
   { key: "prestige", direction: "desc" },
 ];
 
@@ -178,7 +199,7 @@ export function filterRelics(
 ): { relics: RelicSummary[]; facets: RelicFacets } {
   const found = filters.query
     ? searchByName(all, filters.query, (relic) =>
-        [relic.name, ...relic.abilities.map((ability) => ability.name)].join(" "),
+        [relic.name, ...[...relic.abilities, ...relic.boosts].map(({ name }) => name)].join(" "),
       )
     : [...all];
   const without = (skipped: FilterKey) =>
@@ -250,7 +271,7 @@ export function sortRelics(
     relic.championClass ? classDisplayOrder.indexOf(relic.championClass) : classDisplayOrder.length;
   return sortByCriteria(
     relics,
-    [...sort, { key: "prestige", direction: "desc" }],
+    [...sort, ...defaultRelicSort],
     {
       type: (a, b) => a.relicType.localeCompare(b.relicType),
       prestige: (a, b) => (a.topPrestige ?? -1) - (b.topPrestige ?? -1),

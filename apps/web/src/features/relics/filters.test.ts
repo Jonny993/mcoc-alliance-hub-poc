@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { filterRelics, parseRelicParams, relicQuery, type RelicSummary } from "./filters";
+import {
+  filterRelics,
+  parseRelicParams,
+  relicBoosts,
+  relicQuery,
+  type RelicSummary,
+} from "./filters";
 
 const relic = (sourceId: number, extra: Partial<RelicSummary>): RelicSummary => ({
   sourceId,
@@ -12,6 +18,7 @@ const relic = (sourceId: number, extra: Partial<RelicSummary>): RelicSummary => 
     { name: "Armor", icon: "armor" },
     { name: "Critical Rating", icon: "precision" },
   ],
+  boosts: [],
   rarities: [5, 6, 7],
   releaseDate: "2025-08-13",
   topPrestige: 3400,
@@ -48,13 +55,42 @@ const all = [
 const ids = (filters: Parameters<typeof filterRelics>[1]) =>
   filterRelics(all, filters).relics.map((entry) => entry.sourceId);
 
-describe("filterRelics", () => {
-  it("puts Battlecasts before Statcasts, then the highest prestige and the most recommended", () => {
-    expect(ids({})).toEqual([3, 2, 1, 4]);
+describe("relicBoosts", () => {
+  const boost = (name: string) => ({ name, icon: null });
+  const names = (relicType: string, picked: Record<string, number>) =>
+    relicBoosts(
+      {
+        relicType,
+        abilities: ["Clobber", "Stubborn"].map(boost),
+        attributes: ["Regen Up", "Resist Up", "Resist Down"].map(boost),
+      },
+      (name) => picked[name] ?? 0,
+    ).map(({ name }) => name);
+
+  it("fills the three places of a Battlecast with the most recommended", () => {
+    expect(names("Battlecast", { Stubborn: 4, "Resist Down": 15, "Resist Up": 8 })).toEqual([
+      "Stubborn",
+      "Resist Down",
+      "Resist Up",
+    ]);
   });
 
-  it("leaves the type out when another order is chosen, unknown prestige last", () => {
-    expect(ids({ sort: [{ key: "prestige", direction: "desc" }] })).toEqual([2, 1, 3, 4]);
+  it("takes the first ones when nothing is recommended", () => {
+    expect(names("Battlecast", {})).toEqual(["Clobber", "Regen Up", "Resist Up"]);
+  });
+
+  it("keeps the two stats of a Statcast", () => {
+    expect(names("Statcast", { "Regen Up": 9 })).toEqual(["Clobber", "Stubborn"]);
+  });
+});
+
+describe("filterRelics", () => {
+  it("puts the highest prestige first, then the most recommended, unknown values last", () => {
+    expect(ids({})).toEqual([2, 1, 3, 4]);
+  });
+
+  it("sorts by type, then by prestige", () => {
+    expect(ids({ sort: [{ key: "type", direction: "asc" }] })).toEqual([3, 2, 1, 4]);
     expect(ids({ sort: [{ key: "type", direction: "desc" }] })).toEqual([2, 1, 4, 3]);
   });
 

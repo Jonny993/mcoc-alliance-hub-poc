@@ -15,7 +15,14 @@ import { championPortraitUrl, effectIconUrl } from "@/lib/assets";
 import { db } from "@/lib/db";
 import type { ChampionRefView } from "@/features/catalog/queries";
 
-import type { RelicSummary } from "./filters";
+import { relicBoosts, type RelicBoost, type RelicSummary } from "./filters";
+
+/** Name and icon of the effects in a column, without their texts. */
+const boostsOf = (column: typeof relics.abilities | typeof relics.attributes) =>
+  sql<RelicBoost[]>`coalesce((
+    select jsonb_agg(jsonb_build_object('name', effect ->> 'name', 'icon', effect ->> 'icon') order by place)
+    from jsonb_array_elements(${column}) with ordinality as list(effect, place)
+  ), '[]'::jsonb)`;
 
 /** The whole list without the texts: a few KB, enough to filter, sort and count. */
 async function readRelics(): Promise<RelicSummary[]> {
@@ -26,10 +33,17 @@ async function readRelics(): Promise<RelicSummary[]> {
       image: relics.image,
       relicType: relics.relicType,
       championClass: relics.championClass,
-      abilities: sql<RelicSummary["abilities"]>`coalesce((
-        select jsonb_agg(jsonb_build_object('name', effect ->> 'name', 'icon', effect ->> 'icon') order by place)
-        from jsonb_array_elements(${relics.abilities}) with ordinality as list(effect, place)
-      ), '[]'::jsonb)`,
+      abilities: boostsOf(relics.abilities),
+      attributes: boostsOf(relics.attributes),
+      // How many champions each effect is recommended for, by name.
+      picked: sql<Record<string, number>>`coalesce((
+        select jsonb_object_agg(name, times) from (
+          select pick as name, count(*)::int as times
+          from ${championRelics}, jsonb_array_elements_text(to_jsonb(${championRelics.picks})) as pick
+          where ${championRelics.relicId} = ${relics.id}
+          group by pick
+        ) as counts
+      ), '{}'::jsonb)`,
       rarities: relics.rarities,
       releaseDate: relics.releaseDate,
       // Stored lowest first: the last one is the highest rarity and rank.
@@ -42,10 +56,13 @@ async function readRelics(): Promise<RelicSummary[]> {
     .orderBy(asc(relics.name));
   // An empty table is a missing import, not something to remember for an hour.
   if (rows.length === 0) throw new Error("no relics imported");
-  return rows;
+  return rows.map(({ attributes, picked, ...relic }) => ({
+    ...relic,
+    boosts: relicBoosts({ ...relic, attributes }, (name) => picked[name] ?? 0),
+  }));
 }
 
-const cachedRelics = unstable_cache(readRelics, ["relics-list-v1"], { revalidate: 3600 });
+const cachedRelics = unstable_cache(readRelics, ["relics-list-v2"], { revalidate: 3600 });
 
 /**
  * Every relic. The data changes once a week, so the deployed app reads it from the database at

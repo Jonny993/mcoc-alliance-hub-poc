@@ -283,10 +283,10 @@ export default async function RelicsPage({ searchParams }: PageProps<"/commons/r
           ) : (
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
               {relics.slice(0, show).map((relic) => {
-                const effects = relic.abilities.map((ability) => ({
-                  name: isStatcast(relic) ? shortStat(ability.name) : ability.name,
-                  icon: ability.icon ?? undefined,
-                  iconUrl: iconUrl(ability.icon),
+                const effects = relic.boosts.map((boost) => ({
+                  name: isStatcast(relic) ? shortStat(boost.name) : boost.name,
+                  icon: boost.icon ?? undefined,
+                  iconUrl: iconUrl(boost.icon),
                 }));
                 return (
                   <li key={relic.sourceId}>
