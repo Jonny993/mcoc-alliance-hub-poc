@@ -285,9 +285,9 @@ try {
 await writeFile(`${relicsDir}manifest.json`, `${JSON.stringify(relicManifest, null, 2)}\n`);
 console.warn(`Relic art in ${relicsDir}: ${relicManifest.filter((e) => e.file).length} files.`);
 
-// Icons of abilities, immunities, stat focus and the stat rows: white SVGs named in the same
+// Icons of abilities, immunities, stat focus, the stat rows and the relic striker: white SVGs named in the same
 // mcoc.gg lists the effects are imported from.
-const iconNames = new Set<string>(Object.values(STAT_ICONS));
+const iconNames = new Set<string>([...Object.values(STAT_ICONS), "striker"]);
 for (const file of ["abilities", "immunities", "focus", "relics_abilities", "relics_attributes"]) {
   // The relic lists name the icon `icon`, the others `class`.
   const key = file.startsWith("relics_") ? "icon" : "class";

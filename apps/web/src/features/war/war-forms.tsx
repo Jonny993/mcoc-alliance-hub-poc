@@ -18,8 +18,9 @@ import {
 } from "@mcoc/ui/dialog";
 import { FormDialog } from "@mcoc/ui/form-dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
+import { Switch } from "@mcoc/ui/switch";
 import { CirclePlus, Lock, LockOpen, Settings2, Trash2 } from "lucide-react";
-import { useActionState, useState, useTransition } from "react";
+import { startTransition, useActionState, useState, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
 import {
@@ -31,7 +32,9 @@ import {
   submit,
 } from "@/features/defense/season-forms";
 
-import { deleteWar, openWar, reopenWar, saveTierSettings, updateWar } from "./actions";
+import { saveTierSettings } from "@/features/calendar/actions";
+
+import { deleteWar, openWar, reopenWar, updateWar } from "./actions";
 import { warResultLabels, type TierSettingsView, type WarView } from "./types";
 
 const TIERS = [1, 2, 3] as const;
@@ -66,6 +69,29 @@ function ResultField({
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/** The tier and the opponent of a war, on one row at every width. */
+function OpponentFields({ tier, tag, name }: { tier: number; tag?: string; name?: string }) {
+  return (
+    <div className="grid grid-cols-[4.5rem_6.5rem_1fr] gap-2">
+      <Field label="Tier">
+        <NativeSelect name="tier" defaultValue={tier}>
+          {TIERS.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
+      <Field label="Opposing tag">
+        <Input name="opponentTag" maxLength={10} defaultValue={tag} autoComplete="off" />
+      </Field>
+      <Field label="Opposing alliance">
+        <Input name="opponent" maxLength={60} defaultValue={name} autoComplete="off" />
+      </Field>
+    </div>
   );
 }
 
@@ -108,7 +134,7 @@ export function OpenWar({
         open={open}
         onClose={() => setOpen(false)}
         title={`Open ${nextLabel}`}
-        description="The tier is the one of the previous war: change it if the alliance moved up or down. It applies to the three battlegroups."
+        description="The tier is the one of the previous war: change it if the alliance moved up or down. It applies to the three battlegroups. The players are then asked whether they joined the attack."
         submitLabel="Open war"
         pending={pending}
         feedback={!shown.ok && <Feedback state={shown} />}
@@ -133,21 +159,7 @@ export function OpenWar({
             defaultValue={last.result}
           />
         )}
-        <Field label="Tier">
-          <NativeSelect name="tier" defaultValue={defaultTier}>
-            {TIERS.map((tier) => (
-              <option key={tier} value={tier}>
-                Tier {tier}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
-        <Field label="Opposing tag (optional)">
-          <Input name="opponentTag" maxLength={10} placeholder="Tag" autoComplete="off" />
-        </Field>
-        <Field label="Opposing alliance (optional)">
-          <Input name="opponent" maxLength={60} placeholder="Alliance name" autoComplete="off" />
-        </Field>
+        <OpponentFields tier={defaultTier} />
       </FormDialog>
     </>
   );
@@ -211,6 +223,17 @@ export function ReopenWar({
   );
 }
 
+const pad = (value: number) => String(value).padStart(2, "0");
+const clockTime = (at: Date) => `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+
+/** The instant of a clock time on the day of another one, on this device. */
+function onDayOf(day: Date, time: string): string {
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  const at = new Date(day);
+  at.setHours(hours, minutes, 0, 0);
+  return at.toISOString();
+}
+
 /** Edits the tier, opponent and opposing bans of a war, and deletes it (after a confirmation). */
 export function WarSettings({
   war,
@@ -224,6 +247,8 @@ export function WarSettings({
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  // The end as a time of this device's clock, when the form is opened.
+  const [endTime, setEndTime] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [state, action, pending] = useActionState(
     async (previous: DefenseActionState, data: FormData) => {
@@ -246,42 +271,57 @@ export function WarSettings({
   if (!canEdit) return null;
   return (
     <>
-      <Button size="sm" onClick={() => setEditing(true)}>
+      <Button
+        size="sm"
+        onClick={() => {
+          setEndTime(war.attackEndsAt ? clockTime(war.attackEndsAt) : "");
+          setEditing(true);
+        }}
+      >
         <Settings2 aria-hidden /> Settings
       </Button>
       <FormDialog
         open={editing}
         onClose={() => setEditing(false)}
         title={`${label} settings`}
-        description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are set in War season."
+        description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are the same for every alliance."
         pending={pending}
         feedback={!shown.ok && <Feedback state={shown} />}
-        onSubmit={(event) => submit(event, action)}
+        extraAction={
+          <ActionButton action="remove" label="Delete" onClick={() => setDeleting(true)} />
+        }
+        onSubmit={(event) => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          const time = String(data.get("endsTime") ?? "");
+          // Only this device knows its time zone, so it says which instant the time means.
+          const changed = time !== endTime || data.has("keepEndTime");
+          data.set(
+            "endsAt",
+            war.attackEndsAt && time && changed ? onDayOf(war.attackEndsAt, time) : "",
+          );
+          startTransition(() => action(data));
+        }}
       >
         <input type="hidden" name="warId" value={war.id} />
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Tier">
-            <NativeSelect name="tier" defaultValue={war.tier}>
-              {TIERS.map((tier) => (
-                <option key={tier} value={tier}>
-                  Tier {tier}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field label="Opposing tag (optional)">
-            <Input
-              name="opponentTag"
-              maxLength={10}
-              defaultValue={war.opponentTag}
-              autoComplete="off"
-            />
-          </Field>
-          <Field label="Opposing alliance">
-            <Input name="opponent" maxLength={60} defaultValue={war.opponent} autoComplete="off" />
-          </Field>
-        </div>
+        <OpponentFields tier={war.tier} tag={war.opponentTag} name={war.opponent} />
         <ResultField name="result" label="Result" defaultValue={war.result} />
+        {war.attackEndsAt && (
+          <div className="grid grid-cols-[1fr_auto] items-end gap-4">
+            <Field label="Attack ends at">
+              <Input type="time" name="endsTime" defaultValue={endTime} />
+            </Field>
+            <div className="flex flex-col items-center gap-1">
+              <span id="keep-end-time" className="text-small text-fg-muted">
+                Next wars
+              </span>
+              {/* As tall as the field beside it. */}
+              <span className="min-h-touch-target flex items-center">
+                <Switch name="keepEndTime" aria-labelledby="keep-end-time" />
+              </span>
+            </div>
+          </div>
+        )}
         <ChampionSetField
           catalog={catalog}
           defaultIds={war.bannedIds}
@@ -289,15 +329,6 @@ export function WarSettings({
           label="Banned by the opponent"
           max={MAX_WAR_BANS}
         />
-        <Button
-          type="button"
-          variant="danger"
-          size="sm"
-          className="self-start"
-          onClick={() => setDeleting(true)}
-        >
-          <Trash2 aria-hidden /> Delete {label}
-        </Button>
       </FormDialog>
 
       <Dialog open={deleting} onOpenChange={setDeleting}>
@@ -328,14 +359,14 @@ export function WarSettings({
   );
 }
 
-/** Fixed bans and ban-immune champions of one tier, in War season. */
+/** Fixed bans and ban-immune champions of one tier, of a period. */
 function TierCard({
-  seasonId,
+  periodId,
   settings,
   catalog,
   canEdit,
 }: {
-  seasonId: number;
+  periodId: number;
   settings: TierSettingsView;
   catalog: readonly CatalogChampion[];
   canEdit: boolean;
@@ -386,7 +417,7 @@ function TierCard({
         feedback={!shown.ok && <Feedback state={shown} />}
         onSubmit={(event) => submit(event, action)}
       >
-        <input type="hidden" name="seasonId" value={seasonId} />
+        <input type="hidden" name="periodId" value={periodId} />
         <input type="hidden" name="tier" value={settings.tier} />
         <ChampionSetField
           catalog={catalog}
@@ -406,12 +437,12 @@ function TierCard({
 }
 
 export function TierSettingsEditor({
-  seasonId,
+  periodId,
   tiers,
   catalog,
   canEdit,
 }: {
-  seasonId: number;
+  periodId: number;
   tiers: readonly TierSettingsView[];
   catalog: readonly CatalogChampion[];
   canEdit: boolean;
@@ -423,13 +454,13 @@ export function TierSettingsEditor({
     >
       <h3 className="heading text-[15px] font-bold">Bans per tier</h3>
       <p className="text-small text-fg-muted">
-        Fixed bans and ban-immune champions of each tier. A war takes them from its tier; the next
-        season starts with a copy.
+        Fixed bans and ban-immune champions of each tier. The same for every alliance. A war takes
+        them from its tier; the next period starts with a copy.
       </p>
       {tiers.map((settings) => (
         <TierCard
-          key={`${seasonId}-${settings.tier}`}
-          seasonId={seasonId}
+          key={`${periodId}-${settings.tier}`}
+          periodId={periodId}
           settings={settings}
           catalog={catalog}
           canEdit={canEdit}

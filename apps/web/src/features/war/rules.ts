@@ -1,4 +1,5 @@
 import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
+import { ATTACK_HOURS } from "@mcoc/game-data/calendar";
 
 import { exportName } from "@/features/defense/types";
 import { pickableChampions } from "@/features/defense/rules";
@@ -362,4 +363,48 @@ export function canReach(nodes: readonly WarNodeView[], memberId: number, node: 
     .filter((n) => n.attacker?.memberId === memberId && n.node !== node)
     .map((n) => n.node);
   return !routeConflicts([...others, node]).has(node);
+}
+
+/** The attack times of a war, from the time an officer reads as left in the game. */
+export function timesFromRemaining(
+  war: { attackStartedAt: Date | null },
+  hours: number,
+  minutes: number,
+  now = new Date(),
+): { attackStartedAt: Date; attackEndsAt: Date } {
+  const attackEndsAt = new Date(now.getTime() + (hours * 60 + minutes) * 60_000);
+  return {
+    attackStartedAt:
+      war.attackStartedAt ?? new Date(attackEndsAt.getTime() - ATTACK_HOURS * 3_600_000),
+    attackEndsAt,
+  };
+}
+
+/**
+ * The time until an instant in whole hours and minutes, to the nearest minute so that the seconds
+ * since it was typed do not change it; undefined once it has passed.
+ */
+export function remaining(end: Date, now: Date): { hours: number; minutes: number } | undefined {
+  const ms = end.getTime() - now.getTime();
+  if (ms <= 0) return undefined;
+  const total = Math.max(1, Math.round(ms / 60_000));
+  return { hours: Math.floor(total / 60), minutes: total % 60 };
+}
+
+/** "4h 42m" until an instant, as the game counts down; undefined once it has passed. */
+export function timeLeft(end: Date, now: Date): string | undefined {
+  const left = remaining(end, now);
+  if (!left) return undefined;
+  const { hours, minutes } = left;
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
+/** The latest war whose attack is over, when nobody has recorded how it went. */
+export function warAwaitingResult<
+  T extends { number: number; result: unknown; attackEndsAt: Date | null },
+>(wars: readonly T[], now: Date): T | undefined {
+  const [latest] = wars
+    .filter((war) => war.attackEndsAt !== null && war.attackEndsAt <= now)
+    .sort((a, b) => b.number - a.number);
+  return latest && !latest.result ? latest : undefined;
 }

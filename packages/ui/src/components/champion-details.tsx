@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -10,11 +11,14 @@ import {
 } from "react";
 
 import { cn } from "../lib/cn";
+import { focusTints } from "../lib/focus-tints";
 import { ChampionAvatar } from "./champion-avatar";
 import { classColor, type ChampionClass } from "./champion-card";
 import { Chip } from "./chip";
-import { HintPopover } from "./hint-popover";
 import { ClassIcon } from "./class-icon";
+import { IconChip, RelicArt } from "./effect-icon";
+import { HintPopover } from "./hint-popover";
+import { SignatureSlider } from "./signature-slider";
 
 export interface DetailsSectionSpec {
   /** Anchor of the section and key of its jump chip. */
@@ -28,7 +32,8 @@ export interface DetailsSectionSpec {
 }
 
 export interface ChampionDetailsProps {
-  championClass: ChampionClass;
+  /** Null for something open to every class (a relic): neutral colour, no class icon. */
+  championClass: ChampionClass | null;
   /** The name, as a `DialogTitle` when the details sit in a dialog (it labels the dialog). */
   title: ReactNode;
   /** One line under the name, as a `DialogDescription`: class, rarity, alignment. */
@@ -41,6 +46,12 @@ export interface ChampionDetailsProps {
   sections: DetailsSectionSpec[];
   /** Pinned under the scrolling area: previous and next champion. */
   footer?: ReactNode;
+  /** Before the name, for example a `BackButton` to where the person came from. */
+  back?: ReactNode;
+  /** Names what is shown on the scrolling area, so the app can tell one card from another. */
+  scrollKey?: string;
+  /** Where the body starts, to reopen a card where it was left. Read when it mounts. */
+  initialScroll?: number | undefined;
   className?: string;
 }
 
@@ -48,7 +59,7 @@ const isShown = (content: ReactNode) =>
   content !== null && content !== undefined && content !== false;
 
 /**
- * Details of one champion: a header and a row of jump chips that stay in view, a scrolling body
+ * Details of one champion (or relic): a header and a row of jump chips that stay in view, a scrolling body
  * made of sections, and a footer. The chips follow the scroll and jump to a section on tap.
  * Content comes in through props, so the same layout serves the catalog and any later place that
  * shows a champion. Meant to fill a `DialogContent` (or any flex column of fixed height).
@@ -61,6 +72,9 @@ export function ChampionDetails({
   facts,
   sections,
   footer,
+  back,
+  scrollKey,
+  initialScroll,
   className,
 }: ChampionDetailsProps) {
   const shown = sections.filter((section) => isShown(section.content));
@@ -83,6 +97,12 @@ export function ChampionDetails({
       }
     setActive(current);
   }, [ids]);
+
+  // Before the effect below reads the position, so the right chip is lit from the start.
+  const startAt = useRef(initialScroll);
+  useLayoutEffect(() => {
+    if (scroller.current && startAt.current) scroller.current.scrollTop = startAt.current;
+  }, []);
 
   useEffect(() => {
     const root = scroller.current;
@@ -132,12 +152,15 @@ export function ChampionDetails({
   return (
     <div
       data-slot="champion-details"
-      data-class={championClass}
+      data-class={championClass ?? undefined}
       style={{ "--cls": classColor(championClass) } as CSSProperties}
       className={cn("flex min-h-0 flex-1 flex-col", className)}
     >
       <header className="border-line flex shrink-0 items-center gap-3 border-b py-3 pr-14 pl-4 max-md:pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-5">
-        <ClassIcon championClass={championClass} size={14} className="rounded-[5px]" />
+        {back}
+        {championClass && (
+          <ClassIcon championClass={championClass} size={14} className="rounded-[5px]" />
+        )}
         <div className="flex min-w-0 flex-col">
           {title}
           {description}
@@ -163,7 +186,12 @@ export function ChampionDetails({
         </nav>
       )}
 
-      <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div
+        ref={scroller}
+        data-slot="details-body"
+        data-scroll-key={scrollKey}
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 p-4 md:grid-cols-[minmax(0,180px)_minmax(0,1fr)] md:p-5 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
           {(hero || facts) && (
             <div className="flex items-stretch gap-3 md:sticky md:top-0 md:flex-col md:self-start">
@@ -312,42 +340,6 @@ export interface DetailsStat {
   iconUrl?: string | undefined;
 }
 
-/** A white icon on a small dark chip, so it reads on every theme. */
-function IconChip({
-  url,
-  className,
-  championClass,
-  tint,
-}: {
-  url: string | undefined | null;
-  className?: string;
-  championClass?: ChampionClass | undefined;
-  /** A fixed gradient and border (the stat focus colours) instead of the class colour. */
-  tint?: FocusTint | undefined;
-}) {
-  const [failed, setFailed] = useState(false);
-  if (!url || failed) return null;
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-md",
-        tint && "border",
-        className,
-      )}
-      style={
-        tint
-          ? { background: `linear-gradient(${tint.from}, ${tint.to})`, borderColor: tint.to }
-          : {
-              background: `color-mix(in srgb, ${championClass ? classColor(championClass) : "#4a5170"} 30%, #0b0e1a)`,
-            }
-      }
-    >
-      <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} className="size-3/4" />
-    </span>
-  );
-}
-
 /** Seven segments, filled from the left by `fill`: the bar mcoc.gg uses for each stat. */
 function SegmentBar({ fill, tone, label }: { fill: number; tone: DetailsTone; label: string }) {
   const percent = Math.round(Math.min(1, Math.max(0, fill)) * 100);
@@ -413,29 +405,6 @@ export function DetailsStats({
     </ul>
   );
 }
-
-interface FocusTint {
-  from: string;
-  to: string;
-}
-
-/** The colour of each stat focus tile, as mcoc.gg paints them (top, bottom of the gradient). */
-const focusTints: Record<string, FocusTint> = {
-  precision: { from: "#675818", to: "#d3b844" },
-  cruelty: { from: "#675818", to: "#d3b844" },
-  pierce: { from: "#511a61", to: "#ac46c9" },
-  physicalresist: { from: "#16632b", to: "#1b953f" },
-  special: { from: "#581649", to: "#992e7f" },
-  armor: { from: "#07545d", to: "#1194a3" },
-  protection: { from: "#0a441b", to: "#105e27" },
-  glance: { from: "#582113", to: "#99452d" },
-  energyresist: { from: "#442a50", to: "#84509c" },
-  bulwark: { from: "#093817", to: "#15af44" },
-  criticalpen: { from: "#133c4a", to: "#2c9ec4" },
-  energypen: { from: "#582113", to: "#99452d" },
-  physicalpen: { from: "#582113", to: "#99452d" },
-  adrenaline: { from: "#0d5b42", to: "#47a98a" },
-};
 
 export interface DetailsFocusRow {
   /** "Attack" or "Defense". */
@@ -665,31 +634,8 @@ export interface DetailsRelicSpec {
   picks?: readonly string[] | undefined;
   /** The relic art, when the app has it. */
   imageUrl?: string | null | undefined;
-}
-
-/** The relic picture on a round, class-coloured backdrop; the art may stand out of the circle. */
-function RelicArt({ url }: { url?: string | null | undefined }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <span
-      aria-hidden
-      className="relative block size-20 shrink-0 rounded-full border-2 border-[var(--cls)]"
-      style={{
-        background:
-          "radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--cls) 38%, var(--surface)) 0%, var(--surface) 100%)",
-      }}
-    >
-      {url && !failed && (
-        <img
-          src={url}
-          alt=""
-          loading="lazy"
-          onError={() => setFailed(true)}
-          className="absolute inset-0 size-full scale-[1.12] object-contain"
-        />
-      )}
-    </span>
-  );
+  /** At the end of the relic's card, for example a link to its details. */
+  action?: ReactNode;
 }
 
 /** Colour of a tile, as a CSS background and its border. */
@@ -753,6 +699,7 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
                     <p className="heading text-[15px] leading-5 font-bold">{relic.name}</p>
                     <p className="text-caption text-fg-muted">{relic.type}</p>
                     {relic.striker && <p className="text-small mt-1">{relic.striker}</p>}
+                    {relic.action && <div className="mt-2">{relic.action}</div>}
                   </div>
                 }
               >
@@ -780,6 +727,8 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
                           {tile.description.replace(/([.!%])(?=[A-Z][a-z]+: )/g, "$1\n")}
                         </p>
                       )}
+                      {/* The icons are as easy to tap as the picture: both lead to the relic. */}
+                      {relic.action && <div className="mt-2">{relic.action}</div>}
                     </div>
                   }
                 >
@@ -1089,25 +1038,13 @@ export function DetailsPrestige({ entries }: { entries: readonly DetailsPrestige
         </div>
       )}
       <div className="border-line bg-surface-2 rounded-card flex flex-col gap-2 border p-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-caption text-fg-muted">Signature {level}</span>
-          <span
-            aria-live="polite"
-            className="text-accent-ink text-2xl font-bold tabular-nums"
-            data-testid="prestige-value"
-          >
-            {entry.values[level]!.toLocaleString("en-US")}
-          </span>
-        </div>
-        <input
-          type="range"
-          aria-label="Signature level"
-          min={0}
+        <SignatureSlider
+          level={level}
           max={maxSignature}
-          step={1}
-          value={level}
-          onChange={(event) => setSignature(Number(event.target.value))}
-          className="accent-accent h-8 w-full cursor-pointer"
+          onChange={setSignature}
+          value={
+            <span data-testid="prestige-value">{entry.values[level]!.toLocaleString("en-US")}</span>
+          }
         />
       </div>
       <ul className="border-line divide-line rounded-card divide-y overflow-hidden border">

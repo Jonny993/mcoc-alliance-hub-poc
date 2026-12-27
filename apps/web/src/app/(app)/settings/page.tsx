@@ -6,6 +6,7 @@ import { PageTitle } from "@mcoc/ui/page-title";
 import { AccountSummary } from "@/features/auth/account-summary";
 import { SignInMethods } from "@/features/auth/sign-in-methods";
 import { InstallCard } from "@/features/install/install-card";
+import { NotificationSettings } from "@/features/notifications/notification-settings";
 import { Credits } from "@/features/settings/credits";
 import { formatBuildInfo } from "@/features/settings/build-info";
 import { ThemePicker } from "@/features/settings/theme-picker";
@@ -49,6 +50,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           error={typeof error === "string" ? error : undefined}
         />
       )}
+      <NotificationSettings />
       <InstallCard />
       <ThemePicker />
       <p className="text-small text-fg-muted">The theme is saved on this device.</p>

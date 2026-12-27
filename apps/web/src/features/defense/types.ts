@@ -87,7 +87,8 @@ export function championStats(stats: {
 
 export function seasonLabel(season: Pick<SeasonView, "number" | "kind">): string {
   return season.kind === "off_season"
-    ? `Off season after ${season.number}`
+    ? // Kabam names it after the season it leads to.
+      `Pre-Season ${season.number + 1}`
     : `Season ${season.number}`;
 }
 

@@ -3,17 +3,22 @@
 import { ChevronDown, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { BottomNav, NavRail, Sidebar, type NavItem } from "@mcoc/ui/app-nav";
 import { Logo } from "@mcoc/ui/logo";
 
 import { InstallButton } from "@/features/install/install-button";
+import { BellButton } from "@/features/notifications/bell-button";
+import { useNoticeCounts, WAITING_LABEL } from "@/features/notifications/notice-counts";
 import { appLogoVariant } from "@/lib/brand";
 
+import { BackArrow, TrackBack } from "./back-navigation";
 import { NavLink } from "./nav-link";
+import { slugInPath, type ShellAlliance } from "./open-alliance";
 import { bottomItems, isShown, moreIds, navGroups, sectionIdForPath } from "./navigation";
 import { sectionHref } from "@/features/alliance/slug";
+import { mayPlan } from "@/features/auth/access-rules";
 
 function RailSettingsLink({ active }: { active: boolean }) {
   return (
@@ -43,10 +48,11 @@ function Brand() {
  */
 export function AppShell({
   children,
-  allianceName,
-  allianceSlug,
+  allianceName: nameAtLoad,
+  allianceSlug: slugAtLoad,
+  alliances = [],
   showAdmin = false,
-  showPlanning = false,
+  showPlanning: planningAtLoad = false,
   canSwitch = false,
   sidebarAccount,
 }: {
@@ -55,6 +61,8 @@ export function AppShell({
   allianceName?: string | undefined;
   /** Address of the alliance, for the links to its sections. */
   allianceSlug?: string | undefined;
+  /** Every alliance the viewer can enter, to follow the address from one to another. */
+  alliances?: readonly ShellAlliance[] | undefined;
   /** There is more than one alliance to choose from, or one to add. */
   canSwitch?: boolean;
   /** The hub admin sees the Admin section. */
@@ -65,10 +73,27 @@ export function AppShell({
   sidebarAccount?: ReactNode;
 }) {
   const pathname = usePathname();
+  // The shell is rendered once, on the first page: from then on the address says which alliance is
+  // open, and a shared page (Champions, Settings) keeps the last one.
+  const inPath = slugInPath(alliances, pathname);
+  const [lastSlug, setLastSlug] = useState(slugAtLoad);
+  if (inPath && inPath !== lastSlug) setLastSlug(inPath);
+  const open = alliances.find((alliance) => alliance.slug === (inPath ?? lastSlug));
+  const allianceSlug = open?.slug ?? slugAtLoad;
+  const allianceName = open?.name ?? nameAtLoad;
+  const showPlanning = open ? showAdmin || mayPlan(open.role) : planningAtLoad;
   const current = sectionIdForPath(pathname);
+  const { waiting } = useNoticeCounts().counts;
+  const badge = waiting > 0 ? { count: waiting, label: WAITING_LABEL } : undefined;
+  // With somebody waiting, Members opens on them.
   const inAlliance = (entry: NavItem) => ({
     ...entry,
-    href: sectionHref(allianceSlug, entry.href),
+    href: sectionHref(
+      allianceSlug,
+      entry.id === "members" && badge ? `${entry.href}?tab=invites` : entry.href,
+    ),
+    // On phone Members is inside More.
+    ...(entry.id === "members" || entry.id === "more" ? { badge } : {}),
   });
   const groups = navGroups
     .map((group) => ({
@@ -113,8 +138,11 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="border-line flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-2.5 md:border-b md:px-6 md:pt-3.5 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            {/* The sidebar has the logo from desktop up. */}
-            <Logo variant={appLogoVariant} size={32} className="shrink-0 lg:hidden" />
+            <TrackBack />
+            {/* The arrow takes the place of the logo; from desktop up the sidebar has the logo. */}
+            <BackArrow
+              fallback={<Logo variant={appLogoVariant} size={32} className="shrink-0 lg:hidden" />}
+            />
             <div className="flex min-w-0 flex-col">
               <span className="text-caption text-fg-muted">MCOC Alliance HUB</span>
               {canSwitch ? (
@@ -131,7 +159,10 @@ export function AppShell({
               )}
             </div>
           </div>
-          <InstallButton />
+          <div className="flex shrink-0 items-center gap-2">
+            <InstallButton />
+            <BellButton />
+          </div>
         </header>
 
         <main className="flex flex-1 flex-col px-4 pt-2 pb-[calc(var(--spacing-nav-bottom)+env(safe-area-inset-bottom)/2+1.5rem)] md:px-6 md:pt-6 md:pb-8 lg:px-8">

@@ -30,7 +30,7 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 
 import { Loader } from "@mcoc/ui/loader";
 
@@ -60,6 +60,7 @@ export function DefenseBoard({
   defenders,
   canEdit,
   nodeEffects,
+  notifyAction,
   defenseGlobal,
   globalIcon,
 }: {
@@ -73,6 +74,8 @@ export function DefenseBoard({
   canEdit: boolean;
   /** Effects of every node of the season's tier. */
   nodeEffects: Record<number, readonly { title: string; effect: string }[]>;
+  /** The button that tells the players about this plan, for who can send it. */
+  notifyAction?: ReactNode;
   defenseGlobal: GlobalView | undefined;
   /** URL of the original "global" marker. */
   globalIcon: string;
@@ -194,6 +197,7 @@ export function DefenseBoard({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          {notifyAction}
           {canEdit && (
             <Button
               size="sm"

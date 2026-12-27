@@ -45,3 +45,30 @@ export function SeasonBadge({
     </span>
   );
 }
+
+export interface CountBadgeProps extends Omit<ComponentProps<"span">, "children"> {
+  /** Nothing is shown for 0; more than 99 reads "99+". */
+  count: number;
+  /** What is counted, for screen readers: "waiting to be linked". */
+  label: string;
+}
+
+/** How many things need attention, on a menu entry or on the corner of an icon button. */
+export function CountBadge({ count, label, className, ...props }: CountBadgeProps) {
+  if (count <= 0) return null;
+  return (
+    <span
+      data-slot="count-badge"
+      className={cn(
+        "rounded-pill bg-accent text-on-accent inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center px-1 text-[11px] leading-none font-bold tabular-nums",
+        className,
+      )}
+      {...props}
+    >
+      <span aria-hidden>{count > 99 ? "99+" : count}</span>
+      <span className="sr-only">
+        , {count} {label}
+      </span>
+    </span>
+  );
+}

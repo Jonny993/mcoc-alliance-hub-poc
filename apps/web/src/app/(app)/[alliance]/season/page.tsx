@@ -2,13 +2,19 @@ import { PageTitle } from "@mcoc/ui/page-title";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
+import { loadPeriods, periodAt, periodOrder } from "@mcoc/game-data/calendar";
+
 import { getAlliance } from "@/features/alliance/queries";
+import { isHubAdmin } from "@/features/alliance/permissions";
 import { requirePlanner } from "@/features/auth/guard";
+import { Participation } from "@/features/calendar/participation";
+import { ensureCalendar } from "@/features/calendar/sync";
 import { canPlanDefense } from "@/features/defense/permissions";
 import {
   getChampionCatalog,
   getKnownTags,
   getSeasonGlobals,
+  getSeasonPeriod,
   getSeasons,
   type SeasonGlobals,
 } from "@/features/defense/queries";
@@ -16,6 +22,8 @@ import { GlobalEditor, SeasonSettings, StartSeason } from "@/features/defense/se
 import { seasonLabel } from "@/features/defense/types";
 import { getTierSettings } from "@/features/war/queries";
 import { TierSettingsEditor } from "@/features/war/war-forms";
+
+import { db } from "@/lib/db";
 
 export const metadata: Metadata = { title: "War season" };
 export const dynamic = "force-dynamic";
@@ -36,15 +44,35 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
   try {
     const overview = await getAlliance();
     if (overview) {
+      await ensureCalendar(overview.alliance);
       const seasons = await getSeasons(overview.alliance.id);
       const current = seasons.find((s) => !s.closed) ?? seasons[0];
-      const [globals, tags, catalog, tiers] = await Promise.all([
+      const [globals, tags, catalog, tiers, period] = await Promise.all([
         current ? getSeasonGlobals(current.id) : Promise.resolve<SeasonGlobals>({}),
         getKnownTags(),
         getChampionCatalog(),
         current ? getTierSettings(current.id) : Promise.resolve([]),
+        current ? getSeasonPeriod(current.id) : undefined,
       ]);
-      data = { seasons, current, globals, tags, catalog, tiers };
+      const { playsSeason, playsOffSeason } = overview.alliance;
+      const onNow = periodAt(await loadPeriods(db()), new Date());
+      /** Typed by hand past the one going on: nothing opens until it is corrected. */
+      const ahead =
+        current && !current.closed && onNow && periodOrder(current) > periodOrder(onNow)
+          ? onNow
+          : undefined;
+      data = {
+        ahead,
+        seasons,
+        current,
+        globals,
+        tags,
+        catalog,
+        tiers,
+        period,
+        playsSeason,
+        playsOffSeason,
+      };
     }
   } catch (error) {
     console.error("Season admin unavailable", error);
@@ -68,7 +96,10 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
   }
 
   const canEdit = await canPlanDefense();
-  const { seasons, current, globals, tags, catalog, tiers } = data;
+  const hubAdmin = await isHubAdmin();
+  const { seasons, current, globals, tags, catalog, tiers, period, ahead } = data;
+  /** Its dates come from the game calendar: nothing to type here. */
+  const onCalendar = Boolean(period?.startsOn) && !ahead;
   const open = seasons.find((s) => !s.closed);
   const past = seasons.filter((s) => s.id !== current?.id);
 
@@ -76,7 +107,7 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
     <Shell>
       {!canEdit && (
         <p className="rounded-card border-line bg-surface text-small text-fg-muted border p-3">
-          Only officers can change the war season.
+          Only officers can change which wars the alliance plays.
         </p>
       )}
       <section
@@ -91,45 +122,62 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
             )}
           </h2>
           <div className="ml-auto shrink-0">
-            <StartSeason latest={current} open={open} canEdit={canEdit} />
+            <StartSeason latest={current} open={open} canEdit={hubAdmin && !onCalendar} />
           </div>
         </div>
-        {current ? (
-          <SeasonSettings key={current.id} season={current} canEdit={canEdit} />
-        ) : (
-          <p className="text-body text-fg-muted">
-            Start the first season to plan its defense. Starting the next one closes the open one
-            and copies its defense and globals.
+        {ahead && (
+          <p role="alert" className="text-small text-danger">
+            The game calendar says this is {seasonLabel(ahead)}. Wars do not open by themselves
+            until the hub admin corrects the number.
           </p>
+        )}
+        {!current ? (
+          <p className="text-body text-fg-muted">
+            The first season starts by itself when the game calendar says so.
+          </p>
+        ) : onCalendar ? (
+          <p className="text-small text-fg-muted">
+            {current.startsOn} → {current.endsOn ?? "?"} · {current.plannedWars} wars. The dates
+            follow the game calendar, the same for every alliance.
+            {canEdit && (
+              <>
+                {" "}
+                <Link data-back href="/commons/game-settings" className="text-accent-ink underline">
+                  Globals and bans are in Game settings
+                </Link>
+              </>
+            )}
+          </p>
+        ) : (
+          <SeasonSettings key={current.id} season={current} canEdit={hubAdmin} />
         )}
       </section>
 
-      {current && (
+      <Participation
+        playsSeason={data.playsSeason}
+        playsOffSeason={data.playsOffSeason}
+        canEdit={canEdit}
+      />
+
+      {current && period && (
         <>
-          <GlobalEditor
-            key={`defense-${current.id}`}
-            seasonId={current.id}
-            side="defense"
-            global={globals.defense}
-            tags={tags}
-            catalog={catalog}
-            canEdit={canEdit && !current.closed}
-          />
-          <GlobalEditor
-            key={`attack-${current.id}`}
-            seasonId={current.id}
-            side="attack"
-            global={globals.attack}
-            tags={tags}
-            catalog={catalog}
-            canEdit={canEdit && !current.closed}
-          />
+          {(["defense", "attack"] as const).map((side) => (
+            <GlobalEditor
+              key={`${side}-${period.id}`}
+              periodId={period.id}
+              side={side}
+              global={globals[side]}
+              tags={tags}
+              catalog={catalog}
+              canEdit={false}
+            />
+          ))}
           <TierSettingsEditor
-            key={`tiers-${current.id}`}
-            seasonId={current.id}
+            key={`tiers-${period.id}`}
+            periodId={period.id}
             tiers={tiers}
             catalog={catalog}
-            canEdit={canEdit && !current.closed}
+            canEdit={false}
           />
         </>
       )}
@@ -143,6 +191,7 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
             {past.map((season) => (
               <li key={season.id}>
                 <Link
+                  data-back
                   href={{ pathname: `/${slug}/defense` as Route, query: { season: season.id } }}
                   className="border-line hover:border-accent-ink text-small flex items-center justify-between rounded-md border px-3 py-2"
                 >

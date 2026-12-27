@@ -54,7 +54,11 @@ export default async function AdminPage() {
         />
         <p className="text-small text-fg-muted">
           Players and invites are in{" "}
-          <Link href={`/${alliance.slug}/members` as Route} className="text-accent-ink underline">
+          <Link
+            data-back
+            href={`/${alliance.slug}/members` as Route}
+            className="text-accent-ink underline"
+          >
             Members &amp; invites
           </Link>
           .

@@ -16,6 +16,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { getAccess } from "@/features/auth/access";
+import { allianceTitle } from "./title";
 import { db } from "@/lib/db";
 
 export interface AllianceOverview {
@@ -51,8 +52,7 @@ export async function getAllianceName(): Promise<string | undefined> {
   try {
     const overview = await getAlliance();
     if (!overview) return undefined;
-    const { name, tag } = overview.alliance;
-    return tag ? `[${tag}] ${name}` : name;
+    return allianceTitle(overview.alliance.tag, overview.alliance.name);
   } catch (error) {
     console.error("Alliance name unavailable", error);
     return undefined;
@@ -178,4 +178,26 @@ export async function getDisabledMembers(allianceId: number): Promise<DisabledMe
 /** Every member row an alliance has, disabled ones included: an alliance with any is kept. */
 export async function countAllMembers(allianceId: number): Promise<number> {
   return db().$count(allianceMembers, eq(allianceMembers.allianceId, allianceId));
+}
+
+export interface DeletedAlliance {
+  id: number;
+  name: string;
+  tag: string;
+  archivedAt: Date;
+}
+
+/** The deleted alliances, the latest first. Only for the hub admin: the caller checks. */
+export async function getDeletedAlliances(): Promise<DeletedAlliance[]> {
+  const rows = await db()
+    .select({
+      id: alliances.id,
+      name: alliances.name,
+      tag: alliances.tag,
+      archivedAt: alliances.archivedAt,
+    })
+    .from(alliances)
+    .where(isNotNull(alliances.archivedAt))
+    .orderBy(desc(alliances.archivedAt));
+  return rows.flatMap(({ archivedAt, ...row }) => (archivedAt ? [{ ...row, archivedAt }] : []));
 }

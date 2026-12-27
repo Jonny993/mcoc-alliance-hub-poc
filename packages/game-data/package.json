@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./war": "./src/war/index.ts",
-    "./prestige": "./src/prestige/index.ts"
+    "./prestige": "./src/prestige/index.ts",
+    "./calendar": "./src/calendar/index.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -20,7 +21,8 @@
     "import:prestige": "tsx scripts/import-prestige.ts",
     "assets:backup": "tsx scripts/backup-assets.ts",
     "assets:optimize": "tsx scripts/optimize-assets.ts",
-    "assets:upload": "tsx scripts/upload-assets.ts"
+    "assets:upload": "tsx scripts/upload-assets.ts",
+    "import:calendar": "tsx scripts/import-calendar.ts"
   },
   "dependencies": {
     "@mcoc/db": "workspace:*",

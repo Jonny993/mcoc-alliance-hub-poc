@@ -22,6 +22,13 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   return { id, name, image: image ?? null, email, emailVerified };
 }
 
+/** The id of the sign-in of this request, or null. */
+export async function getSessionId(): Promise<string | null> {
+  if (!authEnabled()) return null;
+  const session = await auth().api.getSession({ headers: await headers() });
+  return session?.session.id ?? null;
+}
+
 /** Public address of the app, for links that leave it (invites). */
 export async function appOrigin(): Promise<string> {
   const configured = process.env.BETTER_AUTH_URL;

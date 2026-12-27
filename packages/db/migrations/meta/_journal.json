@@ -211,6 +211,62 @@
       "when": 1798298944700,
       "tag": "0029_prestige_max",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798331201677,
+      "tag": "0031_relic_release_and_prestige",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798365251443,
+      "tag": "0032_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798378119342,
+      "tag": "0033_attack_reminder",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798378589769,
+      "tag": "0034_game_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798383354807,
+      "tag": "0035_attack_end_confirmed",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798383953275,
+      "tag": "0036_number_off_season_wars",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798384200616,
+      "tag": "0037_archived_alliances",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798400569227,
+      "tag": "0038_muted_alliances",
+      "breakpoints": true
     }
   ]
 }

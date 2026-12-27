@@ -16,6 +16,9 @@ import { GlobalMark } from "@mcoc/ui/global-mark";
 import { loadDefensePage } from "@/features/defense/queries";
 import { SeasonImport } from "@/features/defense/season-import";
 import { seasonLabel } from "@/features/defense/types";
+import { NotifyPlan } from "@/features/notifications/notify-plan";
+import { getPlanSummary } from "@/features/notifications/plans";
+import { WarPushNotice } from "@/features/notifications/war-push-notice";
 import { globalIconUrl } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "Defense" };
@@ -63,7 +66,7 @@ export default async function DefensePage({
     return shell(
       <Notice>
         No season has been started yet. Start one in{" "}
-        <Link href={`/${slug}/season` as Route} className="text-accent-ink underline">
+        <Link data-back href={`/${slug}/season` as Route} className="text-accent-ink underline">
           War season
         </Link>{" "}
         to plan its defense.
@@ -86,6 +89,7 @@ export default async function DefensePage({
   } = data;
   // Only the open season can be planned; past seasons are there to look at.
   const canEdit = (await canPlanDefense()) && !season.closed;
+  const planGroups = canEdit ? await getPlanSummary("defense-plan", season.id) : null;
   const here = defenders.filter((defender) => defender.battlegroup === battlegroup);
   const href = (query: { season?: number; bg?: number }) => ({
     pathname: `/${slug}/defense` as Route,
@@ -101,6 +105,7 @@ export default async function DefensePage({
       {params.bg !== undefined && (
         <RememberBattlegroup value={rememberedValue(memberId, battlegroup)} />
       )}
+      <WarPushNotice />
       {!(await canPlanDefense()) && <Notice>Only officers can change the defense.</Notice>}
       {canEdit && <MovedNotice moved={moved} />}
       {season.closed && (
@@ -183,6 +188,17 @@ export default async function DefensePage({
         defenders={here}
         canEdit={canEdit}
         nodeEffects={nodeEffects}
+        notifyAction={
+          planGroups && (
+            <NotifyPlan
+              kind="defense-plan"
+              id={season.id}
+              label={seasonLabel(season)}
+              battlegroup={battlegroup}
+              groups={planGroups}
+            />
+          )
+        }
         defenseGlobal={globals.defense}
         globalIcon={globalIconUrl()}
       />

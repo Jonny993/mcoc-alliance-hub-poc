@@ -125,11 +125,9 @@ async function hasSeasonTables(): Promise<boolean> {
   return rows.length > 0;
 }
 
-/** Whether `season_globals` has the hand-picked champions column. */
-async function hasGlobalChampions(): Promise<boolean> {
-  const rows = await sql`
-    select 1 from information_schema.columns
-    where table_name = 'season_globals' and column_name = 'champion_ids'`;
+/** Whether the shared game calendar exists (added by a later migration). */
+async function hasGameCalendar(): Promise<boolean> {
+  const rows = await sql`select 1 from information_schema.tables where table_name = 'game_globals'`;
   return rows.length > 0;
 }
 
@@ -178,21 +176,17 @@ async function buildSnapshot(): Promise<Snapshot | undefined> {
              planned_wars as "plannedWars", current_tier as "currentTier",
              closed_at::text as "closedAt"
       from seasons where alliance_id = ${allianceId} order by created_at, id`) as never;
-    snapshot.globals = (
-      (await hasGlobalChampions())
-        ? await sql`
-          select s.number as "seasonNumber", s.kind::text as "seasonKind", g.side::text as side,
-                 g.name, g.tag, g.lines,
-                 array(select c.slug from champions c where c.id = any(g.champion_ids)
-                       order by c.slug) as "championSlugs"
-          from season_globals g join seasons s on s.id = g.season_id
-          where s.alliance_id = ${allianceId} order by s.id, g.side`
-        : await sql`
-          select s.number as "seasonNumber", s.kind::text as "seasonKind", g.side::text as side,
-                 g.name, g.tag, g.lines
-          from season_globals g join seasons s on s.id = g.season_id
-          where s.alliance_id = ${allianceId} order by s.id, g.side`
-    ) as never;
+    if (await hasGameCalendar()) {
+      snapshot.globals = (await sql`
+        select s.number as "seasonNumber", s.kind::text as "seasonKind", g.side::text as side,
+               g.name, g.tag, g.lines,
+               array(select c.slug from champions c where c.id = any(g.champion_ids)
+                     order by c.slug) as "championSlugs"
+        from game_globals g
+        join game_periods p on p.id = g.period_id
+        join seasons s on s.number = p.number and s.kind = p.kind
+        where s.alliance_id = ${allianceId} order by s.id, g.side`) as never;
+    }
     snapshot.defenders = (await sql`
       select s.number as "seasonNumber", s.kind::text as "seasonKind", d.battlegroup, d.node,
              m.in_game_name as member, c.slug, d.stars
@@ -221,28 +215,24 @@ async function restoreSeasons(snapshot: Snapshot, allianceId: number): Promise<v
     from jsonb_to_recordset(${JSON.stringify(snapshot.seasons)}::jsonb)
       as s(number int, kind text, "startsOn" text, "endsOn" text, "plannedWars" smallint,
            "currentTier" smallint, "closedAt" text)`;
+  // Globals are shared by all alliances: those already there are kept.
   const globalRows = JSON.stringify(snapshot.globals ?? []);
-  if (await hasGlobalChampions()) {
+  if (await hasGameCalendar()) {
     await sql`
-      insert into season_globals (season_id, side, name, tag, lines, champion_ids)
-      select s.id, g.side::global_side, g.name, g.tag,
+      insert into game_periods (number, kind)
+      select distinct number, kind from seasons where alliance_id = ${allianceId}
+      on conflict (number, kind) do nothing`;
+    await sql`
+      insert into game_globals (period_id, side, name, tag, lines, champion_ids)
+      select p.id, g.side::global_side, g.name, g.tag,
              array(select jsonb_array_elements_text(g.lines)),
              array(select c.id from champions c
                    where c.slug in (select jsonb_array_elements_text(coalesce(g."championSlugs", '[]'::jsonb))))
       from jsonb_to_recordset(${globalRows}::jsonb)
         as g("seasonNumber" int, "seasonKind" text, side text, name text, tag text, lines jsonb,
              "championSlugs" jsonb)
-      join seasons s on s.alliance_id = ${allianceId} and s.number = g."seasonNumber"
-        and s.kind::text = g."seasonKind"`;
-  } else {
-    await sql`
-      insert into season_globals (season_id, side, name, tag, lines)
-      select s.id, g.side::global_side, g.name, g.tag,
-             array(select jsonb_array_elements_text(g.lines))
-      from jsonb_to_recordset(${globalRows}::jsonb)
-        as g("seasonNumber" int, "seasonKind" text, side text, name text, tag text, lines jsonb)
-      join seasons s on s.alliance_id = ${allianceId} and s.number = g."seasonNumber"
-        and s.kind::text = g."seasonKind"`;
+      join game_periods p on p.number = g."seasonNumber" and p.kind::text = g."seasonKind"
+      on conflict (period_id, side) do nothing`;
   }
   const defenders = await sql`
     insert into season_defenders (season_id, battlegroup, node, member_id, champion_id, stars)

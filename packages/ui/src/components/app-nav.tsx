@@ -1,6 +1,7 @@
 import type { ComponentType, ElementType, ReactNode } from "react";
 
 import { cn } from "../lib/cn";
+import { CountBadge } from "./badge";
 
 export interface NavItem {
   id: string;
@@ -10,6 +11,8 @@ export interface NavItem {
   /** Short label for the bottom bar and the tablet rail. */
   shortLabel?: string;
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  /** Something behind this entry needs attention. `label` is for screen readers. */
+  badge?: { count: number; label: string } | undefined;
 }
 
 export interface NavGroup {
@@ -38,19 +41,31 @@ function NavLink({
   linkAs: Link = "a",
   className,
   short,
+  row,
 }: {
   item: NavItem;
   current?: string | undefined;
   linkAs?: LinkLike | undefined;
   className: string;
   short?: boolean;
+  /** Icon and label side by side: the count goes at the end instead of on the icon. */
+  row?: boolean;
 }) {
   const Icon = item.icon;
   const active = item.id === current;
   return (
     <Link href={item.href} className={className} aria-current={active ? "page" : undefined}>
       <Icon aria-hidden className="size-[22px] shrink-0" />
-      <span className="truncate">{short ? (item.shortLabel ?? item.label) : item.label}</span>
+      <span className="max-w-full truncate">
+        {short ? (item.shortLabel ?? item.label) : item.label}
+      </span>
+      {item.badge && (
+        <CountBadge
+          {...item.badge}
+          // Over the icon it takes no room, so the entry looks the same with and without it.
+          className={row ? "ml-auto" : "absolute top-1 left-1/2 ml-1.5"}
+        />
+      )}
     </Link>
   );
 }
@@ -79,7 +94,7 @@ export function BottomNav({
           current={current}
           linkAs={linkAs}
           short
-          className="text-caption text-fg-muted aria-[current=page]:text-accent-ink flex h-14 flex-col items-center justify-center gap-0.5"
+          className="text-caption text-fg-muted aria-[current=page]:text-accent-ink relative flex h-14 flex-col items-center justify-center gap-0.5"
         />
       ))}
     </nav>
@@ -111,7 +126,7 @@ export function NavRail({
             current={current}
             linkAs={linkAs}
             short
-            className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-md text-[11px] font-medium"
+            className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink relative flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-md text-[11px] font-medium"
           />
         )),
       )}
@@ -150,6 +165,7 @@ export function Sidebar({
                 item={item}
                 current={current}
                 linkAs={linkAs}
+                row
                 className="text-fg hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink [&_svg]:text-fg-muted aria-[current=page]:[&_svg]:text-accent-ink flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] aria-[current=page]:font-semibold [&_svg]:size-[18px]"
               />
             ))}
