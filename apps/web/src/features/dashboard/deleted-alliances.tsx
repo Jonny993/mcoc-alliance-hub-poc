@@ -22,7 +22,8 @@ export function DeletedAlliances({ rows }: { rows: readonly DeletedAlliance[] })
   return (
     <section aria-label="Deleted alliances" className="flex flex-col gap-2">
       <h2 className="heading text-fg text-[17px] font-bold">Deleted alliances</h2>
-      <ul className="rounded-card border-line bg-surface border [&>li:last-child]:border-b-0">
+      {/* Each as wide as the card of an active alliance. */}
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {rows.map((row) => (
           <DeletedRow key={row.id} row={row} />
         ))}
@@ -50,7 +51,7 @@ function DeletedRow({ row }: { row: DeletedAlliance }) {
   return (
     <>
       <ListRow
-        className="px-4"
+        className="rounded-card bg-surface border px-4"
         title={label}
         meta={
           <>

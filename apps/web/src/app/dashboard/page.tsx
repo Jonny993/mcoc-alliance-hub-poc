@@ -85,62 +85,65 @@ export default async function DashboardPage() {
         // As wide as the card of an alliance.
         <GameCard className="md:w-[calc(50%-0.5rem)]" />
       )}
-      {failed ? (
-        <p role="alert" className="rounded-card border-line bg-surface text-fg-muted border p-4">
-          The alliances are not available right now. Try again in a moment.
-        </p>
-      ) : alliances.length === 0 ? (
-        <p className="rounded-card border-line bg-surface text-fg-muted border p-4">
-          There is no alliance yet. Add the first one.
-        </p>
-      ) : (
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {alliances.map((alliance) => (
-            <li
-              key={alliance.id}
-              className="rounded-card border-line bg-surface flex flex-col gap-4 border p-5"
-            >
-              <div className="flex items-center gap-3">
-                {alliance.tag && (
-                  <span className="border-line bg-surface-2 text-fg flex h-12 min-w-12 items-center justify-center rounded-md border px-2 text-[14px] font-bold">
-                    {alliance.tag}
-                  </span>
-                )}
-                <h2 className="heading text-fg min-w-0 flex-1 truncate text-[20px] font-bold">
-                  {alliance.name}
-                </h2>
-              </div>
-              <dl className="flex gap-6">
-                {alliance.playsAs && (
-                  <div>
-                    <dt className="text-caption text-fg-muted">You play as</dt>
-                    <dd className="text-body-strong text-fg">{alliance.playsAs}</dd>
-                  </div>
-                )}
-                <div>
-                  <dt className="text-caption text-fg-muted">Role</dt>
-                  <dd>
-                    <Badge tone="outline">{roleLabels[alliance.role]}</Badge>
-                  </dd>
+      <section aria-label="Active alliances" className="flex flex-col gap-2">
+        <h2 className="heading text-fg text-[17px] font-bold">Active alliances</h2>
+        {failed ? (
+          <p role="alert" className="rounded-card border-line bg-surface text-fg-muted border p-4">
+            The alliances are not available right now. Try again in a moment.
+          </p>
+        ) : alliances.length === 0 ? (
+          <p className="rounded-card border-line bg-surface text-fg-muted border p-4">
+            There is no alliance yet. Add the first one.
+          </p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {alliances.map((alliance) => (
+              <li
+                key={alliance.id}
+                className="rounded-card border-line bg-surface flex flex-col gap-4 border p-5"
+              >
+                <div className="flex items-center gap-3">
+                  {alliance.tag && (
+                    <span className="border-line bg-surface-2 text-fg flex h-12 min-w-12 items-center justify-center rounded-md border px-2 text-[14px] font-bold">
+                      {alliance.tag}
+                    </span>
+                  )}
+                  <h2 className="heading text-fg min-w-0 flex-1 truncate text-[20px] font-bold">
+                    {alliance.name}
+                  </h2>
                 </div>
-              </dl>
-              {waiting.has(alliance.id) && (
-                <Button asChild className="border-accent-ink self-start">
-                  <Link href={`/${alliance.slug}/members?tab=invites` as Route}>
-                    <UserPlus aria-hidden /> {waiting.get(alliance.id)} waiting to join
-                  </Link>
-                </Button>
-              )}
-              <div className="border-line flex items-center justify-between gap-3 border-t pt-4">
-                <span className="text-small text-fg-muted flex items-center gap-1.5">
-                  <Users aria-hidden className="size-4" /> {alliance.memberCount} members
-                </span>
-                <EnterAllianceButton slug={alliance.slug} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+                <dl className="flex gap-6">
+                  {alliance.playsAs && (
+                    <div>
+                      <dt className="text-caption text-fg-muted">You play as</dt>
+                      <dd className="text-body-strong text-fg">{alliance.playsAs}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt className="text-caption text-fg-muted">Role</dt>
+                    <dd>
+                      <Badge tone="outline">{roleLabels[alliance.role]}</Badge>
+                    </dd>
+                  </div>
+                </dl>
+                {waiting.has(alliance.id) && (
+                  <Button asChild className="border-accent-ink self-start">
+                    <Link href={`/${alliance.slug}/members?tab=invites` as Route}>
+                      <UserPlus aria-hidden /> {waiting.get(alliance.id)} waiting to join
+                    </Link>
+                  </Button>
+                )}
+                <div className="border-line flex items-center justify-between gap-3 border-t pt-4">
+                  <span className="text-small text-fg-muted flex items-center gap-1.5">
+                    <Users aria-hidden className="size-4" /> {alliance.memberCount} members
+                  </span>
+                  <EnterAllianceButton slug={alliance.slug} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <DeletedAlliances rows={deleted} />
     </main>
   );
