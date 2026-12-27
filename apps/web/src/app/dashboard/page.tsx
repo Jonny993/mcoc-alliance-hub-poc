@@ -8,8 +8,10 @@ import { redirect } from "next/navigation";
 
 import { getMyAlliances, getViewer, type MyAlliance } from "@/features/auth/access";
 import { EnterAllianceButton } from "@/features/alliance/enter-alliance-button";
+import { getDeletedAlliances } from "@/features/alliance/queries";
 import { UserMenu } from "@/features/auth/user-menu";
 import { AddAlliance } from "@/features/dashboard/add-alliance";
+import { DeletedAlliances } from "@/features/dashboard/deleted-alliances";
 import { BellButton } from "@/features/notifications/bell-button";
 import { NoticeCountsProvider } from "@/features/notifications/notice-counts";
 import { getNoticeCounts, getWaitingByAlliance } from "@/features/notifications/queries";
@@ -40,12 +42,13 @@ export default async function DashboardPage() {
     if (only && alliances.length === 1) redirect(`/${only.slug}/war` as Route);
   }
 
-  const [waiting, counts] = await Promise.all([
+  const [waiting, counts, deleted] = await Promise.all([
     // Only where the viewer can link them to a player.
     getWaitingByAlliance(
       alliances.filter((alliance) => alliance.role !== "member").map((alliance) => alliance.id),
     ).catch(() => new Map<number, number>()),
     getNoticeCounts(),
+    viewer.hubAdmin ? getDeletedAlliances().catch(() => []) : [],
   ]);
 
   // The in-game name, when it is the same in every alliance the person plays in.
@@ -133,6 +136,7 @@ export default async function DashboardPage() {
           ))}
         </ul>
       )}
+      <DeletedAlliances rows={deleted} />
     </main>
   );
 }

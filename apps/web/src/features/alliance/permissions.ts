@@ -3,7 +3,7 @@ import "server-only";
 import { allianceAccounts, allianceInvites, allianceMembers } from "@mcoc/db/schema";
 import { and, eq, isNotNull } from "drizzle-orm";
 
-import { getAccess, getViewer } from "@/features/auth/access";
+import { getAccess, getMyAlliances, getViewer } from "@/features/auth/access";
 import { mayDemote, mayManage } from "@/features/auth/access-rules";
 import { db } from "@/lib/db";
 
@@ -15,7 +15,12 @@ export async function isHubAdmin(): Promise<boolean> {
 /** Officers and the hub admin manage an alliance: the given one, else the one of the address. */
 export async function canManageAlliance(allianceId?: number): Promise<boolean> {
   const viewer = await getViewer();
-  if (viewer.hubAdmin) return true;
+  // The hub admin manages every alliance that was not deleted.
+  if (viewer.hubAdmin) {
+    return (
+      allianceId === undefined || (await getMyAlliances()).some((entry) => entry.id === allianceId)
+    );
+  }
   const id = allianceId ?? (await getAccess())?.allianceId;
   return id !== undefined && mayManage(viewer, id);
 }

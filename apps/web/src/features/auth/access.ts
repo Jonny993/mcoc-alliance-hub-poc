@@ -58,7 +58,7 @@ export interface MyAlliance {
   role: AccessRole;
 }
 
-/** The alliances the viewer can enter: all of them for the hub admin, else those they play in. */
+/** The alliances the viewer can enter, deleted ones excluded: all of them for the hub admin, else those they play in. */
 export const getMyAlliances = cache(async (): Promise<MyAlliance[]> => {
   const viewer = await getViewer();
   if (!viewer.hubAdmin && viewer.memberships.length === 0) return [];
@@ -75,6 +75,7 @@ export const getMyAlliances = cache(async (): Promise<MyAlliance[]> => {
       allianceMembers,
       and(eq(allianceMembers.allianceId, alliances.id), isNull(allianceMembers.disabledAt)),
     )
+    .where(isNull(alliances.archivedAt))
     .groupBy(alliances.id)
     .orderBy(asc(alliances.id));
   const mine = new Map(viewer.memberships.map((row) => [row.allianceId, row]));

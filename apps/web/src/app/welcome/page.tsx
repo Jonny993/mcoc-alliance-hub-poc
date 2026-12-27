@@ -1,6 +1,6 @@
 import { allianceAccounts, allianceMembers, alliances } from "@mcoc/db/schema";
 import { Logo } from "@mcoc/ui/logo";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -32,6 +32,7 @@ export default async function WelcomePage() {
         .where(
           and(
             eq(allianceAccounts.userId, viewer.userId),
+            isNull(alliances.archivedAt),
             // Where they were removed, no request is pending.
             sql`not exists (select 1 from ${allianceMembers} m
               where m.alliance_id = ${allianceAccounts.allianceId}

@@ -40,6 +40,14 @@ export const alliances = pgTable(
     slug: text().notNull().unique(),
     /** Unused: the admin belongs to the hub, not to one alliance (ADR 0012). */
     ownerUserId: text(),
+    /**
+     * Set when the hub admin deleted the alliance. Nothing is erased: the alliance is hidden, its
+     * active members are disabled with this same instant, and restoring brings exactly those back.
+     * The name and the slug stay taken.
+     */
+    archivedAt: timestamp({ withTimezone: true }),
+    /** The account that deleted it, when there was one. */
+    archivedBy: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
