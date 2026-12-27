@@ -1,0 +1,32 @@
+# Asks the app to open the war of the day when matchmaking starts: Wednesday, Friday and Sunday at
+# 13:00 Pacific time. The app decides what to open (a visit does the same, in case this run is late).
+# See docs/development/war-calendar.md. Like the attack reminder, it needs REMINDER_SECRET and stays
+# off until the repository variable ATTACK_REMINDER_PRODUCTION is "true".
+name: Open wars
+
+on:
+  schedule:
+    # 13:00 Pacific is 20:00 UTC in summer and 21:00 in winter; a run that is early opens nothing.
+    - cron: "4 20,21 * * 0,3,5"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: open-wars
+
+jobs:
+  open:
+    name: Open the wars
+    if: ${{ vars.ATTACK_REMINDER_PRODUCTION == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - name: Call the app
+        env:
+          REMINDER_SECRET: ${{ secrets.REMINDER_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 --request POST \
+            --header "Authorization: Bearer $REMINDER_SECRET" \
+            https://mcoc-alliance-hub-poc.vercel.app/api/calendar/open

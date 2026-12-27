@@ -5,7 +5,7 @@ import {
   champions,
   rosterEntries,
   seasonDefenders,
-  seasonTierSettings,
+  gameTierSettings,
   seasons,
   wars,
   warNodeDeaths,
@@ -21,11 +21,13 @@ import { alias } from "drizzle-orm/pg-core";
 import { BATTLEGROUP_COOKIE, pickBattlegroup } from "@/features/alliance/default-battlegroup";
 import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
+import { ensureCalendar, getCurrentMatchmaking } from "@/features/calendar/sync";
 import {
   getDefenseMembers,
   getDisabledPlayers,
   getMovedPlayers,
   getSeasonGlobals,
+  getSeasonPeriod,
   getSeasons,
   nodeEffectsOf,
   type MovedPlayer,
@@ -92,22 +94,32 @@ export async function getSeasonWars(seasonId: number): Promise<WarView[]> {
       bannedIds: wars.bannedIds,
       result: wars.result,
       reopened: sql<boolean>`${wars.reopenedAt} is not null`,
+      matchmakingAt: wars.matchmakingAt,
+      attackStartedAt: wars.attackStartedAt,
+      attackEndsAt: wars.attackEndsAt,
+      attackEndsConfirmed: wars.attackEndsConfirmed,
     })
     .from(wars)
     .where(eq(wars.seasonId, seasonId))
     .orderBy(desc(wars.number));
 }
 
-/** Settings of the three tiers of a season; a tier nobody edited has empty lists. */
-export async function getTierSettings(seasonId: number): Promise<TierSettingsView[]> {
+/** Settings of the three tiers of a period; a tier nobody edited has empty lists. */
+export async function getPeriodTierSettings(periodId: number): Promise<TierSettingsView[]> {
   const rows = await db()
     .select()
-    .from(seasonTierSettings)
-    .where(eq(seasonTierSettings.seasonId, seasonId));
+    .from(gameTierSettings)
+    .where(eq(gameTierSettings.periodId, periodId));
   return [1, 2, 3].map((tier) => {
     const row = rows.find((r) => r.tier === tier);
     return { tier, fixedBanIds: row?.fixedBanIds ?? [], immuneIds: row?.immuneIds ?? [] };
   });
+}
+
+export async function getTierSettings(seasonId: number): Promise<TierSettingsView[]> {
+  const period = await getSeasonPeriod(seasonId);
+  // No period has id 0: three empty tiers.
+  return getPeriodTierSettings(period?.id ?? 0);
 }
 
 /** Champions each member has on the season's defense (any battlegroup): they cannot attack. */
@@ -329,6 +341,8 @@ export type WarPageData =
       war: WarView | undefined;
       /** The war on screen can only be looked at. */
       closed: boolean;
+      /** Matchmaking time of the war the calendar says is on in this season. */
+      matchmakingAt: Date | undefined;
       /** Changed battlegroup with the war in progress and still have to be placed on defense. */
       moved: MovedPlayer[];
       /** Will play in another battlegroup from the next war on. */
@@ -356,6 +370,7 @@ export async function loadWarPage(
   try {
     const overview = await getAlliance();
     if (!overview) return { kind: "no-alliance" };
+    await ensureCalendar(overview.alliance);
     const seasons = await getSeasons(overview.alliance.id);
     const season = seasons.find((s) => !s.closed) ?? seasons[0];
     if (!season) return { kind: "no-season" };
@@ -394,6 +409,7 @@ export async function loadWarPage(
       wars: seasonWars,
       war,
       closed: war ? isWarClosed(war, seasonWars, season.closed) : season.closed,
+      matchmakingAt: season.closed ? undefined : await getCurrentMatchmaking(season),
       moved: season.closed
         ? []
         : await getMovedPlayers(

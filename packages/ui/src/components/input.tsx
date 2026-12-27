@@ -8,6 +8,13 @@ import { fieldBase, fieldClassName, type FieldSize } from "./field-class";
 export { fieldClassName, type FieldSize };
 export { NativeSelect } from "./native-select";
 
+/**
+ * iOS draws a time field its own way, with a width of its own that ignores the layout.
+ * `appearance-none` gives it the look and size of the other fields.
+ */
+const timeClassName =
+  "block appearance-none py-0 [&::-webkit-date-and-time-value]:m-0 [&::-webkit-date-and-time-value]:text-left [&::-webkit-date-and-time-value]:leading-[2.625rem]";
+
 /** Single-line text field. Always give it a label (visible, `aria-label` or `aria-labelledby`). */
 export function Input({
   className,
@@ -22,7 +29,7 @@ export function Input({
     <input
       data-slot="input"
       type={type}
-      className={cn(fieldClassName(size), className)}
+      className={cn(fieldClassName(size), type === "time" && timeClassName, className)}
       {...props}
     />
   );
