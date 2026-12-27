@@ -19,6 +19,7 @@ export function AttackQuestion({
   off,
   endsAt,
   next,
+  amPm,
 }: {
   warId: number;
   /** "War 3". */
@@ -32,6 +33,8 @@ export function AttackQuestion({
   endsAt: number;
   /** When we ask again, after a "Not yet". */
   next: string;
+  /** Times are written with AM and PM. */
+  amPm: boolean;
 }) {
   const [{ answer, again }, setShown] = useOptimistic({ answer: joined, again: next });
   const [failed, setFailed] = useState(false);
@@ -46,7 +49,7 @@ export function AttackQuestion({
       setFailed(false);
       setShown({
         answer: value,
-        again: nextReminderText({ askedAt: now, everyHours, timeZone, endsAt }, now),
+        again: nextReminderText({ askedAt: now, everyHours, timeZone, endsAt }, now, amPm),
       });
       const saved = await setJoined({ warId, joined: value }).catch(() => false);
       if (!saved) setFailed(true);

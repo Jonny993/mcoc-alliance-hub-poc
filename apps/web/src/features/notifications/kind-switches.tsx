@@ -15,12 +15,16 @@ export function KindSwitches({
   kinds,
   off,
   hours,
+  amPm,
 }: {
   kinds: OptionalKind[];
   off: string[];
   /** How often the attack reminder comes. */
   hours: ReminderHours;
+  /** Times are written with AM and PM. */
+  amPm: boolean;
 }) {
+  const texts = kindTexts(amPm);
   const [every, setEvery] = useState(hours);
   const [refused, setRefused] = useState(off);
   const [saving, setSaving] = useState<OptionalKind>();
@@ -57,7 +61,7 @@ export function KindSwitches({
         {kinds.map((kind) => (
           <SwitchRow
             key={kind}
-            {...kindTexts[kind]}
+            {...texts[kind]}
             checked={!refused.includes(kind)}
             disabled={saving !== undefined && saving !== kind}
             onCheckedChange={(on) => void change(kind, on)}

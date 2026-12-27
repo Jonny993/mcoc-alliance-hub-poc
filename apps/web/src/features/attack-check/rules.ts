@@ -1,3 +1,5 @@
+import { formatTime } from "@/lib/clock";
+
 /** How long the attack phase of a war lasts in the game: 1 day and 20 hours. */
 export const ATTACK_HOURS = 44;
 
@@ -49,18 +51,19 @@ export function nextReminder(input: {
 }
 
 /** Says after "Not yet" what happens next. */
-export function nextReminderText(input: Parameters<typeof nextReminder>[0], now: number): string {
+export function nextReminderText(
+  input: Parameters<typeof nextReminder>[0],
+  now: number,
+  /** The reader is used to AM and PM. */
+  amPm: boolean,
+): string {
   const at = nextReminder(input);
   if (at === null) return "no more reminders";
   // A run that is late: no promise about a time already gone.
   if (at <= now) return `we ask again every ${input.everyHours} hours`;
-  const time = new Intl.DateTimeFormat("en", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: input.timeZone && isTimeZone(input.timeZone) ? input.timeZone : DEFAULT_TIME_ZONE,
-  }).format(at);
-  return `we ask again after ${time}`;
+  const timeZone =
+    input.timeZone && isTimeZone(input.timeZone) ? input.timeZone : DEFAULT_TIME_ZONE;
+  return `we ask again after ${formatTime(at, timeZone, amPm)}`;
 }
 
 /** Null until somebody answers. */

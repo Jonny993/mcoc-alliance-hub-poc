@@ -9,7 +9,10 @@ export const optionalKinds = [
 ] as const;
 export type OptionalKind = (typeof optionalKinds)[number];
 
-export const kindTexts: Record<OptionalKind, { title: string; description: string }> = {
+/** The words of each switch. `amPm`: the reader is used to AM and PM. */
+export const kindTexts = (
+  amPm: boolean,
+): Record<OptionalKind, { title: string; description: string }> => ({
   "join-request": {
     title: "Join requests",
     description: "Somebody used an invite link and waits to be linked.",
@@ -24,9 +27,9 @@ export const kindTexts: Record<OptionalKind, { title: string; description: strin
   },
   "attack-reminder": {
     title: "Attack reminder",
-    description: "Asks if you joined the attack until you say yes. Never from 23:00 to 08:00.",
+    description: `Asks if you joined the attack until you say yes. Never from ${amPm ? "11 PM to 8 AM" : "23:00 to 08:00"}.`,
   },
-};
+});
 
 /** The kinds that can reach somebody: join requests are for who can answer them. */
 export function kindsFor(rights: { planner: boolean; player: boolean }): OptionalKind[] {
