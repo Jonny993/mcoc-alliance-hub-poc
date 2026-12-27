@@ -11,6 +11,7 @@ import { manualSteps } from "@/features/install/install-guide";
 import { markAsked, useInstallState } from "@/features/install/install-store";
 import { OpenInBrowser } from "@/features/install/open-in-browser";
 
+import { turnOnWarKinds } from "./actions";
 import type { PushConfig, PushStatus } from "./push-client";
 import { usePush } from "./push-device";
 
@@ -22,7 +23,7 @@ export function canBeHelped(status: PushStatus | undefined): boolean {
   return status === "off" || status === "blocked" || status === "needs-install";
 }
 
-export function readDeviceFlag(key: string): boolean {
+function readDeviceFlag(key: string): boolean {
   try {
     return localStorage.getItem(key) === "1";
   } catch {
@@ -30,7 +31,7 @@ export function readDeviceFlag(key: string): boolean {
   }
 }
 
-export function setDeviceFlag(key: string) {
+function setDeviceFlag(key: string) {
   try {
     localStorage.setItem(key, "1");
   } catch {
@@ -119,7 +120,7 @@ export function PushGuide({
               variant="primary"
               className="flex-[2]"
               loading={busy}
-              onClick={() => void change("on")}
+              onClick={() => void change("on", turnOnWarKinds)}
             >
               Turn on notifications
             </Button>

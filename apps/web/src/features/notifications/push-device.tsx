@@ -44,12 +44,13 @@ export function usePush(config: PushConfig) {
     };
   }, [publicKey, userId, sessionKey]);
 
-  const change = async (to: "on" | "off") => {
+  /** `then` is more to save once it is on; false from it counts as not turned on. */
+  const change = async (to: "on" | "off", then?: () => Promise<boolean>) => {
     setBusy(true);
     setFailed(false);
     try {
       const result = to === "on" ? await turnOn(config) : (await turnOff(), "off" as const);
-      if (result === "failed") setFailed(true);
+      if (result === "failed" || (result === "on" && then && !(await then()))) setFailed(true);
       else {
         setStatus(result);
         window.dispatchEvent(new Event(PUSH_CHANGE_EVENT));

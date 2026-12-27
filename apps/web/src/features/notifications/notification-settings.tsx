@@ -52,7 +52,8 @@ export async function NotificationSettings() {
           <p className="text-small text-fg-muted">
             On all your devices. What is off is not in the list either.
           </p>
-          <KindSwitches kinds={kinds} off={off} hours={hours} amPm={amPm} />
+          {/* Keyed: the guide can switch kinds back on, and the switches then start over. */}
+          <KindSwitches key={off.join()} kinds={kinds} off={off} hours={hours} amPm={amPm} />
         </div>
       )}
     </Card>
