@@ -2,11 +2,12 @@
 
 import type { ReminderHours } from "@mcoc/db/schema";
 import { Button } from "@mcoc/ui/button";
+import { cn } from "@mcoc/ui/lib/cn";
 import { AlarmClock, Check, Clock } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
 
 import { setJoined } from "./actions";
-import type { Answer } from "./rules";
+import { nextReminderText, type Answer } from "./rules";
 
 /** Asks the player whether they joined the attack; once they did, one line that can be undone. */
 export function AttackQuestion({
@@ -16,6 +17,8 @@ export function AttackQuestion({
   joined,
   everyHours,
   off,
+  endsAt,
+  next,
 }: {
   warId: number;
   /** "War 3". */
@@ -26,18 +29,29 @@ export function AttackQuestion({
   everyHours: ReminderHours;
   /** The player turned the reminder off. */
   off: boolean;
+  endsAt: number;
+  /** When we ask again, after a "Not yet". */
+  next: string;
 }) {
-  const [answer, setAnswer] = useOptimistic(joined);
+  const [{ answer, again }, setShown] = useOptimistic({ answer: joined, again: next });
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const change = (next: Answer) =>
+  // The card changes with the tap. A second tap waits for the first, without greying the buttons.
+  const change = (value: Answer) => {
+    if (pending) return;
+    const now = Date.now();
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
     startTransition(async () => {
       setFailed(false);
-      setAnswer(next);
-      const saved = await setJoined({ warId, joined: next }).catch(() => false);
+      setShown({
+        answer: value,
+        again: nextReminderText({ askedAt: now, everyHours, timeZone, endsAt }, now),
+      });
+      const saved = await setJoined({ warId, joined: value }).catch(() => false);
       if (!saved) setFailed(true);
     });
+  };
 
   const error = failed && (
     <p role="alert" className="text-small text-danger">
@@ -56,41 +70,49 @@ export function AttackQuestion({
           <p className="text-small text-fg">You joined the attack</p>
           {error}
         </div>
-        <Button size="sm" disabled={pending} onClick={() => change(null)}>
+        <Button size="sm" onClick={() => change(null)}>
           Undo
         </Button>
       </section>
     );
   }
 
-  const again = off ? "reminders are off" : `we ask again every ${everyHours} hours`;
+  const notYet = answer === false;
+  const reminder = notYet ? again : `we ask again every ${everyHours} hours`;
   return (
     <section
       aria-label="Attack check"
-      className="border-accent-ink bg-surface rounded-card flex flex-col gap-3 border p-4 md:flex-row md:items-center"
+      className={cn(
+        "bg-surface rounded-card flex flex-col gap-3 border p-4 md:flex-row md:items-center",
+        notYet ? "border-line" : "border-accent-ink",
+      )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <AlarmClock aria-hidden className="text-accent-ink size-5 shrink-0" />
-        <div className="min-w-0">
-          <p className="text-body-strong text-fg">Did you join the attack?</p>
+        {notYet ? (
+          <Clock aria-hidden className="text-accent-ink size-5 shrink-0" />
+        ) : (
+          <AlarmClock aria-hidden className="text-accent-ink size-5 shrink-0" />
+        )}
+        <div className="min-w-0" aria-live="polite">
+          <p className="text-body-strong text-fg">
+            {notYet ? "Got it, not in yet" : "Did you join the attack?"}
+          </p>
           <p className="text-small text-fg-muted">
-            {label} · BG{battlegroup} · {again}
+            {label} · BG{battlegroup} · {off ? "reminders are off" : reminder}
           </p>
           {error}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-2 md:flex">
-        <Button variant="primary" disabled={pending} onClick={() => change(true)}>
-          <Check aria-hidden /> Yes, I am in
+      {/* The same height in both cases: nothing below moves. */}
+      <div className={notYet ? "grid md:flex" : "grid grid-cols-2 gap-2 md:flex"}>
+        <Button variant="primary" onClick={() => change(true)}>
+          <Check aria-hidden /> {notYet ? "I am in now" : "Yes, I am in"}
         </Button>
-        <Button
-          disabled={pending}
-          aria-pressed={answer === false}
-          className={answer === false ? "border-accent-ink text-accent-ink" : undefined}
-          onClick={() => change(false)}
-        >
-          <Clock aria-hidden /> Not yet
-        </Button>
+        {!notYet && (
+          <Button onClick={() => change(false)}>
+            <Clock aria-hidden /> Not yet
+          </Button>
+        )}
       </div>
     </section>
   );

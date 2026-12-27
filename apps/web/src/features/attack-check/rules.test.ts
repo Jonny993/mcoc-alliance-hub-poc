@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { byMissing, isNight, isTimeZone, toRemind, type CheckedPlayer } from "./rules";
+import {
+  byMissing,
+  isNight,
+  isTimeZone,
+  nextReminderText,
+  toRemind,
+  type CheckedPlayer,
+} from "./rules";
 
 const at = (time: string) => new Date(`2026-12-27T${time}:00Z`);
 
@@ -22,6 +29,37 @@ describe("the night of a player", () => {
     expect(isTimeZone("Mars/Base")).toBe(false);
     expect(isNight("Mars/Base", at("22:30"))).toBe(true);
     expect(isNight(null, at("12:00"))).toBe(false);
+  });
+});
+
+describe("what a player reads after Not yet", () => {
+  const text = (askedAt: string, rest: { everyHours?: number; endsAt?: string } = {}) =>
+    nextReminderText(
+      {
+        askedAt: at(askedAt).getTime(),
+        everyHours: rest.everyHours ?? 4,
+        timeZone: "Europe/Rome",
+        endsAt: rest.endsAt ? at(rest.endsAt).getTime() : at("23:59").getTime() + 86_400_000,
+      },
+      at(askedAt).getTime(),
+    );
+
+  it("says when the next reminder comes, in their own time", () => {
+    expect(text("14:20")).toBe("we ask again after 19:20");
+    expect(text("14:20", { everyHours: 6 })).toBe("we ask again after 21:20");
+  });
+
+  it("moves a reminder of the night to the morning", () => {
+    expect(text("18:07")).toBe("we ask again after 08:00");
+    expect(text("23:50")).toBe("we ask again after 08:00");
+  });
+
+  it("promises nothing after the end of the attack, nor a time already gone", () => {
+    expect(text("14:20", { endsAt: "18:00" })).toBe("no more reminders");
+    const late = { askedAt: at("08:00").getTime(), everyHours: 4, timeZone: null };
+    expect(
+      nextReminderText({ ...late, endsAt: at("23:00").getTime() }, at("12:30").getTime()),
+    ).toBe("we ask again every 4 hours");
   });
 });
 

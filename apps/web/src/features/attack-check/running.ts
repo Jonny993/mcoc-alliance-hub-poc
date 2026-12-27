@@ -15,3 +15,6 @@ export const attackRunning = sql`(s.closed_at is null and w.result is null
   end
   and not exists (select 1 from ${wars} o
     where o.season_id = w.season_id and o.number > w.number))`;
+
+/** When the attack of war `w` ends, if nothing ends it before. */
+export const attackEndsAt = sql`coalesce(w.attack_ends_at, w.created_at + make_interval(hours => ${ATTACK_HOURS}))`;

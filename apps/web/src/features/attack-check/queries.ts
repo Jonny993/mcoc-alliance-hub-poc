@@ -16,13 +16,22 @@ import { getAccess } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
 import { db } from "@/lib/db";
 
-import { byMissing, type Answer, type CheckedPlayer } from "./rules";
-import { attackRunning } from "./running";
+import { byMissing, nextReminderText, type Answer, type CheckedPlayer } from "./rules";
+import { attackEndsAt, attackRunning } from "./running";
 
 export interface AttackCheck {
   running: boolean;
   /** The viewer's own answer, when they play in this war. */
-  mine: { battlegroup: number; joined: Answer; everyHours: ReminderHours; off: boolean } | null;
+  mine: {
+    battlegroup: number;
+    joined: Answer;
+    everyHours: ReminderHours;
+    /** The player turned the reminder off. */
+    off: boolean;
+    endsAt: number;
+    /** When we ask again, after a "Not yet". */
+    next: string;
+  } | null;
   /** The players of the battlegroup, for officers. */
   players: CheckedPlayer[] | null;
 }
@@ -44,9 +53,14 @@ export async function getAttackCheck(
       off: boolean;
       joined: Answer;
       every_hours: ReminderHours;
+      time_zone: string | null;
+      asked_at: number | null;
+      ends_at: number;
     }>(sql`
       select ${attackRunning} as running, p.member_id, p.battlegroup, m.in_game_name as name,
         m.user_id is not null as linked, c.joined, coalesce(r.every_hours, 4) as every_hours,
+        r.time_zone, extract(epoch from ${attackEndsAt})::float8 * 1000 as ends_at,
+        extract(epoch from greatest(c.reminded_at, c.answered_at))::float8 * 1000 as asked_at,
         exists (select 1 from ${notificationOptOuts} n
           where n.user_id = m.user_id and n.kind = 'attack-reminder') as off
       from ${warPlayers} p
@@ -58,6 +72,7 @@ export async function getAttackCheck(
       where p.war_id = ${warId} and s.alliance_id = ${access.allianceId}
         and m.disabled_at is null
     `);
+    const now = Date.now();
     const mine = rows.find((row) => row.member_id === access.memberId);
     return {
       running: rows[0]?.running ?? false,
@@ -67,6 +82,16 @@ export async function getAttackCheck(
             joined: mine.joined,
             everyHours: mine.every_hours,
             off: mine.off,
+            endsAt: mine.ends_at,
+            next: nextReminderText(
+              {
+                askedAt: mine.asked_at ?? now,
+                everyHours: mine.every_hours,
+                timeZone: mine.time_zone,
+                endsAt: mine.ends_at,
+              },
+              now,
+            ),
           }
         : null,
       players: mayPlan(access.role)
