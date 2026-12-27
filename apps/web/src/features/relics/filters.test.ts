@@ -49,8 +49,13 @@ const ids = (filters: Parameters<typeof filterRelics>[1]) =>
   filterRelics(all, filters).relics.map((entry) => entry.sourceId);
 
 describe("filterRelics", () => {
-  it("puts the highest prestige first, then the most recommended, unknown values last", () => {
-    expect(ids({})).toEqual([2, 1, 3, 4]);
+  it("puts Battlecasts before Statcasts, then the highest prestige and the most recommended", () => {
+    expect(ids({})).toEqual([3, 2, 1, 4]);
+  });
+
+  it("leaves the type out when another order is chosen, unknown prestige last", () => {
+    expect(ids({ sort: [{ key: "prestige", direction: "desc" }] })).toEqual([2, 1, 3, 4]);
+    expect(ids({ sort: [{ key: "type", direction: "desc" }] })).toEqual([2, 1, 4, 3]);
   });
 
   it("filters by class, open to every class included, type and rarity", () => {

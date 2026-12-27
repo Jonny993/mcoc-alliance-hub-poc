@@ -10,7 +10,7 @@ type Story = StoryObj<typeof meta>;
 /** Without art the card shows a gem. */
 export const Cards: Story = {
   render: () => (
-    <div className="grid max-w-xl grid-cols-2 gap-3 md:grid-cols-3">
+    <div className="grid max-w-xl grid-cols-3 gap-3">
       <RelicCard
         name="Example Science Relic of Finesse"
         championClass="science"

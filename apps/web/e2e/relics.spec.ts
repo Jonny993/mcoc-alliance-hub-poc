@@ -48,10 +48,24 @@ test("a relic leads to its champions, and a champion back to its relics", async 
   await expect(page).toHaveURL(/\/commons\/champions\?champion=/);
   await expect(page.getByRole("dialog", { name })).toBeVisible();
 
+  // A card the pointer has just left can still be fading out: take the link of the open one.
+  const relicLink = page
+    .locator('[data-state="open"]')
+    .getByRole("link", { name: "Relic details" });
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Hulk Battlecast: show details" })
     .click();
-  await page.getByRole("link", { name: "Relic details" }).click();
+  await relicLink.click();
   await expect(page.getByRole("dialog", { name: "Hulk Battlecast" })).toBeVisible();
+
+  // The small icons beside the picture lead there too.
+  await page.goBack();
+  await page
+    .getByRole("list", { name: "Recommended relics" })
+    .getByRole("button", { name: /: show what it does$/ })
+    .first()
+    .click();
+  await relicLink.click();
+  await expect(page).toHaveURL(/\/commons\/relics\?relic=\d+/);
 });

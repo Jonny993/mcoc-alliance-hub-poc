@@ -33,22 +33,24 @@ export interface RelicSummary {
 export const isStatcast = (relic: { relicType: string }) =>
   relic.relicType.toLowerCase() === "statcast";
 
-export const relicSorts = ["prestige", "picked", "released", "name"] as const;
+export const relicSorts = ["type", "prestige", "picked", "released", "name"] as const;
 export type RelicSort = (typeof relicSorts)[number];
 export type RelicSortCriterion = SortCriterion<RelicSort>;
 export const relicSortLabels: Record<RelicSort, string> = {
+  type: "Type",
   prestige: "Prestige",
   picked: "Most picked",
   released: "Newest",
   name: "Name",
 };
 
-/** Highest, most picked and newest first; names A to Z. */
+/** Highest, most picked and newest first; types and names A to Z. */
 export function relicNaturalDirection(key: RelicSort): SortDirection {
-  return key === "name" ? "asc" : "desc";
+  return key === "name" || key === "type" ? "asc" : "desc";
 }
 
 export const defaultRelicSort: readonly RelicSortCriterion[] = [
+  { key: "type", direction: "asc" },
   { key: "prestige", direction: "desc" },
 ];
 
@@ -248,8 +250,9 @@ export function sortRelics(
     relic.championClass ? classDisplayOrder.indexOf(relic.championClass) : classDisplayOrder.length;
   return sortByCriteria(
     relics,
-    [...sort, ...defaultRelicSort],
+    [...sort, { key: "prestige", direction: "desc" }],
     {
+      type: (a, b) => a.relicType.localeCompare(b.relicType),
       prestige: (a, b) => (a.topPrestige ?? -1) - (b.topPrestige ?? -1),
       picked: (a, b) => a.champions - b.champions,
       released: (a, b) => (a.releaseDate ?? "").localeCompare(b.releaseDate ?? ""),

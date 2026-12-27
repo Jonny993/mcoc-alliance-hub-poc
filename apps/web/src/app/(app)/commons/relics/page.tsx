@@ -281,7 +281,7 @@ export default async function RelicsPage({ searchParams }: PageProps<"/commons/r
               {active > 0 || params.relicClass ? " with these filters" : ""}.
             </p>
           ) : (
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
               {relics.slice(0, show).map((relic) => {
                 const effects = relic.abilities.map((ability) => ({
                   name: isStatcast(relic) ? shortStat(ability.name) : ability.name,

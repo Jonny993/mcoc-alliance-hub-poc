@@ -705,6 +705,8 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
                           {tile.description.replace(/([.!%])(?=[A-Z][a-z]+: )/g, "$1\n")}
                         </p>
                       )}
+                      {/* The icons are as easy to tap as the picture: both lead to the relic. */}
+                      {relic.action && <div className="mt-2">{relic.action}</div>}
                     </div>
                   }
                 >

@@ -54,15 +54,20 @@ export function RelicCard({
       details={
         <div className="mt-1 flex flex-1 flex-col justify-between gap-2">
           {stats.length > 0 && (
-            <ul aria-label="Stats" className="flex flex-col gap-1">
+            <ul
+              aria-label="Stats"
+              className="flex flex-col gap-1 @max-[130px]:flex-row @max-[130px]:gap-1.5"
+            >
               {stats.map((stat) => (
                 <li key={stat.name} className="flex min-w-0 items-center gap-1.5">
                   <IconChip
                     url={stat.iconUrl}
                     tint={stat.icon ? focusTints[stat.icon] : undefined}
-                    className="size-5"
+                    className="size-5 @max-[130px]:size-6"
                   />
-                  <span className="text-caption text-fg truncate">{stat.name}</span>
+                  <span className="text-caption text-fg truncate @max-[130px]:sr-only">
+                    {stat.name}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -77,11 +82,18 @@ export function RelicCard({
               ))}
             </ul>
           )}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 @max-[130px]:gap-1">
             {prestige ? (
-              <span className="text-body-strong text-accent-ink tabular-nums">PI {prestige}</span>
+              <span className="text-body-strong text-accent-ink whitespace-nowrap tabular-nums @max-[130px]:text-[13px]">
+                PI {prestige}
+              </span>
             ) : (
-              <span className="text-caption text-fg-muted leading-6">PI unknown</span>
+              <span className="text-caption text-fg-muted leading-6 whitespace-nowrap">
+                <span className="@max-[130px]:sr-only">PI unknown</span>
+                <span aria-hidden className="hidden @max-[130px]:inline">
+                  PI –
+                </span>
+              </span>
             )}
             <span className="text-caption text-fg-muted flex items-center gap-1 tabular-nums">
               <UsersRound aria-hidden className="size-3.5" />

@@ -85,6 +85,7 @@ export function ChampionCard({
       data-class={championClass ?? undefined}
       className={cn(
         "rounded-card border-line bg-surface text-fg relative flex min-w-0 flex-col overflow-hidden border",
+        wide && "@container",
         className,
       )}
       style={{ "--cls": classColor(championClass), ...style } as React.CSSProperties}
@@ -130,7 +131,12 @@ export function ChampionCard({
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-2.5 pt-2 pb-2.5">
         <h3
-          className="line-clamp-2 min-h-9 text-[14px] leading-[18px] font-semibold break-words"
+          className={cn(
+            "line-clamp-2 min-h-9 text-[14px] leading-[18px] font-semibold break-words",
+            // Three cards in a row on a phone: long names need one more line.
+            wide &&
+              "@max-[130px]:line-clamp-3 @max-[130px]:min-h-[51px] @max-[130px]:text-[13px] @max-[130px]:leading-[17px]",
+          )}
           title={name}
         >
           {name}
