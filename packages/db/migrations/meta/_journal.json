@@ -253,6 +253,13 @@
       "when": 1798383953275,
       "tag": "0036_number_off_season_wars",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798384200616,
+      "tag": "0037_archived_alliances",
+      "breakpoints": true
     }
   ]
 }

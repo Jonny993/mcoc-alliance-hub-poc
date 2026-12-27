@@ -179,3 +179,25 @@ export async function getDisabledMembers(allianceId: number): Promise<DisabledMe
 export async function countAllMembers(allianceId: number): Promise<number> {
   return db().$count(allianceMembers, eq(allianceMembers.allianceId, allianceId));
 }
+
+export interface DeletedAlliance {
+  id: number;
+  name: string;
+  tag: string;
+  archivedAt: Date;
+}
+
+/** The deleted alliances, the latest first. Only for the hub admin: the caller checks. */
+export async function getDeletedAlliances(): Promise<DeletedAlliance[]> {
+  const rows = await db()
+    .select({
+      id: alliances.id,
+      name: alliances.name,
+      tag: alliances.tag,
+      archivedAt: alliances.archivedAt,
+    })
+    .from(alliances)
+    .where(isNotNull(alliances.archivedAt))
+    .orderBy(desc(alliances.archivedAt));
+  return rows.flatMap(({ archivedAt, ...row }) => (archivedAt ? [{ ...row, archivedAt }] : []));
+}

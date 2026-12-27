@@ -117,17 +117,7 @@ export function AllianceHeader({
           </Dialog>
           <Dialog>
             <DialogTrigger asChild>
-              <ActionButton
-                action="remove"
-                label="Delete"
-                aria-label="Delete the alliance"
-                disabled={memberCount > 0}
-                title={
-                  memberCount > 0
-                    ? "An alliance with members cannot be deleted, removed players included"
-                    : "Delete the alliance"
-                }
-              />
+              <ActionButton action="remove" label="Delete" aria-label="Delete the alliance" />
             </DialogTrigger>
             <DialogContent className="md:w-[min(92vw,480px)]">
               <DialogForm action={remove}>
@@ -137,8 +127,10 @@ export function AllianceHeader({
                 <DialogBody>
                   <input type="hidden" name="allianceId" value={allianceId} />
                   <DialogDescription>
-                    This permanently removes the alliance and anything planned for it, such as the
-                    war plans. It cannot be undone.
+                    The alliance disappears from the app
+                    {memberCount > 0 &&
+                      ` and its ${memberCount} ${memberCount === 1 ? "member loses" : "members lose"} access`}
+                    . Nothing is erased: you can restore it from My alliances.
                   </DialogDescription>
                 </DialogBody>
                 <DialogFooter

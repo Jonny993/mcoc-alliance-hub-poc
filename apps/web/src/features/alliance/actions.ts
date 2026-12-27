@@ -16,6 +16,7 @@ import { redirect } from "next/navigation";
 import { notifyAccepted } from "@/features/notifications/notify";
 import { db } from "@/lib/db";
 
+import { archiveAlliance, unarchiveAlliance } from "./archive";
 import { checkImportLimits, parseMembersCsv } from "./csv";
 import { getAccess, getViewer } from "@/features/auth/access";
 import { disableMember, reenableMember } from "./disable";
@@ -40,6 +41,9 @@ const PROTECTED: ActionState = {
   message:
     "You cannot do this to yourself or to an officer someone else appointed. Ask the hub admin.",
 };
+
+/** A deleted alliance keeps its name and tag, so that it can be restored. */
+const TAKEN = "That name or tag is already taken, possibly by a deleted alliance.";
 
 const FORM_ERROR: ActionState = { ok: false, message: "Check the fields and try again." };
 
@@ -67,8 +71,7 @@ export async function createAlliance(
       .insert(alliances)
       .values({ ...parsed.data, slug: toSlug(parsed.data.tag) });
   } catch (error) {
-    if (isUniqueViolation(error))
-      return { ok: false, message: "That name or tag is already taken." };
+    if (isUniqueViolation(error)) return { ok: false, message: TAKEN };
     throw error;
   }
   revalidatePath("/", "layout");
@@ -93,8 +96,7 @@ export async function renameAlliance(
       .set({ ...parsed.data, slug, updatedAt: sql`now()` })
       .where(eq(alliances.id, id.data));
   } catch (error) {
-    if (isUniqueViolation(error))
-      return { ok: false, message: "That name or tag is already taken." };
+    if (isUniqueViolation(error)) return { ok: false, message: TAKEN };
     throw error;
   }
   revalidatePath("/", "layout");
@@ -106,27 +108,35 @@ export async function renameAlliance(
 }
 
 /**
- * Deletes an alliance nobody was ever added to. Members are never deleted, not even by taking their
- * alliance away, so one with any member (disabled ones included) is kept.
+ * Deletes an alliance: it is archived with its members, and nothing is erased (see
+ * `archiveAlliance`). The hub admin can restore it from My alliances.
  */
 export async function deleteAlliance(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer.hubAdmin) return READ_ONLY;
+  const id = memberIdSchema.safeParse(formData.get("allianceId"));
+  if (!id.success) return FORM_ERROR;
+  if (!(await archiveAlliance(id.data, viewer.userId))) {
+    return { ok: false, message: "This alliance was already deleted." };
+  }
+  revalidatePath("/", "layout");
+  // Its address is gone.
+  redirect("/dashboard" as Route);
+}
+
+/** Brings a deleted alliance back. */
+export async function restoreAlliance(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
   if (!(await isHubAdmin())) return READ_ONLY;
   const id = memberIdSchema.safeParse(formData.get("allianceId"));
   if (!id.success) return FORM_ERROR;
-  const gone = await db()
-    .delete(alliances)
-    .where(
-      and(
-        eq(alliances.id, id.data),
-        sql`not exists (select 1 from ${allianceMembers} where alliance_id = ${alliances.id})`,
-      ),
-    )
-    .returning({ id: alliances.id });
-  if (gone.length === 0) {
-    return { ok: false, message: "An alliance with members cannot be deleted." };
+  if (!(await unarchiveAlliance(id.data))) {
+    return { ok: false, message: "This alliance was already restored." };
   }
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };

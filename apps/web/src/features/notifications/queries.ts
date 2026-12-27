@@ -3,6 +3,7 @@ import "server-only";
 import {
   allianceAccounts,
   allianceMembers,
+  alliances,
   notificationOptOuts,
   notifications,
   reminderPreferences,
@@ -32,7 +33,12 @@ const isWaiting = sql`not exists (select 1 from ${allianceMembers} m
 
 /** The notifications a viewer may see: those of an alliance they are no longer in are left out. */
 function visibleTo(viewer: Viewer & { userId: string }) {
-  const mine = eq(notifications.userId, viewer.userId);
+  // Nothing from a deleted alliance: there is nowhere to open it.
+  const mine = and(
+    eq(notifications.userId, viewer.userId),
+    sql`not exists (select 1 from ${alliances} a
+      where a.id = ${notifications.allianceId} and a.archived_at is not null)`,
+  );
   if (viewer.hubAdmin) return mine;
   return and(
     mine,

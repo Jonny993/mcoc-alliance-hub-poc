@@ -1,6 +1,6 @@
 import { allianceInvites, allianceMembers, alliances } from "@mcoc/db/schema";
 import { Logo } from "@mcoc/ui/logo";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -30,7 +30,8 @@ async function findInvite(token: string) {
     .from(allianceInvites)
     .innerJoin(alliances, eq(alliances.id, allianceInvites.allianceId))
     .leftJoin(allianceMembers, eq(allianceMembers.id, allianceInvites.memberId))
-    .where(eq(allianceInvites.tokenHash, hashInviteToken(token)))
+    // The links of a deleted alliance are like links that never existed.
+    .where(and(eq(allianceInvites.tokenHash, hashInviteToken(token)), isNull(alliances.archivedAt)))
     .limit(1);
   return row ?? null;
 }
