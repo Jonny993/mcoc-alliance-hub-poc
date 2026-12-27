@@ -3,7 +3,7 @@
 import { ChevronDown, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { BottomNav, NavRail, Sidebar, type NavItem } from "@mcoc/ui/app-nav";
 import { Logo } from "@mcoc/ui/logo";
@@ -15,8 +15,10 @@ import { appLogoVariant } from "@/lib/brand";
 
 import { BackArrow, TrackBack } from "./back-navigation";
 import { NavLink } from "./nav-link";
+import { slugInPath, type ShellAlliance } from "./open-alliance";
 import { bottomItems, isShown, moreIds, navGroups, sectionIdForPath } from "./navigation";
 import { sectionHref } from "@/features/alliance/slug";
+import { mayPlan } from "@/features/auth/access-rules";
 
 function RailSettingsLink({ active }: { active: boolean }) {
   return (
@@ -46,10 +48,11 @@ function Brand() {
  */
 export function AppShell({
   children,
-  allianceName,
-  allianceSlug,
+  allianceName: nameAtLoad,
+  allianceSlug: slugAtLoad,
+  alliances = [],
   showAdmin = false,
-  showPlanning = false,
+  showPlanning: planningAtLoad = false,
   canSwitch = false,
   sidebarAccount,
 }: {
@@ -58,6 +61,8 @@ export function AppShell({
   allianceName?: string | undefined;
   /** Address of the alliance, for the links to its sections. */
   allianceSlug?: string | undefined;
+  /** Every alliance the viewer can enter, to follow the address from one to another. */
+  alliances?: readonly ShellAlliance[] | undefined;
   /** There is more than one alliance to choose from, or one to add. */
   canSwitch?: boolean;
   /** The hub admin sees the Admin section. */
@@ -68,6 +73,15 @@ export function AppShell({
   sidebarAccount?: ReactNode;
 }) {
   const pathname = usePathname();
+  // The shell is rendered once, on the first page: from then on the address says which alliance is
+  // open, and a shared page (Champions, Settings) keeps the last one.
+  const inPath = slugInPath(alliances, pathname);
+  const [lastSlug, setLastSlug] = useState(slugAtLoad);
+  if (inPath && inPath !== lastSlug) setLastSlug(inPath);
+  const open = alliances.find((alliance) => alliance.slug === (inPath ?? lastSlug));
+  const allianceSlug = open?.slug ?? slugAtLoad;
+  const allianceName = open?.name ?? nameAtLoad;
+  const showPlanning = open ? showAdmin || mayPlan(open.role) : planningAtLoad;
   const current = sectionIdForPath(pathname);
   const { waiting } = useNoticeCounts().counts;
   const badge = waiting > 0 ? { count: waiting, label: WAITING_LABEL } : undefined;

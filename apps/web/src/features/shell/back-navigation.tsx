@@ -52,7 +52,8 @@ function track(): () => void {
     if (!link) return;
     const card = document.querySelector<HTMLElement>("[data-scroll-key]");
     if (card) {
-      const mcocScroll = { key: card.dataset.scrollKey ?? "", top: card.scrollTop };
+      const { scrollKey = "", scrollData } = card.dataset;
+      const mcocScroll = { key: scrollKey, top: card.scrollTop, data: scrollData };
       history.replaceState({ ...state(), mcocScroll }, "");
     }
     following = link.pathname;
@@ -116,4 +117,18 @@ export function useCardScroll(key: string): number | undefined {
     return saved?.key === key ? saved.top : undefined;
   });
   return top;
+}
+
+/**
+ * For a card opened by the page itself, not by the address: what was saved of the card `key` when
+ * the person left it by a link, to open it again. Read while rendering; `forgetCard` afterwards.
+ */
+export function savedCard(key: string): { top: number; data?: string | undefined } | undefined {
+  if (typeof window === "undefined") return undefined;
+  const saved = state().mcocScroll;
+  return saved?.key === key ? saved : undefined;
+}
+
+export function forgetCard() {
+  if (state().mcocScroll) window.history.replaceState({ ...state(), mcocScroll: undefined }, "");
 }

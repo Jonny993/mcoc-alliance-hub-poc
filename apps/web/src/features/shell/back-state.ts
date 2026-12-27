@@ -8,7 +8,7 @@ export interface BackState {
   /** Opened from a push notification: there is no page behind, the arrow leads to the notifications. */
   mcocPush?: boolean | undefined;
   /** Where the card open on this entry was scrolled when the person left it. */
-  mcocScroll?: { key: string; top: number } | undefined;
+  mcocScroll?: { key: string; top: number; data?: string | undefined } | undefined;
 }
 
 /**

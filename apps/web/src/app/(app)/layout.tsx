@@ -6,8 +6,9 @@ import { ClassIconProvider } from "@mcoc/ui/class-icon";
 
 import { KeepTimeZone } from "@/features/attack-check/keep-time-zone";
 import { getAllianceName } from "@/features/alliance/queries";
+import { allianceTitle } from "@/features/alliance/title";
 import { ALLIANCE_HEADER } from "@/features/alliance/slug";
-import { getAccess, getMenuAccess, getViewer } from "@/features/auth/access";
+import { getAccess, getMenuAccess, getMyAlliances, getViewer } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
 import { AccountSummary } from "@/features/auth/account-summary";
 import { InstallPrompt } from "@/features/install/install-prompt";
@@ -32,7 +33,8 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   // The notifications, the settings and the catalog need no alliance: only its own pages do.
   if (access === null && inAddress && !viewer.hubAdmin) redirect("/dashboard");
   const menu = await getMenuAccess().catch(() => undefined);
-  const [allianceName, counts, push] = await Promise.all([
+  const [mine, allianceName, counts, push] = await Promise.all([
+    getMyAlliances().catch(() => []),
     getAllianceName(),
     getNoticeCounts(),
     getPushConfig().catch(() => null),
@@ -45,6 +47,11 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         <AppShell
           allianceName={allianceName}
           allianceSlug={slug}
+          alliances={mine.map(({ slug, tag, name, role }) => ({
+            slug,
+            role,
+            name: allianceTitle(tag, name),
+          }))}
           showAdmin={viewer.hubAdmin}
           showPlanning={viewer.hubAdmin || mayPlan(menu?.role)}
           canSwitch={viewer.hubAdmin || viewer.memberships.length > 1}

@@ -45,6 +45,22 @@ import type { ChampionOption, OwnedEntry, RosterCardData } from "./types";
 /** A new entry starts maxed: most champions in a roster are (clamped to the rarity chosen). */
 const MAX_DEFAULT = 200;
 
+/** The form as it was left by a link to a relic, to find it again on the way back. */
+export interface EntryDraft {
+  /** The entry being edited; absent when adding. */
+  entryId?: number | undefined;
+  championId?: number | undefined;
+  stars: number;
+  rank: number;
+  signature: string;
+  ascension: number;
+  /** Where the dialog was scrolled. */
+  top?: number | undefined;
+}
+
+/** The name under which the dialog is saved when a link leaves it. */
+export const ROSTER_CARD = "roster";
+
 const initial: RosterActionState = { ok: false };
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -104,7 +120,9 @@ export function EntryDialog({
   open,
   onOpenChange,
   onRemove,
+  draft,
 }: {
+  draft?: EntryDraft | undefined;
   ascensionLimits: AscensionLimits;
   memberId: number;
   champions: readonly ChampionOption[];
@@ -116,12 +134,16 @@ export function EntryDialog({
   onOpenChange: (open: boolean) => void;
   onRemove: (entry: RosterCardData) => void;
 }) {
-  const [picked, setPicked] = useState<ChampionOption | undefined>();
-  const [stars, setStars] = useState(entry?.stars ?? 7);
+  const [picked, setPicked] = useState<ChampionOption | undefined>(() =>
+    entry ? undefined : champions.find((option) => option.id === draft?.championId),
+  );
+  const [stars, setStars] = useState(draft?.stars ?? entry?.stars ?? 7);
   // Empty until the user picks one: then the default follows the rarity.
-  const [rank, setRank] = useState<number | undefined>(entry?.rank);
-  const [ascension, setAscension] = useState(entry?.ascension ?? 0);
-  const [signature, setSignature] = useState(String(entry?.signature ?? MAX_DEFAULT));
+  const [rank, setRank] = useState<number | undefined>(draft?.rank ?? entry?.rank);
+  const [ascension, setAscension] = useState(draft?.ascension ?? entry?.ascension ?? 0);
+  const [signature, setSignature] = useState(
+    draft?.signature ?? String(entry?.signature ?? MAX_DEFAULT),
+  );
   const [signatureKey, setSignatureKey] = useState(0);
   // Changes made on top of an entry the member already has. Kept apart from the choices above, so
   // those still apply to the next new champion.
@@ -129,7 +151,9 @@ export function EntryDialog({
     rank?: number;
     signature?: string;
     ascension?: number;
-  }>({});
+  }>(() =>
+    draft ? { rank: draft.rank, signature: draft.signature, ascension: draft.ascension } : {},
+  );
   const pick = (next: ChampionOption | undefined) => {
     setPicked(next);
     setChanges({});
@@ -185,6 +209,21 @@ export function EntryDialog({
     ascensionChoices.length - 1,
   );
 
+  const body = useRef<HTMLDivElement>(null);
+  const startAt = useRef(draft?.top);
+  const scrollBack = () => {
+    if (body.current && startAt.current) body.current.scrollTop = startAt.current;
+    startAt.current = undefined;
+  };
+  const leaving: EntryDraft = {
+    entryId: entry?.id,
+    championId: entry ? entry.championId : champion?.id,
+    stars: shownStars,
+    rank: shownRank,
+    signature: shownSignature,
+    ascension: shownAscension,
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="md:w-[min(92vw,560px)]">
@@ -197,7 +236,11 @@ export function EntryDialog({
                 : "Adding a champion you already have at the same stars updates it."}
             </DialogDescription>
           </DialogHeader>
-          <DialogBody>
+          <DialogBody
+            ref={body}
+            data-scroll-key={ROSTER_CARD}
+            data-scroll-data={JSON.stringify(leaving)}
+          >
             <input type="hidden" name="memberId" value={memberId} />
             {champion && (
               // An entry's own id is the roster entry; the champion is what it points to.
@@ -362,6 +405,7 @@ export function EntryDialog({
                 championId={entry ? entry.championId : champion.id}
                 championClass={champion.championClass}
                 stars={shownStars}
+                onReady={scrollBack}
               />
             )}
           </DialogBody>
