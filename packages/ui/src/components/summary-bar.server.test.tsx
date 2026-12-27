@@ -27,4 +27,9 @@ describe("SummaryBar", () => {
     const html = renderToString(<SummaryBar label="Prestige" value="0" />);
     expect(html).not.toContain("ml-auto");
   });
+
+  it("is pushed to the bottom when the content is shorter than the screen", () => {
+    const html = renderToString(<SummaryBar label="Prestige" value="0" />);
+    expect(html).toContain("mt-auto");
+  });
 });
