@@ -1,6 +1,6 @@
 # Notifications
 
-Everything a person should know arrives in one list, `/notifications`, behind the bell of the header. Devices that turned push on also show it as a system notification ([ADR 0014](../adr/0014-web-push-without-a-third-party.md)). Code: `apps/web/src/features/notifications`.
+Everything a person should know arrives in one list, `/notifications`, behind the bell of the header, on the dashboard too. Devices that turned push on also show it as a system notification ([ADR 0014](../adr/0014-web-push-without-a-third-party.md)). Code: `apps/web/src/features/notifications`.
 
 ## What is sent
 

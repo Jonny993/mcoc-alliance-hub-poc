@@ -27,15 +27,16 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   if (!viewer.hubAdmin && viewer.memberships.length === 0) redirect("/welcome");
   // A database outage must not lock the app out: the pages say what is unavailable.
   const access = await getAccess().catch(() => undefined);
-  // The catalog needs no alliance; a hub admin without one still reaches the hub from here.
-  if (access === null && !viewer.hubAdmin) redirect("/dashboard");
+  const inAddress = (await headers()).get(ALLIANCE_HEADER);
+  // The notifications, the settings and the catalog need no alliance: only its own pages do.
+  if (access === null && inAddress && !viewer.hubAdmin) redirect("/dashboard");
   const [allianceName, counts, push] = await Promise.all([
     getAllianceName(),
     getNoticeCounts(),
     getPushConfig().catch(() => null),
   ]);
   // With the database down the address still says which alliance is open.
-  const slug = access?.slug ?? (await headers()).get(ALLIANCE_HEADER) ?? undefined;
+  const slug = access?.slug ?? inAddress ?? undefined;
   return (
     <ClassIconProvider urls={classIconUrls()}>
       <NoticeCountsProvider initial={counts}>

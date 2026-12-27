@@ -10,7 +10,9 @@ import { getMyAlliances, getViewer, type MyAlliance } from "@/features/auth/acce
 import { EnterAllianceButton } from "@/features/alliance/enter-alliance-button";
 import { UserMenu } from "@/features/auth/user-menu";
 import { AddAlliance } from "@/features/dashboard/add-alliance";
-import { getWaitingByAlliance } from "@/features/notifications/queries";
+import { BellButton } from "@/features/notifications/bell-button";
+import { NoticeCountsProvider } from "@/features/notifications/notice-counts";
+import { getNoticeCounts, getWaitingByAlliance } from "@/features/notifications/queries";
 import { authEnabled } from "@/lib/auth";
 import { appLogoVariant } from "@/lib/brand";
 
@@ -38,10 +40,13 @@ export default async function DashboardPage() {
     if (only && alliances.length === 1) redirect(`/${only.slug}/war` as Route);
   }
 
-  // Only where the viewer can link them to a player.
-  const waiting = await getWaitingByAlliance(
-    alliances.filter((alliance) => alliance.role !== "member").map((alliance) => alliance.id),
-  ).catch(() => new Map<number, number>());
+  const [waiting, counts] = await Promise.all([
+    // Only where the viewer can link them to a player.
+    getWaitingByAlliance(
+      alliances.filter((alliance) => alliance.role !== "member").map((alliance) => alliance.id),
+    ).catch(() => new Map<number, number>()),
+    getNoticeCounts(),
+  ]);
 
   // The in-game name, when it is the same in every alliance the person plays in.
   const names = new Set(alliances.flatMap((alliance) => alliance.playsAs ?? []));
@@ -55,7 +60,13 @@ export default async function DashboardPage() {
           <Logo variant={appLogoVariant} size={36} />
           <span className="heading text-fg text-[13px] font-bold">MCOC Alliance HUB</span>
         </div>
-        {authEnabled() && <UserMenu playerName={playerName} />}
+        <div className="flex min-w-0 items-center gap-2">
+          {authEnabled() && <UserMenu playerName={playerName} greeted />}
+          {/* In the corner, as in every other page. */}
+          <NoticeCountsProvider initial={counts}>
+            <BellButton />
+          </NoticeCountsProvider>
+        </div>
       </div>
       <div className="border-line flex flex-wrap items-end justify-between gap-3 border-b pb-4">
         <div className="flex min-w-0 flex-col gap-1">
@@ -75,7 +86,7 @@ export default async function DashboardPage() {
           There is no alliance yet. Add the first one.
         </p>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {alliances.map((alliance) => (
             <li
               key={alliance.id}
