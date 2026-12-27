@@ -20,7 +20,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { remotePaths } from "../src/assets/blob-store";
+import { listingCacheFile, remotePaths } from "../src/assets/blob-store";
 import {
   type RecordedSource,
   staleChampions,
@@ -41,7 +41,9 @@ const refresh = new Set(
     .filter(Boolean),
 );
 // A failed listing stops the run: guessing would download the whole catalog again.
-const inBlob: ReadonlySet<string> = skipInBlob ? await remotePaths() : new Set();
+const inBlob: ReadonlySet<string> = skipInBlob
+  ? await remotePaths({ cacheFile: listingCacheFile() })
+  : new Set();
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface WikiFileInfo {
