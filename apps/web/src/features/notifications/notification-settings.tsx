@@ -9,6 +9,7 @@ import { getPushConfig } from "./config";
 import { KindSwitches } from "./kind-switches";
 import { kindsFor } from "./kinds";
 import { PushDevice } from "./push-device";
+import { PushGuideOnce } from "./push-guide";
 import { getOptOuts, getReminderHours } from "./queries";
 
 async function load() {
@@ -44,13 +45,15 @@ export async function NotificationSettings() {
   return (
     <Card title="Notifications" id="notifications" className="scroll-mt-4">
       <PushDevice config={config} />
+      <PushGuideOnce config={config} />
       {kinds.length > 0 && (
         <div className="border-line border-t pt-3">
           <h3 className="text-body-strong text-fg">What to receive</h3>
           <p className="text-small text-fg-muted">
             On all your devices. What is off is not in the list either.
           </p>
-          <KindSwitches kinds={kinds} off={off} hours={hours} amPm={amPm} />
+          {/* Keyed: the guide can switch kinds back on, and the switches then start over. */}
+          <KindSwitches key={off.join()} kinds={kinds} off={off} hours={hours} amPm={amPm} />
         </div>
       )}
     </Card>

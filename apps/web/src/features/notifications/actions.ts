@@ -1,7 +1,7 @@
 "use server";
 
 import { notificationOptOuts, notifications, pushSubscriptions } from "@mcoc/db/schema";
-import { and, eq, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -13,7 +13,7 @@ import { seasonLabel } from "@/features/defense/types";
 import { warLabel } from "@/features/war/types";
 import { db } from "@/lib/db";
 
-import { optionalKinds, planKinds } from "./kinds";
+import { optionalKinds, planKinds, warKinds } from "./kinds";
 import { planBody, planTitle } from "./messages";
 import { notify } from "./notify";
 import { claimSend, findOpenPlan, getPlanGroups, planSubject, releaseSend } from "./plans";
@@ -55,6 +55,26 @@ export async function setKind(kind: string, on: boolean): Promise<boolean> {
   } else {
     await db().insert(notificationOptOuts).values(row).onConflictDoNothing();
   }
+  return true;
+}
+
+/**
+ * For "Turn on notifications" of the guide, which promises the war ones: whoever had switched them
+ * off gets them again.
+ */
+export async function turnOnWarKinds(): Promise<boolean> {
+  const user = await getSessionUser();
+  if (!user) return false;
+  await db()
+    .delete(notificationOptOuts)
+    .where(
+      and(
+        eq(notificationOptOuts.userId, user.id),
+        inArray(notificationOptOuts.kind, [...warKinds]),
+      ),
+    );
+  // The switches in Settings and the notice of the war pages show it at once.
+  revalidatePath("/", "layout");
   return true;
 }
 

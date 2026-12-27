@@ -39,3 +39,10 @@ export function kindsFor(rights: { planner: boolean; player: boolean }): Optiona
 /** The kinds an officer sends by hand. */
 export const planKinds = ["war-plan", "defense-plan"] as const satisfies NotificationKind[];
 export type PlanKind = (typeof planKinds)[number];
+
+/** The kinds about the war: what turning notifications on from the guide is for. */
+export const warKinds = [
+  "war-plan",
+  "defense-plan",
+  "attack-reminder",
+] as const satisfies OptionalKind[];

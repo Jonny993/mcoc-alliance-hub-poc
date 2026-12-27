@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { InstallSheet } from "./install-sheet";
@@ -12,7 +13,9 @@ const SETTLE_MS = 2000;
 export function InstallPrompt() {
   const state = useInstallState();
   const [open, setOpen] = useState(false);
-  const due = state !== null && !state.asked && canOfferInstall(state);
+  // Settings has its own install card and the notification guide: never two sheets at once.
+  const pathname = usePathname();
+  const due = state !== null && !state.asked && canOfferInstall(state) && pathname !== "/settings";
 
   useEffect(() => {
     if (!due) return;

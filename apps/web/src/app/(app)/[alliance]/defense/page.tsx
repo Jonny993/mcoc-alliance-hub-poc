@@ -18,6 +18,7 @@ import { SeasonImport } from "@/features/defense/season-import";
 import { seasonLabel } from "@/features/defense/types";
 import { NotifyPlan } from "@/features/notifications/notify-plan";
 import { getPlanSummary } from "@/features/notifications/plans";
+import { WarPushNotice } from "@/features/notifications/war-push-notice";
 import { globalIconUrl } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "Defense" };
@@ -104,6 +105,7 @@ export default async function DefensePage({
       {params.bg !== undefined && (
         <RememberBattlegroup value={rememberedValue(memberId, battlegroup)} />
       )}
+      <WarPushNotice />
       {!(await canPlanDefense()) && <Notice>Only officers can change the defense.</Notice>}
       {canEdit && <MovedNotice moved={moved} />}
       {season.closed && (

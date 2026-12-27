@@ -15,6 +15,9 @@ import {
   type PushStatus,
 } from "./push-client";
 
+/** Sent after a change here: the switch, the guide and the notice then read the device again. */
+const PUSH_CHANGE_EVENT = "mcoc-push-change";
+
 /** What this device can do about push, and a button to change it. */
 export function usePush(config: PushConfig) {
   const { publicKey, userId, sessionKey } = config;
@@ -33,19 +36,25 @@ export function usePush(config: PushConfig) {
     void read();
     // Back from the settings of the phone, where the permission can change.
     document.addEventListener("visibilitychange", read);
+    window.addEventListener(PUSH_CHANGE_EVENT, read);
     return () => {
       left = true;
       document.removeEventListener("visibilitychange", read);
+      window.removeEventListener(PUSH_CHANGE_EVENT, read);
     };
   }, [publicKey, userId, sessionKey]);
 
-  const change = async (to: "on" | "off") => {
+  /** `then` is more to save once it is on; false from it counts as not turned on. */
+  const change = async (to: "on" | "off", then?: () => Promise<boolean>) => {
     setBusy(true);
     setFailed(false);
     try {
       const result = to === "on" ? await turnOn(config) : (await turnOff(), "off" as const);
-      if (result === "failed") setFailed(true);
-      else setStatus(result);
+      if (result === "failed" || (result === "on" && then && !(await then()))) setFailed(true);
+      else {
+        setStatus(result);
+        window.dispatchEvent(new Event(PUSH_CHANGE_EVENT));
+      }
     } catch {
       setFailed(true);
     }
