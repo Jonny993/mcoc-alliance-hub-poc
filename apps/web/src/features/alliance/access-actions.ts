@@ -18,6 +18,11 @@ import {
 } from "@/features/auth/invite-token";
 import { getAccess, getViewer } from "@/features/auth/access";
 import { withLineParameter } from "@/features/install/browser";
+import {
+  forgetJoinRequest,
+  notifyAccepted,
+  notifyJoinRequest,
+} from "@/features/notifications/notify";
 import { db } from "@/lib/db";
 
 import type { ActionState } from "./actions";
@@ -165,10 +170,15 @@ export async function acceptInvite(token: string): Promise<ActionState> {
       };
     }
   }
-  await db()
+  const joined = await db()
     .insert(allianceAccounts)
     .values({ allianceId: invite.allianceId, userId: user.id, inviteId: invite.id })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning({ id: allianceAccounts.id });
+  // Only the first time, and only when somebody has to link them.
+  if (joined.length > 0 && invite.memberId === null) {
+    notifyJoinRequest(invite.allianceId, user.id);
+  }
   redirect("/dashboard");
 }
 
@@ -196,6 +206,7 @@ export async function linkAccount(
   if (linked.rows.length === 0) {
     return { ok: false, message: "Could not link: the account or the member is already linked." };
   }
+  notifyAccepted(memberId.data, (await getViewer()).userId);
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -264,11 +275,16 @@ export async function removeAccount(
   if (!accountId.success) return FORM_ERROR;
   if (!(await canManageRow("account", accountId.data))) return DENIED;
   if (!(await canRemoveAccount(accountId.data))) return PROTECTED;
-  await db().execute(sql`
-    with gone as (delete from ${allianceAccounts} where id = ${accountId.data} returning alliance_id, user_id)
-    update ${allianceMembers} m set user_id = null, updated_at = now()
-    from gone where m.alliance_id = gone.alliance_id and m.user_id = gone.user_id
+  const gone = await db().execute<{ alliance_id: number; user_id: string }>(sql`
+    with gone as (delete from ${allianceAccounts} where id = ${accountId.data} returning alliance_id, user_id),
+    unlinked as (
+      update ${allianceMembers} m set user_id = null, updated_at = now()
+      from gone where m.alliance_id = gone.alliance_id and m.user_id = gone.user_id
+    )
+    select alliance_id, user_id from gone
   `);
+  const [account] = gone.rows;
+  if (account) forgetJoinRequest({ allianceId: account.alliance_id, userId: account.user_id });
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }

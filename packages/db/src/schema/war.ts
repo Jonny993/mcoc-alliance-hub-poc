@@ -60,6 +60,11 @@ export const seasons = pgTable(
     currentTier: smallint().notNull().default(1),
     /** Set when the next season starts; empty while the season is open. */
     closedAt: timestamp({ withTimezone: true }),
+    /**
+     * Matchmaking time of the last war opened from the calendar, so a deleted one is not opened
+     * again.
+     */
+    autoWarAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -109,6 +114,8 @@ export type GlobalSide = (typeof globalSides)[number];
 export const globalSide = pgEnum("global_side", globalSides);
 
 /**
+ * Unused since the globals moved to `game_globals`, shared by all alliances.
+ *
  * The buff set Kabam applies to a season, one for attack and one for defense. It applies to the
  * champions that carry its tag (a defender tag for the defense set, an attacker tag for the attack
  * set). Informational: the app shows it, it does not compute with it.
@@ -140,6 +147,8 @@ export const seasonGlobals = pgTable(
 );
 
 /**
+ * Unused since the tier settings moved to `game_tier_settings`, shared by all alliances.
+ *
  * What a tier fixes for a season: the champions banned for every war of that tier ("fixed bans",
  * the game calls them global banned attackers) and those immune to bans. Copied to the next season.
  */
@@ -196,6 +205,17 @@ export const wars = pgTable(
      * season is open without it; opening another war clears it.
      */
     reopenedAt: timestamp({ withTimezone: true }),
+    /** When matchmaking opened for this war; empty for one outside the game's calendar. */
+    matchmakingAt: timestamp({ withTimezone: true }),
+    /** Set when an officer says the attack has started. */
+    attackStartedAt: timestamp({ withTimezone: true }),
+    /** Calculated from the calendar; an officer can correct it. */
+    attackEndsAt: timestamp({ withTimezone: true }),
+    /**
+     * True once an officer typed the time left as the game shows it. Until then the end is only the
+     * latest it can be, because finding the opponent takes a different time in every war.
+     */
+    attackEndsConfirmed: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

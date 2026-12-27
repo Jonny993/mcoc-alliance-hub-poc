@@ -1,8 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Route } from "next";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { championClassLabels, classColor } from "@mcoc/ui/champion-card";
@@ -22,7 +20,7 @@ import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@mcoc/ui/dialog";
 import { StatTile } from "@mcoc/ui/stat-tile";
 
-import { LinkPending } from "@/features/shared/link-pending";
+import { DetailsNav, type Neighbour } from "@/features/shared/details-nav";
 
 import { BuildFocus, BuildRelics } from "./champion-build";
 import { championSections } from "./groups";
@@ -31,11 +29,6 @@ import type { ChampionDetail } from "./queries";
 
 /** The attacks the hits are listed for, in the source's order. */
 const HIT_LABELS = ["M1", "L1", "L2", "L3", "L4", "M2", "H"];
-
-export interface Neighbour {
-  name: string;
-  href: string;
-}
 
 /**
  * Champion detail in a dialog driven by the URL (`?champion=<slug>`), so a champion can be
@@ -101,7 +94,7 @@ export function ChampionDialog({
       title: "Recommended relics",
       chip: "Relics",
       content: champion.relics.length > 0 && (
-        <BuildRelics championClass={classOf} relics={champion.relics} />
+        <BuildRelics championClass={classOf} relics={champion.relics} linked />
       ),
     },
     {
@@ -272,43 +265,7 @@ export function ChampionDialog({
             </div>
           }
           sections={detailSections}
-          footer={
-            <>
-              <nav
-                aria-label="Other champions"
-                className="border-line flex items-center justify-between gap-3 border-t px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:px-3"
-              >
-                {previous ? (
-                  <Link
-                    href={previous.href as Route}
-                    scroll={false}
-                    replace
-                    className="min-h-touch-target text-control text-fg hover:bg-surface-2 inline-flex min-w-0 items-center gap-1 rounded-md px-2"
-                  >
-                    <LinkPending>
-                      <ChevronLeft aria-hidden className="size-4 shrink-0" />
-                    </LinkPending>
-                    <span className="truncate">{previous.name}</span>
-                  </Link>
-                ) : (
-                  <span />
-                )}
-                {next && (
-                  <Link
-                    href={next.href as Route}
-                    scroll={false}
-                    replace
-                    className="min-h-touch-target text-control text-fg hover:bg-surface-2 inline-flex min-w-0 items-center gap-1 rounded-md px-2"
-                  >
-                    <span className="truncate">{next.name}</span>
-                    <LinkPending>
-                      <ChevronRight aria-hidden className="size-4 shrink-0" />
-                    </LinkPending>
-                  </Link>
-                )}
-              </nav>
-            </>
-          }
+          footer={<DetailsNav label="Other champions" previous={previous} next={next} />}
         />
       </DialogContent>
     </Dialog>

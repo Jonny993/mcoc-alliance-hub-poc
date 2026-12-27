@@ -34,7 +34,8 @@ Deleting a roster is separate from removing a member: officers and the hub admin
 - Fights already planned in a war stay, marked **Removed**, until an officer removes them. Nothing new can be given to them.
 - Their player links are revoked, and any invite of the same alliance is refused (checked on the server). Their name stays taken.
 - **Members & invites → Disabled** (hub admin only) lists them and re-enables them, as a member, with no new invite. When the chosen battlegroup is full, one of its members is disabled in their place.
-- There is no permanent deletion: an alliance with any member row cannot be deleted, and the profile of a removed player cannot be deleted from the welcome page.
+- There is no permanent deletion. **Deleting an alliance** (hub admin) archives it: `alliances.archived_at` is set, its active members are disabled with that same instant and its invite links are revoked, in one statement. It disappears from the dashboard, its address, invites, the welcome page and notifications; seasons, wars, defense and rosters are kept, and its name and tag stay taken. **My alliances** lists the deleted ones for the hub admin, and **Restore** brings back the alliance with the members it had when it was deleted (players removed earlier stay removed). Anything that works across all alliances must skip the archived ones.
+- There is no permanent deletion of players either: the profile of a removed player cannot be deleted from the welcome page.
 
 Officers can remove members as before and do not see the Disabled tab. "Disabled" is wording for the hub admin only: officers and members read "Removed".
 
@@ -49,7 +50,7 @@ A second method made with the same verified email (Google and Discord) opens the
 ## Invites
 
 - An officer or the hub admin creates an **invite link** in **Members & invites** (Invites tab) and sends it by hand, for example on Telegram. The link is `…/invite/<token>`, shown once, valid for 1, 7 or 30 days and revocable.
-- Someone who opens the link signs in and presses **Join the alliance**. The account then appears under **Waiting to be linked** in the Invites tab, where it is linked to the player's member entry (or removed).
+- Someone who opens the link signs in and presses **Join the alliance**. The account then appears under **Waiting to be linked** in the Invites tab, where it is linked to the player's member entry (or removed). Officers and hub admins are [notified](notifications.md) of it.
 - **Player link**: the invite button on a player's row (Players tab) makes a link for that player only. Whoever accepts it is linked to the member at once. It works once, and a new one replaces the previous.
 - For a general link, **Waiting to be linked** links the joined account to a member, or **New player** creates the member already linked.
 - **This is me**: the hub admin enters without a player entry. While their account is linked to no player of the alliance, every free row shows this button, which links them without an invite.

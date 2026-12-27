@@ -7,6 +7,7 @@ import { PageTitle } from "@mcoc/ui/page-title";
 import { MovedNotice } from "@/features/war/moved-notice";
 import { Ban } from "lucide-react";
 import type { Metadata, Route } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 
 import { rememberedValue } from "@/features/alliance/default-battlegroup";
@@ -23,11 +24,19 @@ import {
   warResultLabels,
   type ChampionLite,
 } from "@/features/war/types";
+import { AttackStatus, ResultPrompt } from "@/features/war/attack-status";
+import { warAwaitingResult } from "@/features/war/rules";
 import { OpenWar, ReopenWar, WarSettings } from "@/features/war/war-forms";
 import { quickFillSteps } from "@/features/guide/content";
 import { hasSeen, QUICK_FILL_GUIDE } from "@/features/guide/flags";
 import { WarBoard } from "@/features/war/war-board";
 import { WarPicker } from "@/features/war/war-picker";
+import { AttackQuestion } from "@/features/attack-check/attack-question";
+import { JoinedPlayers } from "@/features/attack-check/joined-players";
+import { getAttackCheck } from "@/features/attack-check/queries";
+import { NotifyPlan } from "@/features/notifications/notify-plan";
+import { getPlanSummary } from "@/features/notifications/plans";
+import { prefersAmPm } from "@/lib/clock";
 import { globalIconUrl, tutorialImageUrls } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "War plan" };
@@ -142,15 +151,15 @@ export default async function WarPage({
   }
   if (data.kind === "no-season") {
     if (!(await canPlanDefense())) {
-      return shell(<Notice>No season yet. An officer has to start one.</Notice>);
+      return shell(<Notice>No season yet. It starts by itself with the game calendar.</Notice>);
     }
     return shell(
       <Notice>
-        No season has been started yet. Start one in{" "}
+        No season yet. It starts by itself with the game calendar, see{" "}
         <Link href={`/${slug}/season` as Route} className="text-accent-ink underline">
           War season
-        </Link>{" "}
-        to open its wars.
+        </Link>
+        .
       </Notice>,
     );
   }
@@ -162,6 +171,7 @@ export default async function WarPage({
     wars,
     war,
     closed,
+    matchmakingAt,
     moved,
     moving,
     battlegroup,
@@ -181,6 +191,23 @@ export default async function WarPage({
   const canPlanSeason = planner && !season.closed;
   const canEdit = canPlanSeason && !closed;
   const quickFillGuideSeen = canEdit && (await hasSeen(QUICK_FILL_GUIDE));
+  // With a result the war is over: there is nothing left to tell.
+  const [planGroups, attack] = await Promise.all([
+    war && canEdit && !war.result ? getPlanSummary("war-plan", war.id) : null,
+    war ? getAttackCheck(war.id, battlegroup) : null,
+  ]);
+  // After the attack the answers stay to be read, when there are any.
+  const joinedPlayers =
+    attack?.players?.length &&
+    (attack.running || attack.players.some((player) => player.joined !== null))
+      ? attack.players
+      : null;
+  const now = new Date();
+  const amPm = prefersAmPm((await headers()).get("accept-language"));
+  const awaiting = canPlanSeason ? warAwaitingResult(wars, now) : undefined;
+  // The calendar already opened the war that is on: there is no other one to open.
+  const onNow =
+    matchmakingAt !== undefined && wars[0]?.matchmakingAt?.getTime() === matchmakingAt.getTime();
   const nextNumber = (wars[0]?.number ?? 0) + 1;
   const nextLabel = warLabel(season, { number: nextNumber });
   const href = (query: { war?: number; bg?: number }) => ({
@@ -197,6 +224,9 @@ export default async function WarPage({
       {params.bg !== undefined && (
         <RememberBattlegroup value={rememberedValue(memberId, battlegroup)} />
       )}
+      {war && attack?.running && attack.mine && (
+        <AttackQuestion key={war.id} warId={war.id} label={label} {...attack.mine} />
+      )}
       {!planner && <Notice>Only officers can change the war plan.</Notice>}
       {war && closed && (
         <Notice>
@@ -205,6 +235,9 @@ export default async function WarPage({
         </Notice>
       )}
       {planner && <MovedNotice moved={moved} />}
+      {awaiting && (
+        <ResultPrompt key={awaiting.id} warId={awaiting.id} label={warLabel(season, awaiting)} />
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2 max-md:basis-full">
@@ -223,7 +256,7 @@ export default async function WarPage({
               ? { previous: { label: warLabel(season, wars[0]), result: wars[0].result } }
               : {})}
             moving={moving}
-            canEdit={canPlanSeason}
+            canEdit={canPlanSeason && !onNow}
           />
         </div>
       </div>
@@ -290,6 +323,17 @@ export default async function WarPage({
                   <span className="text-fg-muted text-small ml-2 font-normal">no opponent set</span>
                 )}
               </p>
+              {war.id === wars[0]?.id && !war.result && war.attackEndsAt && !season.closed && (
+                <AttackStatus
+                  key={war.id}
+                  warId={war.id}
+                  startedAt={war.attackStartedAt}
+                  endsAt={war.attackEndsAt}
+                  confirmed={war.attackEndsConfirmed}
+                  amPm={amPm}
+                  canEdit={canEdit}
+                />
+              )}
             </section>
 
             <section
@@ -386,6 +430,29 @@ export default async function WarPage({
             )}
             closed={closed}
             nodeEffects={nodeEffects}
+            notifyAction={
+              planGroups && (
+                <NotifyPlan
+                  kind="war-plan"
+                  id={war.id}
+                  label={label}
+                  battlegroup={battlegroup}
+                  groups={planGroups}
+                />
+              )
+            }
+            joinedAction={
+              war &&
+              joinedPlayers && (
+                <JoinedPlayers
+                  warId={war.id}
+                  label={label}
+                  battlegroup={battlegroup}
+                  players={joinedPlayers}
+                  running={attack?.running ?? false}
+                />
+              )
+            }
             defenseGlobal={globals.defense}
             attackGlobal={globals.attack}
             globalIcon={globalIcon}

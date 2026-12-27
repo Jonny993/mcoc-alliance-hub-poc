@@ -58,7 +58,7 @@ export interface MyAlliance {
   role: AccessRole;
 }
 
-/** The alliances the viewer can enter: all of them for the hub admin, else those they play in. */
+/** The alliances the viewer can enter, deleted ones excluded: all of them for the hub admin, else those they play in. */
 export const getMyAlliances = cache(async (): Promise<MyAlliance[]> => {
   const viewer = await getViewer();
   if (!viewer.hubAdmin && viewer.memberships.length === 0) return [];
@@ -75,6 +75,7 @@ export const getMyAlliances = cache(async (): Promise<MyAlliance[]> => {
       allianceMembers,
       and(eq(allianceMembers.allianceId, alliances.id), isNull(allianceMembers.disabledAt)),
     )
+    .where(isNull(alliances.archivedAt))
     .groupBy(alliances.id)
     .orderBy(asc(alliances.id));
   const mine = new Map(viewer.memberships.map((row) => [row.allianceId, row]));
@@ -123,4 +124,18 @@ export const getAccess = cache(async (): Promise<Access | null> => {
     role: alliance.role,
     memberId: membership?.memberId ?? null,
   };
+});
+
+/**
+ * The alliance the menus lead to. A page without one (Game settings, the catalog) on a device that
+ * has not visited any yet still needs somewhere to send them: the alliance the viewer plays in,
+ * else the first. Only for links: every page checks its own access.
+ */
+export const getMenuAccess = cache(async (): Promise<Pick<Access, "slug" | "role"> | null> => {
+  const access = await getAccess();
+  if (access || (await headers()).get(ALLIANCE_HEADER)) return access;
+  const viewer = await getViewer();
+  const mine = await getMyAlliances();
+  const played = new Set(viewer.memberships.map((row) => row.allianceId));
+  return mine.find((entry) => played.has(entry.id)) ?? mine[0] ?? null;
 });

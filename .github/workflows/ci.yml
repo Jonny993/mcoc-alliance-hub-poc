@@ -138,6 +138,15 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # The import below saves what mcoc.gg answered and uses that copy when the site is down.
+      # Each run keeps the newest copy for the next one.
+      - name: Saved copies of the source data
+        uses: actions/cache@v6
+        with:
+          path: .data/assets/optimized/snapshots
+          key: source-snapshots-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: source-snapshots-
+
       # The preload needs the installed packages, so only these steps get it.
       - name: Create the database
         env:
@@ -145,6 +154,7 @@ jobs:
         run: |
           pnpm --filter @mcoc/db db:migrate
           pnpm --filter @mcoc/game-data import:champions
+          pnpm --filter @mcoc/game-data import:gg
           pnpm --filter @mcoc/db db:mock:seed --random
 
       - name: Install Playwright browsers

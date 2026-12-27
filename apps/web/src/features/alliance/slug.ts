@@ -34,6 +34,7 @@ export const reservedSlugs: ReadonlySet<string> = new Set([
   "invite",
   "login",
   "more",
+  "notifications",
   "relics",
   "settings",
   "welcome",

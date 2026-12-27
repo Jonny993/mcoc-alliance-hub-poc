@@ -53,7 +53,7 @@ export const deleteSeasonSchema = z.object({ seasonId: id });
 
 export const globalSchema = z
   .object({
-    seasonId: id,
+    periodId: id,
     side: z.enum(["attack", "defense"]),
     name: z.string().trim().min(1, "Give the global a name").max(120),
     /** Optional: champions can be picked by hand instead. */
@@ -86,7 +86,7 @@ export const globalSchema = z
     path: ["championIds"],
   });
 
-export const removeGlobalSchema = z.object({ seasonId: id, side: z.enum(["attack", "defense"]) });
+export const removeGlobalSchema = z.object({ periodId: id, side: z.enum(["attack", "defense"]) });
 
 export const placeDefenderSchema = z.object({
   seasonId: id,

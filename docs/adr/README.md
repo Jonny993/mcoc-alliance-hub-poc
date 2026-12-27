@@ -17,6 +17,8 @@ An ADR records one significant decision: the context, the decision and its conse
 | [0011](0011-game-data-from-the-mcoc-wiki.md)                   | Champion catalog from the MCOC Wiki                 | Accepted |
 | [0012](0012-better-auth-with-social-login.md)                  | Self-hosted Better Auth with social sign-in         | Accepted |
 | [0013](0013-battlegroups-recorded-per-war.md)                  | Battlegroups recorded per war                       | Accepted |
+| [0014](0014-web-push-without-a-third-party.md)                 | Web Push without a third party                      | Accepted |
+| [0015](0015-war-calendar-shared-and-applied-on-visit.md)       | A shared war calendar, applied on visit             | Accepted |
 
 ## Template
 
