@@ -4,12 +4,13 @@ Everything a person should know arrives in one list, `/notifications`, behind th
 
 ## What is sent
 
-| Kind           | When                                                           | Who receives it                                     | Tap opens         |
-| -------------- | -------------------------------------------------------------- | --------------------------------------------------- | ----------------- |
-| `join-request` | Somebody accepts a general invite link for the first time      | Officers of the alliance and hub admins             | Members → Invites |
-| `accepted`     | Somebody else links the account to a player                    | The owner of the account                            | War plan          |
-| `war-plan`     | An officer presses **Notify** on the war plan, finished or not | Players of the chosen battlegroups, sender included | The war, their BG |
-| `defense-plan` | An officer presses **Notify** on the defense, finished or not  | Players of the chosen battlegroups, sender included | The defense       |
+| Kind              | When                                                                                         | Who receives it                                     | Tap opens                         |
+| ----------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------- |
+| `join-request`    | Somebody accepts a general invite link for the first time                                    | Officers of the alliance and hub admins             | Members → Invites                 |
+| `accepted`        | Somebody else links the account to a player                                                  | The owner of the account                            | War plan                          |
+| `war-plan`        | An officer presses **Notify** on the war plan, finished or not                               | Players of the chosen battlegroups, sender included | The war, their BG                 |
+| `defense-plan`    | An officer presses **Notify** on the defense, finished or not                                | Players of the chosen battlegroups, sender included | The defense                       |
+| `attack-reminder` | Every 4, 6 or 8 hours while the attack of a war is on, or when an officer presses **Remind** | Players who did not say they joined                 | The war, with the question on top |
 
 - Disabled players, players without a linked account and people who turned the kind off receive nothing. The dialog of the officer shows these numbers before sending.
 - The same plan of a battlegroup can be sent again after 5 minutes. The check is one atomic write on `notification_sends`, so two officers cannot send it twice together.
@@ -17,17 +18,32 @@ Everything a person should know arrives in one list, `/notifications`, behind th
 - A text can appear on a locked screen: it holds the alliance tag and numbers, never the name of a person.
 - Linking the account, or removing it, marks its join request as read for every officer.
 
+## The attack reminder
+
+Opening a war starts its attack: from then the war plan asks every player **Did you join the attack?**. **Yes, I am in** stops the reminders of that war for that player and can be undone; **Not yet** counts the hours again from there. Code: `apps/web/src/features/attack-check`.
+
+- It ends after 44 hours (the attack phase of the game), when the war gets a result, or when the next war opens.
+- Each player chooses how often in Settings: 4 (default), 6 or 8 hours. Nobody is reminded from 23:00 to 08:00 of their own time: the browser tells the time zone, and Europe/Rome is used until it does.
+- Officers have the button **Joined 6/10** on the war plan of each battlegroup: who joined, who did not, who did not answer. They can change an answer and remind the missing ones at once. A reminder sent by an officer also arrives at night, and the same player cannot be reminded twice within 5 minutes.
+- The list holds one row per war: each reminder takes the place of the previous one.
+
+The workflow `attack-reminder.yml` calls `POST /api/reminders/attack` every hour with a secret, and the app decides who is due. It is free, but:
+
+- GitHub starts scheduled workflows only from `main`, so automatic reminders work **only in production**, after a release. Everywhere else, run it by hand (see [Setup](#setup)). GitHub can also start a run late, and it stops the schedule of a public repository after 60 days without activity.
+- Each run wakes the database for one query, about 15 of the 100 compute hours a month of Neon Free.
+
 ## The list
 
 **Unread** comes first, then **Read**. Opening a notification reads it; **Mark all read** does the rest. The number on the bell counts the unread ones.
 
 A notification whose subject is over stays in the list, but it cannot be opened and is never unread:
 
-| Kind           | Over when                                                                                   | Label   |
-| -------------- | ------------------------------------------------------------------------------------------- | ------- |
-| `war-plan`     | The war has a result, a newer war closed it (and nobody reopened it), or its season is over | Ended   |
-| `defense-plan` | Its season is over                                                                          | Ended   |
-| `join-request` | The account was linked or removed                                                           | Handled |
+| Kind              | Over when                                                                                   | Label   |
+| ----------------- | ------------------------------------------------------------------------------------------- | ------- |
+| `war-plan`        | The war has a result, a newer war closed it (and nobody reopened it), or its season is over | Ended   |
+| `defense-plan`    | Its season is over                                                                          | Ended   |
+| `attack-reminder` | The attack is over                                                                          | Ended   |
+| `join-request`    | The account was linked or removed                                                           | Handled |
 
 This is worked out when the list is read (`isExpired` in `queries.ts`), so nothing has to be updated when a war closes. A push that is still on a phone then opens the list instead of the old page.
 
@@ -74,6 +90,20 @@ Use a different pair for each environment, and keep it: with a new pair, every d
 3. Vercel → Project → **Settings → Environment Variables**: add one pair for **Preview** limited to the branch `develop`, and another for **Production**. Mark the private key as **Sensitive**. Then redeploy.
 
 `BETTER_AUTH_URL`, when it is https, is the contact address given to the push services.
+
+### Attack reminder
+
+`REMINDER_SECRET` (at least 32 characters) must have the same value in two places. Without it nobody is reminded automatically; the question and **Remind** still work.
+
+1. Print one: `openssl rand -hex 32`
+2. Vercel → Project → **Settings → Environment Variables**: add it for **Production**, marked as **Sensitive**, then redeploy.
+3. GitHub → **Settings → Environments → production**: add it as a secret with the same name.
+
+To try it locally, put any value in `.env`, restart `pnpm dev` and run this in Git Bash with that value:
+
+```bash
+curl -X POST -H "Authorization: Bearer <value>" http://localhost:3000/api/reminders/attack
+```
 
 ## Adding a kind
 

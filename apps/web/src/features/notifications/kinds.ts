@@ -1,7 +1,12 @@
 import type { NotificationKind } from "@mcoc/db/schema";
 
 /** What a person can choose to receive. Being accepted is not a choice: it comes once. */
-export const optionalKinds = ["join-request", "war-plan", "defense-plan"] as const;
+export const optionalKinds = [
+  "join-request",
+  "war-plan",
+  "defense-plan",
+  "attack-reminder",
+] as const;
 export type OptionalKind = (typeof optionalKinds)[number];
 
 export const kindTexts: Record<OptionalKind, { title: string; description: string }> = {
@@ -16,6 +21,10 @@ export const kindTexts: Record<OptionalKind, { title: string; description: strin
   "defense-plan": {
     title: "Defense plan",
     description: "An officer shares the defenders to place.",
+  },
+  "attack-reminder": {
+    title: "Attack reminder",
+    description: "Asks if you joined the attack until you say yes. Never from 23:00 to 08:00.",
   },
 };
 

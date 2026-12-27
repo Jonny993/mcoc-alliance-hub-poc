@@ -5,13 +5,16 @@ import {
   allianceMembers,
   notificationOptOuts,
   notifications,
+  reminderPreferences,
   seasons,
   wars,
+  type ReminderHours,
 } from "@mcoc/db/schema";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { getAccess, getViewer, type Viewer } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
+import { attackRunning } from "@/features/attack-check/running";
 import { db } from "@/lib/db";
 
 export interface NoticeCounts {
@@ -51,6 +54,9 @@ export const isExpired = sql<boolean>`case ${notifications.kind}
     where w.id = ${subjectId}::int and s.closed_at is null and w.result is null
       and (w.reopened_at is not null or not exists (select 1 from ${wars} o
         where o.season_id = w.season_id and o.number > w.number)))
+  when 'attack-reminder' then not exists (select 1 from ${wars} w
+    join ${seasons} s on s.id = w.season_id
+    where w.id = ${subjectId}::int and ${attackRunning})
   when 'defense-plan' then not exists (select 1 from ${seasons} s
     where s.id = ${subjectId}::int and s.closed_at is null)
   when 'join-request' then not exists (select 1 from ${allianceAccounts} a
@@ -126,6 +132,16 @@ export async function getNotifications(viewer: Viewer) {
     .where(visibleTo({ ...viewer, userId }))
     .orderBy(desc(notifications.id))
     .limit(SHOWN);
+}
+
+/** How often an account is reminded of the attack. */
+export async function getReminderHours(userId: string): Promise<ReminderHours> {
+  const [row] = await db()
+    .select({ everyHours: reminderPreferences.everyHours })
+    .from(reminderPreferences)
+    .where(eq(reminderPreferences.userId, userId))
+    .limit(1);
+  return row?.everyHours ?? 4;
 }
 
 export async function getOptOuts(userId: string) {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { kindsFor } from "./kinds";
 import {
+  attackReminderMessage,
   joinRequestMessage,
   minutesToResend,
   planBody,
@@ -12,6 +13,15 @@ import {
 
 const now = new Date("2026-12-27T12:00:00Z");
 const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+
+describe("attack reminder", () => {
+  it("asks the question and says which war it is", () => {
+    expect(attackReminderMessage({ tag: "ZA", label: "War 3", battlegroup: 2 })).toEqual({
+      title: "Did you join the attack?",
+      body: "[ZA] War 3 · BG2 · tap to answer",
+    });
+  });
+});
 
 describe("plan messages", () => {
   it("says whether the plan is finished, and that it changed when sent again", () => {
@@ -41,7 +51,11 @@ describe("join request", () => {
   });
 
   it("can be chosen only by who can answer it", () => {
-    expect(kindsFor({ planner: false, player: true })).toEqual(["war-plan", "defense-plan"]);
+    expect(kindsFor({ planner: false, player: true })).toEqual([
+      "war-plan",
+      "defense-plan",
+      "attack-reminder",
+    ]);
     expect(kindsFor({ planner: true, player: false })).toEqual(["join-request"]);
   });
 });

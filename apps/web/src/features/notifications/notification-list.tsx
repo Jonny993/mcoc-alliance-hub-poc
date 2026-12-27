@@ -6,6 +6,7 @@ import { Button } from "@mcoc/ui/button";
 import { ListRow } from "@mcoc/ui/list-row";
 import { cn } from "@mcoc/ui/lib/cn";
 import {
+  AlarmClock,
   CheckCheck,
   ChevronRight,
   DoorOpen,
@@ -28,6 +29,7 @@ const icons: Record<NotificationKind, LucideIcon> = {
   accepted: DoorOpen,
   "war-plan": Map,
   "defense-plan": Shield,
+  "attack-reminder": AlarmClock,
 };
 
 export interface NotificationEntry {

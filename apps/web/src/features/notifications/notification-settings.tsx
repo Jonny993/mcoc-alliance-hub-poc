@@ -7,7 +7,7 @@ import { getPushConfig } from "./config";
 import { KindSwitches } from "./kind-switches";
 import { kindsFor } from "./kinds";
 import { PushDevice } from "./push-device";
-import { getOptOuts } from "./queries";
+import { getOptOuts, getReminderHours } from "./queries";
 
 async function load() {
   try {
@@ -22,7 +22,11 @@ async function load() {
         viewer.memberships.some((row) => row.role === "officer"),
       player: viewer.memberships.length > 0,
     });
-    return { config, kinds, off: await getOptOuts(config.userId) };
+    const [off, hours] = await Promise.all([
+      getOptOuts(config.userId),
+      getReminderHours(config.userId),
+    ]);
+    return { config, kinds, off, hours };
   } catch (error) {
     console.error("Notification settings unavailable", error);
     return null;
@@ -33,7 +37,7 @@ async function load() {
 export async function NotificationSettings() {
   const data = await load();
   if (!data) return null;
-  const { config, kinds, off } = data;
+  const { config, kinds, off, hours } = data;
   return (
     <Card title="Notifications" id="notifications" className="scroll-mt-4">
       <PushDevice config={config} />
@@ -43,7 +47,7 @@ export async function NotificationSettings() {
           <p className="text-small text-fg-muted">
             On all your devices. What is off is not in the list either.
           </p>
-          <KindSwitches kinds={kinds} off={off} />
+          <KindSwitches kinds={kinds} off={off} hours={hours} />
         </div>
       )}
     </Card>

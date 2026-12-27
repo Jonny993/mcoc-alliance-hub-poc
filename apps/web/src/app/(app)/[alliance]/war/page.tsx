@@ -28,6 +28,9 @@ import { quickFillSteps } from "@/features/guide/content";
 import { hasSeen, QUICK_FILL_GUIDE } from "@/features/guide/flags";
 import { WarBoard } from "@/features/war/war-board";
 import { WarPicker } from "@/features/war/war-picker";
+import { AttackQuestion } from "@/features/attack-check/attack-question";
+import { JoinedPlayers } from "@/features/attack-check/joined-players";
+import { getAttackCheck } from "@/features/attack-check/queries";
 import { NotifyPlan } from "@/features/notifications/notify-plan";
 import { getPlanSummary } from "@/features/notifications/plans";
 import { globalIconUrl, tutorialImageUrls } from "@/lib/assets";
@@ -184,8 +187,16 @@ export default async function WarPage({
   const canEdit = canPlanSeason && !closed;
   const quickFillGuideSeen = canEdit && (await hasSeen(QUICK_FILL_GUIDE));
   // With a result the war is over: there is nothing left to tell.
-  const planGroups =
-    war && canEdit && !war.result ? await getPlanSummary("war-plan", war.id) : null;
+  const [planGroups, attack] = await Promise.all([
+    war && canEdit && !war.result ? getPlanSummary("war-plan", war.id) : null,
+    war ? getAttackCheck(war.id, battlegroup) : null,
+  ]);
+  // After the attack the answers stay to be read, when there are any.
+  const joinedPlayers =
+    attack?.players?.length &&
+    (attack.running || attack.players.some((player) => player.joined !== null))
+      ? attack.players
+      : null;
   const nextNumber = (wars[0]?.number ?? 0) + 1;
   const nextLabel = warLabel(season, { number: nextNumber });
   const href = (query: { war?: number; bg?: number }) => ({
@@ -201,6 +212,9 @@ export default async function WarPage({
       {/* Only a battlegroup asked for in the address is a choice worth keeping. */}
       {params.bg !== undefined && (
         <RememberBattlegroup value={rememberedValue(memberId, battlegroup)} />
+      )}
+      {war && attack?.running && attack.mine && (
+        <AttackQuestion key={war.id} warId={war.id} label={label} {...attack.mine} />
       )}
       {!planner && <Notice>Only officers can change the war plan.</Notice>}
       {war && closed && (
@@ -399,6 +413,18 @@ export default async function WarPage({
                   label={label}
                   battlegroup={battlegroup}
                   groups={planGroups}
+                />
+              )
+            }
+            joinedAction={
+              war &&
+              joinedPlayers && (
+                <JoinedPlayers
+                  warId={war.id}
+                  label={label}
+                  battlegroup={battlegroup}
+                  players={joinedPlayers}
+                  running={attack?.running ?? false}
                 />
               )
             }

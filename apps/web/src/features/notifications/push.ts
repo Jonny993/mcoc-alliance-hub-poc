@@ -39,6 +39,8 @@ export interface Push extends Message {
   path: string;
   /** A later push with the same tag replaces the one still on screen. */
   tag: string;
+  /** How long its push service keeps trying a device that is off; a day by default. */
+  ttlSeconds?: number;
 }
 
 /**
@@ -58,18 +60,21 @@ export function pushPayload(push: Push, origin: string, unread: number): string 
   });
 }
 
-/** How long a push service keeps trying a phone that is off. */
 const TTL_SECONDS = 24 * 60 * 60;
 const TIMEOUT_MS = 8000;
 
 type Device = Pick<typeof pushSubscriptions.$inferSelect, "id" | "endpoint" | "p256dh" | "auth">;
 
 /** Sends to one device. "gone" when its push service no longer knows it. */
-async function deliver(device: Device, payload: string): Promise<"sent" | "gone" | "failed"> {
+async function deliver(
+  device: Device,
+  payload: string,
+  ttl = TTL_SECONDS,
+): Promise<"sent" | "gone" | "failed"> {
   try {
     const { endpoint, p256dh, auth } = device;
     await sendNotification({ endpoint, keys: { p256dh, auth } }, payload, {
-      TTL: TTL_SECONDS,
+      TTL: ttl,
       urgency: "high",
       timeout: TIMEOUT_MS,
     });
@@ -117,7 +122,7 @@ export async function sendPushes(pushes: readonly Push[], origin: string): Promi
         .filter((push) => push.userId === device.userId)
         .map(async (push) => ({
           id: device.id,
-          result: await deliver(device, pushPayload(push, origin, device.unread)),
+          result: await deliver(device, pushPayload(push, origin, device.unread), push.ttlSeconds),
         })),
     );
     const results = await Promise.all(jobs);

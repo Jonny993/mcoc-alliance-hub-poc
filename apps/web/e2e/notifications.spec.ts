@@ -14,6 +14,14 @@ test("a notification that is not of the visitor is not opened", async ({ page })
   await expect(page).toHaveURL(/\/(notifications|login\?next=.*)$/);
 });
 
+test("the attack reminders are sent only to who knows the secret", async ({ request }) => {
+  const response = await request.post("/api/reminders/attack", {
+    headers: { authorization: "Bearer wrong" },
+  });
+  // 503 where the secret is not set.
+  expect([401, 503]).toContain(response.status());
+});
+
 test("the service worker is always fetched again and leaves the network alone", async ({
   request,
 }) => {

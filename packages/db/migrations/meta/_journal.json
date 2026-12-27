@@ -218,6 +218,13 @@
       "when": 1798365251443,
       "tag": "0032_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798378119342,
+      "tag": "0033_attack_reminder",
+      "breakpoints": true
     }
   ]
 }

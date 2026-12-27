@@ -57,6 +57,19 @@ export function planBody(input: {
   return `[${tag}] ${label} · BG${battlegroup} · ${mine}`;
 }
 
+/** The question comes back until the player says yes. "[ZA] War 3 · BG1 · tap to answer" */
+export function attackReminderMessage(input: {
+  tag: string;
+  /** "War 3". */
+  label: string;
+  battlegroup: number;
+}): Message {
+  return {
+    title: "Did you join the attack?",
+    body: `[${input.tag}] ${input.label} · BG${input.battlegroup} · tap to answer`,
+  };
+}
+
 /** How long before the same plan can be sent again: a double tap must not reach anybody. */
 export const RESEND_MINUTES = 5;
 

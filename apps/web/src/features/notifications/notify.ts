@@ -30,11 +30,20 @@ const KEPT_DAYS = 90;
  * what was written. The pushes leave after the response, so nobody waits for them.
  */
 export async function notify(
-  about: { allianceId: number; kind: NotificationKind; subject: string; href: string },
+  about: {
+    allianceId: number;
+    kind: NotificationKind;
+    subject: string;
+    href: string;
+    /** Takes the place of the earlier one about the same subject in the list. */
+    replace?: boolean;
+    /** How long a push service keeps trying a device that is off. */
+    ttlSeconds?: number;
+  },
   to: readonly Outgoing[],
 ): Promise<number> {
   if (to.length === 0) return 0;
-  const { allianceId, kind, subject, href } = about;
+  const { allianceId, kind, subject, href, replace = false, ttlSeconds } = about;
   const rows = sql.join(
     to.map(({ userId, title, body }) => sql`(${userId}, ${title}, ${body})`),
     sql`, `,
@@ -44,6 +53,8 @@ export async function notify(
       with incoming(user_id, title, body) as (values ${rows}),
       old as (
         delete from ${notifications} where created_at < now() - make_interval(days => ${KEPT_DAYS})
+          or (${replace}::boolean and alliance_id = ${allianceId} and subject = ${subject}
+            and user_id in (select i.user_id from incoming i))
       )
       insert into ${notifications} (user_id, alliance_id, kind, subject, title, body, href)
       select i.user_id, ${allianceId}::int, ${kind}, ${subject}, i.title, i.body, ${href}
@@ -62,6 +73,7 @@ export async function notify(
         body: row.body,
         path: `/notifications/${row.id}`,
         tag: `${allianceId}:${subject}`,
+        ...(ttlSeconds === undefined ? {} : { ttlSeconds }),
       })),
       origin,
     ),

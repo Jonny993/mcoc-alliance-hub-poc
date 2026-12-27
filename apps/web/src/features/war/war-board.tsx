@@ -88,6 +88,7 @@ export function WarBoard({
   closed,
   nodeEffects,
   notifyAction,
+  joinedAction,
   defenseGlobal,
   attackGlobal,
   globalIcon,
@@ -120,6 +121,8 @@ export function WarBoard({
   nodeEffects: Record<number, readonly { title: string; effect: string }[]>;
   /** The button that tells the players about this plan, for who can send it. */
   notifyAction?: ReactNode;
+  /** Who joined the attack, for officers. */
+  joinedAction?: ReactNode;
   defenseGlobal: GlobalView | undefined;
   attackGlobal: GlobalView | undefined;
   globalIcon: string;
@@ -306,6 +309,7 @@ export function WarBoard({
             </span>
           )}
         </p>
+        {joinedAction}
         <div className="flex flex-wrap gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

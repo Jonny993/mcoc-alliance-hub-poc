@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
+  check,
   index,
   integer,
   pgTable,
@@ -10,11 +12,18 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-import { alliances } from "./alliance";
+import { allianceMembers, alliances } from "./alliance";
 import { sessions, users } from "./auth";
+import { wars } from "./war";
 
 /** What a notification is about. Written as text: a new kind needs no migration. */
-export const notificationKinds = ["join-request", "accepted", "war-plan", "defense-plan"] as const;
+export const notificationKinds = [
+  "join-request",
+  "accepted",
+  "war-plan",
+  "defense-plan",
+  "attack-reminder",
+] as const;
 export type NotificationKind = (typeof notificationKinds)[number];
 
 /** The in-app list: one row per person. It is there whether or not a push was delivered. */
@@ -103,6 +112,47 @@ export const notificationSends = pgTable(
     sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.allianceId, table.subject] })],
+);
+
+/** How often, in hours, the attack reminder can come. */
+export const REMINDER_HOURS = [4, 6, 8] as const;
+export type ReminderHours = (typeof REMINDER_HOURS)[number];
+
+/** When an account can be reminded. No row, or no time zone, means the defaults of the app. */
+export const reminderPreferences = pgTable(
+  "reminder_preferences",
+  {
+    userId: text()
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    everyHours: smallint().$type<ReminderHours>().notNull().default(4),
+    /** IANA name given by the browser, such as "Europe/Rome": the night is the reader's own. */
+    timeZone: text(),
+  },
+  (table) => [
+    check(
+      "reminder_preferences_every_hours",
+      sql`${table.everyHours} in (${sql.raw(REMINDER_HOURS.join(", "))})`,
+    ),
+  ],
+);
+
+/** Whether a player joined the attack of a war, and when they were last asked. */
+export const attackChecks = pgTable(
+  "attack_checks",
+  {
+    warId: integer()
+      .notNull()
+      .references(() => wars.id, { onDelete: "cascade" }),
+    memberId: integer()
+      .notNull()
+      .references(() => allianceMembers.id, { onDelete: "cascade" }),
+    /** Null until somebody answers: only true stops the reminders. */
+    joined: boolean(),
+    answeredAt: timestamp({ withTimezone: true }),
+    remindedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [primaryKey({ columns: [table.warId, table.memberId] })],
 );
 
 export type Notification = typeof notifications.$inferSelect;

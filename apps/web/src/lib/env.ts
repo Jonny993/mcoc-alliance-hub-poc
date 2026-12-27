@@ -47,6 +47,8 @@ const serverEnvSchema = z.object({
    */
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
+  /** Lets the scheduled workflow ask for the attack reminders. Without it nobody is reminded. */
+  REMINDER_SECRET: z.string().min(32, "must be at least 32 characters").optional(),
   /** Lets a production build outside Vercel run without sign-in (end-to-end tests). */
   LOCAL_OPEN_ACCESS: z.enum(["true", "false"]).optional(),
 });
