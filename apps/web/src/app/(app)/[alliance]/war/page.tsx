@@ -157,7 +157,7 @@ export default async function WarPage({
     return shell(
       <Notice>
         No season yet. It starts by itself with the game calendar, see{" "}
-        <Link href={`/${slug}/season` as Route} className="text-accent-ink underline">
+        <Link data-back href={`/${slug}/season` as Route} className="text-accent-ink underline">
           War season
         </Link>
         .

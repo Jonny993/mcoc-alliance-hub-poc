@@ -29,6 +29,7 @@ export default async function NotificationsPage() {
           viewer.userId && (
             <Button asChild size="icon">
               <Link
+                data-back
                 href="/settings#notifications"
                 aria-label="Notification settings"
                 title="Notification settings"

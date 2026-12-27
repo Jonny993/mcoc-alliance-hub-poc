@@ -40,8 +40,8 @@ self.addEventListener("push", (event) => {
 async function open(address) {
   // Always on the address this device uses: the sender's can be another one, as with the
   // development server opened from a phone and from the computer.
-  const { pathname, search } = new URL(address, self.location.origin);
-  const url = new URL(pathname + search, self.location.origin);
+  const { pathname, search, hash } = new URL(address, self.location.origin);
+  const url = new URL(pathname + search + hash, self.location.origin);
   const pages = await self.clients.matchAll({ type: "window" });
   const page = pages.find((entry) => entry.visibilityState === "visible") ?? pages[0];
   if (page) {

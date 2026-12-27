@@ -20,6 +20,7 @@ import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@mcoc/ui/dialog";
 import { StatTile } from "@mcoc/ui/stat-tile";
 
+import { BackArrow, useCardScroll } from "@/features/shell/back-navigation";
 import { DetailsNav, type Neighbour } from "@/features/shared/details-nav";
 
 import { BuildFocus, BuildRelics } from "./champion-build";
@@ -225,6 +226,9 @@ export function ChampionDialog({
     },
   ];
 
+  const scrollKey = `champion:${champion.slug}`;
+  const initialScroll = useCardScroll(scrollKey);
+
   return (
     <Dialog
       open
@@ -235,6 +239,9 @@ export function ChampionDialog({
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         <ChampionDetails
+          back={<BackArrow className="-ml-1.5" />}
+          scrollKey={scrollKey}
+          initialScroll={initialScroll}
           championClass={champion.championClass}
           title={<DialogTitle className="line-clamp-2 leading-6">{champion.name}</DialogTitle>}
           description={<DialogDescription>{facts.join(" · ")}</DialogDescription>}

@@ -142,7 +142,7 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
             {canEdit && (
               <>
                 {" "}
-                <Link href="/commons/game-settings" className="text-accent-ink underline">
+                <Link data-back href="/commons/game-settings" className="text-accent-ink underline">
                   Globals and bans are in Game settings
                 </Link>
               </>
@@ -191,6 +191,7 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
             {past.map((season) => (
               <li key={season.id}>
                 <Link
+                  data-back
                   href={{ pathname: `/${slug}/defense` as Route, query: { season: season.id } }}
                   className="border-line hover:border-accent-ink text-small flex items-center justify-between rounded-md border px-3 py-2"
                 >
