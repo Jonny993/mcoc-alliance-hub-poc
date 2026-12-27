@@ -36,6 +36,7 @@ export DATABASE_URL=postgresql://postgres:postgres@db.local.test:5432/e2e
 export NODE_OPTIONS="--import $(node -p "require('url').pathToFileURL('scripts/neon-local.mjs').href")"
 pnpm --filter @mcoc/db db:migrate
 pnpm --filter @mcoc/game-data import:champions
+pnpm --filter @mcoc/game-data import:gg
 pnpm --filter @mcoc/db db:mock:seed --random
 pnpm test:e2e
 ```
