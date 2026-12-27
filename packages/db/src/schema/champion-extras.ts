@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  date,
   integer,
   jsonb,
   pgTable,
@@ -109,6 +110,13 @@ export interface RelicEffect {
   icon?: string;
 }
 
+/** Prestige of a relic at one rarity and rank, at signature 200. Null: the source does not know it yet. */
+export interface RelicPrestige {
+  stars: number;
+  rank: number;
+  value: number | null;
+}
+
 /** Relics (Statcast and Battlecast): text only, the game art is never stored. */
 export const relics = pgTable(
   "relics",
@@ -133,6 +141,10 @@ export const relics = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::smallint[]`),
+    /** The day the relic came out; null when the source does not say. */
+    releaseDate: date({ mode: "string" }),
+    /** The rarities and ranks the source follows, lowest first. */
+    prestige: jsonb().$type<RelicPrestige[]>().notNull().default([]),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("relics_source_unique").on(table.sourceId)],

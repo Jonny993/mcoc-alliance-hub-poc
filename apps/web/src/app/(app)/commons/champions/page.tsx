@@ -7,7 +7,7 @@ import { Chip, ChipCount, ChipDot } from "@mcoc/ui/chip";
 import { DetailsPrestige } from "@mcoc/ui/champion-details";
 import { PageTitle } from "@mcoc/ui/page-title";
 
-import { ChampionDialog, type Neighbour } from "@/features/catalog/champion-dialog";
+import { ChampionDialog } from "@/features/catalog/champion-dialog";
 import {
   catalogNaturalDirection,
   catalogPageSize,
@@ -21,6 +21,7 @@ import {
 import { getAscensionLimits } from "@/features/game/queries";
 import { prestigeTableFor } from "@/features/roster/prestige-data";
 import { FilterRow } from "@/features/roster/filter-row";
+import type { Neighbour } from "@/features/shared/details-nav";
 import { FilterPending } from "@/features/shared/filter-pending";
 import { LinkPending, LinkPendingOverlay } from "@/features/shared/link-pending";
 import { SortChips, SortReset } from "@/features/shared/sort-chips";
@@ -93,7 +94,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
       <SearchBox
         key={`${filters.championClass ?? "all"}`}
         defaultValue={filters.query ?? ""}
-        championClass={filters.championClass}
+        hidden={{ class: filters.championClass }}
       />
 
       <div className="flex flex-col gap-2">
