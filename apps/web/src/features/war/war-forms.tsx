@@ -34,6 +34,7 @@ import {
 import { saveTierSettings } from "@/features/calendar/actions";
 
 import { deleteWar, openWar, reopenWar, updateWar } from "./actions";
+import { remaining } from "./rules";
 import { warResultLabels, type TierSettingsView, type WarView } from "./types";
 
 const TIERS = [1, 2, 3] as const;
@@ -226,6 +227,8 @@ export function WarSettings({
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  // The time left at the moment the form is opened, when an officer had typed it.
+  const [left, setLeft] = useState<{ hours: number; minutes: number }>();
   const [deleting, setDeleting] = useState(false);
   const [state, action, pending] = useActionState(
     async (previous: DefenseActionState, data: FormData) => {
@@ -248,7 +251,17 @@ export function WarSettings({
   if (!canEdit) return null;
   return (
     <>
-      <Button size="sm" onClick={() => setEditing(true)}>
+      <Button
+        size="sm"
+        onClick={() => {
+          setLeft(
+            war.attackEndsConfirmed && war.attackEndsAt
+              ? remaining(war.attackEndsAt, new Date())
+              : undefined,
+          );
+          setEditing(true);
+        }}
+      >
         <Settings2 aria-hidden /> Settings
       </Button>
       <FormDialog
@@ -284,16 +297,27 @@ export function WarSettings({
           </Field>
         </div>
         <ResultField name="result" label="Result" defaultValue={war.result} />
+        <input
+          type="hidden"
+          name="endsInShown"
+          value={left ? `${left.hours}:${left.minutes}` : ""}
+        />
         <fieldset className="flex flex-col gap-1">
           <legend className="text-small text-fg-muted mb-1">
             Attack ends in, as the game shows it (empty: unchanged)
           </legend>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Hours">
-              <Input type="number" name="endsInHours" min={0} max={48} />
+              <Input type="number" name="endsInHours" min={0} max={48} defaultValue={left?.hours} />
             </Field>
             <Field label="Minutes">
-              <Input type="number" name="endsInMinutes" min={0} max={59} />
+              <Input
+                type="number"
+                name="endsInMinutes"
+                min={0}
+                max={59}
+                defaultValue={left?.minutes}
+              />
             </Field>
           </div>
         </fieldset>

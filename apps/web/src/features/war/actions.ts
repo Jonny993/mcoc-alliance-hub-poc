@@ -190,8 +190,21 @@ export async function updateWar(
   const parsed = updateWarSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!(await canPlanDefense())) return READ_ONLY;
-  const { warId, tier, opponent, opponentTag, result, bannedIds, endsInHours, endsInMinutes } =
-    parsed.data;
+  const {
+    warId,
+    tier,
+    opponent,
+    opponentTag,
+    result,
+    bannedIds,
+    endsInHours,
+    endsInMinutes,
+    endsInShown,
+  } = parsed.data;
+  // Left as they were filled in, they say nothing new: saving them would move the end.
+  const untouched =
+    (endsInHours === "" && endsInMinutes === "") ||
+    `${endsInHours}:${endsInMinutes}` === endsInShown;
   const found = await findWar(warId);
   if (!found) return { ok: false, message: "That war no longer exists." };
   const refused = locked(found);
@@ -204,7 +217,7 @@ export async function updateWar(
       opponentTag,
       result,
       bannedIds,
-      ...(endsInHours === "" && endsInMinutes === ""
+      ...(untouched
         ? {}
         : {
             ...timesFromRemaining(found.war, Number(endsInHours), Number(endsInMinutes)),

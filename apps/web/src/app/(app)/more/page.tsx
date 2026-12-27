@@ -5,7 +5,7 @@ import Link from "next/link";
 import { PageTitle } from "@mcoc/ui/page-title";
 
 import { sectionHref } from "@/features/alliance/slug";
-import { getAccess, getViewer } from "@/features/auth/access";
+import { getMenuAccess, getViewer } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
 import { getNoticeCounts } from "@/features/notifications/queries";
 import { WaitingBadge } from "@/features/notifications/notice-counts";
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "More" };
 /** Phone only: the sections that do not fit in the bottom bar, grouped as in the sidebar. */
 export default async function MorePage() {
   const { hubAdmin } = await getViewer();
-  const access = await getAccess().catch(() => null);
+  const access = await getMenuAccess().catch(() => null);
   const waiting = (await getNoticeCounts()).waiting > 0;
   const shown = moreIds.filter((id) =>
     isShown(id, { admin: hubAdmin, planner: hubAdmin || mayPlan(access?.role) }),
