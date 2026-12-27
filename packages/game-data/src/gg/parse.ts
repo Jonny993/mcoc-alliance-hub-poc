@@ -5,6 +5,7 @@ import type {
   KitChampion,
   KitTile,
   RelicEffect,
+  RelicPrestige,
   RotationBlock,
 } from "@mcoc/db/schema";
 import { championClasses } from "@mcoc/db/schema";
@@ -47,6 +48,9 @@ export interface RelicRecord {
   abilities: RelicEffect[];
   attributes: RelicEffect[];
   rarities: number[];
+  /** ISO day (`2025-08-13`). */
+  releaseDate: string | null;
+  prestige: RelicPrestige[];
 }
 
 export interface ChampionRelicRecord {
@@ -134,6 +138,32 @@ export function plain(text: unknown): string {
 /** Synergy text: one `<g>` block per champion, kept as separate lines. */
 function synergyText(text: unknown): string {
   return typeof text === "string" ? text.split(/<\/g>/).map(plain).filter(Boolean).join("\n") : "";
+}
+
+/** The source writes days as month/day/year ("8/13/2025"); anything else is no date. */
+export function isoDay(value: unknown): string | null {
+  const [, month, day, year] =
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(typeof value === "string" ? value.trim() : "") ?? [];
+  if (!month || !day || !year) return null;
+  const iso = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+  const parsed = new Date(`${iso}T00:00:00Z`);
+  // A day that does not exist rolls over to another one.
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(iso) ? iso : null;
+}
+
+/**
+ * Prestige of a relic from its `pi_<stars><rank>` columns (`pi_72`: 7★ rank 2), at signature 200.
+ * The source writes 0 for a value nobody has reported yet.
+ */
+export function relicPrestige(row: Record<string, unknown>): RelicPrestige[] {
+  return Object.entries(row)
+    .flatMap(([key, value]) => {
+      const [, stars, rank] = /^pi_(\d)(\d)$/.exec(key) ?? [];
+      return stars && rank
+        ? [{ stars: Number(stars), rank: Number(rank), value: num(value) || null }]
+        : [];
+    })
+    .sort((a, b) => a.stars - b.stars || a.rank - b.rank);
 }
 
 /** Source class number (1 cosmic … 6 mystic); anything else, such as 8, is open to every class. */
@@ -257,6 +287,8 @@ export function parseGgData(
     abilities: ids(row.abilities).map(ability).filter(present),
     attributes: ids(row.attributes).map(attribute).filter(present),
     rarities: ids(row.rarity).map(Number),
+    releaseDate: isoDay(row.date),
+    prestige: relicPrestige(row),
   }));
 
   const abilityNames = new Map(rows(files.abilities).map((r) => [String(r.id), plain(r.name)]));

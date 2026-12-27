@@ -15,10 +15,17 @@ const DELAY_MS = 200;
  */
 export function SearchBox({
   defaultValue,
-  championClass,
+  label = "Search by name",
+  openParam = "champion",
+  hidden = {},
 }: {
   defaultValue: string;
-  championClass?: string | undefined;
+  /** Name and placeholder of the field. */
+  label?: string;
+  /** The parameter that opens the details: a new search closes them. */
+  openParam?: string;
+  /** Other filters to keep when the form is sent without script. */
+  hidden?: Record<string, string | undefined>;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -36,7 +43,7 @@ export function SearchBox({
       const query = next.trim();
       if (query) params.set("q", query);
       else params.delete("q");
-      params.delete("champion");
+      params.delete(openParam);
       const search = params.toString();
       startTransition(() => {
         router.replace(`${pathname}${search ? `?${search}` : ""}` as Route, { scroll: false });
@@ -61,7 +68,9 @@ export function SearchBox({
       className="flex"
       onSubmit={(event) => event.preventDefault()}
     >
-      {championClass && <input type="hidden" name="class" value={championClass} />}
+      {Object.entries(hidden).map(
+        ([name, kept]) => kept && <input key={name} type="hidden" name={name} value={kept} />,
+      )}
       <label
         data-pending={pending || undefined}
         className="rounded-card border-line bg-surface text-fg-muted focus-within:border-accent-ink data-pending:border-accent-ink flex h-11 flex-1 items-center gap-2.5 border px-3.5"
@@ -71,14 +80,14 @@ export function SearchBox({
         ) : (
           <Search aria-hidden className="size-[18px]" />
         )}
-        <span className="sr-only">Search by name</span>
+        <span className="sr-only">{label}</span>
         <input
           ref={input}
           type="search"
           name="q"
           value={value}
           onChange={(event) => update(event.target.value)}
-          placeholder="Search by name"
+          placeholder={label}
           maxLength={60}
           autoComplete="off"
           className="text-body text-fg placeholder:text-fg-muted min-w-0 flex-1 bg-transparent outline-none"

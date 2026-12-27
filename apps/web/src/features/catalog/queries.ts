@@ -123,6 +123,8 @@ export interface ChampionSynergy {
 }
 
 export interface RecommendedRelic {
+  /** Identifier in the source, for the link to the relic. */
+  sourceId: number;
   name: string;
   /** Our own copy of the relic art; null when the relic has none. */
   imageUrl: string | null;
@@ -135,6 +137,7 @@ export interface RecommendedRelic {
 }
 
 type StoredRelic = {
+  sourceId: number;
   name: string;
   image: string | null;
   relicType: string;
@@ -210,6 +213,7 @@ export async function getChampionBuild(championId: number): Promise<ChampionBuil
   const [stored, [extra], effectRows] = await Promise.all([
     db()
       .select({
+        sourceId: relics.sourceId,
         name: relics.name,
         image: relics.image,
         relicType: relics.relicType,
@@ -270,6 +274,7 @@ export async function getChampionDetail(slug: string): Promise<ChampionDetail | 
       .from(championStats),
     db()
       .select({
+        sourceId: relics.sourceId,
         name: relics.name,
         image: relics.image,
         relicType: relics.relicType,

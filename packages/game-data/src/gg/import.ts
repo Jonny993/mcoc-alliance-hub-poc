@@ -117,6 +117,8 @@ export async function importGgData(db: Database, data: GgData): Promise<GgImport
           abilities: sql`excluded.abilities`,
           attributes: sql`excluded.attributes`,
           rarities: sql`excluded.rarities`,
+          releaseDate: sql`excluded.release_date`,
+          prestige: sql`excluded.prestige`,
           updatedAt: sql`now()`,
         },
       });
