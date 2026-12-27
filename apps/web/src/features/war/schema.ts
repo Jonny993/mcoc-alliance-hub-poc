@@ -42,13 +42,10 @@ export const updateWarSchema = z.object({
   opponent,
   opponentTag,
   result,
-  /** The time left in the game; both empty leave the end as it is. */
-  endsInHours: z.union([z.literal(""), z.coerce.number().int().min(0).max(48)]).default(""),
-  /** What the two fields held when the form opened, as "hours:minutes". */
-  endsInShown: z.string().default(""),
-  /** Have the next wars of the alliance end at the same time of day. */
+  /** The end typed as a clock time, turned into an instant by the browser; empty when unchanged. */
+  endsAt: z.union([z.literal(""), z.iso.datetime()]).default(""),
+  /** Use that clock time for the next wars of the alliance too. */
   keepEndTime: z.literal("on").optional(),
-  endsInMinutes: z.union([z.literal(""), z.coerce.number().int().min(0).max(59)]).default(""),
   bannedIds: idList.refine((ids) => ids.length <= MAX_WAR_BANS, {
     error: `The opposing alliance bans at most ${MAX_WAR_BANS} champions`,
   }),

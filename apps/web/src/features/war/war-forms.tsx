@@ -20,7 +20,7 @@ import { FormDialog } from "@mcoc/ui/form-dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
 import { Switch } from "@mcoc/ui/switch";
 import { CirclePlus, Lock, LockOpen, Settings2, Trash2 } from "lucide-react";
-import { useActionState, useState, useTransition } from "react";
+import { startTransition, useActionState, useState, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
 import {
@@ -35,7 +35,6 @@ import {
 import { saveTierSettings } from "@/features/calendar/actions";
 
 import { deleteWar, openWar, reopenWar, updateWar } from "./actions";
-import { remaining } from "./rules";
 import { warResultLabels, type TierSettingsView, type WarView } from "./types";
 
 const TIERS = [1, 2, 3] as const;
@@ -70,6 +69,29 @@ function ResultField({
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/** The tier and the opponent of a war, on one row at every width. */
+function OpponentFields({ tier, tag, name }: { tier: number; tag?: string; name?: string }) {
+  return (
+    <div className="grid grid-cols-[4.5rem_6.5rem_1fr] gap-2">
+      <Field label="Tier">
+        <NativeSelect name="tier" defaultValue={tier}>
+          {TIERS.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
+      <Field label="Opposing tag">
+        <Input name="opponentTag" maxLength={10} defaultValue={tag} autoComplete="off" />
+      </Field>
+      <Field label="Opposing alliance">
+        <Input name="opponent" maxLength={60} defaultValue={name} autoComplete="off" />
+      </Field>
+    </div>
   );
 }
 
@@ -137,21 +159,7 @@ export function OpenWar({
             defaultValue={last.result}
           />
         )}
-        <Field label="Tier">
-          <NativeSelect name="tier" defaultValue={defaultTier}>
-            {TIERS.map((tier) => (
-              <option key={tier} value={tier}>
-                Tier {tier}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
-        <Field label="Opposing tag (optional)">
-          <Input name="opponentTag" maxLength={10} placeholder="Tag" autoComplete="off" />
-        </Field>
-        <Field label="Opposing alliance (optional)">
-          <Input name="opponent" maxLength={60} placeholder="Alliance name" autoComplete="off" />
-        </Field>
+        <OpponentFields tier={defaultTier} />
       </FormDialog>
     </>
   );
@@ -215,6 +223,17 @@ export function ReopenWar({
   );
 }
 
+const pad = (value: number) => String(value).padStart(2, "0");
+const clockTime = (at: Date) => `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+
+/** The instant of a clock time on the day of another one, on this device. */
+function onDayOf(day: Date, time: string): string {
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  const at = new Date(day);
+  at.setHours(hours, minutes, 0, 0);
+  return at.toISOString();
+}
+
 /** Edits the tier, opponent and opposing bans of a war, and deletes it (after a confirmation). */
 export function WarSettings({
   war,
@@ -228,8 +247,8 @@ export function WarSettings({
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
-  // The time left at the moment the form is opened, when an officer had typed it.
-  const [left, setLeft] = useState<{ hours: number; minutes: number }>();
+  // The end as a time of this device's clock, when the form is opened.
+  const [endTime, setEndTime] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [state, action, pending] = useActionState(
     async (previous: DefenseActionState, data: FormData) => {
@@ -255,11 +274,7 @@ export function WarSettings({
       <Button
         size="sm"
         onClick={() => {
-          setLeft(
-            war.attackEndsConfirmed && war.attackEndsAt
-              ? remaining(war.attackEndsAt, new Date())
-              : undefined,
-          );
+          setEndTime(war.attackEndsAt ? clockTime(war.attackEndsAt) : "");
           setEditing(true);
         }}
       >
@@ -272,65 +287,38 @@ export function WarSettings({
         description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are the same for every alliance."
         pending={pending}
         feedback={!shown.ok && <Feedback state={shown} />}
-        onSubmit={(event) => submit(event, action)}
+        onSubmit={(event) => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          const time = String(data.get("endsTime") ?? "");
+          // Only this device knows its time zone, so it says which instant the time means.
+          const changed = time !== endTime || data.has("keepEndTime");
+          data.set(
+            "endsAt",
+            war.attackEndsAt && time && changed ? onDayOf(war.attackEndsAt, time) : "",
+          );
+          startTransition(() => action(data));
+        }}
       >
         <input type="hidden" name="warId" value={war.id} />
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Tier">
-            <NativeSelect name="tier" defaultValue={war.tier}>
-              {TIERS.map((tier) => (
-                <option key={tier} value={tier}>
-                  Tier {tier}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field label="Opposing tag (optional)">
-            <Input
-              name="opponentTag"
-              maxLength={10}
-              defaultValue={war.opponentTag}
-              autoComplete="off"
-            />
-          </Field>
-          <Field label="Opposing alliance">
-            <Input name="opponent" maxLength={60} defaultValue={war.opponent} autoComplete="off" />
-          </Field>
-        </div>
+        <OpponentFields tier={war.tier} tag={war.opponentTag} name={war.opponent} />
         <ResultField name="result" label="Result" defaultValue={war.result} />
-        <input
-          type="hidden"
-          name="endsInShown"
-          value={left ? `${left.hours}:${left.minutes}` : ""}
-        />
-        <fieldset className="flex flex-col gap-1">
-          <legend className="text-small text-fg-muted mb-1">
-            Attack ends in, as the game shows it (empty: unchanged)
-          </legend>
-          <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-3">
-            <Field label="Hours">
-              <Input type="number" name="endsInHours" min={0} max={48} defaultValue={left?.hours} />
-            </Field>
-            <Field label="Minutes">
-              <Input
-                type="number"
-                name="endsInMinutes"
-                min={0}
-                max={59}
-                defaultValue={left?.minutes}
-              />
+        {war.attackEndsAt && (
+          <div className="grid grid-cols-[1fr_auto] items-end gap-4">
+            <Field label="Attack ends at">
+              <Input type="time" name="endsTime" defaultValue={endTime} />
             </Field>
             <div className="flex flex-col items-center gap-1">
               <span id="keep-end-time" className="text-small text-fg-muted">
                 Next wars
               </span>
-              {/* As tall as the fields beside it. */}
+              {/* As tall as the field beside it. */}
               <span className="min-h-touch-target flex items-center">
                 <Switch name="keepEndTime" aria-labelledby="keep-end-time" />
               </span>
             </div>
           </div>
-        </fieldset>
+        )}
         <ChampionSetField
           catalog={catalog}
           defaultIds={war.bannedIds}
