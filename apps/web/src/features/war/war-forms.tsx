@@ -287,6 +287,9 @@ export function WarSettings({
         description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are the same for every alliance."
         pending={pending}
         feedback={!shown.ok && <Feedback state={shown} />}
+        extraAction={
+          <ActionButton action="remove" label="Delete" onClick={() => setDeleting(true)} />
+        }
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
@@ -326,15 +329,6 @@ export function WarSettings({
           label="Banned by the opponent"
           max={MAX_WAR_BANS}
         />
-        <Button
-          type="button"
-          variant="danger"
-          size="sm"
-          className="self-start"
-          onClick={() => setDeleting(true)}
-        >
-          <Trash2 aria-hidden /> Delete {label}
-        </Button>
       </FormDialog>
 
       <Dialog open={deleting} onOpenChange={setDeleting}>
