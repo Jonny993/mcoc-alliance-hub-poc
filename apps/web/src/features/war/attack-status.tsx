@@ -21,11 +21,11 @@ const onMinute = (change: () => void) => {
   return () => window.clearInterval(timer);
 };
 
-/** The current minute, only in the browser: the server does not know the viewer's clock. */
+/** The current second, only in the browser: the server does not know the viewer's clock. */
 const useNow = () =>
   useSyncExternalStore(
     onMinute,
-    () => Math.floor(Date.now() / 60_000) * 60_000,
+    () => Math.floor(Date.now() / 1000) * 1000,
     () => undefined,
   );
 

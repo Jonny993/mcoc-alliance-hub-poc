@@ -20,6 +20,7 @@ import {
   routeConflicts,
   teamFirst,
   timeLeft,
+  remaining,
   timesFromRemaining,
   warAwaitingResult,
   withTeamDraft,
@@ -445,5 +446,21 @@ describe("attack times", () => {
     const next = war(3, null, "2026-12-28T10:00:00Z");
     expect(warAwaitingResult([next, over], now)).toBe(over);
     expect(warAwaitingResult([war(2, "won", "2026-12-27T10:00:00Z")], now)).toBeUndefined();
+  });
+});
+
+describe("remaining", () => {
+  const now = new Date("2026-12-27T15:00:00Z");
+  const after = (ms: number) => new Date(now.getTime() + ms);
+
+  it("keeps what was typed for the seconds after it", () => {
+    const typed = 2 * 3_600_000 + 50 * 60_000;
+    expect(remaining(after(typed + 900), now)).toEqual({ hours: 2, minutes: 50 });
+    expect(remaining(after(typed - 5_000), now)).toEqual({ hours: 2, minutes: 50 });
+  });
+
+  it("is nothing once the end has passed, and never zero before it", () => {
+    expect(remaining(now, now)).toBeUndefined();
+    expect(remaining(after(10_000), now)).toEqual({ hours: 0, minutes: 1 });
   });
 });

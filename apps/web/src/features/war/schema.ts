@@ -44,6 +44,8 @@ export const updateWarSchema = z.object({
   result,
   /** The time left in the game; both empty leave the end as it is. */
   endsInHours: z.union([z.literal(""), z.coerce.number().int().min(0).max(48)]).default(""),
+  /** What the two fields held when the form opened, as "hours:minutes". */
+  endsInShown: z.string().default(""),
   endsInMinutes: z.union([z.literal(""), z.coerce.number().int().min(0).max(59)]).default(""),
   bannedIds: idList.refine((ids) => ids.length <= MAX_WAR_BANS, {
     error: `The opposing alliance bans at most ${MAX_WAR_BANS} champions`,

@@ -380,12 +380,23 @@ export function timesFromRemaining(
   };
 }
 
+/**
+ * The time until an instant in whole hours and minutes, to the nearest minute so that the seconds
+ * since it was typed do not change it; undefined once it has passed.
+ */
+export function remaining(end: Date, now: Date): { hours: number; minutes: number } | undefined {
+  const ms = end.getTime() - now.getTime();
+  if (ms <= 0) return undefined;
+  const total = Math.max(1, Math.round(ms / 60_000));
+  return { hours: Math.floor(total / 60), minutes: total % 60 };
+}
+
 /** "4h 42m" until an instant, as the game counts down; undefined once it has passed. */
 export function timeLeft(end: Date, now: Date): string | undefined {
-  const minutes = Math.ceil((end.getTime() - now.getTime()) / 60_000);
-  if (minutes <= 0) return undefined;
-  const hours = Math.floor(minutes / 60);
-  return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+  const left = remaining(end, now);
+  if (!left) return undefined;
+  const { hours, minutes } = left;
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
 /** The latest war whose attack is over, when nobody has recorded how it went. */
