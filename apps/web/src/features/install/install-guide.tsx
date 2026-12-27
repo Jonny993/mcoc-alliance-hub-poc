@@ -23,7 +23,7 @@ const openIt: GuideStep = {
 };
 
 /** The steps by hand, where the browser has no install button of its own. */
-const manualSteps: Record<Platform, GuideStep[]> = {
+export const manualSteps: Record<Platform, GuideStep[]> = {
   ios: [
     {
       title: "Tap the Share button",

@@ -14,15 +14,18 @@ export interface Message {
   body: string;
 }
 
+/** Which alliance it is about, first thing in the title: a person can be in more than one. */
+export const tagged = (tag: string, title: string) => `[${tag}] ${title}`;
+
 export function joinRequestMessage(tag: string): Message {
   return {
-    title: "New join request",
-    body: `[${tag}] Somebody is waiting to be linked to a player.`,
+    title: tagged(tag, "New join request"),
+    body: "Somebody is waiting to be linked to a player.",
   };
 }
 
 export function acceptedMessage(alliance: { tag: string; name: string }): Message {
-  return { title: "You are in", body: `[${alliance.tag}] Welcome to ${alliance.name}.` };
+  return { title: tagged(alliance.tag, "You are in"), body: `Welcome to ${alliance.name}.` };
 }
 
 export interface PlanState {
@@ -41,23 +44,22 @@ export function planTitle({ kind, filled, sentBefore }: PlanState): string {
   return `${plan} ${sentBefore ? "updated" : "ready"}`;
 }
 
-/** "[ZA] War 3 · BG1 · 4 fights for you" */
+/** "War 3 · BG1 · 4 fights for you" */
 export function planBody(input: {
   kind: PlanKind;
-  tag: string;
   /** "War 3" or "Season 72". */
   label: string;
   battlegroup: number;
   /** Fights, or defenders to place, of the person who reads it. */
   tasks: number;
 }): string {
-  const { kind, tag, label, battlegroup, tasks } = input;
+  const { kind, label, battlegroup, tasks } = input;
   const [one, many] = kind === "war-plan" ? ["fight", "fights"] : ["defender", "defenders"];
   const mine = tasks === 0 ? `no ${many} for you` : `${tasks} ${tasks === 1 ? one : many} for you`;
-  return `[${tag}] ${label} · BG${battlegroup} · ${mine}`;
+  return `${label} · BG${battlegroup} · ${mine}`;
 }
 
-/** The question comes back until the player says yes. "[ZA] War 3 · BG1 · tap to answer" */
+/** The question comes back until the player says yes. "[ZA] Did you join the attack?" */
 export function attackReminderMessage(input: {
   tag: string;
   /** "War 3". */
@@ -65,8 +67,8 @@ export function attackReminderMessage(input: {
   battlegroup: number;
 }): Message {
   return {
-    title: "Did you join the attack?",
-    body: `[${input.tag}] ${input.label} · BG${input.battlegroup} · tap to answer`,
+    title: tagged(input.tag, "Did you join the attack?"),
+    body: `${input.label} · BG${input.battlegroup} · tap to answer`,
   };
 }
 

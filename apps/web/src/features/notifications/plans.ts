@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   allianceMembers,
+  notificationMutedAlliances,
   notificationOptOuts,
   notificationSends,
   seasonDefenders,
@@ -28,7 +29,7 @@ export const planSubject = (kind: PlanKind, id: number, battlegroup: number) =>
 interface PlanPlayer {
   userId: string | null;
   battlegroup: number;
-  /** Chose not to receive this kind. */
+  /** Chose not to receive this kind, or anything of this alliance. */
   off: boolean;
   /** Fights, or defenders to place. */
   tasks: number;
@@ -36,8 +37,10 @@ interface PlanPlayer {
 
 /** The active players a plan is for, in the battlegroup they have in it. */
 async function getPlayers(allianceId: number, kind: PlanKind, id: number): Promise<PlanPlayer[]> {
-  const off = sql`exists (select 1 from ${notificationOptOuts} o
-    where o.user_id = m.user_id and o.kind = ${kind})`;
+  const off = sql`(exists (select 1 from ${notificationOptOuts} o
+      where o.user_id = m.user_id and o.kind = ${kind})
+    or exists (select 1 from ${notificationMutedAlliances} q
+      where q.user_id = m.user_id and q.alliance_id = ${allianceId}))`;
   const query =
     kind === "war-plan"
       ? sql`

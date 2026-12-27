@@ -7,7 +7,8 @@ test.describe("installing the app", () => {
   test("asks once inside an alliance, then keeps a way back", async ({ page, isMobile }) => {
     // Desktop browsers only offer it through their own event, which tests do not get.
     test.skip(!isMobile, "phones only");
-    await page.goto("/settings");
+    // Not Settings: there the install card and the notification guide speak for themselves.
+    await page.goto("/commons/champions");
     const sheet = page.getByRole("dialog", { name: "Install the app" });
     const icon = page.getByRole("button", { name: "Install the app" });
     await expect(icon).toBeVisible();
@@ -24,6 +25,7 @@ test.describe("installing the app", () => {
       await page.waitForTimeout(3000);
       await expect(sheet).toBeHidden();
     }
+    await page.goto("/settings");
     await page.getByRole("button", { name: "How to install" }).click();
     await expect(sheet).toBeVisible();
   });

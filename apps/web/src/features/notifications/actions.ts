@@ -1,11 +1,16 @@
 "use server";
 
-import { notificationOptOuts, notifications, pushSubscriptions } from "@mcoc/db/schema";
-import { and, eq, isNull, lte, sql } from "drizzle-orm";
+import {
+  notificationMutedAlliances,
+  notificationOptOuts,
+  notifications,
+  pushSubscriptions,
+} from "@mcoc/db/schema";
+import { and, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { getAccess, getViewer } from "@/features/auth/access";
+import { getAccess, getMyAlliances, getViewer } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
 import { appOrigin, getSessionId, getSessionUser } from "@/features/auth/session";
 import { getAlliance } from "@/features/alliance/queries";
@@ -13,8 +18,8 @@ import { seasonLabel } from "@/features/defense/types";
 import { warLabel } from "@/features/war/types";
 import { db } from "@/lib/db";
 
-import { optionalKinds, planKinds } from "./kinds";
-import { planBody, planTitle } from "./messages";
+import { optionalKinds, planKinds, warKinds } from "./kinds";
+import { planBody, planTitle, tagged } from "./messages";
 import { notify } from "./notify";
 import { claimSend, findOpenPlan, getPlanGroups, planSubject, releaseSend } from "./plans";
 import { pushPublicKey, sendTest } from "./push";
@@ -55,6 +60,51 @@ export async function setKind(kind: string, on: boolean): Promise<boolean> {
   } else {
     await db().insert(notificationOptOuts).values(row).onConflictDoNothing();
   }
+  return true;
+}
+
+/** Turns everything of one alliance on or off for the signed-in account. */
+export async function setAllianceAlerts(allianceId: number, on: boolean): Promise<boolean> {
+  const parsed = z
+    .object({ allianceId: z.number().int().positive(), on: z.boolean() })
+    .safeParse({ allianceId, on });
+  const user = await getSessionUser();
+  if (!parsed.success || !user) return false;
+  const mine = await getMyAlliances();
+  if (!mine.some((alliance) => alliance.id === parsed.data.allianceId)) return false;
+  const row = { userId: user.id, allianceId: parsed.data.allianceId };
+  if (parsed.data.on) {
+    await db()
+      .delete(notificationMutedAlliances)
+      .where(
+        and(
+          eq(notificationMutedAlliances.userId, row.userId),
+          eq(notificationMutedAlliances.allianceId, row.allianceId),
+        ),
+      );
+  } else {
+    await db().insert(notificationMutedAlliances).values(row).onConflictDoNothing();
+  }
+  return true;
+}
+
+/**
+ * For "Turn on notifications" of the guide, which promises the war ones: whoever had switched them
+ * off gets them again.
+ */
+export async function turnOnWarKinds(): Promise<boolean> {
+  const user = await getSessionUser();
+  if (!user) return false;
+  await db()
+    .delete(notificationOptOuts)
+    .where(
+      and(
+        eq(notificationOptOuts.userId, user.id),
+        inArray(notificationOptOuts.kind, [...warKinds]),
+      ),
+    );
+  // The switches in Settings and the notice of the war pages show it at once.
+  revalidatePath("/", "layout");
   return true;
 }
 
@@ -137,7 +187,10 @@ export async function sendPlan(input: z.infer<typeof planSchema>): Promise<SendR
       refused.push(battlegroup);
       continue;
     }
-    const title = planTitle({ kind, filled, sentBefore: lastSent !== null });
+    const title = tagged(
+      overview.alliance.tag,
+      planTitle({ kind, filled, sentBefore: lastSent !== null }),
+    );
     const href =
       kind === "war-plan"
         ? `/${slug}/war?war=${id}&bg=${battlegroup}`
@@ -148,7 +201,7 @@ export async function sendPlan(input: z.infer<typeof planSchema>): Promise<SendR
         recipients.map(({ userId, tasks }) => ({
           userId,
           title,
-          body: planBody({ kind, tag: overview.alliance.tag, label, battlegroup, tasks }),
+          body: planBody({ kind, label, battlegroup, tasks }),
         })),
       );
     } catch (error) {

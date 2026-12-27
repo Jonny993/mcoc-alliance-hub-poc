@@ -36,6 +36,7 @@ import { JoinedPlayers } from "@/features/attack-check/joined-players";
 import { getAttackCheck } from "@/features/attack-check/queries";
 import { NotifyPlan } from "@/features/notifications/notify-plan";
 import { getPlanSummary } from "@/features/notifications/plans";
+import { WarPushNotice } from "@/features/notifications/war-push-notice";
 import { prefersAmPm } from "@/lib/clock";
 import { globalIconUrl, tutorialImageUrls } from "@/lib/assets";
 
@@ -227,6 +228,7 @@ export default async function WarPage({
       {war && attack?.running && attack.mine && (
         <AttackQuestion key={war.id} warId={war.id} label={label} {...attack.mine} />
       )}
+      <WarPushNotice />
       {!planner && <Notice>Only officers can change the war plan.</Notice>}
       {war && closed && (
         <Notice>

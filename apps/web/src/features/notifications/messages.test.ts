@@ -17,8 +17,8 @@ const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
 describe("attack reminder", () => {
   it("asks the question and says which war it is", () => {
     expect(attackReminderMessage({ tag: "ZA", label: "War 3", battlegroup: 2 })).toEqual({
-      title: "Did you join the attack?",
-      body: "[ZA] War 3 · BG2 · tap to answer",
+      title: "[ZA] Did you join the attack?",
+      body: "War 3 · BG2 · tap to answer",
     });
   });
 });
@@ -33,21 +33,22 @@ describe("plan messages", () => {
     expect(title(38, true)).toBe("Attack plan in progress");
   });
 
-  it("names the alliance, the war, the battlegroup and what the reader has to do", () => {
-    const body = { kind: "war-plan", tag: "ZA", label: "War 3", battlegroup: 1 } as const;
-    expect(planBody({ ...body, tasks: 4 })).toBe("[ZA] War 3 · BG1 · 4 fights for you");
-    expect(planBody({ ...body, tasks: 1 })).toBe("[ZA] War 3 · BG1 · 1 fight for you");
+  it("names the war, the battlegroup and what the reader has to do", () => {
+    const body = { kind: "war-plan", label: "War 3", battlegroup: 1 } as const;
+    expect(planBody({ ...body, tasks: 4 })).toBe("War 3 · BG1 · 4 fights for you");
+    expect(planBody({ ...body, tasks: 1 })).toBe("War 3 · BG1 · 1 fight for you");
     expect(planBody({ ...body, kind: "defense-plan", tasks: 0 })).toBe(
-      "[ZA] War 3 · BG1 · no defenders for you",
+      "War 3 · BG1 · no defenders for you",
     );
   });
 });
 
 describe("join request", () => {
   it("does not name the person: it can show on a locked phone", () => {
-    expect(joinRequestMessage("ZA").body).toBe(
-      "[ZA] Somebody is waiting to be linked to a player.",
-    );
+    expect(joinRequestMessage("ZA")).toEqual({
+      title: "[ZA] New join request",
+      body: "Somebody is waiting to be linked to a player.",
+    });
   });
 
   it("can be chosen only by who can answer it", () => {

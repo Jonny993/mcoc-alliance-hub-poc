@@ -16,6 +16,51 @@ export interface GuideTopic {
 
 export type GuideAudience = "member" | "officer";
 
+/** Steps to allow notifications again, per kind of device, after they were refused. */
+export const unblockSteps: Record<"ios" | "android" | "computer", readonly GuideText[]> = {
+  ios: [
+    { title: "Open the Settings app", body: "The one of your iPhone or iPad." },
+    { title: "Tap Notifications, then MCOC Hub", body: "It is in the list of apps." },
+    { title: "Switch on Allow Notifications", body: "Then come back here." },
+  ],
+  android: [
+    {
+      title: "Open the settings of the app",
+      body: "Hold the MCOC Hub icon and tap App info. In a browser, tap the icon next to the address.",
+    },
+    { title: "Tap Notifications or Permissions", body: "Find the notifications of MCOC Hub." },
+    { title: "Allow them", body: "Then come back here." },
+  ],
+  computer: [
+    { title: "Click the icon next to the address", body: "It opens the settings of this site." },
+    { title: "Allow Notifications", body: "Then reload the page." },
+  ],
+};
+
+/** The guide to notifications, in the Guide section. The panel shown on the phone is shorter. */
+const notificationsTopic: GuideTopic = {
+  id: "notifications",
+  title: "Turn on notifications",
+  steps: [
+    {
+      title: "iPhone and iPad: install the app first",
+      body: "Notifications arrive only in the app on your Home Screen. Open Settings and tap How to install.",
+    },
+    {
+      title: "Switch on This device",
+      body: "Open Settings, find Notifications, switch on This device and tap Allow when your phone asks. Do it on every device you use.",
+    },
+    {
+      title: "Choose what to receive",
+      body: "Under What to receive there is one switch for each kind. Everything is also in the list under the bell.",
+    },
+    {
+      title: "If they are blocked",
+      body: "Your phone does not ask twice. Allow them in the settings of your phone or browser, under the notifications of MCOC Hub.",
+    },
+  ],
+};
+
 export const guideTopics: Record<GuideAudience, readonly GuideTopic[]> = {
   member: [
     {
@@ -40,6 +85,7 @@ export const guideTopics: Record<GuideAudience, readonly GuideTopic[]> = {
         },
       ],
     },
+    notificationsTopic,
     {
       id: "roster",
       title: "Keep your roster up to date",
