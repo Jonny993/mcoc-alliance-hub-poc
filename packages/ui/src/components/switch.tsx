@@ -27,10 +27,12 @@ export interface SwitchRowProps extends Omit<
 > {
   title: ReactNode;
   description?: ReactNode;
+  /** A button about the setting, before the switch. */
+  action?: ReactNode;
 }
 
 /** A setting in a list: what it is, what it does, and its switch. The words can be tapped too. */
-export function SwitchRow({ title, description, className, ...props }: SwitchRowProps) {
+export function SwitchRow({ title, description, action, className, ...props }: SwitchRowProps) {
   const id = useId();
   return (
     <div data-slot="switch-row" className={cn("flex items-center gap-3 py-3", className)}>
@@ -44,6 +46,7 @@ export function SwitchRow({ title, description, className, ...props }: SwitchRow
           </span>
         )}
       </label>
+      {action}
       <Switch
         id={id}
         aria-labelledby={`${id}-title`}

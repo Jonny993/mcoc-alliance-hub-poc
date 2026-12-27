@@ -1,12 +1,9 @@
 "use client";
 
 import { Button } from "@mcoc/ui/button";
-import { cn } from "@mcoc/ui/lib/cn";
-import { Bell, BellOff, Download, Send } from "lucide-react";
+import { SwitchRow } from "@mcoc/ui/switch";
+import { Bell, Send } from "lucide-react";
 import { useEffect, useState } from "react";
-
-import { InstallSheet } from "@/features/install/install-sheet";
-import { useInstallState } from "@/features/install/install-store";
 
 import { testPush } from "./actions";
 import {
@@ -58,27 +55,24 @@ export function usePush(config: PushConfig) {
 }
 
 const texts: Record<PushStatus, string> = {
-  unconfigured: "Not available here yet. New notifications are in the list under the bell.",
-  "needs-install":
-    "On iPhone and iPad they arrive only in the app installed on the Home Screen. Install it, open it from there and turn them on here.",
-  unsupported: "This browser cannot receive them. Everything is in the list under the bell.",
-  blocked:
-    "They are blocked for this app. Allow them in the notification settings of your device or browser, then come back here.",
-  off: "Get them on this device even when the app is closed.",
-  on: "This device receives them, even when the app is closed.",
+  unconfigured: "Not available here yet. They are in the list under the bell.",
+  "needs-install": "On iPhone and iPad only in the installed app: open it from the Home Screen.",
+  insecure: "Not on this address: it starts with http, and they need https.",
+  unsupported: "This browser cannot receive them. They are in the list under the bell.",
+  blocked: "Blocked. Allow them in the settings of your phone or browser.",
+  off: "Receive them here even when the app is closed.",
+  on: "It receives them even when the app is closed.",
 };
 
 const testTexts = {
-  sent: "Sent. It arrives in a few seconds.",
-  gone: "This device was no longer registered. Turn them on again.",
+  sent: "Test sent. It arrives in a few seconds.",
+  gone: "It was no longer registered. Turn it on again.",
   failed: "The test could not be sent. Try again.",
 };
 
-/** Push on this device, in Settings. */
+/** Push on this device, in Settings: a switch like the ones of the kinds. */
 export function PushDevice({ config }: { config: PushConfig }) {
   const { status, busy, failed, change } = usePush(config);
-  const install = useInstallState();
-  const [installing, setInstalling] = useState(false);
   const [testing, setTesting] = useState(false);
   const [tested, setTested] = useState<keyof typeof testTexts>();
 
@@ -91,59 +85,43 @@ export function PushDevice({ config }: { config: PushConfig }) {
     setTesting(false);
   };
 
+  const text = !status
+    ? "Checking this device…"
+    : failed
+      ? "It did not work on this device. Try again in a moment."
+      : tested
+        ? testTexts[tested]
+        : texts[status];
   return (
-    // The room of two lines and a button is there from the start: nothing moves when it answers.
-    <div className={cn("flex flex-col gap-3", config.publicKey && "min-h-[108px] md:min-h-[70px]")}>
-      <p className="text-small text-fg-muted">
-        {status === undefined
-          ? "Checking this device…"
-          : tested && (status === "on" || tested === "gone")
-            ? testTexts[tested]
-            : texts[status]}
-      </p>
-      {status === "off" && (
-        <Button
-          variant="primary"
-          className="self-start"
-          loading={busy}
-          onClick={() => {
-            setTested(undefined);
-            void change("on");
-          }}
-        >
-          <Bell aria-hidden /> Turn on
-        </Button>
-      )}
-      {status === "on" && (
-        <div className="flex flex-wrap gap-2">
-          <Button loading={testing} onClick={() => void test()}>
-            <Send aria-hidden /> Send a test
-          </Button>
+    <SwitchRow
+      title="This device"
+      // Every text takes two lines on a phone: the room is there while the browser answers.
+      description={
+        <span role="status" className="block min-h-[2lh] md:min-h-0">
+          {text}
+        </span>
+      }
+      action={
+        status === "on" && (
           <Button
-            loading={busy}
-            onClick={() => {
-              setTested(undefined);
-              void change("off");
-            }}
+            size="icon"
+            aria-label="Send a test"
+            title="Send a test"
+            loading={testing}
+            onClick={() => void test()}
           >
-            <BellOff aria-hidden /> Turn off
+            <Send aria-hidden />
           </Button>
-        </div>
-      )}
-      {status === "needs-install" && install && (
-        <>
-          <Button className="self-start" onClick={() => setInstalling(true)}>
-            <Download aria-hidden /> How to install
-          </Button>
-          <InstallSheet state={install} open={installing} onOpenChange={setInstalling} />
-        </>
-      )}
-      {failed && (
-        <p role="alert" className="text-small text-danger">
-          It did not work on this device. Try again in a moment.
-        </p>
-      )}
-    </div>
+        )
+      }
+      checked={status === "on"}
+      disabled={busy || testing || (status !== "on" && status !== "off")}
+      // Straight from the tap: Safari asks for the permission only then.
+      onCheckedChange={(on) => {
+        setTested(undefined);
+        void change(on ? "on" : "off");
+      }}
+    />
   );
 }
 

@@ -1,3 +1,4 @@
+import { Send } from "lucide-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
@@ -50,6 +51,16 @@ export const Switches: Story = {
         defaultChecked
       />
       <SwitchRow title="Join requests" />
+      <SwitchRow
+        title="This device"
+        description="Even when the app is closed."
+        action={
+          <Button size="icon" aria-label="Send a test">
+            <Send aria-hidden />
+          </Button>
+        }
+        defaultChecked
+      />
       <SwitchRow title="Not available" disabled />
     </div>
   ),

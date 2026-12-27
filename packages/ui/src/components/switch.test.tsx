@@ -21,4 +21,20 @@ describe("SwitchRow", () => {
     await userEvent.click(screen.getByText("Attack plan"));
     expect(onCheckedChange).toHaveBeenCalledWith(false);
   });
+
+  it("keeps its action apart from the switch", async () => {
+    const onCheckedChange = vi.fn();
+    const onClick = vi.fn();
+    render(
+      <SwitchRow
+        title="This device"
+        action={<button onClick={onClick}>Send a test</button>}
+        checked
+        onCheckedChange={onCheckedChange}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Send a test" }));
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(onCheckedChange).not.toHaveBeenCalled();
+  });
 });

@@ -20,7 +20,7 @@ Join requests are also visible without notifications: a number on **Members** (o
 
 ## What a person chooses
 
-**Settings → Notifications**: push on this device (with a test), and one switch per kind for the account. Off means neither push nor list. The browser's question appears only after a tap on **Turn on**.
+**Settings → Notifications**: push on this device (with a test), and one switch per kind for the account. Off means neither push nor list. The browser's question appears only after a tap on the switch **This device**.
 
 ## Where push works
 
@@ -30,7 +30,7 @@ Join requests are also visible without notifications: a number on **Members** (o
 | Android                  | Chrome, Edge, Firefox and Samsung Internet, installed or not    |
 | Computer                 | Current browsers; most need to be running                       |
 
-It needs HTTPS. `http://localhost` is the exception, so `pnpm dev` works in a browser on the same computer, but not on a phone that opens the computer's address: there the list still works.
+It needs HTTPS. `http://localhost` is the exception, so `pnpm dev` works in a browser on the same computer, but not on a phone that opens the computer's address: there the list still works, and Settings says that https is missing.
 
 ## How it works
 

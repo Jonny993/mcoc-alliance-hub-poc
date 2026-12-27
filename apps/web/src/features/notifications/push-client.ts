@@ -19,6 +19,8 @@ export type PushStatus =
   | "unconfigured"
   /** iPhone and iPad: only the installed app can receive them. */
   | "needs-install"
+  /** Opened on plain http, as a phone does with the development server: browsers allow no push. */
+  | "insecure"
   | "unsupported"
   /** The person refused, or turned them off in the settings of the phone. */
   | "blocked"
@@ -64,6 +66,7 @@ export async function readPushStatus(config: PushConfig): Promise<PushStatus> {
   if (!config.publicKey) return "unconfigured";
   const signals = readSignals();
   if (detectPlatform(signals) === "ios" && !signals.standalone) return "needs-install";
+  if (!window.isSecureContext) return "insecure";
   if (!supported() || detectInAppBrowser(signals)) return "unsupported";
   if (Notification.permission === "denied") return "blocked";
   if (Notification.permission !== "granted") return "off";
