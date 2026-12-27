@@ -1,19 +1,14 @@
 import "server-only";
 
 import { allianceMembers, seasons, wars, type Alliance, type Season } from "@mcoc/db/schema";
-import {
-  latestAttackEnd,
-  loadPeriods,
-  periodAt,
-  periodOrder,
-  warAt,
-  warSlots,
-} from "@mcoc/game-data/calendar";
+import { loadPeriods, periodAt, periodOrder, warAt, warSlots } from "@mcoc/game-data/calendar";
 import { and, count, desc, eq, isNull } from "drizzle-orm";
 
 import { startAllianceSeason } from "@/features/defense/start-season";
 import { createWar } from "@/features/war/create";
 import { db } from "@/lib/db";
+
+import { applyEndTime, getEndEarly, usualAttackEnd } from "./end-time";
 
 async function getOpenSeason(allianceId: number): Promise<Season | undefined> {
   const [season] = await db()
@@ -66,6 +61,8 @@ export async function openCurrentWar(alliance: Alliance, now: Date): Promise<voi
   const current = await followPeriod(alliance.id, now);
   if (!current) return;
   const { period, season } = current;
+  const early = await getEndEarly(alliance.id);
+  await applyEndTime(alliance.id, early);
   if (!(period.kind === "season" ? alliance.playsSeason : alliance.playsOffSeason)) return;
   const slot = warAt(period, now);
   if (!slot || (season.autoWarAt && season.autoWarAt >= slot.opensAt)) return;
@@ -86,7 +83,7 @@ export async function openCurrentWar(alliance: Alliance, now: Date): Promise<voi
       number: Math.max(slot.number, (last?.number ?? 0) + 1),
       tier: last?.tier ?? season.currentTier,
       matchmakingAt: slot.opensAt,
-      attackEndsAt: latestAttackEnd(slot.opensAt),
+      attackEndsAt: usualAttackEnd(slot.opensAt, early),
     });
   }
   await db().update(seasons).set({ autoWarAt: slot.opensAt }).where(eq(seasons.id, season.id));

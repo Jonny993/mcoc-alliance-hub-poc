@@ -20,12 +20,19 @@ import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
 import { getCurrentMatchmaking } from "@/features/calendar/sync";
 import type { DefenseActionState } from "@/features/defense/actions";
+import {
+  applyEndTime,
+  getEndEarly,
+  saveEndEarly,
+  usualAttackEnd,
+} from "@/features/calendar/end-time";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { db } from "@/lib/db";
 
 import { createWar } from "./create";
 import { getTierSettings } from "./queries";
 import { bannedSet, isWarClosed, timesFromRemaining } from "./rules";
+import { MAX_END_EARLY_MINUTES, minutesEarly } from "./war-end";
 import {
   clearWarBattlegroupSchema,
   clearWarNodeSchema,
@@ -146,7 +153,9 @@ export async function openWar(
       matchmakingAt,
       // An officer who opens a war by hand does it because the attack is on.
       attackStartedAt: now,
-      attackEndsAt: attackEnd(now, matchmakingAt),
+      attackEndsAt: matchmakingAt
+        ? usualAttackEnd(matchmakingAt, await getEndEarly(season.allianceId))
+        : attackEnd(now, null),
     });
   } catch (error) {
     console.error("War not opened", error);
@@ -200,6 +209,8 @@ export async function updateWar(
     endsInHours,
     endsInMinutes,
     endsInShown,
+    endsAt,
+    keepEndTime,
   } = parsed.data;
   // Left as they were filled in, they say nothing new: saving them would move the end.
   const untouched =
@@ -209,6 +220,14 @@ export async function updateWar(
   if (!found) return { ok: false, message: "That war no longer exists." };
   const refused = locked(found);
   if (refused) return refused;
+  // The time left wins over the clock time when both were changed.
+  const early = keepEndTime && endsAt ? minutesEarly(new Date(endsAt)) : undefined;
+  if (early !== undefined && early > MAX_END_EARLY_MINUTES) {
+    return {
+      ok: false,
+      message: "For the next wars choose a time in the 12 hours up to matchmaking time.",
+    };
+  }
   await db()
     .update(wars)
     .set({
@@ -218,13 +237,19 @@ export async function updateWar(
       result,
       bannedIds,
       ...(untouched
-        ? {}
+        ? endsAt
+          ? { attackEndsAt: new Date(endsAt), attackEndsConfirmed: true }
+          : {}
         : {
             ...timesFromRemaining(found.war, Number(endsInHours), Number(endsInMinutes)),
             attackEndsConfirmed: true,
           }),
     })
     .where(eq(wars.id, warId));
+  if (early !== undefined) {
+    await saveEndEarly(found.season.allianceId, early);
+    await applyEndTime(found.season.allianceId, early);
+  }
   // Only the war in progress says which tier the alliance is in.
   if (found.latest) {
     await db().update(seasons).set({ currentTier: tier }).where(eq(seasons.id, found.season.id));
@@ -250,7 +275,7 @@ export async function deleteWar(
   return { ok: true, message: "War deleted." };
 }
 
-/** An officer says the attack is on: its end is calculated from here and the calendar. */
+/** An officer says the attack is on, which starts the reminders. */
 export async function startAttack(warId: number): Promise<DefenseActionState> {
   const parsed = startAttackSchema.safeParse({ warId });
   if (!parsed.success) return BAD_INPUT;
@@ -262,7 +287,11 @@ export async function startAttack(warId: number): Promise<DefenseActionState> {
   const now = new Date();
   await db()
     .update(wars)
-    .set({ attackStartedAt: now, attackEndsAt: attackEnd(now, found.war.matchmakingAt) })
+    // A war of the calendar already has its end: saying the attack is on does not move it.
+    .set({
+      attackStartedAt: now,
+      attackEndsAt: found.war.attackEndsAt ?? attackEnd(now, found.war.matchmakingAt),
+    })
     .where(and(eq(wars.id, parsed.data.warId), isNull(wars.attackStartedAt)));
   refresh();
   return { ok: true, message: "Attack started." };
