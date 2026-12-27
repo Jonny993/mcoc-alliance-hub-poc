@@ -33,7 +33,10 @@ describe("the night of a player", () => {
 });
 
 describe("what a player reads after Not yet", () => {
-  const text = (askedAt: string, rest: { everyHours?: number; endsAt?: string } = {}) =>
+  const text = (
+    askedAt: string,
+    rest: { everyHours?: number; endsAt?: string; amPm?: boolean } = {},
+  ) =>
     nextReminderText(
       {
         askedAt: at(askedAt).getTime(),
@@ -42,11 +45,13 @@ describe("what a player reads after Not yet", () => {
         endsAt: rest.endsAt ? at(rest.endsAt).getTime() : at("23:59").getTime() + 86_400_000,
       },
       at(askedAt).getTime(),
+      rest.amPm ?? false,
     );
 
   it("says when the next reminder comes, in their own time", () => {
     expect(text("14:20")).toBe("we ask again after 19:20");
     expect(text("14:20", { everyHours: 6 })).toBe("we ask again after 21:20");
+    expect(text("14:20", { amPm: true })).toBe("we ask again after 7:20 PM");
   });
 
   it("moves a reminder of the night to the morning", () => {
@@ -58,7 +63,7 @@ describe("what a player reads after Not yet", () => {
     expect(text("14:20", { endsAt: "18:00" })).toBe("no more reminders");
     const late = { askedAt: at("08:00").getTime(), everyHours: 4, timeZone: null };
     expect(
-      nextReminderText({ ...late, endsAt: at("23:00").getTime() }, at("12:30").getTime()),
+      nextReminderText({ ...late, endsAt: at("23:00").getTime() }, at("12:30").getTime(), false),
     ).toBe("we ask again every 4 hours");
   });
 });

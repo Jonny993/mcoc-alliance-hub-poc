@@ -7,6 +7,7 @@ import { PageTitle } from "@mcoc/ui/page-title";
 import { MovedNotice } from "@/features/war/moved-notice";
 import { Ban } from "lucide-react";
 import type { Metadata, Route } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 
 import { rememberedValue } from "@/features/alliance/default-battlegroup";
@@ -35,6 +36,7 @@ import { JoinedPlayers } from "@/features/attack-check/joined-players";
 import { getAttackCheck } from "@/features/attack-check/queries";
 import { NotifyPlan } from "@/features/notifications/notify-plan";
 import { getPlanSummary } from "@/features/notifications/plans";
+import { prefersAmPm } from "@/lib/clock";
 import { globalIconUrl, tutorialImageUrls } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "War plan" };
@@ -201,6 +203,7 @@ export default async function WarPage({
       ? attack.players
       : null;
   const now = new Date();
+  const amPm = prefersAmPm((await headers()).get("accept-language"));
   const awaiting = canPlanSeason ? warAwaitingResult(wars, now) : undefined;
   // The calendar already opened the war that is on: there is no other one to open.
   const onNow =
@@ -326,6 +329,7 @@ export default async function WarPage({
                   warId={war.id}
                   startedAt={war.attackStartedAt}
                   endsAt={war.attackEndsAt}
+                  amPm={amPm}
                   canEdit={canEdit}
                 />
               )}

@@ -1,7 +1,9 @@
 import { Card } from "@mcoc/ui/card";
+import { headers } from "next/headers";
 
 import { getAccess, getViewer } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
+import { prefersAmPm } from "@/lib/clock";
 
 import { getPushConfig } from "./config";
 import { KindSwitches } from "./kind-switches";
@@ -38,6 +40,7 @@ export async function NotificationSettings() {
   const data = await load();
   if (!data) return null;
   const { config, kinds, off, hours } = data;
+  const amPm = prefersAmPm((await headers()).get("accept-language"));
   return (
     <Card title="Notifications" id="notifications" className="scroll-mt-4">
       <PushDevice config={config} />
@@ -47,7 +50,7 @@ export async function NotificationSettings() {
           <p className="text-small text-fg-muted">
             On all your devices. What is off is not in the list either.
           </p>
-          <KindSwitches kinds={kinds} off={off} hours={hours} />
+          <KindSwitches kinds={kinds} off={off} hours={hours} amPm={amPm} />
         </div>
       )}
     </Card>

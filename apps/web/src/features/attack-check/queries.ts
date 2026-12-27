@@ -11,9 +11,11 @@ import {
   type ReminderHours,
 } from "@mcoc/db/schema";
 import { sql } from "drizzle-orm";
+import { headers } from "next/headers";
 
 import { getAccess } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
+import { prefersAmPm } from "@/lib/clock";
 import { db } from "@/lib/db";
 
 import { byMissing, nextReminderText, type Answer, type CheckedPlayer } from "./rules";
@@ -31,6 +33,8 @@ export interface AttackCheck {
     endsAt: number;
     /** When we ask again, after a "Not yet". */
     next: string;
+    /** Times are written with AM and PM. */
+    amPm: boolean;
   } | null;
   /** The players of the battlegroup, for officers. */
   players: CheckedPlayer[] | null;
@@ -73,6 +77,7 @@ export async function getAttackCheck(
         and m.disabled_at is null
     `);
     const now = Date.now();
+    const amPm = prefersAmPm((await headers()).get("accept-language"));
     const mine = rows.find((row) => row.member_id === access.memberId);
     return {
       running: rows[0]?.running ?? false,
@@ -91,7 +96,9 @@ export async function getAttackCheck(
                 endsAt: mine.ends_at,
               },
               now,
+              amPm,
             ),
+            amPm,
           }
         : null,
       players: mayPlan(access.role)

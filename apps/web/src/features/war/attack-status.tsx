@@ -6,6 +6,7 @@ import { Swords } from "lucide-react";
 import { useState, useSyncExternalStore, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
+import { formatTime } from "@/lib/clock";
 
 import { recordResult, startAttack } from "./actions";
 import { timeLeft } from "./rules";
@@ -35,22 +36,24 @@ function useAction() {
   return { error, pending, run };
 }
 
-const at = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+const weekday = new Intl.DateTimeFormat("en", { weekday: "short" });
+
+/** "Sun 22:00", or "Sun 10:00 PM", on the reader's own clock. */
+const at = (time: Date, amPm: boolean) =>
+  `${weekday.format(time)} ${formatTime(time, Intl.DateTimeFormat().resolvedOptions().timeZone, amPm)}`;
 
 /** Where the attack of the war in progress stands, and the button an officer starts it with. */
 export function AttackStatus({
   warId,
   startedAt,
   endsAt,
+  amPm,
   canEdit,
 }: {
   warId: number;
   startedAt: Date | null;
   endsAt: Date;
+  amPm: boolean;
   canEdit: boolean;
 }) {
   const now = useNow();
@@ -64,11 +67,11 @@ export function AttackStatus({
           "The attack has ended."
         ) : startedAt ? (
           <>
-            Attack ends in <span className="text-fg font-semibold">{left}</span> (
-            {at.format(endsAt)})
+            Attack ends in <span className="text-fg font-semibold">{left}</span> ({at(endsAt, amPm)}
+            )
           </>
         ) : (
-          <>Attack not started · ends by {at.format(endsAt)}</>
+          <>Attack not started · ends by {at(endsAt, amPm)}</>
         )}
       </p>
       {canEdit && !startedAt && left !== undefined && (
