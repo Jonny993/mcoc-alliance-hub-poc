@@ -234,6 +234,14 @@ function onDayOf(day: Date, time: string): string {
   return at.toISOString();
 }
 
+/** The next time the clock shows `time`, for a war that has no end yet. */
+function nextAt(time: string): string {
+  const now = new Date();
+  const at = new Date(onDayOf(now, time));
+  if (at <= now) at.setDate(at.getDate() + 1);
+  return at.toISOString();
+}
+
 /** Edits the tier, opponent and opposing bans of a war, and deletes it (after a confirmation). */
 export function WarSettings({
   war,
@@ -296,32 +304,28 @@ export function WarSettings({
           const time = String(data.get("endsTime") ?? "");
           // Only this device knows its time zone, so it says which instant the time means.
           const changed = time !== endTime || data.has("keepEndTime");
-          data.set(
-            "endsAt",
-            war.attackEndsAt && time && changed ? onDayOf(war.attackEndsAt, time) : "",
-          );
+          const endsAt = war.attackEndsAt ? onDayOf(war.attackEndsAt, time) : nextAt(time);
+          data.set("endsAt", time && changed ? endsAt : "");
           startTransition(() => action(data));
         }}
       >
         <input type="hidden" name="warId" value={war.id} />
         <OpponentFields tier={war.tier} tag={war.opponentTag} name={war.opponent} />
         <ResultField name="result" label="Result" defaultValue={war.result} />
-        {war.attackEndsAt && (
-          <div className="grid grid-cols-[1fr_auto] items-end gap-4">
-            <Field label="Attack ends at">
-              <Input type="time" name="endsTime" defaultValue={endTime} />
-            </Field>
-            <div className="flex flex-col items-center gap-1">
-              <span id="keep-end-time" className="text-small text-fg-muted">
-                Next wars
-              </span>
-              {/* As tall as the field beside it. */}
-              <span className="min-h-touch-target flex items-center">
-                <Switch name="keepEndTime" aria-labelledby="keep-end-time" />
-              </span>
-            </div>
+        <div className="grid grid-cols-[1fr_auto] items-end gap-4">
+          <Field label="Attack ends at">
+            <Input type="time" name="endsTime" defaultValue={endTime} />
+          </Field>
+          <div className="flex flex-col items-center gap-1">
+            <span id="keep-end-time" className="text-small text-fg-muted">
+              Next wars
+            </span>
+            {/* As tall as the field beside it. */}
+            <span className="min-h-touch-target flex items-center">
+              <Switch name="keepEndTime" aria-labelledby="keep-end-time" />
+            </span>
           </div>
-        )}
+        </div>
         <ChampionSetField
           catalog={catalog}
           defaultIds={war.bannedIds}

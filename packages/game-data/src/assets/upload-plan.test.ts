@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { assetContentType, assetPaths, pendingUploads } from "./upload-plan";
+import { assetContentType, assetPaths, changedSnapshots, pendingUploads } from "./upload-plan";
 
 describe("assetContentType", () => {
   it("maps the optimized formats to their content types", () => {
@@ -69,10 +69,45 @@ describe("pendingUploads with --only", () => {
 });
 
 describe("saved source copies", () => {
-  it("are accepted as assets and always sent again, since they change in place", () => {
+  it("are accepted as assets and sent again only when changed", () => {
     const local = ["snapshots/mcoc-gg-champions.json", "snapshots/mcoc-gg-page-css__global.css"];
     expect(assetContentType(local[0] as string)).toBe("application/json");
     expect(assetContentType(local[1] as string)).toBe("text/css");
-    expect(pendingUploads(local, new Set(local))).toEqual(local);
+    expect(pendingUploads(local, new Set(local))).toEqual([]);
+    expect(pendingUploads(local, new Set(local), false, [], new Set([local[1] as string]))).toEqual(
+      [local[1]],
+    );
+  });
+
+  it("are new when the store lacks them", () => {
+    expect(pendingUploads(["snapshots/a.json"], new Set())).toEqual(["snapshots/a.json"]);
+  });
+});
+
+describe("changedSnapshots", () => {
+  const file = (path: string, size: number, hash: string) => ({ path, size, hash });
+
+  it("compares with the recorded hash of what the store has", () => {
+    const changed = changedSnapshots(
+      [file("snapshots/a.json", 5, "h1"), file("snapshots/b.json", 5, "h2")],
+      { "snapshots/a.json": "h1", "snapshots/b.json": "other" },
+      new Map([
+        ["snapshots/a.json", 5],
+        ["snapshots/b.json", 5],
+      ]),
+    );
+    expect([...changed]).toEqual(["snapshots/b.json"]);
+  });
+
+  it("falls back to the size in the listing when nothing was recorded", () => {
+    const changed = changedSnapshots(
+      [file("snapshots/a.json", 5, "h1"), file("snapshots/b.json", 6, "h2")],
+      {},
+      new Map([
+        ["snapshots/a.json", 5],
+        ["snapshots/b.json", 7],
+      ]),
+    );
+    expect([...changed]).toEqual(["snapshots/b.json"]);
   });
 });

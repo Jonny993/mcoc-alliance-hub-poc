@@ -22,6 +22,9 @@ export function Input({
   size = "md",
   ...props
 }: Omit<ComponentProps<"input">, "size"> & { size?: FieldSize }) {
+  if (type === "number") {
+    return <NumberInput size={size} className={className} {...props} />;
+  }
   if (type === "date") {
     return <DateInput className={cn(fieldClassName(size), className)} {...props} />;
   }
@@ -30,6 +33,38 @@ export function Input({
       data-slot="input"
       type={type}
       className={cn(fieldClassName(size), type === "time" && timeClassName, className)}
+      {...props}
+    />
+  );
+}
+
+/**
+ * A number field that never keeps a value above its `max` or below zero when `min` is zero or more:
+ * the number is clamped as it is typed, so 55555 in a minutes field becomes 59.
+ */
+function NumberInput({
+  className,
+  size,
+  onInput,
+  ...props
+}: Omit<ComponentProps<"input">, "size" | "type"> & { size: FieldSize }) {
+  const max = props.max === undefined ? undefined : Number(props.max);
+  const min = props.min === undefined ? undefined : Number(props.min);
+  return (
+    <input
+      data-slot="input"
+      type="number"
+      inputMode="numeric"
+      className={cn(fieldClassName(size), className)}
+      onInput={(event) => {
+        const field = event.currentTarget;
+        const value = Number(field.value);
+        if (field.value !== "" && !Number.isNaN(value)) {
+          if (max !== undefined && value > max) field.value = String(max);
+          else if (min !== undefined && min >= 0 && value < 0) field.value = String(min);
+        }
+        onInput?.(event);
+      }}
       {...props}
     />
   );

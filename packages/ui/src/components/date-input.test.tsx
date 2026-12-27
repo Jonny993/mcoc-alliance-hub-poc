@@ -23,3 +23,14 @@ describe("Input type=date", () => {
     expect(clear(false)).toHaveFocus();
   });
 });
+
+describe("Input type=number", () => {
+  it("clamps what is typed to the max", () => {
+    render(<Input type="number" aria-label="Minutes" min={0} max={59} />);
+    const field = screen.getByLabelText("Minutes") as HTMLInputElement;
+    fireEvent.input(field, { target: { value: "55555" } });
+    expect(field.value).toBe("59");
+    fireEvent.input(field, { target: { value: "-4" } });
+    expect(field.value).toBe("0");
+  });
+});

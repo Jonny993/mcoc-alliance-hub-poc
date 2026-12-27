@@ -40,21 +40,47 @@ export function assetPaths(files: readonly string[]): string[] {
     .sort();
 }
 
+/** A saved source copy on this machine. */
+export interface LocalSnapshot {
+  path: string;
+  size: number;
+  hash: string;
+}
+
+/**
+ * Saved source copies whose content differs from the store's. The baseline holds the hash of
+ * what the store had (recorded when it was restored here, or after our last upload). Without a
+ * baseline entry the sizes from the listing are compared, which costs nothing extra.
+ */
+export function changedSnapshots(
+  files: readonly LocalSnapshot[],
+  baseline: Readonly<Record<string, string>>,
+  remoteSizes: ReadonlyMap<string, number>,
+): Set<string> {
+  const changed = new Set<string>();
+  for (const file of files) {
+    const known = baseline[file.path];
+    if (known !== undefined ? known !== file.hash : remoteSizes.get(file.path) !== file.size) {
+      changed.add(file.path);
+    }
+  }
+  return changed;
+}
+
 /**
  * Local files that still need uploading. Files already in the store are skipped unless `force`
- * is set, so a second run only sends what is new.
+ * is set, so a second run only sends what is new. Saved source copies change in place, so they
+ * are sent again only when `changed` (see `changedSnapshots`) lists them.
  */
 export function pendingUploads(
   localPaths: readonly string[],
   remotePaths: ReadonlySet<string>,
   force = false,
   only: readonly string[] = [],
+  changed: ReadonlySet<string> = new Set(),
 ): string[] {
   const wanted = only.length > 0 ? new Set(only) : null;
-  return (
-    assetPaths(localPaths)
-      .filter((path) => wanted === null || wanted.has(path))
-      // Saved source copies are only written when they changed, so they always go up again.
-      .filter((path) => force || path.startsWith("snapshots/") || !remotePaths.has(path))
-  );
+  return assetPaths(localPaths)
+    .filter((path) => wanted === null || wanted.has(path))
+    .filter((path) => force || !remotePaths.has(path) || changed.has(path));
 }

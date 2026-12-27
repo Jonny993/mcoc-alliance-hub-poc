@@ -9,13 +9,24 @@
  * `--access=private` (the default), a public store needs `--access=public`.
  * The art is Kabam's: never commit these files, and never print the token.
  */
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 import { put, type PutBlobResult } from "@vercel/blob";
 
-import { remotePaths } from "../src/assets/blob-store";
-import { assetContentType, assetFolders, pendingUploads } from "../src/assets/upload-plan";
+import {
+  hashOf,
+  listingCacheFile,
+  readBaseline,
+  recordBaseline,
+  remoteBlobs,
+} from "../src/assets/blob-store";
+import {
+  assetContentType,
+  assetFolders,
+  changedSnapshots,
+  pendingUploads,
+} from "../src/assets/upload-plan";
 
 try {
   process.loadEnvFile(fileURLToPath(new URL("../../../.env", import.meta.url)));
@@ -65,7 +76,20 @@ if (local.length === 0) {
 const only = (args.find((arg) => arg.startsWith("--only="))?.slice("--only=".length) ?? "")
   .split(",")
   .filter(Boolean);
-const pending = pendingUploads(local, await remotePaths(), force, only);
+const remote = await remoteBlobs({ cacheFile: listingCacheFile() });
+// Saved source copies change in place: only those whose content differs from the store's go up.
+const snapshots = await Promise.all(
+  local
+    .filter((path) => path.startsWith("snapshots/"))
+    .map(async (path) => ({
+      path,
+      size: (await stat(`${root}${path}`)).size,
+      hash: hashOf(await readFile(`${root}${path}`)),
+    })),
+);
+const hashes = new Map(snapshots.map((file) => [file.path, file.hash]));
+const changed = changedSnapshots(snapshots, await readBaseline(), remote);
+const pending = pendingUploads(local, new Set(remote.keys()), force, only, changed);
 console.warn(`${local.length} local files, ${pending.length} to upload (access: ${access}).`);
 if (dryRun) {
   for (const path of pending) console.warn(`  ${path}`);
@@ -84,6 +108,8 @@ for (const pathname of pending) {
       cacheControlMaxAge: 60 * 60 * 24 * 30,
     });
     uploaded++;
+    const hash = hashes.get(pathname);
+    if (hash) await recordBaseline({ [pathname]: hash });
     console.warn(`  ${pathname} -> ${result.pathname}`);
   } catch (error) {
     failed++;

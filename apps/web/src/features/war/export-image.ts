@@ -1,4 +1,5 @@
 import {
+  drawTitle,
   fit,
   initials,
   drawNodeLabel,
@@ -187,10 +188,9 @@ export async function renderAttackMapImage(
   context.fillStyle = t.bg;
   context.fillRect(0, 0, width, height);
   context.fillStyle = t.text;
-  context.font = TITLE_FONT;
   context.textAlign = "left";
   context.textBaseline = "top";
-  context.fillText(title, MARGIN, MARGIN);
+  drawTitle(context, title, MARGIN, MARGIN, layout.width);
   drawBans(context, MARGIN + TITLE_H - 6, prepared, options, layout.width);
   context.translate(MARGIN, top);
 
