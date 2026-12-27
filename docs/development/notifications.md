@@ -4,18 +4,18 @@ Everything a person should know arrives in one list, `/notifications`, behind th
 
 ## What is sent
 
-| Kind              | When                                                                                         | Who receives it                                     | Tap opens                         |
-| ----------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------- |
-| `join-request`    | Somebody accepts a general invite link for the first time                                    | Officers of the alliance and hub admins             | Members → Invites                 |
-| `accepted`        | Somebody else links the account to a player                                                  | The owner of the account                            | War plan                          |
-| `war-plan`        | An officer presses **Notify** on the war plan, finished or not                               | Players of the chosen battlegroups, sender included | The war, their BG                 |
-| `defense-plan`    | An officer presses **Notify** on the defense, finished or not                                | Players of the chosen battlegroups, sender included | The defense                       |
-| `attack-reminder` | Every 4, 6 or 8 hours while the attack of a war is on, or when an officer presses **Remind** | Players who did not say they joined                 | The war, with the question on top |
+| Kind              | When                                                                                         | Who receives it                                             | Tap opens                         |
+| ----------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------- |
+| `join-request`    | Somebody accepts a general invite link for the first time                                    | Officers of the alliance; hub admins if none has an account | Members → Invites                 |
+| `accepted`        | Somebody else links the account to a player                                                  | The owner of the account                                    | War plan                          |
+| `war-plan`        | An officer presses **Notify** on the war plan, finished or not                               | Players of the chosen battlegroups, sender included         | The war, their BG                 |
+| `defense-plan`    | An officer presses **Notify** on the defense, finished or not                                | Players of the chosen battlegroups, sender included         | The defense                       |
+| `attack-reminder` | Every 4, 6 or 8 hours while the attack of a war is on, or when an officer presses **Remind** | Players who did not say they joined                         | The war, with the question on top |
 
 - Disabled players, players without a linked account and people who turned the kind off receive nothing. The dialog of the officer shows these numbers before sending.
 - The same plan of a battlegroup can be sent again after 5 minutes. The check is one atomic write on `notification_sends`, so two officers cannot send it twice together.
-- By default everything a person can receive is on. **Members get only the war kinds**: join requests, and their switch, exist only for officers and hub admins. A hub admin who plays in no alliance gets only join requests.
-- A text can appear on a locked screen: it holds the alliance tag and numbers, never the name of a person.
+- By default everything a person can receive is on. **Members get only the war kinds**: join requests, and their switch, exist only for officers and hub admins. A hub admin who plays in no alliance gets only join requests, and only of the alliances where no officer has a linked account: elsewhere the officers answer them, and the dashboard still counts who waits.
+- A text can appear on a locked screen: it holds the alliance tag and numbers, never the name of a person. The title starts with the tag (`[ZA] Attack plan ready`), because a person can hear from more than one alliance.
 - Linking the account, or removing it, marks its join request as read for every officer.
 
 ## The attack reminder
@@ -51,7 +51,7 @@ Join requests are also visible without notifications: a number on **Members** (o
 
 ## What a person chooses
 
-**Settings → Notifications**: push on this device (with a test), and one switch per kind for the account. Off means neither push nor list. The browser's question appears only after a tap: on the switch **This device**, or on the button of the guide.
+**Settings → Notifications**: push on this device (with a test), and one switch per kind for the account, and, for who can hear from two alliances or more (the hub admin: all of them), one switch per alliance (`notification_muted_alliances`). Off means neither push nor list; a muted alliance also shows no notice on its War and Defense pages. The browser's question appears only after a tap: on the switch **This device**, or on the button of the guide.
 
 ## Guiding people to turn it on
 
