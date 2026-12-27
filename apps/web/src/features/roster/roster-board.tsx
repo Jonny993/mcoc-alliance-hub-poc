@@ -10,21 +10,34 @@ import {
   DropdownMenuTrigger,
 } from "@mcoc/ui/dropdown-menu";
 import { ChevronDown, ImagePlus, ListChecks, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { AscensionLimits } from "@/features/game/limits";
 import { markBattleDeckTutorialSeen } from "@/features/guide/actions";
+import { forgetCard, savedCard } from "@/features/shell/back-navigation";
 
 import { DeleteRosterDialog } from "./delete-roster-dialog";
 import type { RosterDeletionPreview } from "./delete-roster";
-import { ConfirmRemoveDialog, EntryDialog } from "./entry-dialog";
+import { ConfirmRemoveDialog, EntryDialog, ROSTER_CARD, type EntryDraft } from "./entry-dialog";
 import { ImportDialog } from "./import/import-dialog";
 import { needsVerification } from "./import-merge";
 import { formatPrestige } from "./prestige";
 import type { ChampionOption, OwnedEntry, RosterCardData } from "./types";
 import { VerifyDialog } from "./verify-dialog";
 
-type Editing = { kind: "add" } | { kind: "edit"; entry: RosterCardData } | undefined;
+type Editing = ({ kind: "add" } | { kind: "edit"; entry: RosterCardData }) & {
+  draft?: EntryDraft | undefined;
+};
+
+/** The dialog left open by a link to a relic: the person is coming back to it. */
+function reopen(entries: readonly RosterCardData[]): Editing | undefined {
+  const saved = savedCard(ROSTER_CARD);
+  if (!saved?.data) return undefined;
+  const draft = { ...(JSON.parse(saved.data) as EntryDraft), top: saved.top };
+  if (draft.entryId === undefined) return { kind: "add", draft };
+  const entry = entries.find((item) => item.id === draft.entryId);
+  return entry && { kind: "edit", entry, draft };
+}
 
 /** Count, "Add" button and the card grid of one roster, with the add / edit / remove dialogs. */
 export function RosterBoard({
@@ -53,7 +66,10 @@ export function RosterBoard({
   /** Officers and the hub admin: what deleting this roster would remove, with the member name. */
   deletion?: { memberName: string; preview: RosterDeletionPreview } | undefined;
 }) {
-  const [editing, setEditing] = useState<Editing>();
+  const [editing, setEditing] = useState<Editing | undefined>(() =>
+    canEdit ? reopen(entries) : undefined,
+  );
+  useEffect(() => forgetCard(), []);
   const [removing, setRemoving] = useState<RosterCardData | undefined>();
   const [verifying, setVerifying] = useState(false);
   const toVerify = entries.filter(needsVerification);
@@ -159,6 +175,7 @@ export function RosterBoard({
           existing={existing}
           ascensionLimits={ascensionLimits}
           entry={editing.kind === "edit" ? editing.entry : undefined}
+          draft={editing.draft}
           open
           onOpenChange={(open) => !open && setEditing(undefined)}
           onRemove={setRemoving}

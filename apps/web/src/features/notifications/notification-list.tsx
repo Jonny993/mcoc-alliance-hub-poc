@@ -157,6 +157,7 @@ function Row({
         ) : (
           // The whole row is the link.
           <Link
+            data-back
             href={entry.href as Route}
             onClick={() => onOpen?.()}
             className="after:absolute after:inset-0"

@@ -2,7 +2,7 @@
 
 import type { ChampionClass } from "@mcoc/db/schema";
 import { DetailsSubheading } from "@mcoc/ui/champion-details";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { loadChampionBuild } from "@/features/catalog/actions";
 import { BuildFocus, BuildRelics } from "@/features/catalog/champion-build";
@@ -30,10 +30,13 @@ export function ChampionBuildTips({
   championId,
   championClass,
   stars,
+  onReady,
 }: {
   championId: number;
   championClass: ChampionClass;
   stars: number;
+  /** The tips have taken their room. */
+  onReady?: (() => void) | undefined;
 }) {
   const [loaded, setLoaded] = useState<{ id: number; build: ChampionBuild | null }>();
   useEffect(() => {
@@ -48,6 +51,11 @@ export function ChampionBuildTips({
   }, [championId]);
 
   const build = loaded?.id === championId ? loaded.build : undefined;
+  const ready = build !== undefined;
+  const announce = useEffectEvent(() => onReady?.());
+  useEffect(() => {
+    if (ready) announce();
+  }, [ready]);
   // The room is kept while reading, so nothing jumps; it is given back if there is nothing to show.
   if (build === undefined) {
     return <div aria-hidden className="bg-surface-2 h-28 animate-pulse rounded-md" />;
@@ -66,7 +74,7 @@ export function ChampionBuildTips({
       {showRelics && (
         <div className="flex flex-col gap-1.5">
           <DetailsSubheading>Recommended relics</DetailsSubheading>
-          <BuildRelics championClass={championClass} relics={build.relics} />
+          <BuildRelics championClass={championClass} relics={build.relics} linked />
         </div>
       )}
     </section>

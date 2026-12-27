@@ -1,10 +1,12 @@
 import { notifications } from "@mcoc/db/schema";
 import { and, eq, sql } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Route } from "next";
 
 import { getSessionUser } from "@/features/auth/session";
 import { isExpired } from "@/features/notifications/queries";
+import { FROM_PUSH_COOKIE } from "@/features/shell/push-arrival";
 import { db } from "@/lib/db";
 
 /**
@@ -22,5 +24,10 @@ export async function GET(_request: Request, { params }: RouteContext<"/notifica
     .where(and(eq(notifications.id, Number(id)), eq(notifications.userId, user.id)))
     .returning({ href: notifications.href, expired: isExpired });
   // What is over shows as such in the list.
-  redirect((found && !found.expired ? found.href : "/notifications") as Route);
+  const href = found && !found.expired ? found.href : "/notifications";
+  // The page shows an arrow to the notifications: a push leaves nothing to go back to.
+  if (href !== "/notifications") {
+    (await cookies()).set(FROM_PUSH_COOKIE, "1", { path: "/", maxAge: 60, sameSite: "lax" });
+  }
+  redirect(href as Route);
 }

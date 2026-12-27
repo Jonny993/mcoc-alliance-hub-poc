@@ -88,6 +88,7 @@ export function ChampionRefs({
       {refs.map((ref) => (
         <li key={ref.slug}>
           <Link
+            data-back={fromOtherPage || undefined}
             href={
               `${fromOtherPage ? "/commons/champions" : ""}?champion=${encodeURIComponent(ref.slug)}` as Route
             }

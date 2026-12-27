@@ -16,6 +16,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { getAccess } from "@/features/auth/access";
+import { allianceTitle } from "./title";
 import { db } from "@/lib/db";
 
 export interface AllianceOverview {
@@ -51,8 +52,7 @@ export async function getAllianceName(): Promise<string | undefined> {
   try {
     const overview = await getAlliance();
     if (!overview) return undefined;
-    const { name, tag } = overview.alliance;
-    return tag ? `[${tag}] ${name}` : name;
+    return allianceTitle(overview.alliance.tag, overview.alliance.name);
   } catch (error) {
     console.error("Alliance name unavailable", error);
     return undefined;

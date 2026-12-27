@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -45,6 +46,12 @@ export interface ChampionDetailsProps {
   sections: DetailsSectionSpec[];
   /** Pinned under the scrolling area: previous and next champion. */
   footer?: ReactNode;
+  /** Before the name, for example a `BackButton` to where the person came from. */
+  back?: ReactNode;
+  /** Names what is shown on the scrolling area, so the app can tell one card from another. */
+  scrollKey?: string;
+  /** Where the body starts, to reopen a card where it was left. Read when it mounts. */
+  initialScroll?: number | undefined;
   className?: string;
 }
 
@@ -65,6 +72,9 @@ export function ChampionDetails({
   facts,
   sections,
   footer,
+  back,
+  scrollKey,
+  initialScroll,
   className,
 }: ChampionDetailsProps) {
   const shown = sections.filter((section) => isShown(section.content));
@@ -87,6 +97,12 @@ export function ChampionDetails({
       }
     setActive(current);
   }, [ids]);
+
+  // Before the effect below reads the position, so the right chip is lit from the start.
+  const startAt = useRef(initialScroll);
+  useLayoutEffect(() => {
+    if (scroller.current && startAt.current) scroller.current.scrollTop = startAt.current;
+  }, []);
 
   useEffect(() => {
     const root = scroller.current;
@@ -141,6 +157,7 @@ export function ChampionDetails({
       className={cn("flex min-h-0 flex-1 flex-col", className)}
     >
       <header className="border-line flex shrink-0 items-center gap-3 border-b py-3 pr-14 pl-4 max-md:pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-5">
+        {back}
         {championClass && (
           <ClassIcon championClass={championClass} size={14} className="rounded-[5px]" />
         )}
@@ -169,7 +186,12 @@ export function ChampionDetails({
         </nav>
       )}
 
-      <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div
+        ref={scroller}
+        data-slot="details-body"
+        data-scroll-key={scrollKey}
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 p-4 md:grid-cols-[minmax(0,180px)_minmax(0,1fr)] md:p-5 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
           {(hero || facts) && (
             <div className="flex items-stretch gap-3 md:sticky md:top-0 md:flex-col md:self-start">

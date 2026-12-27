@@ -148,7 +148,8 @@ export async function sendTest(
     userId,
     title: "It works",
     body: "Notifications reach this device.",
-    path: "/notifications",
+    // Back to the card it was sent from: a test is not listed among the notifications.
+    path: "/settings#notifications",
     tag: "test",
   };
   const result = await deliver(device, pushPayload(push, origin, 0));
