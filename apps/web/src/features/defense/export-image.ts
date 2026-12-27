@@ -182,6 +182,26 @@ export function toBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
 }
 
 /**
+ * Writes the title of an image on one line: at full size when it fits, smaller when it is long
+ * (two alliance names), and cut with an ellipsis only below the smallest readable size.
+ */
+export function drawTitle(
+  context: CanvasRenderingContext2D,
+  title: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+) {
+  let size = 26;
+  context.font = `700 ${size}px system-ui, sans-serif`;
+  while (size > 14 && context.measureText(title).width > maxWidth) {
+    size -= 1;
+    context.font = `700 ${size}px system-ui, sans-serif`;
+  }
+  context.fillText(fit(context, title, maxWidth), x, y);
+}
+
+/**
  * Writes a name under a node: on one line when it fits, otherwise on two lines (split where the
  * second line is most useful), and only the very longest are cut with an ellipsis.
  */
@@ -239,9 +259,8 @@ export async function renderDefenseImage(
   context.fillStyle = t.bg;
   context.fillRect(0, 0, width, height);
   context.fillStyle = t.text;
-  context.font = "700 26px system-ui, sans-serif";
   context.textBaseline = "top";
-  context.fillText(title, MARGIN, MARGIN);
+  drawTitle(context, title, MARGIN, MARGIN, width - MARGIN * 2);
   context.translate(MARGIN, MARGIN + TITLE_H);
 
   for (const section of layout.sections) {
@@ -358,10 +377,9 @@ export async function renderAssignmentsImage(
   context.fillStyle = t.bg;
   context.fillRect(0, 0, width, height);
   context.fillStyle = t.text;
-  context.font = "700 26px system-ui, sans-serif";
   context.textAlign = "left";
   context.textBaseline = "top";
-  context.fillText(title, MARGIN, MARGIN);
+  drawTitle(context, title, MARGIN, MARGIN, width - MARGIN * 2);
 
   rows.forEach((row, index) => {
     const top = MARGIN + TITLE_H + index * (ROW_H + 8);
