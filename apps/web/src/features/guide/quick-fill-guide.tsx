@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@mcoc/ui/badge";
-import { GuideImage, StepGuide, type GuideArrow } from "@mcoc/ui/step-guide";
+import { GuideImage, StepGuide, type GuideArrow, type GuideStep } from "@mcoc/ui/step-guide";
 import { Keyboard, Map as MapIcon, Pencil, Route, Save } from "lucide-react";
 import { Fragment } from "react";
 
@@ -81,6 +81,24 @@ function NodeRoute() {
   );
 }
 
+/** The steps with their pictures: the guide of the quick fill and the Guide section show the same. */
+export function quickFillGuideSteps(imageUrls: Readonly<Record<string, string>>): GuideStep[] {
+  return quickFillSteps.map((step, index) => {
+    const Icon = icons[index] ?? MapIcon;
+    const src = step.image ? imageUrls[step.image] : undefined;
+    return {
+      title: step.title,
+      body: step.body,
+      icon: <Icon />,
+      media: step.route ? (
+        <NodeRoute />
+      ) : src && step.image ? (
+        <GuideImage key={src} src={src} alt={step.title} arrow={arrows[step.image]} />
+      ) : undefined,
+    };
+  });
+}
+
 /** How the war quick fill works, one step at a time. */
 export function QuickFillGuide({
   imageUrls,
@@ -95,20 +113,7 @@ export function QuickFillGuide({
       layout="pages"
       doneLabel="Ok, I know how"
       onDone={onDone}
-      steps={quickFillSteps.map((step, index) => {
-        const Icon = icons[index] ?? MapIcon;
-        const src = step.image ? imageUrls[step.image] : undefined;
-        return {
-          title: step.title,
-          body: step.body,
-          icon: <Icon />,
-          media: step.route ? (
-            <NodeRoute />
-          ) : src && step.image ? (
-            <GuideImage key={src} src={src} alt={step.title} arrow={arrows[step.image]} />
-          ) : undefined,
-        };
-      })}
+      steps={quickFillGuideSteps(imageUrls)}
     />
   );
 }

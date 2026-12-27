@@ -34,8 +34,10 @@ import { WarPicker } from "@/features/war/war-picker";
 import { AttackQuestion } from "@/features/attack-check/attack-question";
 import { JoinedPlayers } from "@/features/attack-check/joined-players";
 import { getAttackCheck } from "@/features/attack-check/queries";
+import { getPushConfig } from "@/features/notifications/config";
 import { NotifyPlan } from "@/features/notifications/notify-plan";
 import { getPlanSummary } from "@/features/notifications/plans";
+import { PushNotice } from "@/features/notifications/push-notice";
 import { prefersAmPm } from "@/lib/clock";
 import { globalIconUrl, tutorialImageUrls } from "@/lib/assets";
 
@@ -202,6 +204,7 @@ export default async function WarPage({
     (attack.running || attack.players.some((player) => player.joined !== null))
       ? attack.players
       : null;
+  const push = await getPushConfig();
   const now = new Date();
   const amPm = prefersAmPm((await headers()).get("accept-language"));
   const awaiting = canPlanSeason ? warAwaitingResult(wars, now) : undefined;
@@ -227,6 +230,7 @@ export default async function WarPage({
       {war && attack?.running && attack.mine && (
         <AttackQuestion key={war.id} warId={war.id} label={label} {...attack.mine} />
       )}
+      {push?.publicKey && <PushNotice config={push} />}
       {!planner && <Notice>Only officers can change the war plan.</Notice>}
       {war && closed && (
         <Notice>

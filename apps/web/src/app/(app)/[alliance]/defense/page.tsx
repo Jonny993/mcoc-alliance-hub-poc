@@ -16,8 +16,10 @@ import { GlobalMark } from "@mcoc/ui/global-mark";
 import { loadDefensePage } from "@/features/defense/queries";
 import { SeasonImport } from "@/features/defense/season-import";
 import { seasonLabel } from "@/features/defense/types";
+import { getPushConfig } from "@/features/notifications/config";
 import { NotifyPlan } from "@/features/notifications/notify-plan";
 import { getPlanSummary } from "@/features/notifications/plans";
+import { PushNotice } from "@/features/notifications/push-notice";
 import { globalIconUrl } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "Defense" };
@@ -89,6 +91,7 @@ export default async function DefensePage({
   // Only the open season can be planned; past seasons are there to look at.
   const canEdit = (await canPlanDefense()) && !season.closed;
   const planGroups = canEdit ? await getPlanSummary("defense-plan", season.id) : null;
+  const push = await getPushConfig();
   const here = defenders.filter((defender) => defender.battlegroup === battlegroup);
   const href = (query: { season?: number; bg?: number }) => ({
     pathname: `/${slug}/defense` as Route,
@@ -104,6 +107,7 @@ export default async function DefensePage({
       {params.bg !== undefined && (
         <RememberBattlegroup value={rememberedValue(memberId, battlegroup)} />
       )}
+      {push?.publicKey && <PushNotice config={push} />}
       {!(await canPlanDefense()) && <Notice>Only officers can change the defense.</Notice>}
       {canEdit && <MovedNotice moved={moved} />}
       {season.closed && (

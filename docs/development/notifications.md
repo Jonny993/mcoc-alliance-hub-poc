@@ -51,7 +51,18 @@ Join requests are also visible without notifications: a number on **Members** (o
 
 ## What a person chooses
 
-**Settings → Notifications**: push on this device (with a test), and one switch per kind for the account. Off means neither push nor list. The browser's question appears only after a tap on the switch **This device**.
+**Settings → Notifications**: push on this device (with a test), and one switch per kind for the account. Off means neither push nor list. The browser's question appears only after a tap: on the switch **This device**, or on the button of the guide.
+
+## Guiding people to turn it on
+
+Browsers allow no notification without a tap, so the app asks for it (`push-guide.tsx`):
+
+- **At the first visit to Settings** on a device where push is off, a panel opens with one button. On iPhone and iPad without the installed app it shows the steps to install it; where the permission was refused, the steps to allow it again.
+- **On War and Defense** a notice opens the same panel. Closing it on one page closes it on both.
+- Neither shows where push is on, not set up or impossible.
+- Both are remembered per device (`localStorage`), not per account, because the permission belongs to the device.
+
+The **Guide** section holds the written steps. The offer to install the app does not open by itself on Settings, so the two panels never stack.
 
 ## Where push works
 

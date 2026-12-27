@@ -9,6 +9,7 @@ import { getPushConfig } from "./config";
 import { KindSwitches } from "./kind-switches";
 import { kindsFor } from "./kinds";
 import { PushDevice } from "./push-device";
+import { PushGuideOnce } from "./push-guide";
 import { getOptOuts, getReminderHours } from "./queries";
 
 async function load() {
@@ -44,6 +45,7 @@ export async function NotificationSettings() {
   return (
     <Card title="Notifications" id="notifications" className="scroll-mt-4">
       <PushDevice config={config} />
+      <PushGuideOnce config={config} />
       {kinds.length > 0 && (
         <div className="border-line border-t pt-3">
           <h3 className="text-body-strong text-fg">What to receive</h3>
