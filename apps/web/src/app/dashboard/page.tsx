@@ -78,6 +78,10 @@ export default async function DashboardPage() {
         </div>
         {viewer.hubAdmin && <AddAlliance />}
       </div>
+      {(viewer.hubAdmin || alliances.some((alliance) => alliance.role === "officer")) && (
+        // As wide as the card of an alliance.
+        <GameCard className="md:w-[calc(50%-0.5rem)]" />
+      )}
       {failed ? (
         <p role="alert" className="rounded-card border-line bg-surface text-fg-muted border p-4">
           The alliances are not available right now. Try again in a moment.
@@ -133,9 +137,6 @@ export default async function DashboardPage() {
             </li>
           ))}
         </ul>
-      )}
-      {(viewer.hubAdmin || alliances.some((alliance) => alliance.role === "officer")) && (
-        <GameCard />
       )}
     </main>
   );
