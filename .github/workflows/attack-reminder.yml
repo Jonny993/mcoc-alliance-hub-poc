@@ -1,5 +1,8 @@
 # Asks the app, every hour, to remind the players who have not joined the attack. The app decides
 # who: see docs/development/notifications.md. Free: Vercel Hobby can only do this once per day.
+# Scheduled runs start from the default branch (develop), so before production has the reminder. It
+# stays off until the repository variable ATTACK_REMINDER_PRODUCTION is "true": set it after the
+# release, once REMINDER_SECRET is in place.
 name: Attack reminder
 
 on:
@@ -16,6 +19,7 @@ concurrency:
 jobs:
   remind:
     name: Remind the missing players
+    if: ${{ vars.ATTACK_REMINDER_PRODUCTION == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: production
@@ -24,10 +28,6 @@ jobs:
         env:
           REMINDER_SECRET: ${{ secrets.REMINDER_SECRET }}
         run: |
-          if [ -z "$REMINDER_SECRET" ]; then
-            echo "::notice::REMINDER_SECRET is not set: nobody is reminded."
-            exit 0
-          fi
           curl --fail-with-body --silent --show-error --max-time 60 --request POST \
             --header "Authorization: Bearer $REMINDER_SECRET" \
             https://mcoc-alliance-hub-poc.vercel.app/api/reminders/attack

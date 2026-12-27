@@ -29,7 +29,7 @@ Opening a war starts its attack: from then the war plan asks every player **Did 
 
 The workflow `attack-reminder.yml` calls `POST /api/reminders/attack` every hour with a secret, and the app decides who is due. It is free, but:
 
-- GitHub starts scheduled workflows only from `main`, so automatic reminders work **only in production**, after a release. Everywhere else, run it by hand (see [Setup](#setup)). GitHub can also start a run late, and it stops the schedule of a public repository after 60 days without activity.
+- It calls **only production**, and only while the repository variable `ATTACK_REMINDER_PRODUCTION` is `true`. GitHub starts scheduled workflows from the default branch, `develop`, so without the variable it would run before production has the reminder. Everywhere else, run it by hand (see [Setup](#setup)). GitHub can also start a run late, and it stops the schedule of a public repository after 60 days without activity.
 - Each run wakes the database for one query, about 15 of the 100 compute hours a month of Neon Free.
 
 ## The list
@@ -98,6 +98,7 @@ Use a different pair for each environment, and keep it: with a new pair, every d
 1. Print one: `openssl rand -hex 32`
 2. Vercel → Project → **Settings → Environment Variables**: add it for **Production**, marked as **Sensitive**, then redeploy.
 3. GitHub → **Settings → Environments → production**: add it as a secret with the same name.
+4. After the release that brings the reminder to production: GitHub → **Settings → Secrets and variables → Actions → Variables**, add `ATTACK_REMINDER_PRODUCTION` with the value `true`. From then it runs every hour; any other value turns it off.
 
 To try it locally, put any value in `.env`, restart `pnpm dev` and run this in Git Bash with that value:
 
