@@ -49,7 +49,7 @@ A season typed ahead of the calendar is left alone and flagged on the season pag
 
 `wars.attack_started_at`, `wars.attack_ends_at` and `wars.attack_ends_confirmed` are the only source; the [attack reminder](notifications.md) reads the first two.
 
-- A war opened by the calendar already has an end: the usual one of the alliance, 21:30 in Rome until its officers change it (war **Settings** → **Attack ends at**, with "Use this time for the next wars too"). It is kept in `app_meta` as `alliance.<id>.war_end_early_minutes`, the minutes before matchmaking time, so it follows daylight saving.
+- A war opened by the calendar already has an end: the usual one of the alliance, 21:30 in Rome until its officers change it (war **Settings** → "Attack ends in" with **Next wars** on). It is kept in `app_meta` as `alliance.<id>.war_end_early_minutes`, the minutes before matchmaking time, so it follows daylight saving.
 - **Set time left** (or "Attack ends in" in the war's **Settings**) takes the time left as the game shows it and overrides the usual end of that war.
 - **Attack started** only says the attack is on, for the reminder.
 - A war opened by hand counts as started.

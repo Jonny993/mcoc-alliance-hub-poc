@@ -18,9 +18,9 @@ import {
 } from "@mcoc/ui/dialog";
 import { FormDialog } from "@mcoc/ui/form-dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
-import { SwitchRow } from "@mcoc/ui/switch";
+import { Switch } from "@mcoc/ui/switch";
 import { CirclePlus, Lock, LockOpen, Settings2, Trash2 } from "lucide-react";
-import { startTransition, useActionState, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
 import {
@@ -215,17 +215,6 @@ export function ReopenWar({
   );
 }
 
-const pad = (value: number) => String(value).padStart(2, "0");
-const clockTime = (at: Date) => `${pad(at.getHours())}:${pad(at.getMinutes())}`;
-
-/** The instant of a clock time on the day of another one, on this device. */
-function onDayOf(day: Date, time: string): string {
-  const [hours = 0, minutes = 0] = time.split(":").map(Number);
-  const at = new Date(day);
-  at.setHours(hours, minutes, 0, 0);
-  return at.toISOString();
-}
-
 /** Edits the tier, opponent and opposing bans of a war, and deletes it (after a confirmation). */
 export function WarSettings({
   war,
@@ -241,8 +230,6 @@ export function WarSettings({
   const [editing, setEditing] = useState(false);
   // The time left at the moment the form is opened, when an officer had typed it.
   const [left, setLeft] = useState<{ hours: number; minutes: number }>();
-  // The end as a time of this device's clock, when the form is opened.
-  const [endTime, setEndTime] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [state, action, pending] = useActionState(
     async (previous: DefenseActionState, data: FormData) => {
@@ -273,7 +260,6 @@ export function WarSettings({
               ? remaining(war.attackEndsAt, new Date())
               : undefined,
           );
-          setEndTime(war.attackEndsAt ? clockTime(war.attackEndsAt) : "");
           setEditing(true);
         }}
       >
@@ -286,18 +272,7 @@ export function WarSettings({
         description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are the same for every alliance."
         pending={pending}
         feedback={!shown.ok && <Feedback state={shown} />}
-        onSubmit={(event) => {
-          event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          const time = String(data.get("endsTime") ?? "");
-          // Only this device knows its time zone, so it says which instant the time means.
-          const changed = time !== endTime || data.has("keepEndTime");
-          data.set(
-            "endsAt",
-            war.attackEndsAt && time && changed ? onDayOf(war.attackEndsAt, time) : "",
-          );
-          startTransition(() => action(data));
-        }}
+        onSubmit={(event) => submit(event, action)}
       >
         <input type="hidden" name="warId" value={war.id} />
         <div className="grid grid-cols-2 gap-3">
@@ -328,19 +303,11 @@ export function WarSettings({
           name="endsInShown"
           value={left ? `${left.hours}:${left.minutes}` : ""}
         />
-        {war.attackEndsAt && (
-          <div className="flex flex-col gap-2">
-            <Field label="Attack ends at">
-              <Input type="time" name="endsTime" defaultValue={endTime} />
-            </Field>
-            <SwitchRow name="keepEndTime" title="Use this time for the next wars too" />
-          </div>
-        )}
         <fieldset className="flex flex-col gap-1">
           <legend className="text-small text-fg-muted mb-1">
             Attack ends in, as the game shows it (empty: unchanged)
           </legend>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-3">
             <Field label="Hours">
               <Input type="number" name="endsInHours" min={0} max={48} defaultValue={left?.hours} />
             </Field>
@@ -353,6 +320,15 @@ export function WarSettings({
                 defaultValue={left?.minutes}
               />
             </Field>
+            <div className="flex flex-col items-center gap-1">
+              <span id="keep-end-time" className="text-small text-fg-muted">
+                Next wars
+              </span>
+              {/* As tall as the fields beside it. */}
+              <span className="min-h-touch-target flex items-center">
+                <Switch name="keepEndTime" aria-labelledby="keep-end-time" />
+              </span>
+            </div>
           </div>
         </fieldset>
         <ChampionSetField

@@ -209,7 +209,6 @@ export async function updateWar(
     endsInHours,
     endsInMinutes,
     endsInShown,
-    endsAt,
     keepEndTime,
   } = parsed.data;
   // Left as they were filled in, they say nothing new: saving them would move the end.
@@ -220,12 +219,16 @@ export async function updateWar(
   if (!found) return { ok: false, message: "That war no longer exists." };
   const refused = locked(found);
   if (refused) return refused;
-  // The time left wins over the clock time when both were changed.
-  const early = keepEndTime && endsAt ? minutesEarly(new Date(endsAt)) : undefined;
+  const times = untouched
+    ? undefined
+    : timesFromRemaining(found.war, Number(endsInHours), Number(endsInMinutes));
+  // The next wars end at the time of day this one does, as typed now or before.
+  const end = times?.attackEndsAt ?? found.war.attackEndsAt;
+  const early = keepEndTime && end ? minutesEarly(end) : undefined;
   if (early !== undefined && early > MAX_END_EARLY_MINUTES) {
     return {
       ok: false,
-      message: "For the next wars choose a time in the 12 hours up to matchmaking time.",
+      message: "For the next wars the end must be in the 12 hours up to matchmaking time.",
     };
   }
   await db()
@@ -236,14 +239,7 @@ export async function updateWar(
       opponentTag,
       result,
       bannedIds,
-      ...(untouched
-        ? endsAt
-          ? { attackEndsAt: new Date(endsAt), attackEndsConfirmed: true }
-          : {}
-        : {
-            ...timesFromRemaining(found.war, Number(endsInHours), Number(endsInMinutes)),
-            attackEndsConfirmed: true,
-          }),
+      ...(times ? { ...times, attackEndsConfirmed: true } : {}),
     })
     .where(eq(wars.id, warId));
   if (early !== undefined) {
