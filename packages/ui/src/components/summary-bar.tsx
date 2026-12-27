@@ -16,7 +16,8 @@ export interface SummaryBarProps extends Omit<ComponentProps<"div">, "children">
 
 /**
  * A total that stays at the bottom of the screen while the list above it scrolls. Place it at the
- * end of the page content, inside a flex column.
+ * end of the page content, inside a flex column: on a page shorter than the screen it is pushed down
+ * to the same place.
  *
  * On a phone it is full width and opaque, so nothing shows through or around it, above the bottom
  * menu. From the tablet up it is a compact floating box at the bottom right, inside the content
@@ -36,7 +37,7 @@ export function SummaryBar({
     <div
       data-slot="summary-bar"
       className={cn(
-        "border-line bg-surface sticky z-[5] mt-3 flex items-stretch gap-5 border-y px-4 pt-2.5 pb-3",
+        "border-line bg-surface sticky z-[5] mt-auto flex items-stretch gap-5 border-y px-4 pt-2.5 pb-3",
         // Stuck to the bottom edge, as wide as the screen area: over the page padding, above the bottom menu on a phone.
         "bottom-[calc(var(--spacing-nav-bottom)+env(safe-area-inset-bottom)/2)] -mx-4 -mb-6",
         "md:bottom-0 md:-mx-6 md:-mb-8 md:border-b-0 md:px-6 lg:-mx-8 lg:px-8",
