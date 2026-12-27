@@ -1,5 +1,7 @@
 import { WAR_NODE_COUNT } from "@mcoc/db/schema";
 
+import type { NotificationKind } from "@mcoc/db/schema";
+
 import type { PlanKind } from "./kinds";
 
 /*
@@ -75,3 +77,7 @@ export function timeAgo(date: Date, now: Date): string {
   if (days < 30) return `${days} d ago`;
   return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(date);
 }
+
+/** Why a notification can no longer be opened. */
+export const expiredLabel = (kind: NotificationKind) =>
+  kind === "join-request" ? "Handled" : "Ended";

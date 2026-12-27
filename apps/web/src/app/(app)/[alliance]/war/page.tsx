@@ -183,7 +183,9 @@ export default async function WarPage({
   const canPlanSeason = planner && !season.closed;
   const canEdit = canPlanSeason && !closed;
   const quickFillGuideSeen = canEdit && (await hasSeen(QUICK_FILL_GUIDE));
-  const planGroups = war && canEdit ? await getPlanSummary("war-plan", war.id) : null;
+  // With a result the war is over: there is nothing left to tell.
+  const planGroups =
+    war && canEdit && !war.result ? await getPlanSummary("war-plan", war.id) : null;
   const nextNumber = (wars[0]?.number ?? 0) + 1;
   const nextLabel = warLabel(season, { number: nextNumber });
   const href = (query: { war?: number; bg?: number }) => ({

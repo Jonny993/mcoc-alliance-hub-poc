@@ -166,7 +166,7 @@ export async function findOpenPlan(allianceId: number, kind: PlanKind, id: numbe
     .where(eq(wars.id, id))
     .limit(1);
   if (!row || row.season.allianceId !== allianceId || row.season.closedAt) return undefined;
-  if (!row.latest && !row.war.reopenedAt) return undefined;
+  if (row.war.result || (!row.latest && !row.war.reopenedAt)) return undefined;
   return { season: row.season, war: row.war };
 }
 

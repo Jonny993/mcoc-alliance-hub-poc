@@ -13,8 +13,23 @@ Everything a person should know arrives in one list, `/notifications`, behind th
 
 - Disabled players, players without a linked account and people who turned the kind off receive nothing. The dialog of the officer shows these numbers before sending.
 - The same plan of a battlegroup can be sent again after 5 minutes. The check is one atomic write on `notification_sends`, so two officers cannot send it twice together.
+- By default everything a person can receive is on. **Members get only the war kinds**: join requests, and their switch, exist only for officers and hub admins. A hub admin who plays in no alliance gets only join requests.
 - A text can appear on a locked screen: it holds the alliance tag and numbers, never the name of a person.
 - Linking the account, or removing it, marks its join request as read for every officer.
+
+## The list
+
+**Unread** comes first, then **Read**. Opening a notification reads it; **Mark all read** does the rest. The number on the bell counts the unread ones.
+
+A notification whose subject is over stays in the list, but it cannot be opened and is never unread:
+
+| Kind           | Over when                                                                                   | Label   |
+| -------------- | ------------------------------------------------------------------------------------------- | ------- |
+| `war-plan`     | The war has a result, a newer war closed it (and nobody reopened it), or its season is over | Ended   |
+| `defense-plan` | Its season is over                                                                          | Ended   |
+| `join-request` | The account was linked or removed                                                           | Handled |
+
+This is worked out when the list is read (`isExpired` in `queries.ts`), so nothing has to be updated when a war closes. A push that is still on a phone then opens the list instead of the old page.
 
 Join requests are also visible without notifications: a number on **Members** (on **More** on a phone), which then opens the Invites tab, and a button on the alliance card of `/dashboard`.
 
@@ -37,7 +52,7 @@ It needs HTTPS. `http://localhost` is the exception, so `pnpm dev` works in a br
 1. An action writes the rows in `notifications` with one statement, and the pushes leave in `after()`, once the response is sent. A push service that is slow or down cannot fail the action.
 2. `web-push` encrypts each message and signs it with the VAPID keys. The body is the [declarative format](https://www.w3.org/TR/push-api/): recent Safari shows it by itself, other browsers through `public/sw.js`. The service worker has no `fetch` handler, so it never caches pages.
 3. A push service that answers 404 or 410 no longer knows the device: its row is deleted.
-4. A tap opens `/notifications/<id>`, which checks the owner, marks the row as read and redirects to the page.
+4. A tap opens `/notifications/<id>`, which checks the owner, marks the row as read and redirects straight to the page it is about. The service worker always uses the address of its own device, whatever address the sender had.
 
 `push_subscriptions` belongs to a session with a cascade: signing out, or deleting the session, removes the device. Expired sessions are skipped. The device registers again by itself after a new sign-in with the same account or a change of keys. Only the addresses of known push services are accepted, because the server calls them.
 

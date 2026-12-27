@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { Route } from "next";
 
 import { getSessionUser } from "@/features/auth/session";
+import { isExpired } from "@/features/notifications/queries";
 import { db } from "@/lib/db";
 
 /**
@@ -19,6 +20,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/notifica
     .update(notifications)
     .set({ readAt: sql`coalesce(${notifications.readAt}, now())` })
     .where(and(eq(notifications.id, Number(id)), eq(notifications.userId, user.id)))
-    .returning({ href: notifications.href });
-  redirect((found?.href ?? "/notifications") as Route);
+    .returning({ href: notifications.href, expired: isExpired });
+  // What is over shows as such in the list.
+  redirect((found && !found.expired ? found.href : "/notifications") as Route);
 }

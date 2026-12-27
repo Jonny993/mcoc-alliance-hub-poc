@@ -20,11 +20,12 @@ import { claimSend, findOpenPlan, getPlanGroups, planSubject, releaseSend } from
 import { pushPublicKey, sendTest } from "./push";
 import { subscriptionSchema, type SubscriptionInput } from "./subscription";
 
-/** Marks as read what the list showed, up to its newest row: what came later stays new. */
-export async function markRead(upTo: number): Promise<void> {
-  const id = z.number().int().positive().safeParse(upTo);
+/** Marks as read one notification, or everything up to the newest one the list showed. */
+export async function markRead(input: { id: number } | { upTo: number }): Promise<void> {
+  const id = z.number().int().positive();
+  const parsed = z.union([z.object({ id }), z.object({ upTo: id })]).safeParse(input);
   const user = await getSessionUser();
-  if (!id.success || !user) return;
+  if (!parsed.success || !user) return;
   await db()
     .update(notifications)
     .set({ readAt: sql`now()` })
@@ -32,7 +33,9 @@ export async function markRead(upTo: number): Promise<void> {
       and(
         eq(notifications.userId, user.id),
         isNull(notifications.readAt),
-        lte(notifications.id, id.data),
+        "id" in parsed.data
+          ? eq(notifications.id, parsed.data.id)
+          : lte(notifications.id, parsed.data.upTo),
       ),
     );
 }

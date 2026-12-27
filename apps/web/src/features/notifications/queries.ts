@@ -5,6 +5,8 @@ import {
   allianceMembers,
   notificationOptOuts,
   notifications,
+  seasons,
+  wars,
 } from "@mcoc/db/schema";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
@@ -38,6 +40,26 @@ function visibleTo(viewer: Viewer & { userId: string }) {
   );
 }
 
+const subjectId = sql`split_part(${notifications.subject}, ':', 2)`;
+
+/**
+ * What it was about is over: the war has a result or a newer one closed it, the season ended, or
+ * the join request was answered. It stays in the list but opens nothing.
+ */
+export const isExpired = sql<boolean>`case ${notifications.kind}
+  when 'war-plan' then not exists (select 1 from ${wars} w join ${seasons} s on s.id = w.season_id
+    where w.id = ${subjectId}::int and s.closed_at is null and w.result is null
+      and (w.reopened_at is not null or not exists (select 1 from ${wars} o
+        where o.season_id = w.season_id and o.number > w.number)))
+  when 'defense-plan' then not exists (select 1 from ${seasons} s
+    where s.id = ${subjectId}::int and s.closed_at is null)
+  when 'join-request' then not exists (select 1 from ${allianceAccounts} a
+    where 'account:' || a.user_id = ${notifications.subject}
+      and a.alliance_id = notifications.alliance_id
+      and not exists (select 1 from ${allianceMembers} m
+        where m.alliance_id = a.alliance_id and m.user_id = a.user_id))
+  else false end`;
+
 /** The counts of the shell. Zero when they cannot be read: they must never take a page down. */
 export async function getNoticeCounts(): Promise<NoticeCounts> {
   const at = Date.now();
@@ -49,7 +71,11 @@ export async function getNoticeCounts(): Promise<NoticeCounts> {
       userId
         ? db().$count(
             notifications,
-            and(visibleTo({ ...viewer, userId }), isNull(notifications.readAt)),
+            and(
+              visibleTo({ ...viewer, userId }),
+              isNull(notifications.readAt),
+              sql`not ${isExpired}`,
+            ),
           )
         : 0,
       access && mayPlan(access.role)
@@ -94,6 +120,7 @@ export async function getNotifications(viewer: Viewer) {
       href: notifications.href,
       readAt: notifications.readAt,
       createdAt: notifications.createdAt,
+      expired: isExpired,
     })
     .from(notifications)
     .where(visibleTo({ ...viewer, userId }))

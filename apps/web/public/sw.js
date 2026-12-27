@@ -38,10 +38,12 @@ self.addEventListener("push", (event) => {
 
 /** Shows the page of a notification in the window already open, or in a new one. */
 async function open(address) {
-  const url = new URL(address, self.location.origin);
-  // Only pages of this app.
-  if (url.origin !== self.location.origin) return;
-  const [page] = await self.clients.matchAll({ type: "window" });
+  // Always on the address this device uses: the sender's can be another one, as with the
+  // development server opened from a phone and from the computer.
+  const { pathname, search } = new URL(address, self.location.origin);
+  const url = new URL(pathname + search, self.location.origin);
+  const pages = await self.clients.matchAll({ type: "window" });
+  const page = pages.find((entry) => entry.visibilityState === "visible") ?? pages[0];
   if (page) {
     try {
       await page.focus();
