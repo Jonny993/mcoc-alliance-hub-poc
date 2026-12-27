@@ -199,28 +199,12 @@ export async function updateWar(
   const parsed = updateWarSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!(await canPlanDefense())) return READ_ONLY;
-  const {
-    warId,
-    tier,
-    opponent,
-    opponentTag,
-    result,
-    bannedIds,
-    endsInHours,
-    endsInMinutes,
-    endsInShown,
-    endsAt,
-    keepEndTime,
-  } = parsed.data;
-  // Left as they were filled in, they say nothing new: saving them would move the end.
-  const untouched =
-    (endsInHours === "" && endsInMinutes === "") ||
-    `${endsInHours}:${endsInMinutes}` === endsInShown;
+  const { warId, tier, opponent, opponentTag, result, bannedIds, endsAt, keepEndTime } =
+    parsed.data;
   const found = await findWar(warId);
   if (!found) return { ok: false, message: "That war no longer exists." };
   const refused = locked(found);
   if (refused) return refused;
-  // The time left wins over the clock time when both were changed.
   const early = keepEndTime && endsAt ? minutesEarly(new Date(endsAt)) : undefined;
   if (early !== undefined && early > MAX_END_EARLY_MINUTES) {
     return {
@@ -236,14 +220,7 @@ export async function updateWar(
       opponentTag,
       result,
       bannedIds,
-      ...(untouched
-        ? endsAt
-          ? { attackEndsAt: new Date(endsAt), attackEndsConfirmed: true }
-          : {}
-        : {
-            ...timesFromRemaining(found.war, Number(endsInHours), Number(endsInMinutes)),
-            attackEndsConfirmed: true,
-          }),
+      ...(endsAt ? { attackEndsAt: new Date(endsAt), attackEndsConfirmed: true } : {}),
     })
     .where(eq(wars.id, warId));
   if (early !== undefined) {

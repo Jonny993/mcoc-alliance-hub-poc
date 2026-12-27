@@ -31,6 +31,8 @@ interface FormDialogProps {
   pending: boolean;
   feedback?: ReactNode;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  /** Another action on the thing edited, such as deleting it: at the far end of the buttons. */
+  extraAction?: ReactNode;
   children: ReactNode;
 }
 
@@ -42,6 +44,7 @@ function OpenFormDialog({
   pending,
   feedback,
   onSubmit,
+  extraAction,
   children,
 }: FormDialogProps) {
   const [dirty, setDirty] = useState(false);
@@ -66,6 +69,7 @@ function OpenFormDialog({
               <Button type="button" onClick={requestClose}>
                 Cancel
               </Button>
+              {extraAction && <div className="ml-auto">{extraAction}</div>}
             </DialogFooter>
           </DialogForm>
         </DialogContent>
