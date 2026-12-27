@@ -2823,6 +2823,19 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "release_date": {
+          "name": "release_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prestige": {
+          "name": "prestige",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
         }
       },
       "indexes": {
