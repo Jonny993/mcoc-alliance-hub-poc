@@ -60,11 +60,42 @@ describe("what a player reads after Not yet", () => {
   });
 
   it("promises nothing after the end of the attack, nor a time already gone", () => {
-    expect(text("14:20", { endsAt: "18:00" })).toBe("no more reminders");
+    expect(text("14:20", { endsAt: "16:30" })).toBe("no more reminders");
     const late = { askedAt: at("08:00").getTime(), everyHours: 4, timeZone: null };
     expect(
       nextReminderText({ ...late, endsAt: at("23:00").getTime() }, at("12:30").getTime(), false),
     ).toBe("we ask again every 4 hours");
+  });
+});
+
+describe("the last call", () => {
+  const next = (askedAt: string, endsAt: string, everyHours = 4) =>
+    nextReminderText(
+      {
+        askedAt: at(askedAt).getTime(),
+        everyHours,
+        timeZone: "Europe/Rome",
+        endsAt: at(endsAt).getTime(),
+      },
+      at(askedAt).getTime(),
+      false,
+    );
+
+  it("comes two hours before the end when the regular reminder would be later", () => {
+    expect(next("14:00", "18:00")).toBe("we ask again after 17:00");
+    expect(next("14:00", "19:30", 4)).toBe("we ask again after 18:30");
+  });
+
+  it("is left out for who was asked in the half hour before it", () => {
+    expect(next("15:45", "18:00")).toBe("no more reminders");
+  });
+
+  it("does not ring at night", () => {
+    // Two hours before the end it is 23:30 in Rome.
+    const askedAt = at("19:00").getTime();
+    const endsAt = askedAt + 5.5 * 3_600_000;
+    const input = { askedAt, everyHours: 6, timeZone: "Europe/Rome", endsAt };
+    expect(nextReminderText(input, askedAt, false)).toBe("no more reminders");
   });
 });
 

@@ -18,8 +18,8 @@ import { notify } from "@/features/notifications/notify";
 import { warLabel } from "@/features/war/types";
 import { db } from "@/lib/db";
 
-import { EARLY_MINUTES, isNight } from "./rules";
-import { attackRunning } from "./running";
+import { EARLY_MINUTES, isNight, LAST_CALL_GAP_MINUTES, LAST_CALL_MINUTES } from "./rules";
+import { attackEndsAt, attackRunning } from "./running";
 
 export const reminderSubject = (warId: number, battlegroup: number) =>
   `attack-reminder:${warId}:${battlegroup}`;
@@ -131,12 +131,19 @@ export async function remindNow(
 }
 
 /**
- * The scheduled run: asks everybody whose time has come and for whom it is not night. Costs one
- * query when there is nobody to ask.
+ * The scheduled run: asks everybody whose time has come, or for whom the attack is about to end,
+ * and for whom it is not night. Costs one query when there is nobody to ask.
  */
 export async function remindDue(now: Date): Promise<{ reminded: number; failed: number }> {
-  const due = await getTargets(sql`coalesce(greatest(c.reminded_at, c.answered_at), '-infinity')
-    <= now() - make_interval(hours => coalesce(r.every_hours, 4)::int, mins => -${EARLY_MINUTES}::int)`);
+  const asked = sql`coalesce(greatest(c.reminded_at, c.answered_at), '-infinity')`;
+  const hoursPassed = sql`${asked} <= now() - make_interval(
+    hours => coalesce(r.every_hours, 4)::int, mins => -${EARLY_MINUTES}::int)`;
+  // Once, whatever their hours. The run comes every hour, so it starts a little before the mark.
+  const lastCall = sql`${attackEndsAt} <= now()
+      + make_interval(mins => ${LAST_CALL_MINUTES + EARLY_MINUTES}::int)
+    and ${asked} < ${attackEndsAt}
+      - make_interval(mins => ${LAST_CALL_MINUTES + LAST_CALL_GAP_MINUTES}::int)`;
+  const due = await getTargets(sql`(${hoursPassed} or (${lastCall}))`);
   const groups = Map.groupBy(
     due.filter((target) => !isNight(target.time_zone, now)),
     (target) => reminderSubject(target.war_id, target.battlegroup),

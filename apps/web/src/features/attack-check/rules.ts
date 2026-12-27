@@ -34,6 +34,11 @@ export function isNight(timeZone: string | null, now: Date): boolean {
   return hour >= NIGHT_FROM || hour < NIGHT_TO;
 }
 
+/** Who has not said they joined is asked once more this long before the attack ends. */
+export const LAST_CALL_MINUTES = 120;
+/** Not to somebody asked, or answering, this shortly before that. */
+export const LAST_CALL_GAP_MINUTES = 30;
+
 const QUARTER = 15 * 60_000;
 
 /** When the next reminder can come, out of the night; null when the attack ends before it. */
@@ -47,7 +52,13 @@ export function nextReminder(input: {
   let at = input.askedAt + input.everyHours * 60 * 60_000;
   // Every time zone is a whole number of quarters away, so this stops exactly at 08:00.
   while (isNight(input.timeZone, new Date(at))) at = (Math.floor(at / QUARTER) + 1) * QUARTER;
-  return at < input.endsAt ? at : null;
+  const regular = at < input.endsAt ? at : null;
+  // The last call comes first when the regular one would be later, or too late.
+  const lastCall = input.endsAt - LAST_CALL_MINUTES * 60_000;
+  const due =
+    input.askedAt < lastCall - LAST_CALL_GAP_MINUTES * 60_000 &&
+    !isNight(input.timeZone, new Date(lastCall));
+  return due && (regular === null || regular > lastCall) ? lastCall : regular;
 }
 
 /** Says after "Not yet" what happens next. */
