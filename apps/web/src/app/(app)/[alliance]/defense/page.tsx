@@ -66,7 +66,7 @@ export default async function DefensePage({
     return shell(
       <Notice>
         No season has been started yet. Start one in{" "}
-        <Link href={`/${slug}/season` as Route} className="text-accent-ink underline">
+        <Link data-back href={`/${slug}/season` as Route} className="text-accent-ink underline">
           War season
         </Link>{" "}
         to plan its defense.

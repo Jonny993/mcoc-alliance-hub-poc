@@ -13,6 +13,7 @@ import { BellButton } from "@/features/notifications/bell-button";
 import { useNoticeCounts, WAITING_LABEL } from "@/features/notifications/notice-counts";
 import { appLogoVariant } from "@/lib/brand";
 
+import { BackArrow, TrackBack } from "./back-navigation";
 import { NavLink } from "./nav-link";
 import { bottomItems, isShown, moreIds, navGroups, sectionIdForPath } from "./navigation";
 import { sectionHref } from "@/features/alliance/slug";
@@ -123,8 +124,12 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="border-line flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-2.5 md:border-b md:px-6 md:pt-3.5 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            {/* The sidebar has the logo from desktop up. */}
-            <Logo variant={appLogoVariant} size={32} className="shrink-0 lg:hidden" />
+            <TrackBack />
+            {/* The arrow takes the place of the logo; from desktop up the sidebar has the logo. */}
+            <BackArrow
+              home={allianceSlug ? sectionHref(allianceSlug, "/war") : "/dashboard"}
+              fallback={<Logo variant={appLogoVariant} size={32} className="shrink-0 lg:hidden" />}
+            />
             <div className="flex min-w-0 flex-col">
               <span className="text-caption text-fg-muted">MCOC Alliance HUB</span>
               {canSwitch ? (

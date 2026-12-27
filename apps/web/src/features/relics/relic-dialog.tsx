@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import type { CSSProperties } from "react";
 
 import { ChampionRefs } from "@/features/catalog/kit-sections";
+import { BackArrow, useCardScroll } from "@/features/shell/back-navigation";
 import { DetailsNav, type Neighbour } from "@/features/shared/details-nav";
 import { FilterPending } from "@/features/shared/filter-pending";
 
@@ -236,6 +237,9 @@ export function RelicDialog({
     relic.releaseDate ? releaseLabel(relic.releaseDate) : undefined,
   ].filter(Boolean);
 
+  const scrollKey = `relic:${relic.sourceId}`;
+  const initialScroll = useCardScroll(scrollKey);
+
   return (
     <Dialog
       open
@@ -246,6 +250,9 @@ export function RelicDialog({
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         <ChampionDetails
+          back={<BackArrow className="-ml-1.5" />}
+          scrollKey={scrollKey}
+          initialScroll={initialScroll}
           championClass={cls}
           title={<DialogTitle className="line-clamp-2 leading-6">{relic.name}</DialogTitle>}
           description={<DialogDescription>{facts.join(" · ")}</DialogDescription>}

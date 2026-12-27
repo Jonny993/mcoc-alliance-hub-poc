@@ -18,6 +18,7 @@
     "./sheet": "./src/components/sheet.tsx",
     "./action-bar": "./src/components/action-bar.tsx",
     "./action-button": "./src/components/action-button.tsx",
+    "./back-button": "./src/components/back-button.tsx",
     "./panel": "./src/components/panel.tsx",
     "./confirm-dialog": "./src/components/confirm-dialog.tsx",
     "./notice": "./src/components/notice.tsx",

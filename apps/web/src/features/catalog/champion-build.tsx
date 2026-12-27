@@ -72,6 +72,7 @@ export function BuildRelics({
           imageUrl: relic.imageUrl,
           action: linked ? (
             <Link
+              data-back
               href={`/commons/relics?relic=${relic.sourceId}` as Route}
               className="text-control text-accent-ink inline-flex min-h-9 items-center gap-1 font-semibold"
             >
