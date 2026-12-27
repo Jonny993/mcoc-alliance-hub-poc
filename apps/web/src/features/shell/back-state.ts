@@ -5,8 +5,8 @@
 export interface BackState {
   /** Entries between this one and the page the link was followed from. */
   mcocBack?: number | undefined;
-  /** Opened from a push notification: there is no page behind, the arrow leads home. */
-  mcocHome?: boolean | undefined;
+  /** Opened from a push notification: there is no page behind, the arrow leads to the notifications. */
+  mcocPush?: boolean | undefined;
   /** Where the card open on this entry was scrolled when the person left it. */
   mcocScroll?: { key: string; top: number } | undefined;
 }
@@ -23,12 +23,12 @@ export function nextState(
   if (navigation.replace) {
     return {
       mcocBack: current.mcocBack,
-      mcocHome: current.mcocHome,
+      mcocPush: current.mcocPush,
       mcocScroll: current.mcocScroll,
     };
   }
   if (navigation.followed) return { mcocBack: 1 };
   if (!navigation.samePage) return {};
   if (current.mcocBack) return { mcocBack: current.mcocBack + 1 };
-  return { mcocHome: current.mcocHome };
+  return { mcocPush: current.mcocPush };
 }

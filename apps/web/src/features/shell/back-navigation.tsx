@@ -62,7 +62,7 @@ function track(): () => void {
 
   if (document.cookie.split("; ").includes(`${FROM_PUSH_COOKIE}=1`)) {
     document.cookie = `${FROM_PUSH_COOKIE}=; path=/; max-age=0`;
-    history.replaceState({ ...state(), mcocHome: true }, "");
+    history.replaceState({ ...state(), mcocPush: true }, "");
   }
 
   return () => {
@@ -77,22 +77,20 @@ export function TrackBack() {
   return null;
 }
 
-/** The way back from here: how many entries, "home", or nothing to show. */
-function useWayBack(): number | "home" | undefined {
+/** The way back from here: how many entries, "push" for the notifications, or nothing to show. */
+function useWayBack(): number | "push" | undefined {
   return useSyncExternalStore(
     subscribe,
-    () => state().mcocBack || (state().mcocHome ? "home" : undefined),
+    () => state().mcocBack || (state().mcocPush ? "push" : undefined),
     () => undefined,
   );
 }
 
 /** The arrow, when the person was brought here by a link or a notification; else `fallback`. */
 export function BackArrow({
-  home = "/dashboard",
   fallback = null,
   className,
 }: {
-  home?: string;
   fallback?: React.ReactNode;
   className?: string;
 }) {
@@ -103,7 +101,7 @@ export function BackArrow({
     <BackButton
       className={className}
       onClick={() => {
-        if (way === "home") router.push(home as Route);
+        if (way === "push") router.push("/notifications" as Route);
         else window.history.go(-way);
       }}
     />

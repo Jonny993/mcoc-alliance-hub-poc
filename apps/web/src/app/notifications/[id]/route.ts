@@ -23,8 +23,11 @@ export async function GET(_request: Request, { params }: RouteContext<"/notifica
     .set({ readAt: sql`coalesce(${notifications.readAt}, now())` })
     .where(and(eq(notifications.id, Number(id)), eq(notifications.userId, user.id)))
     .returning({ href: notifications.href, expired: isExpired });
-  // The page shows an arrow home: a push leaves nothing to go back to.
-  (await cookies()).set(FROM_PUSH_COOKIE, "1", { path: "/", maxAge: 60, sameSite: "lax" });
   // What is over shows as such in the list.
-  redirect((found && !found.expired ? found.href : "/notifications") as Route);
+  const href = found && !found.expired ? found.href : "/notifications";
+  // The page shows an arrow to the notifications: a push leaves nothing to go back to.
+  if (href !== "/notifications") {
+    (await cookies()).set(FROM_PUSH_COOKIE, "1", { path: "/", maxAge: 60, sameSite: "lax" });
+  }
+  redirect(href as Route);
 }

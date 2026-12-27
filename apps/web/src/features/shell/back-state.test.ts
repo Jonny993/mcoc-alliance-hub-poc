@@ -12,7 +12,7 @@ describe("nextState", () => {
 
   it("counts the steps made on the page reached", () => {
     expect(nextState({ mcocBack: 1 }, { ...push, samePage: true })).toEqual({ mcocBack: 2 });
-    expect(nextState({ mcocHome: true }, { ...push, samePage: true })).toEqual({ mcocHome: true });
+    expect(nextState({ mcocPush: true }, { ...push, samePage: true })).toEqual({ mcocPush: true });
   });
 
   it("forgets it when the person goes elsewhere", () => {

@@ -127,7 +127,6 @@ export function AppShell({
             <TrackBack />
             {/* The arrow takes the place of the logo; from desktop up the sidebar has the logo. */}
             <BackArrow
-              home={allianceSlug ? sectionHref(allianceSlug, "/war") : "/dashboard"}
               fallback={<Logo variant={appLogoVariant} size={32} className="shrink-0 lg:hidden" />}
             />
             <div className="flex min-w-0 flex-col">
