@@ -211,6 +211,13 @@
       "when": 1798298944700,
       "tag": "0029_prestige_max",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798331201677,
+      "tag": "0031_relic_release_and_prestige",
+      "breakpoints": true
     }
   ]
 }

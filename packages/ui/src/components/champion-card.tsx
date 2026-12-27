@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "../lib/cn";
 import { ChampionPortrait } from "./champion-portrait";
@@ -15,9 +15,9 @@ export const championClassLabels: Record<ChampionClass, string> = {
   mystic: "Mystic",
 };
 
-/** The class colour as a CSS variable, for anything that has to follow a champion's class. */
-export function classColor(championClass: ChampionClass): string {
-  return `var(--class-${championClass})`;
+/** The class colour as a CSS variable, for anything that has to follow a champion's class. Neutral without a class. */
+export function classColor(championClass: ChampionClass | null): string {
+  return championClass ? `var(--class-${championClass})` : "var(--text-muted)";
 }
 
 /** Up to two initials, ignoring a version in brackets: "Captain America (WWII)" → "CA". */
@@ -33,7 +33,8 @@ export function championInitials(name: string): string {
 
 export interface ChampionCardProps extends Omit<ComponentProps<"article">, "children"> {
   name: string;
-  championClass: ChampionClass;
+  /** Null for something open to every class, such as a few relics. */
+  championClass: ChampionClass | null;
   /** Top-left tag, for example "7★". */
   rarity?: string | undefined;
   /** Top-right tag, for example "R5". */
@@ -47,6 +48,12 @@ export interface ChampionCardProps extends Omit<ComponentProps<"article">, "chil
   imageUrl?: string | null | undefined;
   /** Tried when `imageUrl` fails to load (for example the source site). */
   fallbackImageUrl?: string | null | undefined;
+  /** Takes the place of the portrait and the initials (the art of a relic). */
+  art?: ReactNode;
+  /** A lower picture area than the square of a portrait, for cards with more text. */
+  wide?: boolean;
+  /** More lines at the end of the card. */
+  details?: ReactNode;
 }
 
 /**
@@ -65,6 +72,9 @@ export function ChampionCard({
   value,
   imageUrl,
   fallbackImageUrl,
+  art,
+  wide = false,
+  details,
   className,
   style,
   ...props
@@ -72,7 +82,7 @@ export function ChampionCard({
   return (
     <article
       data-slot="champion-card"
-      data-class={championClass}
+      data-class={championClass ?? undefined}
       className={cn(
         "rounded-card border-line bg-surface text-fg relative flex min-w-0 flex-col overflow-hidden border",
         className,
@@ -81,16 +91,21 @@ export function ChampionCard({
       {...props}
     >
       <div
-        className="relative flex aspect-square items-center justify-center overflow-hidden border-b-2 border-[var(--cls)]"
+        className={cn(
+          "relative flex items-center justify-center overflow-hidden border-b-2 border-[var(--cls)]",
+          wide ? "aspect-3/2" : "aspect-square",
+        )}
         style={{
           background:
             "linear-gradient(180deg, color-mix(in srgb, var(--cls) 26%, var(--surface)) 0%, var(--surface) 100%)",
         }}
       >
-        <span aria-hidden className="heading text-initials text-[var(--cls)] normal-case">
-          {championInitials(name)}
-        </span>
-        {imageUrl && (
+        {art ?? (
+          <span aria-hidden className="heading text-initials text-[var(--cls)] normal-case">
+            {championInitials(name)}
+          </span>
+        )}
+        {!art && imageUrl && (
           <ChampionPortrait
             src={imageUrl}
             fallbackSrc={fallbackImageUrl}
@@ -113,7 +128,7 @@ export function ChampionCard({
           </span>
         )}
       </div>
-      <div className="flex min-w-0 flex-col gap-0.5 px-2.5 pt-2 pb-2.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-2.5 pt-2 pb-2.5">
         <h3
           className="line-clamp-2 min-h-9 text-[14px] leading-[18px] font-semibold break-words"
           title={name}
@@ -121,12 +136,17 @@ export function ChampionCard({
           {name}
         </h3>
         <span className="text-caption text-fg-muted flex min-w-0 items-center gap-1.5">
-          <ClassIcon championClass={championClass} size={9} className="rounded-[3px]" />
-          <span className="truncate">{subtitle ?? championClassLabels[championClass]}</span>
+          {championClass && (
+            <ClassIcon championClass={championClass} size={9} className="rounded-[3px]" />
+          )}
+          <span className="truncate">
+            {subtitle ?? (championClass ? championClassLabels[championClass] : "All classes")}
+          </span>
         </span>
         {value !== undefined && (
           <span className="text-body-strong text-accent-ink tabular-nums">{value}</span>
         )}
+        {details}
       </div>
     </article>
   );

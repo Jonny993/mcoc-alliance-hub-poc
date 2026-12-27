@@ -69,7 +69,16 @@ export function KitAbilities({
 }
 
 /** Champions as small portrait links to their own details. */
-export function ChampionRefs({ refs, label }: { refs: readonly ChampionRefView[]; label: string }) {
+export function ChampionRefs({
+  refs,
+  label,
+  fromOtherPage = false,
+}: {
+  refs: readonly ChampionRefView[];
+  label: string;
+  /** The list is not in the champions page: the link goes there, and back returns here. */
+  fromOtherPage?: boolean;
+}) {
   if (refs.length === 0) return null;
   return (
     <ul
@@ -79,9 +88,12 @@ export function ChampionRefs({ refs, label }: { refs: readonly ChampionRefView[]
       {refs.map((ref) => (
         <li key={ref.slug}>
           <Link
-            href={`?champion=${encodeURIComponent(ref.slug)}` as Route}
-            replace
+            href={
+              `${fromOtherPage ? "/commons/champions" : ""}?champion=${encodeURIComponent(ref.slug)}` as Route
+            }
+            replace={!fromOtherPage}
             scroll={false}
+            prefetch={fromOtherPage ? false : null}
             className="rounded-card border-line bg-surface-2 hover:border-accent-ink min-h-touch-target flex items-center gap-2.5 border px-2.5 py-1.5"
           >
             <ChampionAvatar
