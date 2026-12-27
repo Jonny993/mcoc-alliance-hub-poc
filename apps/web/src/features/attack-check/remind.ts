@@ -4,6 +4,7 @@ import {
   allianceMembers,
   alliances,
   attackChecks,
+  notificationMutedAlliances,
   notificationOptOuts,
   reminderPreferences,
   seasons,
@@ -56,6 +57,8 @@ async function getTargets(where: ReturnType<typeof sql>): Promise<Target[]> {
       and c.joined is distinct from true
       and not exists (select 1 from ${notificationOptOuts} n
         where n.user_id = m.user_id and n.kind = 'attack-reminder')
+      and not exists (select 1 from ${notificationMutedAlliances} q
+        where q.user_id = m.user_id and q.alliance_id = s.alliance_id)
       and ${where}
   `);
   return rows;

@@ -4,6 +4,7 @@ import {
   allianceAccounts,
   allianceMembers,
   alliances,
+  notificationMutedAlliances,
   notificationOptOuts,
   notifications,
   reminderPreferences,
@@ -13,7 +14,7 @@ import {
 } from "@mcoc/db/schema";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
-import { getAccess, getViewer, type Viewer } from "@/features/auth/access";
+import { getAccess, getMyAlliances, getViewer, type Viewer } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
 import { attackRunning } from "@/features/attack-check/running";
 import { db } from "@/lib/db";
@@ -157,3 +158,42 @@ export async function getOptOuts(userId: string) {
     .where(eq(notificationOptOuts.userId, userId));
   return rows.map((row) => row.kind);
 }
+
+/** The alliances an account hears nothing from. */
+export async function getMutedAlliances(userId: string) {
+  const rows = await db()
+    .select({ allianceId: notificationMutedAlliances.allianceId })
+    .from(notificationMutedAlliances)
+    .where(eq(notificationMutedAlliances.userId, userId));
+  return rows.map((row) => row.allianceId);
+}
+
+/**
+ * The alliances that can notify the viewer: those they play in, and every one for the hub admin.
+ * Each with what the viewer is there.
+ */
+export async function getAlertAlliances(userId: string) {
+  const [mine, rows, muted] = await Promise.all([
+    getMyAlliances(),
+    db()
+      .select({
+        allianceId: allianceMembers.allianceId,
+        role: allianceMembers.role,
+        battlegroup: allianceMembers.battlegroup,
+      })
+      .from(allianceMembers)
+      .where(and(eq(allianceMembers.userId, userId), isNull(allianceMembers.disabledAt))),
+    getMutedAlliances(userId),
+  ]);
+  return mine.map((alliance) => {
+    const member = rows.find((row) => row.allianceId === alliance.id);
+    const role = member?.role === "officer" ? "Officer" : "Member";
+    return {
+      id: alliance.id,
+      title: `[${alliance.tag}] ${alliance.name}`,
+      description: member ? `${role} · BG${member.battlegroup}` : "Hub admin",
+      on: !muted.includes(alliance.id),
+    };
+  });
+}
+export type AlertAlliance = Awaited<ReturnType<typeof getAlertAlliances>>[number];

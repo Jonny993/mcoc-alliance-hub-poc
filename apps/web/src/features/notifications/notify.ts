@@ -3,6 +3,7 @@ import "server-only";
 import {
   allianceMembers,
   alliances,
+  notificationMutedAlliances,
   notificationOptOuts,
   notifications,
   users,
@@ -26,7 +27,8 @@ interface Outgoing extends Message {
 const KEPT_DAYS = 90;
 
 /**
- * Writes a notification in the list of each person who did not opt out of its kind, and returns
+ * Writes a notification in the list of each person who did not opt out of its kind or mute its
+ * alliance, and returns
  * what was written. The pushes leave after the response, so nobody waits for them.
  */
 export async function notify(
@@ -61,6 +63,8 @@ export async function notify(
       from incoming i
       where not exists (select 1 from ${notificationOptOuts} o
         where o.user_id = i.user_id and o.kind = ${kind})
+        and not exists (select 1 from ${notificationMutedAlliances} q
+          where q.user_id = i.user_id and q.alliance_id = ${allianceId}::int)
       returning id, user_id, title, body
     `,
   );

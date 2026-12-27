@@ -68,6 +68,20 @@ export const notificationOptOuts = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.kind] })],
 );
 
+/** The alliances an account chose to hear nothing from. No row means it hears from them. */
+export const notificationMutedAlliances = pgTable(
+  "notification_muted_alliances",
+  {
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    allianceId: integer()
+      .notNull()
+      .references(() => alliances.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.allianceId] })],
+);
+
 /**
  * The devices that receive push notifications. A device belongs to the session that turned them
  * on, so signing out (which deletes the session) stops them whatever the browser does.
