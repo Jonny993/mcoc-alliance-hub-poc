@@ -31,7 +31,9 @@ import {
   submit,
 } from "@/features/defense/season-forms";
 
-import { deleteWar, openWar, reopenWar, saveTierSettings, updateWar } from "./actions";
+import { saveTierSettings } from "@/features/calendar/actions";
+
+import { deleteWar, openWar, reopenWar, updateWar } from "./actions";
 import { warResultLabels, type TierSettingsView, type WarView } from "./types";
 
 const TIERS = [1, 2, 3] as const;
@@ -253,7 +255,7 @@ export function WarSettings({
         open={editing}
         onClose={() => setEditing(false)}
         title={`${label} settings`}
-        description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are set in War season."
+        description="Tier, opposing alliance and the champions it banned (up to five). Fixed bans of the tier are the same for every alliance."
         pending={pending}
         feedback={!shown.ok && <Feedback state={shown} />}
         onSubmit={(event) => submit(event, action)}
@@ -282,6 +284,19 @@ export function WarSettings({
           </Field>
         </div>
         <ResultField name="result" label="Result" defaultValue={war.result} />
+        <fieldset className="flex flex-col gap-1">
+          <legend className="text-small text-fg-muted mb-1">
+            Attack ends in, as the game shows it (empty: unchanged)
+          </legend>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Hours">
+              <Input type="number" name="endsInHours" min={0} max={48} />
+            </Field>
+            <Field label="Minutes">
+              <Input type="number" name="endsInMinutes" min={0} max={59} />
+            </Field>
+          </div>
+        </fieldset>
         <ChampionSetField
           catalog={catalog}
           defaultIds={war.bannedIds}
@@ -328,14 +343,14 @@ export function WarSettings({
   );
 }
 
-/** Fixed bans and ban-immune champions of one tier, in War season. */
+/** Fixed bans and ban-immune champions of one tier, of a period. */
 function TierCard({
-  seasonId,
+  periodId,
   settings,
   catalog,
   canEdit,
 }: {
-  seasonId: number;
+  periodId: number;
   settings: TierSettingsView;
   catalog: readonly CatalogChampion[];
   canEdit: boolean;
@@ -386,7 +401,7 @@ function TierCard({
         feedback={!shown.ok && <Feedback state={shown} />}
         onSubmit={(event) => submit(event, action)}
       >
-        <input type="hidden" name="seasonId" value={seasonId} />
+        <input type="hidden" name="periodId" value={periodId} />
         <input type="hidden" name="tier" value={settings.tier} />
         <ChampionSetField
           catalog={catalog}
@@ -406,12 +421,12 @@ function TierCard({
 }
 
 export function TierSettingsEditor({
-  seasonId,
+  periodId,
   tiers,
   catalog,
   canEdit,
 }: {
-  seasonId: number;
+  periodId: number;
   tiers: readonly TierSettingsView[];
   catalog: readonly CatalogChampion[];
   canEdit: boolean;
@@ -423,13 +438,13 @@ export function TierSettingsEditor({
     >
       <h3 className="heading text-[15px] font-bold">Bans per tier</h3>
       <p className="text-small text-fg-muted">
-        Fixed bans and ban-immune champions of each tier. A war takes them from its tier; the next
-        season starts with a copy.
+        Fixed bans and ban-immune champions of each tier. The same for every alliance. A war takes
+        them from its tier; the next period starts with a copy.
       </p>
       {tiers.map((settings) => (
         <TierCard
-          key={`${seasonId}-${settings.tier}`}
-          seasonId={seasonId}
+          key={`${periodId}-${settings.tier}`}
+          periodId={periodId}
           settings={settings}
           catalog={catalog}
           canEdit={canEdit}

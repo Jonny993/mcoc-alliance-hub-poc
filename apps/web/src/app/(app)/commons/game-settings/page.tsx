@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { isHubAdmin } from "@/features/alliance/permissions";
+import { CalendarSettings } from "@/features/calendar/calendar-settings";
 import { AscensionLimitsForm } from "@/features/game/ascension-limits-form";
 import type { AscensionLimits } from "@/features/game/limits";
 import { getAscensionLimits } from "@/features/game/queries";
@@ -10,7 +11,9 @@ import { getAscensionLimits } from "@/features/game/queries";
 export const metadata: Metadata = { title: "Game settings" };
 export const dynamic = "force-dynamic";
 
-export default async function GameSettingsPage() {
+export default async function GameSettingsPage({
+  searchParams,
+}: PageProps<"/commons/game-settings">) {
   if (!(await isHubAdmin())) redirect("/dashboard");
   let limits: AscensionLimits | undefined;
   try {
@@ -18,6 +21,7 @@ export default async function GameSettingsPage() {
   } catch (error) {
     console.error("Game settings unavailable", error);
   }
+  const requested = Number((await searchParams).period);
   return (
     <div className="page-container">
       <PageTitle>Game settings</PageTitle>
@@ -32,6 +36,7 @@ export default async function GameSettingsPage() {
           The game settings are not available right now. Try again in a moment.
         </p>
       )}
+      <CalendarSettings requested={requested} />
     </div>
   );
 }

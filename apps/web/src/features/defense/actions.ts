@@ -7,13 +7,12 @@ import {
   WAR_NODE_COUNT,
   rosterEntries,
   seasonDefenders,
-  seasonGlobals,
-  seasonTierSettings,
   seasons,
 } from "@mcoc/db/schema";
 import { and, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
+import { isHubAdmin } from "@/features/alliance/permissions";
 import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
 import { db } from "@/lib/db";
@@ -22,16 +21,16 @@ import { getSeasonGroups } from "@/features/war/players";
 import { inGroups } from "@/features/war/rules";
 
 import { canPlanDefense } from "./permissions";
+import { startAllianceSeason } from "./start-season";
 import { getDefenseMembers, getSeasonDefenders } from "./queries";
-import { planAutoFill, planImport, type DefenseCandidate } from "./rules";
+import { candidateColumns, validCandidates } from "./candidates";
+import { planAutoFill } from "./rules";
 import {
   clearBattlegroupSchema,
   deleteSeasonSchema,
-  globalSchema,
   importDefenseSchema,
   placeDefenderSchema,
   removeDefenderSchema,
-  removeGlobalSchema,
   startSeasonSchema,
   updateSeasonSchema,
 } from "./schema";
@@ -47,10 +46,14 @@ const READ_ONLY: DefenseActionState = {
   ok: false,
   message: "Only officers can change the defense.",
 };
+const HUB_ONLY: DefenseActionState = {
+  ok: false,
+  message: "Only the hub admin changes the seasons: they are the same for every alliance.",
+};
 const BAD_INPUT: DefenseActionState = { ok: false, message: "Check the fields and try again." };
 const CLOSED: DefenseActionState = {
   ok: false,
-  message: "This season is closed: its defense and globals are read-only.",
+  message: "This season is closed: its defense is read-only.",
 };
 
 function refresh() {
@@ -74,47 +77,6 @@ async function openSeason(seasonId: number) {
   return season;
 }
 
-/** Which of the given candidates still fit today, using the members and rosters as they are now. */
-async function validCandidates(
-  allianceId: number,
-  candidates: readonly DefenseCandidate[],
-  /** Battlegroups of the war in progress, when the target season has one. */
-  groups: ReadonlyMap<number, number> = new Map(),
-) {
-  if (candidates.length === 0) return planImport([], [], () => false);
-  const memberIds = [...new Set(candidates.map((row) => row.memberId))];
-  const [members, owned] = await Promise.all([
-    db()
-      .select({ id: allianceMembers.id, battlegroup: allianceMembers.battlegroup })
-      .from(allianceMembers)
-      .where(
-        and(
-          inArray(allianceMembers.id, memberIds),
-          eq(allianceMembers.allianceId, allianceId),
-          isNull(allianceMembers.disabledAt),
-        ),
-      ),
-    db()
-      .select({
-        memberId: rosterEntries.memberId,
-        championId: rosterEntries.championId,
-        stars: rosterEntries.stars,
-      })
-      .from(rosterEntries)
-      .where(inArray(rosterEntries.memberId, memberIds)),
-  ]);
-  const keys = new Set(owned.map((e) => `${e.memberId}:${e.championId}:${e.stars}`));
-  return planImport(candidates, inGroups(members, groups), (m, c, s) => keys.has(`${m}:${c}:${s}`));
-}
-
-const candidateColumns = {
-  battlegroup: seasonDefenders.battlegroup,
-  node: seasonDefenders.node,
-  memberId: seasonDefenders.memberId,
-  championId: seasonDefenders.championId,
-  stars: seasonDefenders.stars,
-};
-
 /**
  * Starts a season or an off season: closes the open one and opens the new one with the defense and
  * the globals of the previous season copied in (defenders that no longer fit are left out).
@@ -125,7 +87,7 @@ export async function startSeason(
 ): Promise<DefenseActionState> {
   const parsed = startSeasonSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
-  if (!(await canPlanDefense())) return READ_ONLY;
+  if (!(await isHubAdmin())) return HUB_ONLY;
   const input = parsed.data;
   const overview = await getAlliance();
   if (!overview) return { ok: false, message: "Create the alliance from My alliances first." };
@@ -149,105 +111,22 @@ export async function startSeason(
     };
   }
 
-  const [open] = await db()
-    .select()
-    .from(seasons)
-    .where(and(eq(seasons.allianceId, allianceId), isNull(seasons.closedAt)))
-    .limit(1);
-  const [latest] = open
-    ? [open]
-    : await db()
-        .select()
-        .from(seasons)
-        .where(eq(seasons.allianceId, allianceId))
-        .orderBy(sql`${seasons.id} desc`)
-        .limit(1);
-
-  if (open) {
-    await db()
-      .update(seasons)
-      .set({ closedAt: sql`now()`, endsOn: open.endsOn ?? sql`current_date` })
-      .where(eq(seasons.id, open.id));
-  }
-  let created: { id: number } | undefined;
-  try {
-    [created] = await db()
-      .insert(seasons)
-      .values({
-        allianceId,
-        number: input.number,
-        kind: input.kind,
-        startsOn: input.startsOn ?? null,
-        endsOn: input.endsOn ?? null,
-        plannedWars: input.plannedWars,
-        // No war is opened here: the tier stays the previous season's until a war sets it.
-        currentTier: latest?.currentTier ?? 1,
-        attackersPerMember: latest?.attackersPerMember ?? 3,
-      })
-      .returning({ id: seasons.id });
-  } catch (error) {
-    // Put the previous season back so the alliance is never left without an open one.
-    if (open) {
-      await db().update(seasons).set({ closedAt: null }).where(eq(seasons.id, open.id));
-    }
-    throw error;
-  }
-  if (!created) return { ok: false, message: "The season could not be started." };
-
-  let skipped = 0;
-  let copied = 0;
-  if (latest) {
-    const previousDefenders = await db()
-      .select(candidateColumns)
-      .from(seasonDefenders)
-      .where(eq(seasonDefenders.seasonId, latest.id));
-    const plan = await validCandidates(allianceId, previousDefenders);
-    copied = plan.accepted.length;
-    skipped = plan.skipped.length;
-    if (plan.accepted.length > 0) {
-      await db()
-        .insert(seasonDefenders)
-        .values(plan.accepted.map((candidate) => ({ ...candidate, seasonId: created.id })));
-    }
-    const previousGlobals = await db()
-      .select()
-      .from(seasonGlobals)
-      .where(eq(seasonGlobals.seasonId, latest.id));
-    if (previousGlobals.length > 0) {
-      await db()
-        .insert(seasonGlobals)
-        .values(
-          previousGlobals.map(({ id: _id, seasonId: _seasonId, ...rest }) => ({
-            ...rest,
-            seasonId: created.id,
-          })),
-        );
-    }
-  }
-  if (latest) {
-    const previousTiers = await db()
-      .select()
-      .from(seasonTierSettings)
-      .where(eq(seasonTierSettings.seasonId, latest.id));
-    if (previousTiers.length > 0) {
-      await db()
-        .insert(seasonTierSettings)
-        .values(
-          previousTiers.map(({ id: _id, seasonId: _seasonId, ...rest }) => ({
-            ...rest,
-            seasonId: created.id,
-          })),
-        );
-    }
-  }
+  const started = await startAllianceSeason(allianceId, {
+    number: input.number,
+    kind: input.kind,
+    startsOn: input.startsOn ?? null,
+    endsOn: input.endsOn ?? null,
+    plannedWars: input.plannedWars,
+  });
+  if (!started) return { ok: false, message: "The season could not be started." };
+  const { first, copied, skipped } = started;
   refresh();
   return {
     ok: true,
-    message:
-      latest === undefined
-        ? "Season started."
-        : `Season started. Copied ${copied} defenders and the globals from the previous one.` +
-          (skipped > 0 ? ` ${skipped} defenders were left out because they no longer fit.` : ""),
+    message: first
+      ? "Season started."
+      : `Season started. Copied ${copied} defenders from the previous one.` +
+        (skipped > 0 ? ` ${skipped} defenders were left out because they no longer fit.` : ""),
   };
 }
 
@@ -258,7 +137,7 @@ export async function updateSeason(
 ): Promise<DefenseActionState> {
   const parsed = updateSeasonSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
-  if (!(await canPlanDefense())) return READ_ONLY;
+  if (!(await isHubAdmin())) return HUB_ONLY;
   const { seasonId, kind, number, startsOn, endsOn, plannedWars, attackersPerMember } = parsed.data;
   const season = await openSeason(seasonId);
   if (!season) return { ok: false, message: "That season no longer exists." };
@@ -306,7 +185,7 @@ export async function deleteSeason(
 ): Promise<DefenseActionState> {
   const parsed = deleteSeasonSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return BAD_INPUT;
-  if (!(await canPlanDefense())) return READ_ONLY;
+  if (!(await isHubAdmin())) return HUB_ONLY;
   const season = await openSeason(parsed.data.seasonId);
   if (!season) return { ok: false, message: "That season no longer exists." };
   await db().delete(seasons).where(eq(seasons.id, season.id));
@@ -343,52 +222,6 @@ export async function deleteSeason(
     ok: true,
     message: reopened ? "Season deleted. The previous season is open again." : "Season deleted.",
   };
-}
-
-/** Sets the attack or defense global of an open season. */
-export async function saveGlobal(
-  _previous: DefenseActionState,
-  formData: FormData,
-): Promise<DefenseActionState> {
-  const parsed = globalSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return firstIssue(parsed.error);
-  if (!(await canPlanDefense())) return READ_ONLY;
-  const { seasonId, side, name, tag, championIds, lines } = parsed.data;
-  const season = await openSeason(seasonId);
-  if (!season) return { ok: false, message: "That season no longer exists." };
-  if (season.closedAt) return CLOSED;
-  await db()
-    .insert(seasonGlobals)
-    .values({ seasonId, side, name, tag, championIds, lines })
-    .onConflictDoUpdate({
-      target: [seasonGlobals.seasonId, seasonGlobals.side],
-      set: { name, tag, championIds, lines },
-    });
-  refresh();
-  return { ok: true, message: "Global saved." };
-}
-
-/** Removes the global of one side. The page asks for confirmation first. */
-export async function removeGlobal(
-  _previous: DefenseActionState,
-  formData: FormData,
-): Promise<DefenseActionState> {
-  const parsed = removeGlobalSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return BAD_INPUT;
-  if (!(await canPlanDefense())) return READ_ONLY;
-  const season = await openSeason(parsed.data.seasonId);
-  if (!season) return { ok: false, message: "That season no longer exists." };
-  if (season.closedAt) return CLOSED;
-  await db()
-    .delete(seasonGlobals)
-    .where(
-      and(
-        eq(seasonGlobals.seasonId, parsed.data.seasonId),
-        eq(seasonGlobals.side, parsed.data.side),
-      ),
-    );
-  refresh();
-  return { ok: true, message: "Global removed." };
 }
 
 /**

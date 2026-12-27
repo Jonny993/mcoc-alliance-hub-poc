@@ -23,6 +23,8 @@ import {
   warResultLabels,
   type ChampionLite,
 } from "@/features/war/types";
+import { AttackStatus, ResultPrompt } from "@/features/war/attack-status";
+import { warAwaitingResult } from "@/features/war/rules";
 import { OpenWar, ReopenWar, WarSettings } from "@/features/war/war-forms";
 import { quickFillSteps } from "@/features/guide/content";
 import { hasSeen, QUICK_FILL_GUIDE } from "@/features/guide/flags";
@@ -147,15 +149,15 @@ export default async function WarPage({
   }
   if (data.kind === "no-season") {
     if (!(await canPlanDefense())) {
-      return shell(<Notice>No season yet. An officer has to start one.</Notice>);
+      return shell(<Notice>No season yet. It starts by itself with the game calendar.</Notice>);
     }
     return shell(
       <Notice>
-        No season has been started yet. Start one in{" "}
+        No season yet. It starts by itself with the game calendar, see{" "}
         <Link href={`/${slug}/season` as Route} className="text-accent-ink underline">
           War season
-        </Link>{" "}
-        to open its wars.
+        </Link>
+        .
       </Notice>,
     );
   }
@@ -167,6 +169,7 @@ export default async function WarPage({
     wars,
     war,
     closed,
+    matchmakingAt,
     moved,
     moving,
     battlegroup,
@@ -197,6 +200,11 @@ export default async function WarPage({
     (attack.running || attack.players.some((player) => player.joined !== null))
       ? attack.players
       : null;
+  const now = new Date();
+  const awaiting = canPlanSeason ? warAwaitingResult(wars, now) : undefined;
+  // The calendar already opened the war that is on: there is no other one to open.
+  const onNow =
+    matchmakingAt !== undefined && wars[0]?.matchmakingAt?.getTime() === matchmakingAt.getTime();
   const nextNumber = (wars[0]?.number ?? 0) + 1;
   const nextLabel = warLabel(season, { number: nextNumber });
   const href = (query: { war?: number; bg?: number }) => ({
@@ -224,6 +232,9 @@ export default async function WarPage({
         </Notice>
       )}
       {planner && <MovedNotice moved={moved} />}
+      {awaiting && (
+        <ResultPrompt key={awaiting.id} warId={awaiting.id} label={warLabel(season, awaiting)} />
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2 max-md:basis-full">
@@ -242,7 +253,7 @@ export default async function WarPage({
               ? { previous: { label: warLabel(season, wars[0]), result: wars[0].result } }
               : {})}
             moving={moving}
-            canEdit={canPlanSeason}
+            canEdit={canPlanSeason && !onNow}
           />
         </div>
       </div>
@@ -309,6 +320,15 @@ export default async function WarPage({
                   <span className="text-fg-muted text-small ml-2 font-normal">no opponent set</span>
                 )}
               </p>
+              {war.id === wars[0]?.id && !war.result && war.attackEndsAt && !season.closed && (
+                <AttackStatus
+                  key={war.id}
+                  warId={war.id}
+                  startedAt={war.attackStartedAt}
+                  endsAt={war.attackEndsAt}
+                  canEdit={canEdit}
+                />
+              )}
             </section>
 
             <section

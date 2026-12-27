@@ -4,10 +4,14 @@ import { sql } from "drizzle-orm";
 import { ATTACK_HOURS } from "./rules";
 
 /**
- * The attack of war `w`, in season `s`, is on: it starts when an officer opens the war and ends
- * with its time, with a result or with the next war. A query that uses it names the two tables so.
+ * The attack of war `w`, in season `s`, is on: from when an officer says it started until
+ * `attack_ends_at`, a result or the next war. Wars opened before the two times were stored count
+ * 44 hours from when they were opened. A query that uses it names the two tables so.
  */
 export const attackRunning = sql`(s.closed_at is null and w.result is null
-  and w.created_at > now() - make_interval(hours => ${ATTACK_HOURS})
+  and case
+    when w.attack_ends_at is null then w.created_at > now() - make_interval(hours => ${ATTACK_HOURS})
+    else w.attack_started_at is not null and w.attack_ends_at > now()
+  end
   and not exists (select 1 from ${wars} o
     where o.season_id = w.season_id and o.number > w.number))`;

@@ -1,4 +1,5 @@
 import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
+import { ATTACK_HOURS } from "@mcoc/game-data/calendar";
 
 import { exportName } from "@/features/defense/types";
 import { pickableChampions } from "@/features/defense/rules";
@@ -362,4 +363,37 @@ export function canReach(nodes: readonly WarNodeView[], memberId: number, node: 
     .filter((n) => n.attacker?.memberId === memberId && n.node !== node)
     .map((n) => n.node);
   return !routeConflicts([...others, node]).has(node);
+}
+
+/** The attack times of a war, from the time an officer reads as left in the game. */
+export function timesFromRemaining(
+  war: { attackStartedAt: Date | null },
+  hours: number,
+  minutes: number,
+  now = new Date(),
+): { attackStartedAt: Date; attackEndsAt: Date } {
+  const attackEndsAt = new Date(now.getTime() + (hours * 60 + minutes) * 60_000);
+  return {
+    attackStartedAt:
+      war.attackStartedAt ?? new Date(attackEndsAt.getTime() - ATTACK_HOURS * 3_600_000),
+    attackEndsAt,
+  };
+}
+
+/** "4h 42m" until an instant, as the game counts down; undefined once it has passed. */
+export function timeLeft(end: Date, now: Date): string | undefined {
+  const minutes = Math.ceil((end.getTime() - now.getTime()) / 60_000);
+  if (minutes <= 0) return undefined;
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+}
+
+/** The latest war whose attack is over, when nobody has recorded how it went. */
+export function warAwaitingResult<
+  T extends { number: number; result: unknown; attackEndsAt: Date | null },
+>(wars: readonly T[], now: Date): T | undefined {
+  const [latest] = wars
+    .filter((war) => war.attackEndsAt !== null && war.attackEndsAt <= now)
+    .sort((a, b) => b.number - a.number);
+  return latest && !latest.result ? latest : undefined;
 }

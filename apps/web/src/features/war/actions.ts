@@ -5,7 +5,6 @@ import {
   champions,
   rosterEntries,
   seasonDefenders,
-  seasonTierSettings,
   seasons,
   warNodeDeaths,
   warNodes,
@@ -13,26 +12,31 @@ import {
   warTeamChampions,
   wars,
 } from "@mcoc/db/schema";
-import { and, eq, inArray, lt, max, sql } from "drizzle-orm";
+import { attackEnd } from "@mcoc/game-data/calendar";
+import { and, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
+import { getCurrentMatchmaking } from "@/features/calendar/sync";
 import type { DefenseActionState } from "@/features/defense/actions";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { db } from "@/lib/db";
 
-import { bannedSet, isWarClosed } from "./rules";
+import { createWar } from "./create";
+import { getTierSettings } from "./queries";
+import { bannedSet, isWarClosed, timesFromRemaining } from "./rules";
 import {
   clearWarBattlegroupSchema,
   clearWarNodeSchema,
   deleteWarSchema,
   openWarSchema,
+  recordResultSchema,
   reopenWarSchema,
   saveWarDefendersSchema,
   saveWarNodeSchema,
   saveWarTeamSchema,
-  tierSettingsSchema,
+  startAttackSchema,
   updateWarSchema,
 } from "./schema";
 
@@ -121,27 +125,28 @@ export async function openWar(
     .from(wars)
     .where(eq(wars.seasonId, seasonId));
   const number = (last?.number ?? 0) + 1;
+  const now = new Date();
+  const opensAt = await getCurrentMatchmaking(season);
+  // One war per matchmaking time: a second one opened by hand is outside the calendar.
+  const [taken] = opensAt
+    ? await db()
+        .select({ id: wars.id })
+        .from(wars)
+        .where(and(eq(wars.seasonId, seasonId), eq(wars.matchmakingAt, opensAt)))
+        .limit(1)
+    : [];
+  const matchmakingAt = taken ? null : (opensAt ?? null);
   try {
-    // One transaction. Adding the war records who is in which battlegroup (a database trigger).
-    await db().batch([
-      db().insert(wars).values({ seasonId, number, tier, opponent, opponentTag }),
-      // The new war closes every earlier one, reopened or not.
-      db()
-        .update(wars)
-        .set({ reopenedAt: null })
-        .where(and(eq(wars.seasonId, seasonId), lt(wars.number, number))),
-      // Who changed battlegroup leaves the old defense map; they are not placed again.
-      db()
-        .delete(seasonDefenders)
-        .where(
-          and(
-            eq(seasonDefenders.seasonId, seasonId),
-            sql`exists (select 1 from ${allianceMembers} m where m.id = ${seasonDefenders.memberId}
-              and m.battlegroup <> ${seasonDefenders.battlegroup} and m.disabled_at is null)`,
-          ),
-        ),
-      db().update(seasons).set({ currentTier: tier }).where(eq(seasons.id, seasonId)),
-    ]);
+    await createWar(seasonId, {
+      number,
+      tier,
+      opponent,
+      opponentTag,
+      matchmakingAt,
+      // An officer who opens a war by hand does it because the attack is on.
+      attackStartedAt: now,
+      attackEndsAt: attackEnd(now, matchmakingAt),
+    });
   } catch (error) {
     console.error("War not opened", error);
     return { ok: false, message: "The war could not be opened. Try again." };
@@ -184,14 +189,24 @@ export async function updateWar(
   const parsed = updateWarSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!(await canPlanDefense())) return READ_ONLY;
-  const { warId, tier, opponent, opponentTag, result, bannedIds } = parsed.data;
+  const { warId, tier, opponent, opponentTag, result, bannedIds, endsInHours, endsInMinutes } =
+    parsed.data;
   const found = await findWar(warId);
   if (!found) return { ok: false, message: "That war no longer exists." };
   const refused = locked(found);
   if (refused) return refused;
   await db()
     .update(wars)
-    .set({ tier, opponent, opponentTag, result, bannedIds })
+    .set({
+      tier,
+      opponent,
+      opponentTag,
+      result,
+      bannedIds,
+      ...(endsInHours === "" && endsInMinutes === ""
+        ? {}
+        : timesFromRemaining(found.war, Number(endsInHours), Number(endsInMinutes))),
+    })
     .where(eq(wars.id, warId));
   // Only the war in progress says which tier the alliance is in.
   if (found.latest) {
@@ -218,28 +233,41 @@ export async function deleteWar(
   return { ok: true, message: "War deleted." };
 }
 
-/** Sets the fixed bans and the ban-immune champions of one tier of a season. */
-export async function saveTierSettings(
-  _previous: DefenseActionState,
-  formData: FormData,
-): Promise<DefenseActionState> {
-  const parsed = tierSettingsSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return firstIssue(parsed.error);
+/** An officer says the attack is on: its end is calculated from here and the calendar. */
+export async function startAttack(warId: number): Promise<DefenseActionState> {
+  const parsed = startAttackSchema.safeParse({ warId });
+  if (!parsed.success) return BAD_INPUT;
   if (!(await canPlanDefense())) return READ_ONLY;
-  const { seasonId, tier, fixedBanIds, immuneIds } = parsed.data;
-  const [season] = await db().select().from(seasons).where(eq(seasons.id, seasonId)).limit(1);
-  if (!season || season.allianceId !== (await getAccess())?.allianceId)
-    return { ok: false, message: "That season no longer exists." };
-  if (season.closedAt) return CLOSED;
+  const found = await findWar(parsed.data.warId);
+  if (!found) return { ok: false, message: "That war no longer exists." };
+  const refused = locked(found);
+  if (refused) return refused;
+  const now = new Date();
   await db()
-    .insert(seasonTierSettings)
-    .values({ seasonId, tier, fixedBanIds, immuneIds })
-    .onConflictDoUpdate({
-      target: [seasonTierSettings.seasonId, seasonTierSettings.tier],
-      set: { fixedBanIds, immuneIds },
-    });
+    .update(wars)
+    .set({ attackStartedAt: now, attackEndsAt: attackEnd(now, found.war.matchmakingAt) })
+    .where(and(eq(wars.id, parsed.data.warId), isNull(wars.attackStartedAt)));
   refresh();
-  return { ok: true, message: `Tier ${tier} saved.` };
+  return { ok: true, message: "Attack started." };
+}
+
+/**
+ * Records how a war ended. Unlike the other changes it also works on a war the next one has
+ * already closed: the calendar may open that one before anybody entered.
+ */
+export async function recordResult(warId: number, result: string): Promise<DefenseActionState> {
+  const parsed = recordResultSchema.safeParse({ warId, result });
+  if (!parsed.success) return BAD_INPUT;
+  if (!(await canPlanDefense())) return READ_ONLY;
+  const found = await findWar(parsed.data.warId);
+  if (!found) return { ok: false, message: "That war no longer exists." };
+  if (found.season.closedAt) return CLOSED;
+  await db()
+    .update(wars)
+    .set({ result: parsed.data.result })
+    .where(and(eq(wars.id, parsed.data.warId), isNull(wars.result)));
+  refresh();
+  return { ok: true, message: "Result saved." };
 }
 
 /** Removes the rows of a war that hold nothing any more. */
@@ -320,16 +348,9 @@ export async function saveWarTeam(
     if (onDefense) {
       return { ok: false, message: "One of those champions is on the member's defense." };
     }
-    const [settings] = await db()
-      .select()
-      .from(seasonTierSettings)
-      .where(
-        and(
-          eq(seasonTierSettings.seasonId, found.season.id),
-          eq(seasonTierSettings.tier, found.war.tier),
-        ),
-      )
-      .limit(1);
+    const settings = (await getTierSettings(found.season.id)).find(
+      (row) => row.tier === found.war.tier,
+    );
     const banned = bannedSet(
       settings?.fixedBanIds ?? [],
       found.war.bannedIds,
@@ -427,16 +448,9 @@ export async function saveWarNode(
   }
 
   if (hasAttacker && attackerMemberId === undefined) {
-    const [settings] = await db()
-      .select()
-      .from(seasonTierSettings)
-      .where(
-        and(
-          eq(seasonTierSettings.seasonId, found.season.id),
-          eq(seasonTierSettings.tier, found.war.tier),
-        ),
-      )
-      .limit(1);
+    const settings = (await getTierSettings(found.season.id)).find(
+      (row) => row.tier === found.war.tier,
+    );
     const banned = bannedSet(
       settings?.fixedBanIds ?? [],
       found.war.bannedIds,
@@ -521,16 +535,9 @@ export async function saveWarNode(
       return { ok: false, message: "That champion is on the member's defense." };
     }
 
-    const [settings] = await db()
-      .select()
-      .from(seasonTierSettings)
-      .where(
-        and(
-          eq(seasonTierSettings.seasonId, found.season.id),
-          eq(seasonTierSettings.tier, found.war.tier),
-        ),
-      )
-      .limit(1);
+    const settings = (await getTierSettings(found.season.id)).find(
+      (row) => row.tier === found.war.tier,
+    );
     const banned = bannedSet(
       settings?.fixedBanIds ?? [],
       found.war.bannedIds,
