@@ -20,7 +20,7 @@ Everything a person should know arrives in one list, `/notifications`, behind th
 
 ## The attack reminder
 
-Opening a war starts its attack: from then the war plan asks every player **Did you join the attack?**. **Yes, I am in** stops the reminders of that war for that player and can be undone; **Not yet** counts the hours again from there. Code: `apps/web/src/features/attack-check`.
+Opening a war starts its attack: from then the war plan asks every player **Did you join the attack?**. **Yes, I am in** stops the reminders of that war for that player and can be undone; **Not yet** counts the hours again from there, and the card then says from what time we ask again. Code: `apps/web/src/features/attack-check`.
 
 - It ends after 44 hours (the attack phase of the game), when the war gets a result, or when the next war opens.
 - Each player chooses how often in Settings: 4 (default), 6 or 8 hours. Nobody is reminded from 23:00 to 08:00 of their own time: the browser tells the time zone, and Europe/Rome is used until it does.

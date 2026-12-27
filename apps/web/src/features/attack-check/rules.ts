@@ -32,6 +32,37 @@ export function isNight(timeZone: string | null, now: Date): boolean {
   return hour >= NIGHT_FROM || hour < NIGHT_TO;
 }
 
+const QUARTER = 15 * 60_000;
+
+/** When the next reminder can come, out of the night; null when the attack ends before it. */
+export function nextReminder(input: {
+  /** The last answer or reminder: the hours count from it. */
+  askedAt: number;
+  everyHours: number;
+  timeZone: string | null;
+  endsAt: number;
+}): number | null {
+  let at = input.askedAt + input.everyHours * 60 * 60_000;
+  // Every time zone is a whole number of quarters away, so this stops exactly at 08:00.
+  while (isNight(input.timeZone, new Date(at))) at = (Math.floor(at / QUARTER) + 1) * QUARTER;
+  return at < input.endsAt ? at : null;
+}
+
+/** Says after "Not yet" what happens next. */
+export function nextReminderText(input: Parameters<typeof nextReminder>[0], now: number): string {
+  const at = nextReminder(input);
+  if (at === null) return "no more reminders";
+  // A run that is late: no promise about a time already gone.
+  if (at <= now) return `we ask again every ${input.everyHours} hours`;
+  const time = new Intl.DateTimeFormat("en", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: input.timeZone && isTimeZone(input.timeZone) ? input.timeZone : DEFAULT_TIME_ZONE,
+  }).format(at);
+  return `we ask again after ${time}`;
+}
+
 /** Null until somebody answers. */
 export type Answer = boolean | null;
 
