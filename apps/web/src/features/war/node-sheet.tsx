@@ -549,7 +549,11 @@ export function WarNodeSheet({
                   rows={4}
                   maxLength={2000}
                   disabled={!canEdit}
-                  placeholder="e.g. Do not block at once, force SP1, charge 5 bars and throw SP2…"
+                  placeholder={
+                    canEdit
+                      ? "Officers: explain how to play this node if it is tricky. Players read it here."
+                      : "No instructions from the officers for this node."
+                  }
                   value={strategy}
                   onChange={(event) => setStrategy(event.target.value)}
                 />

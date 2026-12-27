@@ -57,7 +57,7 @@ export function AttackStatus({
 }: {
   warId: number;
   startedAt: Date | null;
-  endsAt: Date;
+  endsAt: Date | null;
   /** Whether an officer typed the time left; until then the end is the usual one. */
   confirmed: boolean;
   amPm: boolean;
@@ -76,11 +76,13 @@ export function AttackStatus({
   );
   const shown = useFreshResult(state, typing, initial);
   if (now === undefined) return null;
-  const left = timeLeft(endsAt, new Date(now));
+  const left = endsAt ? timeLeft(endsAt, new Date(now)) : null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-small text-fg-muted">
-        {left === undefined ? (
+        {endsAt === null || left === null ? (
+          "The end of the attack is not set yet."
+        ) : left === undefined ? (
           "The attack has ended."
         ) : startedAt ? (
           <>

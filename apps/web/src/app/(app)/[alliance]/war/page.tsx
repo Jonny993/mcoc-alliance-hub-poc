@@ -325,7 +325,7 @@ export default async function WarPage({
                   <span className="text-fg-muted text-small ml-2 font-normal">no opponent set</span>
                 )}
               </p>
-              {war.id === wars[0]?.id && !war.result && war.attackEndsAt && !season.closed && (
+              {war.id === wars[0]?.id && !war.result && !season.closed && (
                 <AttackStatus
                   key={war.id}
                   warId={war.id}
