@@ -58,7 +58,7 @@ export function AttackStatus({
   warId: number;
   startedAt: Date | null;
   endsAt: Date;
-  /** Whether the end comes from the time left typed by an officer. */
+  /** Whether an officer typed the time left; until then the end is the usual one. */
   confirmed: boolean;
   amPm: boolean;
   canEdit: boolean;
@@ -82,16 +82,13 @@ export function AttackStatus({
       <p className="text-small text-fg-muted">
         {left === undefined ? (
           "The attack has ended."
-        ) : confirmed ? (
+        ) : startedAt || confirmed ? (
           <>
             Attack ends in <span className="text-fg font-semibold">{left}</span> ({at(endsAt, amPm)}
             )
           </>
         ) : (
-          <>
-            {startedAt ? "Attack in progress" : "Attack not started"} · ends by {at(endsAt, amPm)}{" "}
-            at the latest
-          </>
+          <>Attack not started · ends {at(endsAt, amPm)}</>
         )}
       </p>
       {canEdit && !confirmed && left !== undefined && (
