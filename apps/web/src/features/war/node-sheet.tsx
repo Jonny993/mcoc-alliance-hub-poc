@@ -549,7 +549,6 @@ export function WarNodeSheet({
                   rows={4}
                   maxLength={2000}
                   disabled={!canEdit}
-                  placeholder="e.g. Do not block at once, force SP1, charge 5 bars and throw SP2…"
                   value={strategy}
                   onChange={(event) => setStrategy(event.target.value)}
                 />
