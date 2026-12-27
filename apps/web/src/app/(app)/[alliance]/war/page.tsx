@@ -329,6 +329,7 @@ export default async function WarPage({
                   warId={war.id}
                   startedAt={war.attackStartedAt}
                   endsAt={war.attackEndsAt}
+                  confirmed={war.attackEndsConfirmed}
                   amPm={amPm}
                   canEdit={canEdit}
                 />

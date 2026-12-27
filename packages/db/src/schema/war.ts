@@ -211,6 +211,11 @@ export const wars = pgTable(
     attackStartedAt: timestamp({ withTimezone: true }),
     /** Calculated from the calendar; an officer can correct it. */
     attackEndsAt: timestamp({ withTimezone: true }),
+    /**
+     * True once an officer typed the time left as the game shows it. Until then the end is only the
+     * latest it can be, because finding the opponent takes a different time in every war.
+     */
+    attackEndsConfirmed: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

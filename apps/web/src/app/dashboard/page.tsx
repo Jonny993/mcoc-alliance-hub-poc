@@ -10,6 +10,7 @@ import { getMyAlliances, getViewer, type MyAlliance } from "@/features/auth/acce
 import { EnterAllianceButton } from "@/features/alliance/enter-alliance-button";
 import { UserMenu } from "@/features/auth/user-menu";
 import { AddAlliance } from "@/features/dashboard/add-alliance";
+import { GameCard } from "@/features/dashboard/game-card";
 import { BellButton } from "@/features/notifications/bell-button";
 import { NoticeCountsProvider } from "@/features/notifications/notice-counts";
 import { getNoticeCounts, getWaitingByAlliance } from "@/features/notifications/queries";
@@ -132,6 +133,9 @@ export default async function DashboardPage() {
             </li>
           ))}
         </ul>
+      )}
+      {(viewer.hubAdmin || alliances.some((alliance) => alliance.role === "officer")) && (
+        <GameCard />
       )}
     </main>
   );

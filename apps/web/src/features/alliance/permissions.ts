@@ -12,6 +12,15 @@ export async function isHubAdmin(): Promise<boolean> {
   return (await getViewer()).hubAdmin;
 }
 
+/**
+ * The globals and bans are shared by every alliance: the hub admin and the officers of any
+ * alliance keep them up to date. The dates stay with the hub admin.
+ */
+export async function canEditGame(): Promise<boolean> {
+  const viewer = await getViewer();
+  return viewer.hubAdmin || viewer.memberships.some((row) => mayManage(viewer, row.allianceId));
+}
+
 /** Officers and the hub admin manage an alliance: the given one, else the one of the address. */
 export async function canManageAlliance(allianceId?: number): Promise<boolean> {
   const viewer = await getViewer();

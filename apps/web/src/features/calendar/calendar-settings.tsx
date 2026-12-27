@@ -24,7 +24,13 @@ import { PeriodDialog } from "./period-forms";
 const sources = { kabam: "from Kabam", estimated: "estimated", manual: "typed" } as const;
 
 /** What every alliance shares: the calendar, and the globals and bans of each period. */
-export async function CalendarSettings({ requested }: { requested: number }) {
+export async function CalendarSettings({
+  requested,
+  canEditDates,
+}: {
+  requested: number;
+  canEditDates: boolean;
+}) {
   let data;
   try {
     const all = (await loadPeriods(db())).sort((a, b) => periodOrder(a) - periodOrder(b));
@@ -72,11 +78,11 @@ export async function CalendarSettings({ requested }: { requested: number }) {
                   {period.startsOn} → {period.endsOn ?? "?"} · {sources[period.source]}
                 </span>
               </Link>
-              <PeriodDialog period={period} />
+              {canEditDates && <PeriodDialog period={period} />}
             </li>
           ))}
         </ul>
-        {last && (
+        {canEditDates && last && (
           <div>
             <PeriodDialog
               add

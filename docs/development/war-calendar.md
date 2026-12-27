@@ -22,9 +22,9 @@ The 44 hours come from [Kabam's post on persistent placement](https://forums.pla
 | `game_globals`       | Attack and defense globals of a period           |
 | `game_tier_settings` | Fixed bans and ban-immune champions of each tier |
 
-The hub admin edits them in **Game settings**. A new period starts with a copy of the previous globals and bans.
+They are edited in **Game settings**. A new period starts with a copy of the previous globals and bans.
 
-An off season carries the number of the season it follows: Kabam's "Pre-Season 72" is **Off season after 71**.
+An off season is stored with the number of the season it follows and shown as Kabam calls it: the off season after 71 is **Pre-Season 72**.
 
 ## Where the dates come from
 
@@ -37,7 +37,7 @@ The workflow `calendar.yml` runs `pnpm --filter @mcoc/game-data import:calendar`
 
 ## Opening
 
-Nothing opens on a schedule. The first visit to the war, defense or season page after matchmaking starts does it (`apps/web/src/features/calendar/sync.ts`):
+The workflow `open-wars.yml` calls `POST /api/calendar/open` on war days at matchmaking time (13:00 Pacific), with the secret of the attack reminder (`REMINDER_SECRET`); it runs for production only, once the repository variable `ATTACK_REMINDER_PRODUCTION` is `true`. GitHub can delay a scheduled run, and develop has none, so the first visit to the war, defense or season page after matchmaking starts does the same (`apps/web/src/features/calendar/sync.ts`):
 
 1. A period that began closes the alliance's season and opens the next one, with the defense copied.
 2. If the alliance plays that kind of war (**War season → Wars we play**), the war of the current matchmaking time is added, with the tier of the previous one. Its number is its place in the period.
@@ -47,10 +47,14 @@ A season typed ahead of the calendar is left alone and flagged on the season pag
 
 ## Attack times
 
-`wars.attack_started_at` and `wars.attack_ends_at` are the only source; the [attack reminder](notifications.md) reads them.
+`wars.attack_started_at`, `wars.attack_ends_at` and `wars.attack_ends_confirmed` are the only source; the [attack reminder](notifications.md) reads the first two.
 
-- A war opened by the calendar is **not started** and ends at the latest 48 hours after matchmaking opened.
-- **Attack started** sets the end 44 hours later, never past that limit.
+- Finding the opponent takes a different time in every war, so the calendar only knows the latest end: 48 hours after matchmaking opened. The war plan says "ends by … at the latest".
+- **Set time left** (or "Attack ends in" in the war's **Settings**) takes the time left as the game shows it and makes the end exact.
+- **Attack started** only says the attack is on, for the reminder.
 - A war opened by hand counts as started.
-- In the war's **Settings**, "Attack ends in" takes the time left as the game shows it.
 - Once the end has passed, officers are asked for the result on the war plan, also when the next war has already opened.
+
+## Who changes what
+
+The dates belong to the hub admin. Officers of any alliance and the hub admin change the globals and bans in **Game settings**, reached from the dashboard and from the alliance menu.

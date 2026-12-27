@@ -2,7 +2,7 @@ import { PageTitle } from "@mcoc/ui/page-title";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { isHubAdmin } from "@/features/alliance/permissions";
+import { canEditGame, isHubAdmin } from "@/features/alliance/permissions";
 import { CalendarSettings } from "@/features/calendar/calendar-settings";
 import { AscensionLimitsForm } from "@/features/game/ascension-limits-form";
 import type { AscensionLimits } from "@/features/game/limits";
@@ -14,10 +14,12 @@ export const dynamic = "force-dynamic";
 export default async function GameSettingsPage({
   searchParams,
 }: PageProps<"/commons/game-settings">) {
-  if (!(await isHubAdmin())) redirect("/dashboard");
+  if (!(await canEditGame())) redirect("/dashboard");
+  const hubAdmin = await isHubAdmin();
   let limits: AscensionLimits | undefined;
   try {
-    limits = await getAscensionLimits();
+    // The game's limits are the hub admin's alone.
+    if (hubAdmin) limits = await getAscensionLimits();
   } catch (error) {
     console.error("Game settings unavailable", error);
   }
@@ -25,7 +27,7 @@ export default async function GameSettingsPage({
   return (
     <div className="page-container">
       <PageTitle>Game settings</PageTitle>
-      {limits ? (
+      {!hubAdmin ? null : limits ? (
         <AscensionLimitsForm limits={limits} />
       ) : (
         // Without the stored values the form could overwrite them with the defaults.
@@ -36,7 +38,7 @@ export default async function GameSettingsPage({
           The game settings are not available right now. Try again in a moment.
         </p>
       )}
-      <CalendarSettings requested={requested} />
+      <CalendarSettings requested={requested} canEditDates={hubAdmin} />
     </div>
   );
 }

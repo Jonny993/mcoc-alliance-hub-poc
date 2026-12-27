@@ -62,7 +62,7 @@ async function followPeriod(allianceId: number, now: Date) {
 }
 
 /** Opens the war the calendar says is on, once, for an alliance that takes part in it. */
-async function openCurrentWar(alliance: Alliance, now: Date): Promise<void> {
+export async function openCurrentWar(alliance: Alliance, now: Date): Promise<void> {
   const current = await followPeriod(alliance.id, now);
   if (!current) return;
   const { period, season } = current;
@@ -93,8 +93,8 @@ async function openCurrentWar(alliance: Alliance, now: Date): Promise<void> {
 }
 
 /**
- * Seasons and wars open when somebody enters the app, so nothing has to run on a schedule. A page
- * still opens when this fails.
+ * Seasons and wars open on the schedule of the game (see `openDueWars`) and, in case that run is
+ * late, when somebody enters the app. A page still opens when this fails.
  */
 export async function ensureCalendar(alliance: Alliance): Promise<void> {
   try {

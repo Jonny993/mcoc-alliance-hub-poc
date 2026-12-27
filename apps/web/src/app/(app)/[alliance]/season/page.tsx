@@ -139,11 +139,11 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
           <p className="text-small text-fg-muted">
             {current.startsOn} → {current.endsOn ?? "?"} · {current.plannedWars} wars. The dates
             follow the game calendar, the same for every alliance.
-            {hubAdmin && (
+            {canEdit && (
               <>
                 {" "}
                 <Link href="/commons/game-settings" className="text-accent-ink underline">
-                  Change them in Game settings
+                  Globals and bans are in Game settings
                 </Link>
               </>
             )}

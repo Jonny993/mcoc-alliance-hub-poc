@@ -1,0 +1,1 @@
+ALTER TABLE "wars" ADD COLUMN "attack_ends_confirmed" boolean DEFAULT false NOT NULL;

@@ -2,13 +2,17 @@
 
 import type { WarResult } from "@mcoc/db/schema";
 import { Button } from "@mcoc/ui/button";
-import { Swords } from "lucide-react";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
+import { FormDialog } from "@mcoc/ui/form-dialog";
+import { Input } from "@mcoc/ui/input";
+import { Swords, Timer } from "lucide-react";
+import { useActionState, useState, useSyncExternalStore, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
+import { Feedback, Field, initial, submit } from "@/features/defense/season-forms";
 import { formatTime } from "@/lib/clock";
 
-import { recordResult, startAttack } from "./actions";
+import { recordResult, setTimeLeft, startAttack } from "./actions";
 import { timeLeft } from "./rules";
 import { warResultLabels } from "./types";
 
@@ -47,17 +51,30 @@ export function AttackStatus({
   warId,
   startedAt,
   endsAt,
+  confirmed,
   amPm,
   canEdit,
 }: {
   warId: number;
   startedAt: Date | null;
   endsAt: Date;
+  /** Whether the end comes from the time left typed by an officer. */
+  confirmed: boolean;
   amPm: boolean;
   canEdit: boolean;
 }) {
   const now = useNow();
   const { error, pending, run } = useAction();
+  const [typing, setTyping] = useState(false);
+  const [state, save, saving] = useActionState(
+    async (previous: DefenseActionState, data: FormData) => {
+      const result = await setTimeLeft(previous, data);
+      if (result.ok) setTyping(false);
+      return result;
+    },
+    initial,
+  );
+  const shown = useFreshResult(state, typing, initial);
   if (now === undefined) return null;
   const left = timeLeft(endsAt, new Date(now));
   return (
@@ -65,25 +82,54 @@ export function AttackStatus({
       <p className="text-small text-fg-muted">
         {left === undefined ? (
           "The attack has ended."
-        ) : startedAt ? (
+        ) : confirmed ? (
           <>
             Attack ends in <span className="text-fg font-semibold">{left}</span> ({at(endsAt, amPm)}
             )
           </>
         ) : (
-          <>Attack not started · ends by {at(endsAt, amPm)}</>
+          <>
+            {startedAt ? "Attack in progress" : "Attack not started"} · ends by {at(endsAt, amPm)}{" "}
+            at the latest
+          </>
         )}
       </p>
-      {canEdit && !startedAt && left !== undefined && (
-        <Button
-          size="sm"
-          variant="primary"
-          loading={pending}
-          onClick={() => run(() => startAttack(warId))}
-        >
-          <Swords aria-hidden /> Attack started
-        </Button>
+      {canEdit && !confirmed && left !== undefined && (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => setTyping(true)}>
+            <Timer aria-hidden /> Set time left
+          </Button>
+          {!startedAt && (
+            <Button
+              size="sm"
+              variant="primary"
+              loading={pending}
+              onClick={() => run(() => startAttack(warId))}
+            >
+              <Swords aria-hidden /> Attack started
+            </Button>
+          )}
+        </div>
       )}
+      <FormDialog
+        open={typing}
+        onClose={() => setTyping(false)}
+        title="Time left in the attack"
+        description="As the game shows it now."
+        pending={saving}
+        feedback={!shown.ok && <Feedback state={shown} />}
+        onSubmit={(event) => submit(event, save)}
+      >
+        <input type="hidden" name="warId" value={warId} />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Hours">
+            <Input type="number" name="hours" min={0} max={48} defaultValue={0} />
+          </Field>
+          <Field label="Minutes">
+            <Input type="number" name="minutes" min={0} max={59} defaultValue={0} />
+          </Field>
+        </div>
+      </FormDialog>
       {error && (
         <p role="alert" className="text-small text-danger basis-full">
           {error}

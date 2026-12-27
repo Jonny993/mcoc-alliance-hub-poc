@@ -1,5 +1,5 @@
-# Reads Kabam's Alliance War announcements into the game calendar every day. Nothing else runs:
-# seasons and wars open when somebody enters the app. See docs/development/war-calendar.md.
+# Reads Kabam's Alliance War announcements into the game calendar every day. It opens
+# nothing: that is the workflow "Open wars" and the app itself. See docs/development/war-calendar.md.
 name: War calendar
 
 on:

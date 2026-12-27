@@ -108,8 +108,8 @@ export const bottomItems: NavItem[] = [
 
 /** The entries somebody without that right does not see. */
 export function isShown(id: string, rights: { admin: boolean; planner: boolean }): boolean {
-  if (id === "admin" || id === "game-settings") return rights.admin;
-  if (["members", "season", "stats"].includes(id)) return rights.planner;
+  if (id === "admin") return rights.admin;
+  if (["members", "season", "stats", "game-settings"].includes(id)) return rights.planner;
   return true;
 }
 

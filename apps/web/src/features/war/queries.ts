@@ -97,6 +97,7 @@ export async function getSeasonWars(seasonId: number): Promise<WarView[]> {
       matchmakingAt: wars.matchmakingAt,
       attackStartedAt: wars.attackStartedAt,
       attackEndsAt: wars.attackEndsAt,
+      attackEndsConfirmed: wars.attackEndsConfirmed,
     })
     .from(wars)
     .where(eq(wars.seasonId, seasonId))

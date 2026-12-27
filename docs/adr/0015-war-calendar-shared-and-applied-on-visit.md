@@ -11,11 +11,11 @@ Officers typed season and war numbers, and every alliance typed the same globals
 
 - Periods, globals and tier bans are hub-wide tables. An alliance's season follows the period with the same number and kind.
 - A GitHub Actions job reads the dates from Kabam's announcements; the hub admin can override them.
-- Seasons and wars are created by the first visit that finds them due, not by a scheduled job.
+- Seasons and wars are created by a GitHub Actions call at matchmaking time. The first visit that finds them due does the same, because scheduled runs can be late and only production has them.
 
 ## Consequences
 
-- Nothing has to run at the right minute, and a sleeping database is not woken for it.
-- A war nobody looked at is not created; numbers still match the game because they come from the calendar.
-- Who is in which battlegroup is recorded at that first visit, not at matchmaking time.
+- Nothing has to run at the right minute: a late run only delays the war until the run or a visit.
+- Numbers match the game because they come from the calendar, not from how many wars were opened.
+- Who is in which battlegroup is recorded when the war is created.
 - `season_globals` and `season_tier_settings` are no longer used.

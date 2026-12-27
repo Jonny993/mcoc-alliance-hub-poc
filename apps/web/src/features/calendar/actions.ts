@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 
-import { isHubAdmin } from "@/features/alliance/permissions";
+import { canEditGame, isHubAdmin } from "@/features/alliance/permissions";
 import { getAccess } from "@/features/auth/access";
 import type { DefenseActionState } from "@/features/defense/actions";
 import { canPlanDefense } from "@/features/defense/permissions";
@@ -16,9 +16,14 @@ import { db } from "@/lib/db";
 
 import { participationSchema, periodSchema } from "./schema";
 
+const OFFICERS_ONLY: DefenseActionState = {
+  ok: false,
+  message: "Only officers change the globals and bans.",
+};
+
 const HUB_ONLY: DefenseActionState = {
   ok: false,
-  message: "Only the hub admin changes what every alliance shares.",
+  message: "Only the hub admin changes the dates.",
 };
 
 const firstIssue = (error: z.ZodError): DefenseActionState => ({
@@ -77,7 +82,7 @@ export async function saveGlobal(
 ): Promise<DefenseActionState> {
   const parsed = globalSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
-  if (!(await isHubAdmin())) return HUB_ONLY;
+  if (!(await canEditGame())) return OFFICERS_ONLY;
   const { periodId, side, name, tag, championIds, lines } = parsed.data;
   await db()
     .insert(gameGlobals)
@@ -97,7 +102,7 @@ export async function removeGlobal(
 ): Promise<DefenseActionState> {
   const parsed = removeGlobalSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
-  if (!(await isHubAdmin())) return HUB_ONLY;
+  if (!(await canEditGame())) return OFFICERS_ONLY;
   await db()
     .delete(gameGlobals)
     .where(
@@ -114,7 +119,7 @@ export async function saveTierSettings(
 ): Promise<DefenseActionState> {
   const parsed = tierSettingsSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
-  if (!(await isHubAdmin())) return HUB_ONLY;
+  if (!(await canEditGame())) return OFFICERS_ONLY;
   const { periodId, tier, fixedBanIds, immuneIds } = parsed.data;
   await db()
     .insert(gameTierSettings)

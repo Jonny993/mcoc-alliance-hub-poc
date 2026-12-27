@@ -26,6 +26,7 @@ export interface WarView {
   matchmakingAt: Date | null;
   attackStartedAt: Date | null;
   attackEndsAt: Date | null;
+  attackEndsConfirmed: boolean;
 }
 
 /** What a tier fixes for the season: champions banned in every war of the tier, and those immune. */

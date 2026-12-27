@@ -34,6 +34,7 @@ import {
   startSeasonSchema,
   updateSeasonSchema,
 } from "./schema";
+import { seasonLabel } from "./types";
 
 export interface DefenseActionState {
   ok: boolean;
@@ -107,7 +108,7 @@ export async function startSeason(
   if (duplicate) {
     return {
       ok: false,
-      message: `${input.kind === "off_season" ? "The off season after" : "Season"} ${input.number} already exists.`,
+      message: `${seasonLabel(input)} already exists.`,
     };
   }
 
@@ -156,7 +157,7 @@ export async function updateSeason(
   if (duplicate) {
     return {
       ok: false,
-      message: `${kind === "off_season" ? "The off season after" : "Season"} ${number} already exists.`,
+      message: `${seasonLabel({ kind, number })} already exists.`,
     };
   }
   await db()
