@@ -1,5 +1,6 @@
 "use client";
 
+import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
 import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
 import { championClassLabels, championInitials } from "@mcoc/ui/champion-card";
@@ -423,6 +424,7 @@ export function ConfirmRemoveDialog({
     },
     initial,
   );
+  const shown = useFreshResult(state, Boolean(entry), initial);
   return (
     <Dialog open={Boolean(entry)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="md:w-[min(92vw,440px)]">
@@ -439,7 +441,7 @@ export function ConfirmRemoveDialog({
                 add it again later.
               </DialogDescription>
             </DialogBody>
-            <DialogFooter message={!state.ok && <Feedback state={state} />}>
+            <DialogFooter message={!shown.ok && <Feedback state={shown} />}>
               <Button type="submit" variant="danger" loading={pending}>
                 <Trash2 aria-hidden /> Remove
               </Button>

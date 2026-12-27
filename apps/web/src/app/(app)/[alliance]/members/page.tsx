@@ -118,8 +118,7 @@ export default async function MembersPage({
           ]}
           renderLink={({ item, ...props }) => (
             <Link {...props} href={item.href as Route}>
-              {item.label}
-              <LinkPending />
+              <LinkPending>{item.label}</LinkPending>
             </Link>
           )}
         />
@@ -133,12 +132,13 @@ export default async function MembersPage({
                 key={bg}
                 href={`${path}?bg=${bg}` as Route}
                 aria-current={bg === battlegroup ? "true" : undefined}
-                className="border-line rounded-card hover:border-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft flex min-w-24 flex-1 items-center justify-between gap-3 border px-4 py-2 md:flex-none"
+                className="border-line rounded-card hover:border-accent-ink aria-[current=true]:border-accent-ink aria-[current=true]:bg-accent-soft flex min-w-0 flex-1 items-center justify-between gap-2 border px-3 py-2 max-[359px]:flex-col max-[359px]:gap-0 md:min-w-24 md:flex-none md:gap-3 md:px-4"
               >
                 <span className="heading font-bold">BG{bg}</span>
-                <span className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums">
-                  <LinkPending />
-                  {counts[bg]}/{MEMBERS_PER_BATTLEGROUP}
+                <span className="text-small text-fg-muted tabular-nums">
+                  <LinkPending>
+                    {counts[bg]}/{MEMBERS_PER_BATTLEGROUP}
+                  </LinkPending>
                 </span>
               </Link>
             ))}
@@ -167,7 +167,7 @@ export default async function MembersPage({
             {inGroup.length === 0 ? (
               <p className="text-small text-fg-muted px-4 py-3">No members yet.</p>
             ) : (
-              <ul className="[&>li:first-child]:border-t-0">
+              <ul className="min-[1800px]:grid min-[1800px]:grid-cols-2 [&>li:first-child]:border-t-0 min-[1800px]:[&>li:nth-child(2)]:border-t-0 min-[1800px]:[&>li:nth-child(odd)]:border-r">
                 {inGroup.map((member) => (
                   <MemberRow
                     key={member.id}

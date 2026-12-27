@@ -3,7 +3,7 @@
 import { Search } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 
 import { Spinner } from "@mcoc/ui/loader";
 
@@ -26,8 +26,7 @@ export function SearchBox({
   const [value, setValue] = useState(defaultValue);
   const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const input = useRef<HTMLInputElement>(null);
 
   function update(next: string) {
     setValue(next);
@@ -44,6 +43,16 @@ export function SearchBox({
       });
     }, DELAY_MS);
   }
+
+  // The field takes text before the page is ready, and React never reports it: search for it now.
+  const searchEarlyInput = useEffectEvent(() => {
+    const typed = input.current?.value ?? defaultValue;
+    if (typed !== defaultValue) update(typed);
+  });
+  useEffect(() => {
+    searchEarlyInput();
+    return () => clearTimeout(timer.current);
+  }, []);
 
   return (
     <form
@@ -64,6 +73,7 @@ export function SearchBox({
         )}
         <span className="sr-only">Search by name</span>
         <input
+          ref={input}
           type="search"
           name="q"
           value={value}

@@ -1,3 +1,4 @@
+import { Card } from "@mcoc/ui/card";
 import { PageTitle } from "@mcoc/ui/page-title";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -42,21 +43,23 @@ export default async function AdminPage() {
   return (
     <div className="page-container">
       <PageTitle>Alliance settings</PageTitle>
-      <AllianceHeader
-        allianceId={alliance.id}
-        name={alliance.name}
-        tag={alliance.tag}
-        memberCount={await countAllMembers(alliance.id)}
-        canEdit
-      />
-
-      <p className="text-small text-fg-muted">
-        Players and invites are in{" "}
-        <Link href={`/${alliance.slug}/members` as Route} className="text-accent-ink underline">
-          Members &amp; invites
-        </Link>
-        .
-      </p>
+      {/* A card from the tablet up, like the other settings; plain on a phone. */}
+      <Card className="max-md:gap-4 max-md:border-0 max-md:bg-transparent max-md:p-0">
+        <AllianceHeader
+          allianceId={alliance.id}
+          name={alliance.name}
+          tag={alliance.tag}
+          memberCount={await countAllMembers(alliance.id)}
+          canEdit
+        />
+        <p className="text-small text-fg-muted">
+          Players and invites are in{" "}
+          <Link href={`/${alliance.slug}/members` as Route} className="text-accent-ink underline">
+            Members &amp; invites
+          </Link>
+          .
+        </p>
+      </Card>
     </div>
   );
 }

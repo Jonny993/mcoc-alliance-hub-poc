@@ -20,8 +20,9 @@ import {
 } from "@/features/catalog/filters";
 import { getAscensionLimits } from "@/features/game/queries";
 import { prestigeTableFor } from "@/features/roster/prestige-data";
+import { FilterRow } from "@/features/roster/filter-row";
 import { FilterPending } from "@/features/shared/filter-pending";
-import { LinkPending } from "@/features/shared/link-pending";
+import { LinkPending, LinkPendingOverlay } from "@/features/shared/link-pending";
 import { SortChips, SortReset } from "@/features/shared/sort-chips";
 import { SearchBox } from "@/features/catalog/search-box";
 import { championPortraitUrl } from "@/lib/assets";
@@ -95,59 +96,57 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
         championClass={filters.championClass}
       />
 
-      <nav
-        aria-label="Filter by class"
-        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
-      >
-        <Chip asChild>
-          <Link
-            href={{
-              pathname: "/commons/champions",
-              query: catalogQuery({ query: filters.query, sort: filters.sort }),
-            }}
-            scroll={false}
-            aria-current={filters.championClass ? undefined : "true"}
-          >
-            All
-            {catalog && <ChipCount hideOnPhone>{catalog.total}</ChipCount>}
-            <FilterPending selected />
-          </Link>
-        </Chip>
-        {classDisplayOrder.map((cls) => (
-          <Chip asChild key={cls}>
+      <div className="flex flex-col gap-2">
+        <FilterRow label="Class" labelFromTablet>
+          <Chip asChild>
             <Link
               href={{
                 pathname: "/commons/champions",
-                query: catalogQuery({
-                  championClass: cls,
-                  query: filters.query,
-                  sort: filters.sort,
-                }),
+                query: catalogQuery({ query: filters.query, sort: filters.sort }),
               }}
-              aria-current={filters.championClass === cls ? "true" : undefined}
+              scroll={false}
+              aria-current={filters.championClass ? undefined : "true"}
             >
-              <ChipDot championClass={cls} />
-              <span className="max-md:sr-only">{championClassLabels[cls]}</span>
-              {catalog && <ChipCount hideOnPhone>{catalog.counts[cls] ?? 0}</ChipCount>}
+              All
+              {catalog && <ChipCount hideOnPhone>{catalog.total}</ChipCount>}
               <FilterPending selected />
             </Link>
           </Chip>
-        ))}
-      </nav>
+          {classDisplayOrder.map((cls) => (
+            <Chip asChild key={cls}>
+              <Link
+                href={{
+                  pathname: "/commons/champions",
+                  query: catalogQuery({
+                    championClass: cls,
+                    query: filters.query,
+                    sort: filters.sort,
+                  }),
+                }}
+                aria-current={filters.championClass === cls ? "true" : undefined}
+              >
+                <ChipDot championClass={cls} />
+                <span className="max-md:sr-only">{championClassLabels[cls]}</span>
+                {catalog && <ChipCount hideOnPhone>{catalog.counts[cls] ?? 0}</ChipCount>}
+                <FilterPending selected />
+              </Link>
+            </Chip>
+          ))}
+        </FilterRow>
 
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-caption text-fg-muted font-semibold tracking-[0.08em] uppercase">
-            Sort
-          </span>
-          <SortReset
-            href={{
-              pathname: "/commons/champions",
-              query: catalogQuery({ ...listFilters, sort: undefined }),
-            }}
-          />
-        </div>
-        <nav aria-label="Sort" className="flex flex-wrap gap-2">
+        <FilterRow
+          label="Sort"
+          wrap
+          labelClassName="max-md:text-caption max-md:font-semibold max-md:tracking-[0.08em] max-md:uppercase"
+          action={
+            <SortReset
+              href={{
+                pathname: "/commons/champions",
+                query: catalogQuery({ ...listFilters, sort: undefined }),
+              }}
+            />
+          }
+        >
           <SortChips
             keys={catalogSorts}
             labels={catalogSortLabels}
@@ -158,7 +157,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
               query: catalogQuery({ ...listFilters, sort: next }),
             })}
           />
-        </nav>
+        </FilterRow>
       </div>
 
       {!catalog ? (
@@ -184,7 +183,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
                 }}
                 scroll={false}
                 aria-label={`${champion.name}, ${championClassLabels[champion.championClass]}: show details`}
-                className="rounded-card focus-visible:outline-accent-ink block focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="rounded-card focus-visible:outline-accent-ink relative block focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <ChampionCard
                   name={champion.name}
@@ -194,6 +193,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
                   fallbackImageUrl={champion.imageUrl}
                   className="hover:border-accent-ink transition-colors"
                 />
+                <LinkPendingOverlay />
               </Link>
             </li>
           ))}
@@ -210,8 +210,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
               }}
               scroll={false}
             >
-              Show more ({sorted.length - show})
-              <LinkPending />
+              <LinkPending>Show more ({sorted.length - show})</LinkPending>
             </Link>
           </Button>
         </div>

@@ -3,15 +3,10 @@ import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
 import { DateInput } from "./date-input";
+import { fieldBase, fieldClassName, type FieldSize } from "./field-class";
 
-const fieldBase =
-  "w-full min-w-0 rounded-card border border-line bg-surface text-fg placeholder:text-fg-muted outline-none focus-visible:border-accent-ink aria-invalid:border-danger disabled:pointer-events-none disabled:opacity-45";
-
-export type FieldSize = "md" | "sm";
-
-/** Shared look of text fields, native selects and text areas. `sm` is for dense tables. */
-export const fieldClassName = (size: FieldSize = "md") =>
-  cn(fieldBase, size === "sm" ? "h-9 px-2 text-small" : "h-11 px-3.5 text-body");
+export { fieldClassName, type FieldSize };
+export { NativeSelect } from "./native-select";
 
 /** Single-line text field. Always give it a label (visible, `aria-label` or `aria-labelledby`). */
 export function Input({
@@ -30,20 +25,6 @@ export function Input({
       className={cn(fieldClassName(size), className)}
       {...props}
     />
-  );
-}
-
-/**
- * The browser's own `select`: it works inside forms (FormData) without JavaScript. Use the Radix
- * `Select` for compact pickers that are not part of a form.
- */
-export function NativeSelect({
-  className,
-  size = "md",
-  ...props
-}: Omit<ComponentProps<"select">, "size"> & { size?: FieldSize }) {
-  return (
-    <select data-slot="native-select" className={cn(fieldClassName(size), className)} {...props} />
   );
 }
 

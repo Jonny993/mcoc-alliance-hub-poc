@@ -184,16 +184,21 @@ export function mergeReadings(readings: CardReading[]): ImportedCard[] {
         Number(usable(b)) - Number(usable(a)) ||
         // A screen that shows rank and signature beats one that does not.
         Number(showsRank(b)) - Number(showsRank(a)) ||
+        // Digits read by their shapes beat what the text reader made of the line.
+        Number(!!a.textRead) - Number(!!b.textRead) ||
         Number(b.ascension !== null) - Number(a.ascension !== null) ||
         (b.candidates[0]?.score ?? 0) - (a.candidates[0]?.score ?? 0),
     );
     const best = ranked[0]!;
     const issues: CardIssue[] = [];
     // A crest that could not be read is "unknown", not a disagreement.
+    // What the text reader made of a line does not argue with digits read by their shapes.
+    const readable = group.filter((r) => usable(r) && showsRank(r) && r.ascension !== null);
+    const byShape = readable.filter((r) => !r.textRead);
     const distinct = new Set(
-      group
-        .filter((r) => usable(r) && showsRank(r) && r.ascension !== null)
-        .map((r) => `${r.rank}|${r.signature}|${r.ascension}`),
+      (byShape.length > 0 ? byShape : readable).map(
+        (r) => `${r.rank}|${r.signature}|${r.ascension}`,
+      ),
     );
     if (distinct.size > 1) issues.push("conflict");
     if (!usable(best)) issues.push(best.clipped ? "clipped" : "unreadable");

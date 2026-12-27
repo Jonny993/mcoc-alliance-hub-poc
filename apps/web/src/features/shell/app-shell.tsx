@@ -121,7 +121,7 @@ export function AppShell({
                 <Link
                   href="/dashboard"
                   aria-label="My alliances"
-                  className="text-small text-fg hover:text-accent-ink flex min-w-0 items-center gap-1 font-semibold"
+                  className="text-small text-fg hover:text-accent-ink -my-2 flex min-w-0 items-center gap-1 py-2 font-semibold"
                 >
                   <span className="truncate">{allianceName ?? "Choose an alliance"}</span>
                   <ChevronDown aria-hidden className="text-fg-muted size-4 shrink-0" />

@@ -74,3 +74,21 @@ test("a champion link opens the dialog directly", async ({ page }) => {
   await page.goto("/commons/champions?champion=angela");
   await expect(page.getByRole("dialog", { name: "Angela" })).toBeVisible();
 });
+
+test("searches for a name typed before the page is ready", async ({ page }) => {
+  // Hold the scripts back, as on a slow phone, until the name is in the field.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  await page.goto("/commons/champions", { waitUntil: "commit" });
+  await page.getByRole("searchbox", { name: "Search by name" }).fill("spider");
+  release();
+
+  await expect(page).toHaveURL(/q=spider/);
+});

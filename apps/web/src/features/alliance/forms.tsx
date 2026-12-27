@@ -1,6 +1,7 @@
 "use client";
 
 import { MEMBERS_PER_BATTLEGROUP, type AllianceMember } from "@mcoc/db/schema";
+import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
 import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import {
@@ -13,10 +14,10 @@ import {
   DialogForm,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@mcoc/ui/dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
-import { CirclePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { RowActions } from "@mcoc/ui/row-actions";
+import { CirclePlus, Link2, Pencil, Plus, Trash2, Unlink, UserCheck } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import {
@@ -27,7 +28,7 @@ import {
   updateMember,
   type ActionState,
 } from "./actions";
-import { PlayerClaim, PlayerInvite, PlayerUnlink } from "./access-panel";
+import { PlayerClaimDialog, PlayerInviteDialog, PlayerUnlinkDialog } from "./access-panel";
 import { Field, MemberFields } from "./member-fields";
 import { roleLabels } from "./schema";
 
@@ -108,6 +109,7 @@ export function AddMemberDialog({
     },
     initial,
   );
+  const shown = useFreshResult(state, open, initial);
   return (
     <>
       <Button
@@ -140,7 +142,7 @@ export function AddMemberDialog({
                 disabled={false}
               />
             </DialogBody>
-            <DialogFooter message={!state.ok && <Feedback state={state} />}>
+            <DialogFooter message={!shown.ok && <Feedback state={shown} />}>
               <Button type="submit" variant="primary" loading={pending}>
                 <Plus aria-hidden /> Add member
               </Button>
@@ -186,7 +188,10 @@ export function MemberRow({
     },
     initial,
   );
+  const saveShown = useFreshResult(saveState, editing, initial);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [account, setAccount] = useState<"claim" | "invite" | "unlink">();
+  const closeAccount = (open: boolean) => !open && setAccount(undefined);
   const [removeState, remove, removing] = useActionState(
     async (previous: ActionState, formData: FormData) => {
       const result = await removeMember(previous, formData);
@@ -195,11 +200,12 @@ export function MemberRow({
     },
     initial,
   );
+  const removeShown = useFreshResult(removeState, confirmOpen, initial);
   const [roleState, changeRole, changingRole] = useActionState(setMemberRole, initial);
 
   return (
-    <li className="border-line flex items-center gap-3 border-t px-4 py-2">
-      <div className="min-w-0 flex-1">
+    <li className="border-line flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 md:flex-nowrap">
+      <div className="min-w-0 flex-auto md:flex-1">
         <div className="flex items-center gap-2">
           <p className="text-body-strong text-fg truncate">{member.inGameName}</p>
           {member.role !== "member" && (
@@ -223,7 +229,7 @@ export function MemberRow({
         {member.role !== "member" && <Badge tone="outline">{roleLabels[member.role]}</Badge>}
       </div>
       {canEdit && (
-        <div className="flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1">
           {/* Phone: change the role in the edit modal; the shortcut needs the room of a tablet. */}
           <div className="hidden w-28 shrink-0 md:flex">
             <form action={changeRole} className={locked ? "hidden" : "w-full"}>
@@ -244,55 +250,104 @@ export function MemberRow({
               </Button>
             </form>
           </div>
-          {!member.userId && canClaim && (
-            <PlayerClaim memberId={member.id} name={member.inGameName} />
-          )}
-          {!member.userId && !locked && (
-            <PlayerInvite memberId={member.id} name={member.inGameName} />
-          )}
-          {member.userId && !locked && (
-            <PlayerUnlink memberId={member.id} name={member.inGameName} />
-          )}
-          <Button
-            size="icon"
-            aria-label={`Edit ${member.inGameName}`}
-            onClick={() => setEditing(true)}
-          >
-            <Pencil aria-hidden />
-          </Button>
-          {!locked && (
-            <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-              <DialogTrigger asChild>
-                <Button variant="danger" size="icon" aria-label={`Remove ${member.inGameName}`}>
-                  <Trash2 aria-hidden />
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="md:w-[min(92vw,480px)]">
-                <DialogForm action={remove}>
-                  <DialogHeader>
-                    <DialogTitle>Remove {member.inGameName}?</DialogTitle>
-                  </DialogHeader>
-                  <DialogBody>
-                    <input type="hidden" name="memberId" value={member.id} />
-                    <DialogDescription>
-                      {member.inGameName} leaves the alliance and loses their place in battlegroup{" "}
-                      {member.battlegroup} and in the current defense. War fights already planned
-                      stay.
-                    </DialogDescription>
-                  </DialogBody>
-                  <DialogFooter message={<Feedback state={removeState} />}>
-                    <Button type="submit" variant="danger" loading={removing}>
-                      Remove member
-                    </Button>
-                    <DialogClose asChild>
-                      <Button>Cancel</Button>
-                    </DialogClose>
-                  </DialogFooter>
-                </DialogForm>
-              </DialogContent>
-            </Dialog>
-          )}
+          <RowActions
+            name={member.inGameName}
+            actions={[
+              ...(!member.userId && canClaim
+                ? [
+                    {
+                      label: "This is me",
+                      menuLabel: "This is me",
+                      text: "This is me",
+                      icon: UserCheck,
+                      onSelect: () => setAccount("claim"),
+                    },
+                  ]
+                : []),
+              ...(!member.userId && !locked
+                ? [
+                    {
+                      label: `Invite ${member.inGameName}`,
+                      menuLabel: "Invite",
+                      icon: Link2,
+                      onSelect: () => setAccount("invite"),
+                    },
+                  ]
+                : []),
+              ...(member.userId && !locked
+                ? [
+                    {
+                      label: `Unlink the account of ${member.inGameName}`,
+                      menuLabel: "Unlink account",
+                      icon: Unlink,
+                      onSelect: () => setAccount("unlink"),
+                    },
+                  ]
+                : []),
+              {
+                label: `Edit ${member.inGameName}`,
+                menuLabel: "Edit",
+                icon: Pencil,
+                onSelect: () => setEditing(true),
+              },
+              ...(locked
+                ? []
+                : [
+                    {
+                      label: `Remove ${member.inGameName}`,
+                      menuLabel: "Remove",
+                      icon: Trash2,
+                      destructive: true,
+                      onSelect: () => setConfirmOpen(true),
+                    },
+                  ]),
+            ]}
+          />
         </div>
+      )}
+      <PlayerClaimDialog
+        memberId={member.id}
+        name={member.inGameName}
+        open={account === "claim"}
+        onOpenChange={closeAccount}
+      />
+      <PlayerInviteDialog
+        memberId={member.id}
+        name={member.inGameName}
+        open={account === "invite"}
+        onOpenChange={closeAccount}
+      />
+      <PlayerUnlinkDialog
+        memberId={member.id}
+        name={member.inGameName}
+        open={account === "unlink"}
+        onOpenChange={closeAccount}
+      />
+      {canEdit && !locked && (
+        <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <DialogContent className="md:w-[min(92vw,480px)]">
+            <DialogForm action={remove}>
+              <DialogHeader>
+                <DialogTitle>Remove {member.inGameName}?</DialogTitle>
+              </DialogHeader>
+              <DialogBody>
+                <input type="hidden" name="memberId" value={member.id} />
+                <DialogDescription>
+                  {member.inGameName} leaves the alliance and loses their place in battlegroup{" "}
+                  {member.battlegroup} and in the current defense. War fights already planned stay.
+                </DialogDescription>
+              </DialogBody>
+              <DialogFooter message={<Feedback state={removeShown} />}>
+                <Button type="submit" variant="danger" loading={removing}>
+                  Remove member
+                </Button>
+                <DialogClose asChild>
+                  <Button>Cancel</Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogForm>
+          </DialogContent>
+        </Dialog>
       )}
       <Dialog
         open={editing}
@@ -335,7 +390,7 @@ export function MemberRow({
                 </Field>
               )}
             </DialogBody>
-            <DialogFooter message={!saveState.ok && <Feedback state={saveState} />}>
+            <DialogFooter message={!saveShown.ok && <Feedback state={saveShown} />}>
               <Button type="submit" variant="primary" loading={saving}>
                 Save
               </Button>

@@ -86,6 +86,16 @@ describe("readScreenshot", () => {
     expect(answers).toHaveLength(2);
   });
 
+  it("takes no number from a line that does not read like one, even when two reads agree", async () => {
+    const reader: TextReader = { read: async () => "Rank 4i 8" };
+    const [card] = await readScreenshot(solid(100, 100, [10, 10, 10]), {
+      reader,
+      portraits: PortraitIndex.build([]),
+      layouts: [stubLayout],
+    });
+    expect(card).toMatchObject({ rank: null, signature: null });
+  });
+
   it("returns nothing when no layout recognises the screen", async () => {
     const reader: TextReader = { read: async () => "" };
     const portraits = PortraitIndex.build([]);

@@ -22,9 +22,8 @@ export function ActionLink({
   return (
     <Button asChild variant="ghost" size="sm" className={cn(actionButtonClass, className)}>
       <Link scroll={false} {...link}>
-        {icon}
+        <LinkPending size={12}>{icon}</LinkPending>
         {children}
-        <LinkPending size={12} />
       </Link>
     </Button>
   );

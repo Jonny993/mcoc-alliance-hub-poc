@@ -1,11 +1,11 @@
 import { Badge } from "@mcoc/ui/badge";
-import { Button } from "@mcoc/ui/button";
 import { Logo } from "@mcoc/ui/logo";
-import { ArrowRight, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
 
 import { getMyAlliances, getViewer, type MyAlliance } from "@/features/auth/access";
+import { EnterAllianceButton } from "@/features/alliance/enter-alliance-button";
 import { UserMenu } from "@/features/auth/user-menu";
 import { AddAlliance } from "@/features/dashboard/add-alliance";
 import { authEnabled } from "@/lib/auth";
@@ -41,7 +41,7 @@ export default async function DashboardPage() {
   const greeting = playerName ?? viewer.name;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-8 md:px-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[100rem] flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-8 md:px-8">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Logo variant={appLogoVariant} size={36} />
@@ -101,13 +101,7 @@ export default async function DashboardPage() {
                 <span className="text-small text-fg-muted flex items-center gap-1.5">
                   <Users aria-hidden className="size-4" /> {alliance.memberCount} members
                 </span>
-                <Button asChild variant="primary">
-                  {/* A full load on purpose: client navigation keeps the layout around the
-                      sections, with the header and menu of the alliance visited before. */}
-                  <a href={`/${alliance.slug}/war`}>
-                    Enter alliance <ArrowRight aria-hidden />
-                  </a>
-                </Button>
+                <EnterAllianceButton slug={alliance.slug} />
               </div>
             </li>
           ))}

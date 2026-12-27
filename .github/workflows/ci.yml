@@ -76,8 +76,8 @@ jobs:
         run: pnpm --filter @mcoc/db db:backup
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-          NEON_PROJECT_ID: blue-queen-34785208
-          NEON_BRANCH_ID: br-bold-shape-bgevax8j
+          NEON_PROJECT_ID: broad-glade-50526994
+          NEON_BRANCH_ID: br-weathered-star-bhxleqq4
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Apply migrations
@@ -105,15 +105,26 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
+  # Tests never touch Neon: they get a throwaway Postgres inside the job, filled from the same
+  # sources as a real database (ADR 0008). The preload speaks Neon's HTTP protocol to it.
   e2e:
     name: End-to-end tests
-    needs: migrate
+    needs: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    environment: ${{ github.ref_name == 'main' && 'production' || 'develop' }}
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       CI: "true"
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL: postgresql://postgres:postgres@db.local.test:5432/e2e
       E2E_EXPECT_HEALTHY: "1"
     steps:
       - uses: actions/checkout@v7
@@ -127,10 +138,21 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # The preload needs the installed packages, so only these steps get it.
+      - name: Create the database
+        env:
+          NODE_OPTIONS: --import ${{ github.workspace }}/scripts/neon-local.mjs
+        run: |
+          pnpm --filter @mcoc/db db:migrate
+          pnpm --filter @mcoc/game-data import:champions
+          pnpm --filter @mcoc/db db:mock:seed --random
+
       - name: Install Playwright browsers
         run: pnpm --filter @mcoc/web exec playwright install --with-deps chromium webkit
 
       - name: Run Playwright
+        env:
+          NODE_OPTIONS: --import ${{ github.workspace }}/scripts/neon-local.mjs
         run: pnpm test:e2e
 
       - name: Upload Playwright report
@@ -160,9 +182,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
 
+      # The only check against production: two requests, nothing written.
+      - name: Check production
+        if: github.ref_name == 'main'
+        run: |
+          curl --fail --silent --show-error --retry 3 https://mcoc-alliance-hub-poc.vercel.app/api/health
+          curl --fail --silent --show-error --retry 3 --output /dev/null https://mcoc-alliance-hub-poc.vercel.app/login
+
   release:
     name: Release
-    needs: e2e
+    needs: [migrate, e2e, deployment]
     if: github.ref_name == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

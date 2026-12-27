@@ -46,6 +46,18 @@ describe("mergeReadings", () => {
     expect(merged[0]).toMatchObject({ rank: 5, signature: 200, ascension: 2, issues: [] });
   });
 
+  it("takes the digits read by shape over the text reader's, however well its portrait matched", () => {
+    const [card] = mergeReadings([
+      reading("dust", 7, {
+        signature: 8,
+        textRead: true,
+        candidates: [{ id: "dust", score: 0.92 }],
+      }),
+      reading("dust", 7, { signature: 60, candidates: [{ id: "dust", score: 0.91 }] }),
+    ]);
+    expect(card).toMatchObject({ signature: 60, issues: [] });
+  });
+
   it("flags cards that were never readable", () => {
     const [card] = mergeReadings([
       reading("dust", 7, { rank: null, signature: null, ascension: null }),

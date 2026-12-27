@@ -100,15 +100,19 @@ async function readRankLine(image: RgbaImage, card: CardGeometry, reader: TextRe
       signature: parsed.signature,
     };
     entry.count++;
+    if (!entry.text.includes("Sig")) entry.text = text;
     votes.set(key, entry);
     // Two agreeing reads are enough.
-    if (entry.count >= 2) break;
+    if (entry.count >= 2 && entry.text.includes("Sig")) break;
   }
-  // A number seen once counts only in a line that reads like one, not in the noise of a faded card.
+  // Numbers count only in a line that reads like one: a half-hidden line gives fragments ("Rank 4i 8" for
+  // "Rank 4 Sig. 60"), and two sizes can agree on the same wrong fragment.
   const best = [...votes.values()]
-    .filter((v) => v.count >= 2 || v.text.includes("Sig"))
+    .filter((v) => v.text.includes("Sig"))
     .sort((a, b) => b.count - a.count)[0];
-  if (best) return { rankLineText: best.text, rank: best.rank, signature: best.signature };
+  if (best) {
+    return { rankLineText: best.text, rank: best.rank, signature: best.signature, textRead: true };
+  }
   return { rankLineText: firstText, rank: null, signature: null };
 }
 
@@ -126,7 +130,7 @@ async function readCard(
       ...(options.champions ? { champions: options.champions } : {}),
     });
   }
-  const { rankLineText, rank, signature } = await readRankLine(image, card, reader);
+  const { rankLineText, rank, signature, textRead } = await readRankLine(image, card, reader);
   const championClass =
     card.classIcon && !card.clipped ? readClassIcon(image, card.classIcon) : null;
   let ascension: number | null = 0;
@@ -144,6 +148,7 @@ async function readCard(
     stars: card.stars,
     rank,
     signature,
+    ...(textRead ? { textRead } : {}),
     ascension,
     ascensionDoubt: ascension === 3 && !!card.ascensionDigit && isSmallDigit(card.ascensionDigit),
     championClass,

@@ -7,6 +7,8 @@
   "exports": {
     "./styles.css": "./src/styles/styles.css",
     "./lib/cn": "./src/lib/cn.ts",
+    "./lib/use-fresh-result": "./src/lib/use-fresh-result.ts",
+    "./lib/use-hydrated": "./src/lib/use-hydrated.ts",
     "./lib/use-result-keys": "./src/lib/use-result-keys.ts",
     "./lib/focus-field": "./src/lib/focus-field.ts",
     "./lib/champion-match": "./src/lib/champion-match.ts",
@@ -23,6 +25,7 @@
     "./table": "./src/components/table.tsx",
     "./tooltip": "./src/components/tooltip.tsx",
     "./dropdown-menu": "./src/components/dropdown-menu.tsx",
+    "./row-actions": "./src/components/row-actions.tsx",
     "./button": "./src/components/button.tsx",
     "./app-nav": "./src/components/app-nav.tsx",
     "./champion-badges": "./src/components/champion-badges.tsx",

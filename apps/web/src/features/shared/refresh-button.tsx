@@ -20,8 +20,8 @@ export function RefreshButton({ label, children }: { label: string; children?: s
       loading={pending}
       onClick={() => startTransition(() => router.refresh())}
     >
-      {pending ? null : <RefreshCw aria-hidden />}
-      {children && (pending ? "Checking…" : children)}
+      <RefreshCw aria-hidden />
+      {children}
     </Button>
   );
 }
