@@ -49,7 +49,7 @@ A second method made with the same verified email (Google and Discord) opens the
 ## Invites
 
 - An officer or the hub admin creates an **invite link** in **Members & invites** (Invites tab) and sends it by hand, for example on Telegram. The link is `…/invite/<token>`, shown once, valid for 1, 7 or 30 days and revocable.
-- Someone who opens the link signs in and presses **Join the alliance**. The account then appears under **Waiting to be linked** in the Invites tab, where it is linked to the player's member entry (or removed).
+- Someone who opens the link signs in and presses **Join the alliance**. The account then appears under **Waiting to be linked** in the Invites tab, where it is linked to the player's member entry (or removed). Officers and hub admins are [notified](notifications.md) of it.
 - **Player link**: the invite button on a player's row (Players tab) makes a link for that player only. Whoever accepts it is linked to the member at once. It works once, and a new one replaces the previous.
 - For a general link, **Waiting to be linked** links the joined account to a member, or **New player** creates the member already linked.
 - **This is me**: the hub admin enters without a player entry. While their account is linked to no player of the alliance, every free row shows this button, which links them without an invite.

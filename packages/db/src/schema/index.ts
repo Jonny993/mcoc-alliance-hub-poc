@@ -7,3 +7,4 @@ export * from "./war";
 export * from "./user-flags";
 export * from "./champion-extras";
 export * from "./prestige";
+export * from "./notifications";

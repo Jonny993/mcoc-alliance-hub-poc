@@ -9,6 +9,8 @@ import { BottomNav, NavRail, Sidebar, type NavItem } from "@mcoc/ui/app-nav";
 import { Logo } from "@mcoc/ui/logo";
 
 import { InstallButton } from "@/features/install/install-button";
+import { BellButton } from "@/features/notifications/bell-button";
+import { useNoticeCounts, WAITING_LABEL } from "@/features/notifications/notice-counts";
 import { appLogoVariant } from "@/lib/brand";
 
 import { NavLink } from "./nav-link";
@@ -66,9 +68,17 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const current = sectionIdForPath(pathname);
+  const { waiting } = useNoticeCounts().counts;
+  const badge = waiting > 0 ? { count: waiting, label: WAITING_LABEL } : undefined;
+  // With somebody waiting, Members opens on them.
   const inAlliance = (entry: NavItem) => ({
     ...entry,
-    href: sectionHref(allianceSlug, entry.href),
+    href: sectionHref(
+      allianceSlug,
+      entry.id === "members" && badge ? `${entry.href}?tab=invites` : entry.href,
+    ),
+    // On phone Members is inside More.
+    ...(entry.id === "members" || entry.id === "more" ? { badge } : {}),
   });
   const groups = navGroups
     .map((group) => ({
@@ -131,7 +141,10 @@ export function AppShell({
               )}
             </div>
           </div>
-          <InstallButton />
+          <div className="flex shrink-0 items-center gap-2">
+            <InstallButton />
+            <BellButton />
+          </div>
         </header>
 
         <main className="flex flex-1 flex-col px-4 pt-2 pb-[calc(var(--spacing-nav-bottom)+env(safe-area-inset-bottom)/2+1.5rem)] md:px-6 md:pt-6 md:pb-8 lg:px-8">

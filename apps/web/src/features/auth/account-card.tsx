@@ -4,6 +4,7 @@ import { Button } from "@mcoc/ui/button";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { leaveDevice } from "@/features/notifications/push-client";
 import { authClient } from "@/lib/auth-client";
 
 export function SignOutButton() {
@@ -13,6 +14,7 @@ export function SignOutButton() {
       size="icon"
       aria-label="Sign out"
       onClick={async () => {
+        await leaveDevice();
         await authClient.signOut();
         router.refresh();
       }}

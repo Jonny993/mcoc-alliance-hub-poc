@@ -108,7 +108,7 @@ export function OpenWar({
         open={open}
         onClose={() => setOpen(false)}
         title={`Open ${nextLabel}`}
-        description="The tier is the one of the previous war: change it if the alliance moved up or down. It applies to the three battlegroups."
+        description="The tier is the one of the previous war: change it if the alliance moved up or down. It applies to the three battlegroups. The players are then asked whether they joined the attack."
         submitLabel="Open war"
         pending={pending}
         feedback={!shown.ok && <Feedback state={shown} />}
