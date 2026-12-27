@@ -2,8 +2,13 @@
 
 import type { ChampionClass } from "@mcoc/db/schema";
 import { classColor } from "@mcoc/ui/champion-card";
-import type { CSSProperties } from "react";
 import { DetailsFocus, DetailsRelics, DetailsSubheading } from "@mcoc/ui/champion-details";
+import { ChevronRight } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import type { CSSProperties } from "react";
+
+import { LinkPending } from "@/features/shared/link-pending";
 
 import type { ChampionBuild } from "./queries";
 
@@ -45,9 +50,12 @@ export function BuildFocus({
 export function BuildRelics({
   championClass,
   relics,
+  linked = false,
 }: {
   championClass: ChampionClass;
   relics: ChampionBuild["relics"];
+  /** Offer a link to each relic; not where leaving the page would lose what is being edited. */
+  linked?: boolean;
 }) {
   if (relics.length === 0) return null;
   return (
@@ -62,6 +70,17 @@ export function BuildRelics({
           attributes: relic.attributes,
           picks: relic.picks,
           imageUrl: relic.imageUrl,
+          action: linked ? (
+            <Link
+              href={`/commons/relics?relic=${relic.sourceId}` as Route}
+              className="text-control text-accent-ink inline-flex min-h-9 items-center gap-1 font-semibold"
+            >
+              Relic details
+              <LinkPending>
+                <ChevronRight aria-hidden className="size-4" />
+              </LinkPending>
+            </Link>
+          ) : undefined,
         }))}
       />
     </div>

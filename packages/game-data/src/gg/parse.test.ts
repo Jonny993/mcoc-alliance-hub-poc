@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { classOf, isShownTag, parseGgData, parseHowToPlay, plain, type GgFiles } from "./parse";
+import {
+  classOf,
+  isoDay,
+  isShownTag,
+  parseGgData,
+  parseHowToPlay,
+  plain,
+  relicPrestige,
+  type GgFiles,
+} from "./parse";
 
 const files: GgFiles = {
   champions: {
@@ -134,6 +143,25 @@ describe("isShownTag", () => {
   it("keeps playstyle, alignment and origin tags only", () => {
     expect(["S3", "A9", "O25"].every(isShownTag)).toBe(true);
     expect(["AW10", "R11", "AQ0", "SC1"].some(isShownTag)).toBe(false);
+  });
+});
+
+describe("isoDay", () => {
+  it("turns month/day/year into an ISO day and refuses anything else", () => {
+    expect(isoDay("8/13/2025")).toBe("2025-08-13");
+    expect(isoDay("2/30/2025")).toBeNull();
+    expect(isoDay("soon")).toBeNull();
+    expect(isoDay(undefined)).toBeNull();
+  });
+});
+
+describe("relicPrestige", () => {
+  it("reads rarity and rank from the column names, lowest first, 0 as not known", () => {
+    expect(relicPrestige({ pi: 4084, pi_72: 4084, pi_65: 3060, pi_71: 0, name: "x" })).toEqual([
+      { stars: 6, rank: 5, value: 3060 },
+      { stars: 7, rank: 1, value: null },
+      { stars: 7, rank: 2, value: 4084 },
+    ]);
   });
 });
 
