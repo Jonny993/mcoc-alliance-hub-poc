@@ -28,6 +28,8 @@ import { quickFillSteps } from "@/features/guide/content";
 import { hasSeen, QUICK_FILL_GUIDE } from "@/features/guide/flags";
 import { WarBoard } from "@/features/war/war-board";
 import { WarPicker } from "@/features/war/war-picker";
+import { NotifyPlan } from "@/features/notifications/notify-plan";
+import { getPlanSummary } from "@/features/notifications/plans";
 import { globalIconUrl, tutorialImageUrls } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "War plan" };
@@ -181,6 +183,7 @@ export default async function WarPage({
   const canPlanSeason = planner && !season.closed;
   const canEdit = canPlanSeason && !closed;
   const quickFillGuideSeen = canEdit && (await hasSeen(QUICK_FILL_GUIDE));
+  const planGroups = war && canEdit ? await getPlanSummary("war-plan", war.id) : null;
   const nextNumber = (wars[0]?.number ?? 0) + 1;
   const nextLabel = warLabel(season, { number: nextNumber });
   const href = (query: { war?: number; bg?: number }) => ({
@@ -386,6 +389,17 @@ export default async function WarPage({
             )}
             closed={closed}
             nodeEffects={nodeEffects}
+            notifyAction={
+              planGroups && (
+                <NotifyPlan
+                  kind="war-plan"
+                  id={war.id}
+                  label={label}
+                  battlegroup={battlegroup}
+                  groups={planGroups}
+                />
+              )
+            }
             defenseGlobal={globals.defense}
             attackGlobal={globals.attack}
             globalIcon={globalIcon}

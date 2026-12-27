@@ -29,7 +29,7 @@ import {
   TriangleAlert,
   UserX,
 } from "lucide-react";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 
 import { Loader } from "@mcoc/ui/loader";
 
@@ -87,6 +87,7 @@ export function WarBoard({
   quickFillGuideImageUrls,
   closed,
   nodeEffects,
+  notifyAction,
   defenseGlobal,
   attackGlobal,
   globalIcon,
@@ -117,6 +118,8 @@ export function WarBoard({
   /** The war is over: nothing to complete, only what happened to look at and copy. */
   closed: boolean;
   nodeEffects: Record<number, readonly { title: string; effect: string }[]>;
+  /** The button that tells the players about this plan, for who can send it. */
+  notifyAction?: ReactNode;
   defenseGlobal: GlobalView | undefined;
   attackGlobal: GlobalView | undefined;
   globalIcon: string;
@@ -323,6 +326,7 @@ export function WarBoard({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          {notifyAction}
           {canEdit && (
             <Button size="sm" aria-label="Quick fill defenders" onClick={() => setQuickFill(true)}>
               <ListChecks aria-hidden /> <span className="max-md:hidden">Quick fill</span>

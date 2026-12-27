@@ -211,6 +211,13 @@
       "when": 1798298944700,
       "tag": "0029_prestige_max",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798331132851,
+      "tag": "0030_notifications",
+      "breakpoints": true
     }
   ]
 }

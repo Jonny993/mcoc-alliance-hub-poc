@@ -5,6 +5,7 @@ import { LogIn, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { leaveDevice } from "@/features/notifications/push-client";
 import { authClient } from "@/lib/auth-client";
 
 /**
@@ -34,6 +35,7 @@ export function UserMenu({ playerName }: { playerName?: string | undefined }) {
         size="icon"
         aria-label="Sign out"
         onClick={async () => {
+          await leaveDevice();
           await authClient.signOut();
           router.refresh();
         }}

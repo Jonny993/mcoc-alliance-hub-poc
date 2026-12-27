@@ -77,7 +77,8 @@ Import each from its own entry, for example `@mcoc/ui/select`.
 
 | Entry                  | Components                                                                                                                                                                                                      |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `badge`                | `Badge`, `SeasonBadge`                                                                                                                                                                                          |
+| `badge`                | `Badge`, `SeasonBadge`, `CountBadge` (how many things need attention; also `badge` of a `NavItem`)                                                                                                              |
+| `switch`               | `Switch`, `SwitchRow`: an on/off setting that applies at once, with its title and description                                                                                                                   |
 | `chip`                 | `Chip`, `ChipDot`, `ChipCount`, `ChipPending` (the chip lights up and pulses while its filter loads)                                                                                                            |
 | `icon`                 | `Icon` (17 design system names mapped to lucide-react), `iconNames`                                                                                                                                             |
 | `input`                | `Input`, `NativeSelect` (own arrow, same look in every browser), `Textarea` (one field look, `sm` for dense tables), `SearchField`; `type="date"` adds the calendar icon and closes the phone's picker on reset |

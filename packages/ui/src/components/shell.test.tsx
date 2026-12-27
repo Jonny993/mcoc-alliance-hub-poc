@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { BottomNav, NavRail, Sidebar, type NavGroup } from "./app-nav";
 import { Avatar, initialsOf } from "./avatar";
-import { Badge, SeasonBadge } from "./badge";
+import { Badge, CountBadge, SeasonBadge } from "./badge";
 import { PageTitle } from "./page-title";
 
 const groups: NavGroup[] = [
@@ -39,6 +39,22 @@ describe("navigation", () => {
     }
     render(<BottomNav items={groups[0]!.items} linkAs={FakeLink} />);
     expect(screen.getAllByTestId("fake")).toHaveLength(2);
+  });
+});
+
+describe("counts", () => {
+  it("says on a menu entry how many things need attention", () => {
+    const item = { ...groups[0]!.items[0]!, badge: { count: 2, label: "waiting" } };
+    render(<BottomNav items={[item, groups[0]!.items[1]!]} />);
+    expect(screen.getByRole("link", { name: "War, 2 waiting" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Defense" })).toBeInTheDocument();
+  });
+
+  it("shows nothing for zero and stops at 99", () => {
+    const { container, rerender } = render(<CountBadge count={0} label="new" />);
+    expect(container).toBeEmptyDOMElement();
+    rerender(<CountBadge count={120} label="new" />);
+    expect(screen.getByText("99+")).toBeInTheDocument();
   });
 });
 

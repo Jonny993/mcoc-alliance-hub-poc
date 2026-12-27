@@ -37,6 +37,7 @@ const groups: NavGroup[] = [
         label: "Members & invites",
         shortLabel: "Members",
         icon: Users,
+        badge: { count: 2, label: "waiting to be linked" },
       },
       { id: "stats", href: "#stats", label: "Stats", icon: ChartColumn },
     ],
@@ -54,7 +55,13 @@ const bottom: NavItem[] = [
   groups[0]!.items[1]!,
   groups[1]!.items[0]!,
   groups[0]!.items[2]!,
-  { id: "more", href: "#more", label: "More", icon: Ellipsis },
+  {
+    id: "more",
+    href: "#more",
+    label: "More",
+    icon: Ellipsis,
+    badge: { count: 2, label: "waiting" },
+  },
 ];
 
 const meta = { title: "Navigation/App shell", parameters: { layout: "fullscreen" } } satisfies Meta;

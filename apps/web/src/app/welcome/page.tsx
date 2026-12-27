@@ -8,6 +8,8 @@ import { hasDisabledPlayer } from "@/features/alliance/disabled-player";
 import { getViewer } from "@/features/auth/access";
 import { DeleteProfile } from "@/features/auth/delete-profile";
 import { UserMenu } from "@/features/auth/user-menu";
+import { getPushConfig } from "@/features/notifications/config";
+import { TellMeWhenIn } from "@/features/notifications/push-device";
 import { RefreshButton } from "@/features/shared/refresh-button";
 import { authEnabled } from "@/lib/auth";
 import { appLogoVariant } from "@/lib/brand";
@@ -39,6 +41,7 @@ export default async function WelcomePage() {
     : [];
   // A profile with a removed player is not a spare double: deleting it would lose the link.
   const keepsData = viewer.userId ? await hasDisabledPlayer(viewer.userId) : false;
+  const push = waiting.length > 0 ? await getPushConfig().catch(() => null) : null;
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col items-center justify-center gap-4 p-6 text-center">
       <Logo variant={appLogoVariant} size={56} />
@@ -59,6 +62,7 @@ export default async function WelcomePage() {
         )}
       </p>
       <RefreshButton label="Check again">Press here to refresh</RefreshButton>
+      {push?.publicKey && <TellMeWhenIn config={push} />}
       {authEnabled() && <UserMenu />}
       {authEnabled() && !keepsData && <DeleteProfile />}
     </main>

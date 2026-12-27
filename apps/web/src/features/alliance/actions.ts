@@ -13,6 +13,7 @@ import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { notifyAccepted } from "@/features/notifications/notify";
 import { db } from "@/lib/db";
 
 import { checkImportLimits, parseMembersCsv } from "./csv";
@@ -175,6 +176,9 @@ export async function addMember(_previous: ActionState, formData: FormData): Pro
       ok: false,
       message: `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members) or the alliance has ${MAX_ALLIANCE_MEMBERS}${accountId ? ", or the account is already linked" : ""}.`,
     };
+  }
+  if (accountId) {
+    notifyAccepted(Number(inserted.rows[0]!.id), (await getViewer()).userId);
   }
   revalidatePath("/", "layout");
   return { ok: true, message: `${inGameName} added.`, savedAt: Date.now() };

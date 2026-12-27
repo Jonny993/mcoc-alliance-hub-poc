@@ -41,6 +41,12 @@ const serverEnvSchema = z.object({
   TELEGRAM_CLIENT_SECRET: z.string().min(1).optional(),
   /** Comma-separated verified emails of the hub admins (Google or Discord accounts). */
   HUB_ADMIN_EMAILS: z.string().optional(),
+  /**
+   * Key pair of the push notifications (`web-push generate-vapid-keys`). Without both, or with a
+   * wrong one, push is off and the in-app list still works.
+   */
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
   /** Lets a production build outside Vercel run without sign-in (end-to-end tests). */
   LOCAL_OPEN_ACCESS: z.enum(["true", "false"]).optional(),
 });

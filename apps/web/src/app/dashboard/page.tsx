@@ -1,13 +1,16 @@
 import { Badge } from "@mcoc/ui/badge";
 import { Logo } from "@mcoc/ui/logo";
-import { Users } from "lucide-react";
+import { Button } from "@mcoc/ui/button";
+import { UserPlus, Users } from "lucide-react";
 import type { Metadata, Route } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getMyAlliances, getViewer, type MyAlliance } from "@/features/auth/access";
 import { EnterAllianceButton } from "@/features/alliance/enter-alliance-button";
 import { UserMenu } from "@/features/auth/user-menu";
 import { AddAlliance } from "@/features/dashboard/add-alliance";
+import { getWaitingByAlliance } from "@/features/notifications/queries";
 import { authEnabled } from "@/lib/auth";
 import { appLogoVariant } from "@/lib/brand";
 
@@ -34,6 +37,11 @@ export default async function DashboardPage() {
     const [only] = alliances;
     if (only && alliances.length === 1) redirect(`/${only.slug}/war` as Route);
   }
+
+  // Only where the viewer can link them to a player.
+  const waiting = await getWaitingByAlliance(
+    alliances.filter((alliance) => alliance.role !== "member").map((alliance) => alliance.id),
+  ).catch(() => new Map<number, number>());
 
   // The in-game name, when it is the same in every alliance the person plays in.
   const names = new Set(alliances.flatMap((alliance) => alliance.playsAs ?? []));
@@ -97,6 +105,13 @@ export default async function DashboardPage() {
                   </dd>
                 </div>
               </dl>
+              {waiting.has(alliance.id) && (
+                <Button asChild className="border-accent-ink self-start">
+                  <Link href={`/${alliance.slug}/members?tab=invites` as Route}>
+                    <UserPlus aria-hidden /> {waiting.get(alliance.id)} waiting to join
+                  </Link>
+                </Button>
+              )}
               <div className="border-line flex items-center justify-between gap-3 border-t pt-4">
                 <span className="text-small text-fg-muted flex items-center gap-1.5">
                   <Users aria-hidden className="size-4" /> {alliance.memberCount} members

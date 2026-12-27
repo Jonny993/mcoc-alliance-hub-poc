@@ -19,6 +19,7 @@ import { FormDialog } from "./form-dialog";
 import { GlobalMark } from "./global-mark";
 import { Input, NativeSelect, Textarea } from "./input";
 import { NavTabs } from "./nav-tabs";
+import { SwitchRow } from "./switch";
 
 const meta = { title: "Forms" } satisfies Meta;
 export default meta;
@@ -36,6 +37,20 @@ export const Fields: Story = {
         <option value="off">Off season</option>
       </NativeSelect>
       <Textarea aria-label="Notes" placeholder="Notes" />
+    </div>
+  ),
+};
+
+export const Switches: Story = {
+  render: () => (
+    <div className="divide-line max-w-md divide-y">
+      <SwitchRow
+        title="Attack plan"
+        description="An officer shares the plan of your battlegroup."
+        defaultChecked
+      />
+      <SwitchRow title="Join requests" />
+      <SwitchRow title="Not available" disabled />
     </div>
   ),
 };

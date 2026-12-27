@@ -153,7 +153,7 @@ Candidate improvements, to be prioritised after M6:
 - History and undo for plans and defenses
 - Suggested attack paths from rosters, counters and videos
 - Post-war statistics
-- PWA install and push notifications
+- PWA install (done, [#161](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/161)) and push notifications ([#230](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/230), [how they work](development/notifications.md))
 - Guided onboarding tour of the first steps, on the real screens ([#166](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/166))
 - Internationalisation: Italian next to English ([#164](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/164))
 
