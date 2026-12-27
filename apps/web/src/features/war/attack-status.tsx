@@ -82,7 +82,7 @@ export function AttackStatus({
       <p className="text-small text-fg-muted">
         {left === undefined ? (
           "The attack has ended."
-        ) : startedAt || confirmed ? (
+        ) : startedAt ? (
           <>
             Attack ends in <span className="text-fg font-semibold">{left}</span> ({at(endsAt, amPm)}
             )
@@ -91,11 +91,13 @@ export function AttackStatus({
           <>Attack not started · ends {at(endsAt, amPm)}</>
         )}
       </p>
-      {canEdit && !confirmed && left !== undefined && (
+      {canEdit && (!confirmed || !startedAt) && left !== undefined && (
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => setTyping(true)}>
-            <Timer aria-hidden /> Set time left
-          </Button>
+          {!confirmed && (
+            <Button size="sm" onClick={() => setTyping(true)}>
+              <Timer aria-hidden /> Set time left
+            </Button>
+          )}
           {!startedAt && (
             <Button
               size="sm"
