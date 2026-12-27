@@ -5,7 +5,8 @@ import {
   champions,
   rosterEntries,
   seasonDefenders,
-  seasonGlobals,
+  gameGlobals,
+  gamePeriods,
   seasons,
   type Season,
 } from "@mcoc/db/schema";
@@ -16,6 +17,7 @@ import { cookies } from "next/headers";
 import { BATTLEGROUP_COOKIE, pickBattlegroup } from "@/features/alliance/default-battlegroup";
 import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
+import { ensureCalendar } from "@/features/calendar/sync";
 import { mayPlan } from "@/features/auth/access-rules";
 import { getGroupChange, getDefenderSpots, getSeasonGroups } from "@/features/war/players";
 import { inGroups, movedWithoutDefense } from "@/features/war/rules";
@@ -53,8 +55,14 @@ export interface SeasonGlobals {
   defense?: GlobalView;
 }
 
-export async function getSeasonGlobals(seasonId: number): Promise<SeasonGlobals> {
-  const rows = await db().select().from(seasonGlobals).where(eq(seasonGlobals.seasonId, seasonId));
+/** Where a season of an alliance finds what every alliance shares. */
+export const samePeriod = and(
+  eq(gamePeriods.number, seasons.number),
+  eq(gamePeriods.kind, seasons.kind),
+);
+
+export async function getPeriodGlobals(periodId: number): Promise<SeasonGlobals> {
+  const rows = await db().select().from(gameGlobals).where(eq(gameGlobals.periodId, periodId));
   const result: SeasonGlobals = {};
   for (const row of rows) {
     result[row.side] = {
@@ -65,6 +73,22 @@ export async function getSeasonGlobals(seasonId: number): Promise<SeasonGlobals>
     };
   }
   return result;
+}
+
+/** The place of a season in the game calendar. */
+export async function getSeasonPeriod(seasonId: number) {
+  const [row] = await db()
+    .select({ id: gamePeriods.id, startsOn: gamePeriods.startsOn })
+    .from(seasons)
+    .innerJoin(gamePeriods, samePeriod)
+    .where(eq(seasons.id, seasonId))
+    .limit(1);
+  return row;
+}
+
+export async function getSeasonGlobals(seasonId: number): Promise<SeasonGlobals> {
+  const period = await getSeasonPeriod(seasonId);
+  return period ? getPeriodGlobals(period.id) : {};
 }
 
 /** Defenders of a season, all three battlegroups. */
@@ -272,6 +296,7 @@ export async function loadDefensePage(
   try {
     const overview = await getAlliance();
     if (!overview) return { kind: "no-alliance" };
+    await ensureCalendar(overview.alliance);
     const all = await getSeasons(overview.alliance.id);
     // The open season is the one to plan; the newest one otherwise.
     const season =

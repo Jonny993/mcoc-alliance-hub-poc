@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -48,6 +49,9 @@ export const alliances = pgTable(
     archivedAt: timestamp({ withTimezone: true }),
     /** The account that deleted it, when there was one. */
     archivedBy: text().references(() => users.id, { onDelete: "set null" }),
+    /** Whether the alliance enters the wars of a season and of an off season. */
+    playsSeason: boolean().notNull().default(true),
+    playsOffSeason: boolean().notNull().default(true),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

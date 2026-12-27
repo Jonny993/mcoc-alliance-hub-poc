@@ -42,6 +42,9 @@ export const updateWarSchema = z.object({
   opponent,
   opponentTag,
   result,
+  /** The time left in the game; both empty leave the end as it is. */
+  endsInHours: z.union([z.literal(""), z.coerce.number().int().min(0).max(48)]).default(""),
+  endsInMinutes: z.union([z.literal(""), z.coerce.number().int().min(0).max(59)]).default(""),
   bannedIds: idList.refine((ids) => ids.length <= MAX_WAR_BANS, {
     error: `The opposing alliance bans at most ${MAX_WAR_BANS} champions`,
   }),
@@ -56,7 +59,7 @@ export const reopenWarSchema = z.object({
 export const deleteWarSchema = z.object({ warId: id });
 
 export const tierSettingsSchema = z.object({
-  seasonId: id,
+  periodId: id,
   tier,
   fixedBanIds: idList,
   immuneIds: idList,
@@ -175,3 +178,15 @@ export const saveWarDefendersSchema = z.object({
         }),
     ),
 });
+
+export const startAttackSchema = z.object({ warId: id });
+
+/** The time left in the attack, as the game counts it down. */
+export const timeLeftSchema = z
+  .object({
+    warId: id,
+    hours: z.coerce.number().int().min(0).max(48),
+    minutes: z.coerce.number().int().min(0).max(59),
+  })
+  .refine((value) => value.hours + value.minutes > 0, "Type the time left as the game shows it.");
+export const recordResultSchema = z.object({ warId: id, result: z.enum(WAR_RESULTS) });

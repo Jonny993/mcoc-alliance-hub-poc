@@ -21,14 +21,9 @@ import { FormDialog } from "@mcoc/ui/form-dialog";
 import { Globe, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
 
-import {
-  removeGlobal,
-  saveGlobal,
-  deleteSeason,
-  startSeason,
-  updateSeason,
-  type DefenseActionState,
-} from "./actions";
+import { removeGlobal, saveGlobal } from "@/features/calendar/actions";
+
+import { deleteSeason, startSeason, updateSeason, type DefenseActionState } from "./actions";
 import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { Input, NativeSelect } from "@mcoc/ui/input";
 
@@ -224,7 +219,7 @@ export function SeasonSettings({ season, canEdit }: { season: SeasonView; canEdi
             <DialogBody>
               <input type="hidden" name="seasonId" value={season.id} />
               <DialogDescription>
-                Its defense and its globals are deleted with it. This cannot be undone.
+                Its defense and its wars are deleted with it. This cannot be undone.
                 {!season.closed &&
                   " It is the open season: the previous one becomes the open season again."}
               </DialogDescription>
@@ -279,7 +274,7 @@ export function StartSeason({
         title="Start a season"
         description={
           open
-            ? `${seasonLabel(open)} will be closed. The new one starts with its defense and globals, which you can change.`
+            ? `${seasonLabel(open)} will be closed. The new one starts with its defense.`
             : "The first season of the alliance: choose a season or an off season and set its number (for example the off season after 72)."
         }
         submitLabel="Start"
@@ -431,16 +426,16 @@ export function ChampionSetField({
   );
 }
 
-/** One global (attack or defense) of a season: shows it and lets an admin or officer set or remove it. */
+/** One global (attack or defense) of a period: shows it and lets the hub admin set or remove it. */
 export function GlobalEditor({
-  seasonId,
+  periodId,
   side,
   global,
   tags,
   catalog,
   canEdit,
 }: {
-  seasonId: number;
+  periodId: number;
   side: "attack" | "defense";
   global: GlobalView | undefined;
   /** Tags in the catalog, as suggestions. */
@@ -538,7 +533,7 @@ export function GlobalEditor({
         feedback={!saveShown.ok && <Feedback state={saveShown} />}
         onSubmit={(event) => submit(event, save)}
       >
-        <input type="hidden" name="seasonId" value={seasonId} />
+        <input type="hidden" name="periodId" value={periodId} />
         <input type="hidden" name="side" value={side} />
         <Field label="Name">
           <Input
@@ -580,7 +575,7 @@ export function GlobalEditor({
               <DialogTitle>Remove this global?</DialogTitle>
             </DialogHeader>
             <DialogBody>
-              <input type="hidden" name="seasonId" value={seasonId} />
+              <input type="hidden" name="periodId" value={periodId} />
               <input type="hidden" name="side" value={side} />
               <DialogDescription>
                 “{global?.name}” will be removed from this season.

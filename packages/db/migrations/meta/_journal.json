@@ -236,8 +236,29 @@
     {
       "idx": 34,
       "version": "7",
-      "when": 1798383915791,
-      "tag": "0034_archived_alliances",
+      "when": 1798378589769,
+      "tag": "0034_game_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798383354807,
+      "tag": "0035_attack_end_confirmed",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798383953275,
+      "tag": "0036_number_off_season_wars",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798384200616,
+      "tag": "0037_archived_alliances",
       "breakpoints": true
     }
   ]

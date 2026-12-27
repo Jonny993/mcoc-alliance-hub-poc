@@ -23,6 +23,10 @@ export interface WarView {
   result: WarResult | null;
   /** An officer opened it again after the next war had closed it. */
   reopened: boolean;
+  matchmakingAt: Date | null;
+  attackStartedAt: Date | null;
+  attackEndsAt: Date | null;
+  attackEndsConfirmed: boolean;
 }
 
 /** What a tier fixes for the season: champions banned in every war of the tier, and those immune. */

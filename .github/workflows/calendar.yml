@@ -1,0 +1,69 @@
+# Reads Kabam's Alliance War announcements into the game calendar every day. It opens
+# nothing: that is the workflow "Open wars" and the app itself. See docs/development/war-calendar.md.
+name: War calendar
+
+on:
+  schedule:
+    # 13:23 and 19:23 Pacific time in winter; announcements are published around 10:00.
+    - cron: "23 21 * * *"
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: war-calendar
+
+jobs:
+  sync:
+    name: Sync ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    environment: ${{ matrix.environment }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(vars.WEEKLY_REFRESH_PRODUCTION == 'true' && '[{"environment":"develop","ref":"develop"},{"environment":"production","ref":"main"}]' || '[{"environment":"develop","ref":"develop"}]') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Sync the war calendar
+        run: pnpm --filter @mcoc/game-data import:calendar
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+  report-failure:
+    name: Report failure
+    needs: sync
+    if: ${{ always() && contains(needs.sync.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="War calendar sync failed"
+          body="The war calendar could not be synced: ${RUN_URL}. Check the dates in Game settings."
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "Failed again: ${RUN_URL}"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi

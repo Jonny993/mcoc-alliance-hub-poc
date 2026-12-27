@@ -19,6 +19,9 @@ import {
   playerPlans,
   routeConflicts,
   teamFirst,
+  timeLeft,
+  timesFromRemaining,
+  warAwaitingResult,
   withTeamDraft,
 } from "./rules";
 import type { ChampionLite, WarNodeView } from "./types";
@@ -414,5 +417,33 @@ describe("movedWithoutDefense", () => {
   it("drops them once their five defenders are placed in the new group", () => {
     const placed = Array.from({ length: 5 }, () => ({ memberId: 1, battlegroup: 3 }));
     expect(movedWithoutDefense(members, now, before, placed)).toEqual([]);
+  });
+});
+
+describe("attack times", () => {
+  const now = new Date("2026-12-27T13:33:00Z");
+
+  it("counts down as the game does", () => {
+    expect(timeLeft(new Date("2026-12-27T18:15:00Z"), now)).toBe("4h 42m");
+    expect(timeLeft(now, now)).toBeUndefined();
+  });
+
+  it("takes the end from the time left in the game", () => {
+    expect(timesFromRemaining({ attackStartedAt: null }, 4, 42, now)).toEqual({
+      attackStartedAt: new Date("2026-12-25T22:15:00Z"),
+      attackEndsAt: new Date("2026-12-27T18:15:00Z"),
+    });
+  });
+
+  it("asks the result of the latest war that ended", () => {
+    const war = (number: number, result: string | null, ends: string) => ({
+      number,
+      result,
+      attackEndsAt: new Date(ends),
+    });
+    const over = war(2, null, "2026-12-27T10:00:00Z");
+    const next = war(3, null, "2026-12-28T10:00:00Z");
+    expect(warAwaitingResult([next, over], now)).toBe(over);
+    expect(warAwaitingResult([war(2, "won", "2026-12-27T10:00:00Z")], now)).toBeUndefined();
   });
 });
