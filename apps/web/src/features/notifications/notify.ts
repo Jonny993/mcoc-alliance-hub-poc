@@ -85,8 +85,11 @@ export async function notify(
   return written.rows.length;
 }
 
-/** The accounts that can link somebody to a player: officers of the alliance and hub admins. */
-async function whoCanLink(allianceId: number): Promise<string[]> {
+/**
+ * Who is told about a join request: the officers of the alliance. The hub admins too, but only
+ * where no officer has a linked account, so that somebody can still answer it.
+ */
+async function whoToAsk(allianceId: number): Promise<string[]> {
   const admins = (process.env.HUB_ADMIN_EMAILS ?? "")
     .split(",")
     .map((email) => email.trim().toLowerCase())
@@ -98,11 +101,12 @@ async function whoCanLink(allianceId: number): Promise<string[]> {
           sql`, `,
         )}))`
       : sql`false`;
+  const officers = sql`select m.user_id from ${allianceMembers} m
+    where m.alliance_id = ${allianceId} and m.user_id is not null
+      and m.role = 'officer' and m.disabled_at is null`;
   const rows = await db().execute<{ id: string }>(sql`
     select u.id from ${users} u
-    where ${isAdmin} or exists (select 1 from ${allianceMembers} m
-      where m.alliance_id = ${allianceId} and m.user_id = u.id
-        and m.role = 'officer' and m.disabled_at is null)
+    where u.id in (${officers}) or (${isAdmin} and not exists (${officers}))
   `);
   return rows.rows.map((row) => row.id);
 }
@@ -130,7 +134,7 @@ export function notifyJoinRequest(allianceId: number, userId: string) {
       .limit(1);
     if (!alliance) return;
     const message = joinRequestMessage(alliance.tag);
-    const to = (await whoCanLink(allianceId)).filter((id) => id !== userId);
+    const to = (await whoToAsk(allianceId)).filter((id) => id !== userId);
     await notify(
       {
         allianceId,
