@@ -46,6 +46,6 @@ pnpm --filter @mcoc/game-data assets:upload --only=tutorial/quick-fill-1.webp,tu
 ## First-run tour and help
 
 - **Landing.** `/<tag>` and the dashboard open the war plan, except for an account that has not seen the tour (flag `onboarding-tour`): it lands on the roster ([`landing.ts`](../../apps/web/src/features/guide/landing.ts)).
-- **Tour.** [`OnboardingTour`](../../apps/web/src/features/guide/onboarding-tour.tsx) uses [Driver.js](https://driverjs.com) (MIT) on the roster page: the navigation, the Add champion(s) button (only if the person can edit) and the "?". Closing or finishing it saves the flag. The Guide has a **Take the tour** button that opens `/<tag>/roster?tour=1`.
+- **Tour.** [`OnboardingTour`](../../apps/web/src/features/guide/onboarding-tour.tsx) uses [Driver.js](https://driverjs.com) (MIT) on the roster page: the navigation, the Add champion(s) button (only if the person can edit) and the "?". Closing or finishing it saves the flag. The Guide has a **Take the tour** button that opens `/<tag>/roster?tour=<number>` (a new number each time, so Back does not restart it).
 - **Empty roster.** The roster shows an **Upload your roster** button that opens the screenshot import.
 - **"?" on every screen.** `GuideHelp` puts a `HelpButton` beside the title of Roster, Defense, War plan and Champions. It links to `/guide?topic=<id>`, which opens that topic; the back arrow returns. A screen that gets a "?" needs a member topic with that id in `content.ts` (`topics.test.ts` checks it).

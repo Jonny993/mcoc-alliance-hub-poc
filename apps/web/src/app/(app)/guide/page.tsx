@@ -7,7 +7,7 @@ import { getAccess } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
 import { battleDeckSteps, quickFillSteps } from "@/features/guide/content";
 import { Guide } from "@/features/guide/guide";
-import { audienceFor } from "@/features/guide/topics";
+import { audienceFor, tourHref } from "@/features/guide/topics";
 import { ButtonLink } from "@/features/shared/button-link";
 import { tutorialImageUrls } from "@/lib/assets";
 
@@ -24,7 +24,7 @@ export default async function GuidePage({ searchParams }: PageProps<"/guide">) {
       <PageTitle
         actions={
           access && (
-            <ButtonLink size="sm" href={`/${access.slug}/roster?tour=1` as Route}>
+            <ButtonLink size="sm" href={tourHref(access.slug) as Route}>
               <Compass aria-hidden /> Take the tour
             </ButtonLink>
           )

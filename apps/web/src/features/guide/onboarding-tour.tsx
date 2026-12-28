@@ -2,7 +2,7 @@
 
 import { driver, type DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { markOnboardingTourSeen } from "./actions";
 import { TOUR_ENDED } from "./tour-events";
@@ -55,10 +55,29 @@ function steps(canEdit: boolean): DriveStep[] {
   return list;
 }
 
+const SHOWN = "mcoc-tour-shown";
+const ASKED = "mcoc-tour-asked";
+
 /** Starts the first-run tour on the page it is placed in, once per account (or when asked). */
-export function OnboardingTour({ canEdit, start }: { canEdit: boolean; start: boolean }) {
+export function OnboardingTour({
+  canEdit,
+  start: startAtLoad,
+}: {
+  canEdit: boolean;
+  start: boolean;
+}) {
+  // Kept as it was when the page opened: marking the tour as seen re-renders the page with false,
+  // which must not take the tour away.
+  const [start] = useState(startAtLoad);
   useEffect(() => {
-    if (!start) return;
+    // Asked for from the Guide (the address says so, read now: a cached page may carry old props)...
+    // Each request has its own value, so the same address shown again on Back does not count twice.
+    const request = new URLSearchParams(window.location.search).get("tour");
+    const asked = request !== null && window.sessionStorage.getItem(ASKED) !== request;
+    // ...or new here, and not already shown in this tab. A page the browser keeps and shows again
+    // on Back still says "new": the tab remembers.
+    const shown = window.sessionStorage.getItem(SHOWN) === "1";
+    if (!asked && (!start || shown)) return;
     const list = steps(canEdit);
     if (list.length === 0) return;
     const tour = driver({
@@ -85,7 +104,18 @@ export function OnboardingTour({ canEdit, start }: { canEdit: boolean; start: bo
     // After the first paint, so the elements are in place.
     // Marked at once so nothing else opens over it while it waits to start.
     document.documentElement.dataset.tour = "on";
-    const timer = window.setTimeout(() => tour.drive(), 400);
+    const timer = window.setTimeout(() => {
+      // Once started it counts as seen: leaving halfway (to the guide, say) and coming back must
+      // not restart it. The Guide has a button to see it again. The address loses ?tour for
+      // the same reason.
+      void markOnboardingTourSeen();
+      const url = new URL(window.location.href);
+      url.searchParams.delete("tour");
+      window.sessionStorage.setItem(SHOWN, "1");
+      if (request !== null) window.sessionStorage.setItem(ASKED, request);
+      window.history.replaceState(window.history.state, "", url);
+      tour.drive();
+    }, 400);
     return () => {
       window.clearTimeout(timer);
       if (tour.isActive()) tour.destroy();

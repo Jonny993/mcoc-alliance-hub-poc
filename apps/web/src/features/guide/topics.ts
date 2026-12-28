@@ -14,3 +14,8 @@ export function guideHref(topic: GuideTopicId): string {
 export function audienceFor(topic: string | undefined, own: GuideAudience): GuideAudience {
   return topic && memberOnly.includes(topic) ? "member" : own;
 }
+
+/** The roster with the tour: each request has its own number, so Back does not restart it. */
+export function tourHref(slug: string): string {
+  return `/${slug}/roster?tour=${Date.now()}`;
+}

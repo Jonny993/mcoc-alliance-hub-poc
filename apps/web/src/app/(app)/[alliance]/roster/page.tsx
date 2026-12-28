@@ -134,8 +134,8 @@ export default async function RosterPage({
       ? { memberName: member.inGameName, preview: await previewRosterDeletion(member.id) }
       : undefined;
   const tutorialSeen = canEdit && (await hasSeen(BATTLE_DECK_TUTORIAL));
-  // The tour starts by itself for somebody new, and when asked for from the Guide.
-  const tourWanted = searchValues.tour === "1" || !(await hasSeen(ONBOARDING_TOUR));
+  // The tour starts by itself for somebody new (and, read in the browser, when the Guide asks).
+  const tourWanted = !(await hasSeen(ONBOARDING_TOUR));
   const verifyCount = roster.filter(needsVerification).length;
   const prestige = playerPrestige(roster);
 
