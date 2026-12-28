@@ -224,33 +224,28 @@ export function MemberRow({
         <span aria-hidden className="bg-danger absolute inset-y-0 left-0 w-1" />
       )}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="text-body-strong text-fg truncate">{member.inGameName}</p>
-          {member.role !== "member" && (
-            <Badge tone="outline" className="shrink-0 md:hidden">
-              {roleLabels[member.role]}
+        <p className="text-body-strong text-fg truncate">{member.inGameName}</p>
+        <Feedback state={roleState} />
+      </div>
+      {/* Two fixed columns, so the role and the linked state line up on every row. */}
+      <div className="flex w-[62px] shrink-0 md:w-20">
+        {member.role !== "member" && <Badge tone="outline">{roleLabels[member.role]}</Badge>}
+      </div>
+      {canEdit && (
+        <div className="flex w-[86px] shrink-0 justify-end">
+          {member.userId ? (
+            <CircleCheck
+              aria-label="Linked"
+              role="img"
+              className="text-success size-[22px] shrink-0"
+            />
+          ) : (
+            <Badge tone="alert" className="h-6 shrink-0 px-2.5 text-[13px]">
+              <Unlink aria-hidden className="size-3.5" /> Unlinked
             </Badge>
           )}
         </div>
-        <Feedback state={roleState} />
-      </div>
-      {/* Same height on every row: a tick for who is linked, a solid chip (and a red edge) for who is not. */}
-      {canEdit &&
-        (member.userId ? (
-          <CircleCheck
-            aria-label="Linked"
-            role="img"
-            className="text-success size-[22px] shrink-0"
-          />
-        ) : (
-          <Badge tone="alert" className="h-6 shrink-0 px-2.5 text-[13px]">
-            <Unlink aria-hidden className="size-3.5" /> Not linked
-          </Badge>
-        ))}
-      {/* Tablet and up: role in a fixed column so every row lines up. */}
-      <div className="hidden w-20 shrink-0 md:flex">
-        {member.role !== "member" && <Badge tone="outline">{roleLabels[member.role]}</Badge>}
-      </div>
+      )}
       {canEdit && (
         <div className="ml-auto flex items-center gap-1">
           {/* Phone: change the role in the edit modal; the shortcut needs the room of a tablet. */}
