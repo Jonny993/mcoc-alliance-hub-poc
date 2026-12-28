@@ -16,6 +16,7 @@ import {
 import { NativeSelect } from "@mcoc/ui/input";
 import { SwitchRow } from "@mcoc/ui/switch";
 import { Copy } from "lucide-react";
+import { toast } from "@mcoc/ui/toast";
 import { useActionState, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { copyPlayersToAlliance, previewCopy, type ActionState, type CopyPreview } from "./actions";
@@ -83,7 +84,10 @@ function CopyForm({
   const [state, action, pending] = useActionState(
     async (previous: ActionState, formData: FormData) => {
       const result = await copyPlayersToAlliance(previous, formData);
-      if (result.ok) onDone();
+      if (result.ok) {
+        toast.success(result.message ?? "Done");
+        onDone();
+      }
       return result;
     },
     initial,
