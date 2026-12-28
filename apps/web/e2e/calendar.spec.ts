@@ -2,8 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("game settings hold the calendar every alliance follows", async ({ page }) => {
   await page.goto("/commons/game-settings");
+  // The route announcer is also an alert once it has text, so take the first match.
   await expect(
-    page.getByRole("heading", { name: "War calendar" }).or(page.getByRole("alert")),
+    page.getByRole("heading", { name: "War calendar" }).or(page.getByRole("alert")).first(),
   ).toBeVisible();
 });
 
