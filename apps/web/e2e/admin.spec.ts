@@ -27,7 +27,7 @@ test("the members template is downloadable", async ({ request }) => {
   const response = await request.get("/e2e/admin/template.csv");
   expect(response.ok()).toBe(true);
   expect(response.headers()["content-disposition"]).toContain("attachment");
-  expect(await response.text()).toContain("in_game_name,telegram_name,battlegroup,role");
+  expect(await response.text()).toContain("in_game_name,battlegroup,role");
 });
 
 test("the members export is closed to people who are not the admin", async ({ request }) => {
