@@ -3,6 +3,7 @@
 import type { NotificationKind } from "@mcoc/db/schema";
 import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
+import { Notice } from "@mcoc/ui/notice";
 import { ListRow } from "@mcoc/ui/list-row";
 import { cn } from "@mcoc/ui/lib/cn";
 import {
@@ -52,7 +53,14 @@ export interface NotificationEntry {
  * What is still to read, then the rest. Opening a notification reads it. One that is over, or that
  * the person already dealt with, is never unread.
  */
-export function NotificationList({ entries }: { entries: NotificationEntry[] }) {
+export function NotificationList({
+  entries,
+  empty,
+}: {
+  entries: NotificationEntry[];
+  /** Said when there is nothing left, also after the last one was deleted. */
+  empty: string;
+}) {
   const router = useRouter();
   const { setUnread } = useNoticeCounts();
   // Read here, before the server says so.
@@ -108,6 +116,7 @@ export function NotificationList({ entries }: { entries: NotificationEntry[] }) 
     markRead({ id: entry.id }).catch(() => {});
   };
 
+  if (shown.length === 0) return <Notice>{empty}</Notice>;
   return (
     <>
       {unread.length > 0 && (

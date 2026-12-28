@@ -22,6 +22,9 @@ export default async function NotificationsPage() {
   });
   const now = new Date();
   const newest = list?.[0];
+  const empty = viewer.userId
+    ? "Nothing yet. Join requests and the plans your officers share arrive here."
+    : "Sign in to receive notifications.";
   return (
     <div className="page-container">
       <PageTitle
@@ -47,15 +50,12 @@ export default async function NotificationsPage() {
           The notifications are not available right now. Try again in a moment.
         </Notice>
       ) : !newest ? (
-        <Notice>
-          {viewer.userId
-            ? "Nothing yet. Join requests and the plans your officers share arrive here."
-            : "Sign in to receive notifications."}
-        </Notice>
+        <Notice>{empty}</Notice>
       ) : (
         <NotificationList
           // New rows start from what the server says.
           key={newest.id}
+          empty={empty}
           entries={list.map(({ createdAt, readAt, ...entry }) => ({
             ...entry,
             when: timeAgo(createdAt, now),
