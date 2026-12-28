@@ -13,6 +13,8 @@ export const badgeVariants = cva(
         outline: "border border-accent-ink text-accent-ink",
         accent: "bg-accent-soft text-accent-ink",
         danger: "border border-danger text-danger",
+        /** A problem that needs somebody to act: a solid chip that stands out in a list. */
+        alert: "bg-danger text-bg",
       },
     },
     defaultVariants: { tone: "neutral" },

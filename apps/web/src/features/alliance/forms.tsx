@@ -17,7 +17,17 @@ import {
 } from "@mcoc/ui/dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
 import { RowActions } from "@mcoc/ui/row-actions";
-import { CirclePlus, Copy, Link2, Pencil, Plus, Trash2, Unlink, UserCheck } from "lucide-react";
+import {
+  CirclePlus,
+  CircleCheck,
+  Copy,
+  Link2,
+  Pencil,
+  Plus,
+  Trash2,
+  Unlink,
+  UserCheck,
+} from "lucide-react";
 import { useActionState, useState } from "react";
 
 import {
@@ -209,8 +219,11 @@ export function MemberRow({
   const [roleState, changeRole, changingRole] = useActionState(setMemberRole, initial);
 
   return (
-    <li className="border-line flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 md:flex-nowrap">
-      <div className="min-w-0 flex-auto md:flex-1">
+    <li className="border-line relative flex min-h-14 items-center gap-x-3 border-t px-4 py-2">
+      {canEdit && !member.userId && (
+        <span aria-hidden className="bg-danger absolute inset-y-0 left-0 w-1" />
+      )}
+      <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="text-body-strong text-fg truncate">{member.inGameName}</p>
           {member.role !== "member" && (
@@ -219,22 +232,21 @@ export function MemberRow({
             </Badge>
           )}
         </div>
-        {canEdit && (
-          <p className="text-small flex items-center">
-            {/* The words say it; the icon and the tone make it easy to spot in a long list. */}
-            {member.userId ? (
-              <Badge tone="accent">
-                <Link2 aria-hidden className="size-3" /> Linked
-              </Badge>
-            ) : (
-              <Badge tone="danger">
-                <Unlink aria-hidden className="size-3" /> Not linked
-              </Badge>
-            )}
-          </p>
-        )}
         <Feedback state={roleState} />
       </div>
+      {/* Same height on every row: a tick for who is linked, a solid chip (and a red edge) for who is not. */}
+      {canEdit &&
+        (member.userId ? (
+          <CircleCheck
+            aria-label="Linked"
+            role="img"
+            className="text-success size-[22px] shrink-0"
+          />
+        ) : (
+          <Badge tone="alert" className="h-6 shrink-0 px-2.5 text-[13px]">
+            <Unlink aria-hidden className="size-3.5" /> Not linked
+          </Badge>
+        ))}
       {/* Tablet and up: role in a fixed column so every row lines up. */}
       <div className="hidden w-20 shrink-0 md:flex">
         {member.role !== "member" && <Badge tone="outline">{roleLabels[member.role]}</Badge>}
