@@ -42,8 +42,35 @@ describe("classifyCopy", () => {
     });
   });
 
-  it("leaves out a name taken by somebody else, removed or not, ignoring case", () => {
-    expect(classifyCopy(source(), [target({ inGameName: "ALPHA", disabled: true })])).toEqual({
+  it("brings back a removed player with the same name and no account", () => {
+    const removed = target({ id: 9, inGameName: "ALPHA", disabled: true });
+    for (const userId of [null, "u1"]) {
+      expect(classifyCopy(source({ userId }), [removed])).toEqual({
+        kind: "reactivate",
+        targetId: 9,
+      });
+    }
+  });
+
+  it("prefers the removed player with the same account over one with the same name", () => {
+    const byName = target({ id: 9, inGameName: "Alpha", disabled: true });
+    const byAccount = target({ id: 8, inGameName: "Old name", userId: "u1", disabled: true });
+    expect(classifyCopy(source(), [byName, byAccount])).toEqual({
+      kind: "reactivate",
+      targetId: 8,
+    });
+  });
+
+  it("blocks a removed player with the same name but another account", () => {
+    const removed = target({ inGameName: "alpha", userId: "u2", disabled: true });
+    expect(classifyCopy(source(), [removed])).toEqual({
+      kind: "skip",
+      reason: "A removed player there has this name",
+    });
+  });
+
+  it("blocks an active player with the same name", () => {
+    expect(classifyCopy(source(), [target({ inGameName: "ALPHA" })])).toEqual({
       kind: "skip",
       reason: "Name already taken there",
     });

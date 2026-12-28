@@ -59,8 +59,8 @@ export interface CopyChoice {
 
 /**
  * Copies the chosen active players of `fromId` into `toId`, each into the battlegroup chosen for
- * them: name, role, roster and account link. A player whose account is a removed
- * player of the destination comes back there instead, and the roster they had is replaced. Returns
+ * them: name, role, roster and account link. A player who is a removed player of the
+ * destination (same account, or same name with no account) comes back there instead, and the roster they had is replaced. Returns
  * how many players were copied; 0 when a rule failed and nothing was changed.
  */
 export async function copyPlayers(input: {
@@ -86,12 +86,14 @@ export async function copyPlayers(input: {
     active as (
       select battlegroup from ${m} where alliance_id = ${toId} and disabled_at is null
     ),
-    -- a removed player of the destination with the same account
+    -- a removed player of the destination: the same account, else the same name with no account
     back as (
-      select s.id as src_id, t.id as target_id
+      select distinct on (s.id) s.id as src_id, t.id as target_id
       from src s join ${m} t
         on t.alliance_id = ${toId} and t.disabled_at is not null
-        and s.user_id is not null and t.user_id = s.user_id
+        and ((s.user_id is not null and t.user_id = s.user_id)
+          or (t.user_id is null and lower(t.in_game_name) = lower(s.in_game_name)))
+      order by s.id, (t.user_id is not null) desc
     ),
     ok as (
       select (select count(*) from src) = ${choices.length}
@@ -110,7 +112,8 @@ export async function copyPlayers(input: {
     ),
     revived as (
       update ${m} t
-      set disabled_at = null, disabled_by = null, telegram_name = s.telegram_name, role = s.role,
+      set disabled_at = null, disabled_by = null, user_id = coalesce(s.user_id, t.user_id),
+          telegram_name = s.telegram_name, role = s.role,
           officer_appointed_by = case when s.role = 'officer' then ${byUserId}::text end,
           battlegroup = s.bg, updated_at = now()
       from src s join back b on b.src_id = s.id

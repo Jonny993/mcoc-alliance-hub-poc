@@ -23,7 +23,7 @@ export interface CopyTarget {
 
 export type CopyVerdict =
   | { kind: "new" }
-  /** The same account was removed from the destination: that player comes back with the roster. */
+  /** The same account, or the same name with no account, was removed from the destination: that player comes back with the roster. */
   | { kind: "reactivate"; targetId: number }
   | { kind: "skip"; reason: string };
 
@@ -36,9 +36,22 @@ export function classifyCopy(source: CopySource, targets: readonly CopyTarget[])
       ? { kind: "reactivate", targetId: sameAccount.id }
       : { kind: "skip", reason: "Already in this alliance" };
   }
+  const sameNameRemoved = targets.find(
+    (t) =>
+      t.disabled &&
+      t.userId === null &&
+      t.inGameName.toLowerCase() === source.inGameName.toLowerCase(),
+  );
+  if (sameNameRemoved) return { kind: "reactivate", targetId: sameNameRemoved.id };
   const name = source.inGameName.toLowerCase();
-  if (targets.some((t) => t.inGameName.toLowerCase() === name)) {
-    return { kind: "skip", reason: "Name already taken there" };
+  const sameName = targets.find((t) => t.inGameName.toLowerCase() === name);
+  if (sameName) {
+    return {
+      kind: "skip",
+      reason: sameName.disabled
+        ? "A removed player there has this name"
+        : "Name already taken there",
+    };
   }
   return { kind: "new" };
 }
