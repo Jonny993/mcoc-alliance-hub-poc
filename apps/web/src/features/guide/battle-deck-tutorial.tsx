@@ -32,7 +32,7 @@ export function battleDeckGuideSteps(imageUrls: Readonly<Record<string, string>>
   });
 }
 
-/** How to take Battle Deck screenshots, one step at a time. */
+/** How to take Battlegrounds Deck screenshots, one step at a time. */
 export function BattleDeckTutorial({
   imageUrls,
   onDone,

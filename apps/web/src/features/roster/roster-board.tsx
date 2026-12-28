@@ -53,7 +53,7 @@ export function RosterBoard({
   deletion,
 }: {
   ascensionLimits: AscensionLimits;
-  /** The Battle Deck tutorial: whether it was already dismissed, and its pictures. */
+  /** The Battlegrounds Deck tutorial: whether it was already dismissed, and its pictures. */
   tutorial: { seen: boolean; imageUrls: Record<string, string> };
   memberId: number;
   /** Entries to show (after filters), already sorted. */
@@ -119,7 +119,7 @@ export function RosterBoard({
                   <Pencil aria-hidden size={16} /> Add one by hand
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setImporting(true)}>
-                  <ImagePlus aria-hidden size={16} /> Import Battle Deck screenshots
+                  <ImagePlus aria-hidden size={16} /> Import Battlegrounds Deck screenshots
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -132,7 +132,7 @@ export function RosterBoard({
           <div className="rounded-card border-line bg-surface flex flex-col items-center gap-3 border p-6 text-center">
             <h2 className="heading text-fg text-lg font-bold">Your roster is empty</h2>
             <p className="text-body text-fg-muted max-w-prose">
-              Upload screenshots of your Battle Deck and the champions are filled in for you.
+              Upload screenshots of your Battlegrounds Deck and the champions are filled in for you.
               Officers use your roster to plan the defense and the war.
             </p>
             <Button variant="primary" size="lg" onClick={() => setImporting(true)}>

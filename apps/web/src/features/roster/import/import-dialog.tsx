@@ -291,7 +291,7 @@ function ReviewRowView({
 }
 
 /**
- * Import champions from screenshots of the in-game Battle Deck. The screenshots are read in the browser
+ * Import champions from screenshots of the in-game Battlegrounds Deck. The screenshots are read in the browser
  * (nothing is uploaded or stored); the result is shown for review and only saved once confirmed.
  */
 export function ImportDialog({
@@ -396,7 +396,7 @@ export function ImportDialog({
         setStep({
           kind: "pick",
           error:
-            "No champion cards were found. Use screenshots of the Battle Deck or My Champions screen (the grid of champion cards).",
+            "No champion cards were found. Use screenshots of the Battlegrounds Deck or My Champions screen (the grid of champion cards).",
         });
         return;
       }
@@ -459,7 +459,7 @@ export function ImportDialog({
       >
         <DialogHeader>
           <div className="flex items-start gap-2">
-            <DialogTitle>Import your Battle Deck</DialogTitle>
+            <DialogTitle>Import your Battlegrounds Deck</DialogTitle>
             {step.kind === "pick" && !showingTutorial && (
               <Button
                 size="icon"
@@ -491,10 +491,10 @@ export function ImportDialog({
           <>
             <DialogBody>
               <DialogDescription>
-                Pick the screenshots of your Battle Deck (in the game: Battlegrounds). Overlapping
-                screenshots are fine: duplicates are merged, and the same champion at different
-                rarities is kept as separate entries. Screenshots of My Champions work too, but they
-                do not show rank and signature, so those are marked to verify.
+                Pick the screenshots of your Battlegrounds Deck. Overlapping screenshots are fine:
+                duplicates are merged, and the same champion at different rarities is kept as
+                separate entries. Screenshots of My Champions work too, but they do not show rank
+                and signature, so those are marked to verify.
               </DialogDescription>
               <p className="text-small text-fg-muted">
                 Screenshots are read in your browser. They are not uploaded and not stored.

@@ -30,7 +30,7 @@ export function Guide({
   const tutorials: Record<GuideAudience, { id: string; title: string; steps: GuideStep[] }> = {
     member: {
       id: "battle-deck",
-      title: "Take Battle Deck screenshots",
+      title: "Take Battlegrounds Deck screenshots",
       steps: battleDeckGuideSteps(imageUrls),
     },
     officer: {

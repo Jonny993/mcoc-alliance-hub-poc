@@ -4,7 +4,7 @@
 
 `/guide` shows the first steps in the app, in two tabs: **Member** and **Officer** (officers and the hub admin start on the second). It is for people accepted in at least one alliance: everybody else is sent to the waiting page. On a phone it is under **More**.
 
-The Member tab also explains how to turn [notifications](notifications.md) on and holds the steps of the Battle Deck tutorial; the Officer tab holds the steps of the quick fill guide. They are the same steps, pictures included, as where they open by themselves.
+The Member tab also explains how to turn [notifications](notifications.md) on and holds the steps of the Battlegrounds Deck tutorial; the Officer tab holds the steps of the quick fill guide. They are the same steps, pictures included, as where they open by themselves.
 
 All the copy is in `apps/web/src/features/guide/content.ts`, apart from the components, so that a second language only needs a second file ([#164](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/164)). Update it when a screen it describes changes.
 
@@ -12,7 +12,7 @@ All the copy is in `apps/web/src/features/guide/content.ts`, apart from the comp
 
 The war quick fill (officers only) opens with a five-step guide the first time. **Ok, I know how** on the last step saves `quick-fill-guide` in `user_flags` (a cookie in local open mode), and the **?** button next to the node count opens it again. Six steps show a crop of the war map with the walking order (the arrows on the first four are drawn by the app over the picture); the list in step 2 is the fallback when a picture is missing. The copy is `quickFillSteps` in `content.ts`; change it when the order or the screen changes.
 
-## Battle Deck tutorial
+## Battlegrounds Deck tutorial
 
 The screenshot import shows it first. **Ok, I know how** on the last step saves `battle-deck-tutorial` in `user_flags`, one row per account, so it does not come back on any device; the **?** button of the import opens it again. In local open mode there is no account and a cookie is used instead.
 
@@ -26,7 +26,7 @@ The pictures are screenshots of the game, so they are never committed. They live
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `game-fight.webp`                                               | Fight! on the home screen                                                                       |
 | `game-battlegrounds.webp`                                       | The Battlegrounds card                                                                          |
-| `game-battle-deck.webp`                                         | The Battle Deck tile                                                                            |
+| `game-battle-deck.webp`                                         | The Battlegrounds Deck tile                                                                     |
 | `battle-deck-empty.webp`                                        | The bottom bar with 0 drafted                                                                   |
 | `battle-deck-scroll.webp`                                       | Two screenshots that share one row                                                              |
 | `quick-fill-1.webp` to `quick-fill-5.webp`, `quick-fill-7.webp` | War map crops of the quick fill guide: nodes 1-9, 18-10, 19-27, 36-28, the islands, the diamond |

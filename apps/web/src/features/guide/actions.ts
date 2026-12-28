@@ -18,7 +18,7 @@ async function markSeen(flag: string): Promise<void> {
   await db().insert(userFlags).values({ userId: viewer.userId, flag }).onConflictDoNothing();
 }
 
-/** "Ok, I know how": do not show the Battle Deck tutorial to this account again. */
+/** "Ok, I know how": do not show the Battlegrounds Deck tutorial to this account again. */
 export async function markBattleDeckTutorialSeen(): Promise<void> {
   await markSeen(BATTLE_DECK_TUTORIAL);
 }

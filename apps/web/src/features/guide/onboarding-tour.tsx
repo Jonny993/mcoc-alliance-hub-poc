@@ -36,7 +36,7 @@ function steps(canEdit: boolean): DriveStep[] {
       popover: {
         title: "Start with your roster",
         description:
-          "Tap here, then Import Battle Deck screenshots. Your officers plan the war with it.",
+          "Tap here, then Import Battlegrounds Deck screenshots. Your officers plan the war with it.",
         side: "bottom",
       },
     });

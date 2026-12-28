@@ -1,5 +1,5 @@
 /**
- * All the copy of the guide and of the Battle Deck tutorial, kept apart from the components so a
+ * All the copy of the guide and of the Battlegrounds Deck tutorial, kept apart from the components so a
  * second language only needs a second file (see the i18n issue, #164).
  */
 
@@ -91,8 +91,8 @@ export const guideTopics: Record<GuideAudience, readonly GuideTopic[]> = {
       title: "Keep your roster up to date",
       steps: [
         {
-          title: "Import your Battle Deck",
-          body: "Tap Roster in the bar at the bottom, then Add champion(s) at the top right, then Import Battle Deck screenshots. The first time, a short tutorial shows how to take them.",
+          title: "Import your Battlegrounds Deck",
+          body: "Tap Roster in the bar at the bottom, then Add champion(s) at the top right, then Import Battlegrounds Deck screenshots. The first time, a short tutorial shows how to take them.",
         },
         {
           title: "Or add one by hand",
@@ -240,8 +240,8 @@ export const battleDeckSteps: readonly (GuideText & { image?: string; warning?: 
     image: "game-battlegrounds",
   },
   {
-    title: "Open your Battle Deck",
-    body: "Tap the Battle Deck tile.",
+    title: "Open your Battlegrounds Deck",
+    body: "Tap the Battlegrounds Deck tile.",
     image: "game-battle-deck",
   },
   {
