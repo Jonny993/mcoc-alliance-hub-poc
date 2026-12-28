@@ -3,6 +3,7 @@
 import type { NotificationKind } from "@mcoc/db/schema";
 import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
+import { Notice } from "@mcoc/ui/notice";
 import { ListRow } from "@mcoc/ui/list-row";
 import { cn } from "@mcoc/ui/lib/cn";
 import {
@@ -12,6 +13,7 @@ import {
   DoorOpen,
   Map,
   Shield,
+  Trash2,
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
@@ -20,8 +22,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { markRead } from "./actions";
-import { expiredLabel } from "./messages";
+import { markRead, removeNotification } from "./actions";
+import { expiredLabel, handledBody, HANDLED_LABEL } from "./messages";
 import { useNoticeCounts } from "./notice-counts";
 
 const icons: Record<NotificationKind, LucideIcon> = {
@@ -43,20 +45,33 @@ export interface NotificationEntry {
   read: boolean;
   /** What it was about is over: it cannot be opened. */
   expired: boolean;
+  /** The person acted on it, but it still opens (the attack question, to change the answer). */
+  handled: boolean;
 }
 
 /**
- * What is still to read, then the rest. Opening a notification reads it. One that is over is never
- * unread: nobody can act on it any more.
+ * What is still to read, then the rest. Opening a notification reads it. One that is over, or that
+ * the person already dealt with, is never unread.
  */
-export function NotificationList({ entries }: { entries: NotificationEntry[] }) {
+export function NotificationList({
+  entries,
+  empty,
+}: {
+  entries: NotificationEntry[];
+  /** Said when there is nothing left, also after the last one was deleted. */
+  empty: string;
+}) {
   const router = useRouter();
   const { setUnread } = useNoticeCounts();
   // Read here, before the server says so.
   const [readNow, setReadNow] = useState<ReadonlySet<number>>(new Set());
-  const isRead = (entry: NotificationEntry) => entry.read || entry.expired || readNow.has(entry.id);
-  const unread = entries.filter((entry) => !isRead(entry));
-  const read = entries.filter(isRead);
+  const isRead = (entry: NotificationEntry) =>
+    entry.read || entry.expired || entry.handled || readNow.has(entry.id);
+  // Deleted here, before the server says so.
+  const [removedNow, setRemovedNow] = useState<ReadonlySet<number>>(new Set());
+  const shown = entries.filter((entry) => !removedNow.has(entry.id));
+  const unread = shown.filter((entry) => !isRead(entry));
+  const read = shown.filter(isRead);
 
   useEffect(() => {
     // A push that arrives while the list is open.
@@ -75,6 +90,25 @@ export function NotificationList({ entries }: { entries: NotificationEntry[] }) 
       () => setReadNow(before),
     );
   };
+  // Gone for good, with no way back. If the server fails, the row comes back.
+  const remove = (entry: NotificationEntry) => {
+    if (!isRead(entry)) setUnread(unread.length - 1);
+    setRemovedNow((now) => new Set(now).add(entry.id));
+    removeNotification(entry.id).then(
+      (done) => {
+        if (!done) restore(entry);
+      },
+      () => restore(entry),
+    );
+  };
+  const restore = (entry: NotificationEntry) => {
+    setRemovedNow((now) => {
+      const next = new Set(now);
+      next.delete(entry.id);
+      return next;
+    });
+    if (!isRead(entry)) setUnread(unread.length);
+  };
   const open = (entry: NotificationEntry) => {
     if (isRead(entry)) return;
     setUnread(unread.length - 1);
@@ -82,6 +116,7 @@ export function NotificationList({ entries }: { entries: NotificationEntry[] }) 
     markRead({ id: entry.id }).catch(() => {});
   };
 
+  if (shown.length === 0) return <Notice>{empty}</Notice>;
   return (
     <>
       {unread.length > 0 && (
@@ -94,14 +129,20 @@ export function NotificationList({ entries }: { entries: NotificationEntry[] }) 
           }
         >
           {unread.map((entry) => (
-            <Row key={entry.id} entry={entry} unread onOpen={() => open(entry)} />
+            <Row
+              key={entry.id}
+              entry={entry}
+              unread
+              onOpen={() => open(entry)}
+              onRemove={() => remove(entry)}
+            />
           ))}
         </Section>
       )}
       {read.length > 0 && (
         <Section title="Read">
           {read.map((entry) => (
-            <Row key={entry.id} entry={entry} />
+            <Row key={entry.id} entry={entry} onRemove={() => remove(entry)} />
           ))}
         </Section>
       )}
@@ -133,16 +174,20 @@ function Row({
   entry,
   unread = false,
   onOpen,
+  onRemove,
 }: {
   entry: NotificationEntry;
   unread?: boolean;
   onOpen?: () => void;
+  onRemove: () => void;
 }) {
   const Icon = icons[entry.kind] ?? UserPlus;
   return (
     <ListRow
       aria-disabled={entry.expired || undefined}
-      className={cn("relative px-4 last:border-b-0", !entry.expired && "hover:bg-surface-2")}
+      onSwipeRemove={onRemove}
+      className="last:border-b-0"
+      contentClassName={cn("px-4", !entry.expired && "hover:bg-surface-2")}
       leading={
         <span className="bg-surface-2 border-line flex size-10 shrink-0 items-center justify-center rounded-md border">
           <Icon
@@ -168,17 +213,38 @@ function Row({
       }
       meta={
         <>
-          <span className="basis-full">{entry.body}</span>
+          <span className="basis-full">
+            {entry.handled && !entry.expired ? handledBody(entry.kind, entry.body) : entry.body}
+          </span>
           <span className="text-caption">{entry.when}</span>
         </>
       }
       trailing={
-        entry.expired ? (
-          <Badge>{expiredLabel(entry.kind)}</Badge>
-        ) : (
-          <ChevronRight aria-hidden className="size-4" />
-        )
+        <>
+          <TrailingState entry={entry} />
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={`Delete ${entry.title}`}
+            title="Delete"
+            onClick={onRemove}
+            // Above the link that covers the row. Phones swipe instead.
+            className="relative z-10 hidden md:inline-flex"
+          >
+            <Trash2 aria-hidden />
+          </Button>
+        </>
       }
     />
+  );
+}
+
+function TrailingState({ entry }: { entry: NotificationEntry }) {
+  if (entry.expired) return <Badge>{expiredLabel(entry.kind)}</Badge>;
+  return (
+    <>
+      {entry.handled && <Badge>{HANDLED_LABEL}</Badge>}
+      <ChevronRight aria-hidden className="size-4" />
+    </>
   );
 }
