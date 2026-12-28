@@ -35,7 +35,7 @@ export function LoginOptions({
   const [trouble, setTrouble] = useState<LoginProvider | "unknown" | null>(
     failed ? (failed.provider ?? "unknown") : null,
   );
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
 
   // Coming back to this tab after a trip to another app: when nobody is signed in, the sign-in
   // did not reach this tab (typically a private window). A sign-in that did work moves on instead,
@@ -87,31 +87,41 @@ export function LoginOptions({
   return (
     <div className="flex flex-col gap-3">
       {trouble && (
-        <div role="alert" className="flex flex-col gap-2">
-          <Notice tone="danger">
+        <Notice tone="danger" role="alert" data-sign-in-trouble className="flex flex-col gap-3">
+          <p>
             {lineTrouble
               ? "Private window? Open this page in a normal tab and LINE sign-in will work."
               : "Sign-in didn't complete. If you're in a private window, open this page in a normal browser tab and try again."}
-          </Notice>
+          </p>
           <Button
             variant="primary"
             size="lg"
             className="w-full"
-            onClick={async () => setCopied(await copyText(cleanLink(window.location.href)))}
+            onClick={async () =>
+              setCopied((await copyText(cleanLink(window.location.href))) ? "done" : "failed")
+            }
           >
-            {copied ? "Link copied" : "Copy link"}
+            {copied === "done"
+              ? "Link copied: paste it in a normal tab"
+              : copied === "failed"
+                ? "Could not copy: copy the address above"
+                : "Copy link"}
           </Button>
           {lineTrouble && (
             <Button
-              variant="ghost"
-              className="w-full"
+              variant="secondary"
+              size="lg"
+              className="relative w-full"
               disabled={pending !== null}
               onClick={() => void signIn("line", "line", true)}
             >
-              Or sign in with LINE here (email and password)
+              <span className="absolute left-4 flex size-5 [&>svg]:size-5">
+                {providerIcons.line}
+              </span>
+              Use LINE email and password
             </Button>
           )}
-        </div>
+        </Notice>
       )}
       {providerOptions
         .filter((option) => providers.includes(option.id))
