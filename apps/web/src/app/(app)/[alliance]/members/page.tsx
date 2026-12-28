@@ -90,7 +90,15 @@ export default async function MembersPage({
         ? "disabled"
         : "players";
   const battlegroup = BATTLEGROUPS.find((bg) => String(bg) === query.bg) ?? 1;
-  const inGroup = members.filter((member) => member.battlegroup === battlegroup);
+  // Officers first, then linked players before the ones nobody is linked to, then by name.
+  const inGroup = members
+    .filter((member) => member.battlegroup === battlegroup)
+    .sort(
+      (a, b) =>
+        Number(b.role !== "member") - Number(a.role !== "member") ||
+        Number(b.userId !== null) - Number(a.userId !== null) ||
+        a.inGameName.localeCompare(b.inGameName, undefined, { sensitivity: "base" }),
+    );
   const full = counts[battlegroup] >= MEMBERS_PER_BATTLEGROUP;
   const path = `/${slug}/members`;
 
@@ -153,15 +161,17 @@ export default async function MembersPage({
           </nav>
           {canEdit && (
             <div className="flex items-center justify-between gap-2">
-              <ImportExportDialog
-                allianceId={alliance.id}
-                canEdit={canEdit}
-                hasMembers={members.length > 0}
-                full={members.length >= MAX_ALLIANCE_MEMBERS}
-              />
-              {copyDestinations.length > 0 && (
-                <CopyPlayersButton members={members} destinations={copyDestinations} />
-              )}
+              <div className="flex items-center gap-2">
+                <ImportExportDialog
+                  allianceId={alliance.id}
+                  canEdit={canEdit}
+                  hasMembers={members.length > 0}
+                  full={members.length >= MAX_ALLIANCE_MEMBERS}
+                />
+                {copyDestinations.length > 0 && (
+                  <CopyPlayersButton members={members} destinations={copyDestinations} />
+                )}
+              </div>
               <AddMemberDialog
                 key={battlegroup}
                 allianceId={alliance.id}

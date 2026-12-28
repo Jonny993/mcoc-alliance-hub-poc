@@ -27,6 +27,7 @@ export function Participation({
     });
   return (
     <Card title="Wars we play">
+      <p className="text-small text-fg-muted">Changes apply from the next war.</p>
       <SwitchRow
         title="Season wars"
         description="Each war opens by itself when matchmaking starts."

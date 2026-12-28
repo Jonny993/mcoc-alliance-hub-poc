@@ -348,7 +348,7 @@ export function CopyPlayersButton({
   return (
     <>
       <Button onClick={() => setOpen(true)} disabled={members.length === 0}>
-        <Copy aria-hidden /> Copy players
+        <Copy aria-hidden /> <span className="max-sm:sr-only">Copy players</span>
       </Button>
       <CopyPlayersDialog
         open={open}

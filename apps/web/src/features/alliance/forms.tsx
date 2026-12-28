@@ -218,14 +218,20 @@ export function MemberRow({
               {roleLabels[member.role]}
             </Badge>
           )}
+          {/* The words say it; the icon and the tone make it easy to spot in a long list. */}
+          {canEdit &&
+            (member.userId ? (
+              <Badge tone="accent" className="ml-auto shrink-0">
+                <Link2 aria-hidden className="size-3" /> Linked
+              </Badge>
+            ) : (
+              <Badge tone="danger" className="ml-auto shrink-0">
+                <Unlink aria-hidden className="size-3" /> Not linked
+              </Badge>
+            ))}
         </div>
         <p className="text-small text-fg-muted truncate">
-          {[
-            member.telegramName && `@${member.telegramName}`,
-            canEdit ? (member.userId ? "Linked" : "Not linked") : null,
-          ]
-            .filter(Boolean)
-            .join(" · ") || "No Telegram name"}
+          {member.telegramName ? `@${member.telegramName}` : "No Telegram name"}
         </p>
         <Feedback state={roleState} />
       </div>
