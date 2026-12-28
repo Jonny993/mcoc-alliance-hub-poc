@@ -5,6 +5,7 @@ import "driver.js/dist/driver.css";
 import { useEffect } from "react";
 
 import { markOnboardingTourSeen } from "./actions";
+import { TOUR_ENDED } from "./tour-events";
 
 /** The navigation that is on screen: bottom bar on phone, rail or sidebar from the tablet up. */
 function visibleNav(): Element | undefined {
@@ -76,12 +77,19 @@ export function OnboardingTour({ canEdit, start }: { canEdit: boolean; start: bo
         void markOnboardingTourSeen();
         tour.destroy();
       },
+      onDestroyed: () => {
+        delete document.documentElement.dataset.tour;
+        window.dispatchEvent(new Event(TOUR_ENDED));
+      },
     });
     // After the first paint, so the elements are in place.
+    // Marked at once so nothing else opens over it while it waits to start.
+    document.documentElement.dataset.tour = "on";
     const timer = window.setTimeout(() => tour.drive(), 400);
     return () => {
       window.clearTimeout(timer);
       if (tour.isActive()) tour.destroy();
+      delete document.documentElement.dataset.tour;
     };
   }, [canEdit, start]);
   return null;
