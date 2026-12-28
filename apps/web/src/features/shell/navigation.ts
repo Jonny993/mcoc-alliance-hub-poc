@@ -106,8 +106,15 @@ export const bottomItems: NavItem[] = [
   { id: "more", href: "/more", label: "More", icon: Ellipsis },
 ];
 
-/** The entries somebody without that right does not see. */
+/**
+ * Sections not built yet (they only show a placeholder): hidden from every menu, while the pages
+ * stay reachable by address. Remove an id from here when its section is delivered.
+ */
+export const hiddenIds: readonly string[] = ["counters", "videos", "stats"];
+
+/** The entries somebody without that right does not see, and the ones not built yet. */
 export function isShown(id: string, rights: { admin: boolean; planner: boolean }): boolean {
+  if (hiddenIds.includes(id)) return false;
   if (id === "admin") return rights.admin;
   if (["members", "season", "stats", "game-settings"].includes(id)) return rights.planner;
   return true;
