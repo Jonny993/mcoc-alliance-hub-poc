@@ -40,7 +40,7 @@ The workflow `calendar.yml` runs `pnpm --filter @mcoc/game-data import:calendar`
 The workflow `open-wars.yml` calls `POST /api/calendar/open` on war days at matchmaking time (13:00 Pacific), with the secret of the attack reminder (`REMINDER_SECRET`); it runs for production only, once the repository variable `ATTACK_REMINDER_PRODUCTION` is `true`. GitHub can delay a scheduled run, and develop has none, so the first visit to the war, defense or season page after matchmaking starts does the same (`apps/web/src/features/calendar/sync.ts`):
 
 1. A period that began closes the alliance's season and opens the next one, with the defense copied.
-2. If the alliance plays that kind of war (**War season → Wars we play**), the war of the current matchmaking time is added, with the tier of the previous one. Its number is its place in the period.
+2. If the alliance plays that kind of war (**War season → Wars we play**), the war of the current matchmaking time is added, with the tier of the previous one. Its number is its place in the period, or the one after the latest war of the season when that is higher. The "Open war" button and the empty war page use the same rule (`warNumber` in `features/calendar/numbering.ts`): the button proposes the number of the war on now, and the page says when the next one opens by itself.
 3. Each matchmaking time is used once: a deleted war does not come back.
 
 A season typed ahead of the calendar is left alone and flagged on the season page.

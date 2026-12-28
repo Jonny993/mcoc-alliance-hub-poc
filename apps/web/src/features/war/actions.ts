@@ -18,7 +18,8 @@ import { revalidatePath } from "next/cache";
 
 import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
-import { getCurrentMatchmaking } from "@/features/calendar/sync";
+import { getCalendarWars } from "@/features/calendar/sync";
+import { warNumber } from "@/features/calendar/numbering";
 import type { DefenseActionState } from "@/features/defense/actions";
 import {
   applyEndTime,
@@ -131,9 +132,9 @@ export async function openWar(
     .select({ number: max(wars.number) })
     .from(wars)
     .where(eq(wars.seasonId, seasonId));
-  const number = (last?.number ?? 0) + 1;
   const now = new Date();
-  const opensAt = await getCurrentMatchmaking(season);
+  const calendar = await getCalendarWars(season);
+  const opensAt = calendar.current?.opensAt;
   // One war per matchmaking time: a second one opened by hand is outside the calendar.
   const [taken] = opensAt
     ? await db()
@@ -143,6 +144,11 @@ export async function openWar(
         .limit(1)
     : [];
   const matchmakingAt = taken ? null : (opensAt ?? null);
+  // The same number the page showed: the calendar's, unless the war on now was opened already.
+  const number = warNumber(
+    last?.number ?? undefined,
+    matchmakingAt ? calendar.current?.number : undefined,
+  );
   try {
     await createWar(seasonId, {
       number,

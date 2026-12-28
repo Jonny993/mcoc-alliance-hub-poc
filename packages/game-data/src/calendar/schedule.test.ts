@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { attackEnd, matchmakingAt, periodAt, warAt, warSlots, type Period } from "./schedule";
+import {
+  attackEnd,
+  matchmakingAt,
+  nextWarAt,
+  periodAt,
+  warAt,
+  warSlots,
+  type Period,
+} from "./schedule";
 
 const season71: Period = {
   number: 71,
@@ -44,5 +52,15 @@ describe("war calendar", () => {
     expect(attackEnd(new Date("2026-12-26T12:00:00Z"), opensAt)).toEqual(
       new Date("2026-12-27T21:00:00Z"),
     );
+  });
+
+  it("finds the next war of a period", () => {
+    expect(nextWarAt(offSeason71, new Date("2026-12-28T17:00:00Z"))).toEqual({
+      number: 7,
+      opensAt: new Date("2026-12-30T21:00:00Z"),
+    });
+    // Before the first one, and after the last one.
+    expect(nextWarAt(offSeason71, new Date("2026-12-10T00:00:00Z"))?.number).toBe(1);
+    expect(nextWarAt(offSeason71, new Date("2027-01-07T23:00:00Z"))).toBeUndefined();
   });
 });

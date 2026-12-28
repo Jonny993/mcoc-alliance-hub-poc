@@ -22,7 +22,8 @@ import { alias } from "drizzle-orm/pg-core";
 import { BATTLEGROUP_COOKIE, pickBattlegroup } from "@/features/alliance/default-battlegroup";
 import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
-import { ensureCalendar, getCurrentMatchmaking } from "@/features/calendar/sync";
+import { nextWars, type NextWars } from "@/features/calendar/numbering";
+import { ensureCalendar, getCalendarWars } from "@/features/calendar/sync";
 import {
   getDefenseMembers,
   getDisabledPlayers,
@@ -350,6 +351,8 @@ export type WarPageData =
       closed: boolean;
       /** Matchmaking time of the war the calendar says is on in this season. */
       matchmakingAt: Date | undefined;
+      /** The number of the next war, by hand and by itself. */
+      next: NextWars;
       /** Changed battlegroup with the war in progress and still have to be placed on defense. */
       moved: MovedPlayer[];
       /** Will play in another battlegroup from the next war on. */
@@ -405,6 +408,10 @@ export async function loadWarPage(
         getTierSettings(season.id),
         getAllChampions(),
       ]);
+    const calendar = season.closed ? undefined : await getCalendarWars(season);
+    const current = calendar?.current;
+    const plays =
+      season.kind === "season" ? overview.alliance.playsSeason : overview.alliance.playsOffSeason;
     const counters = war ? await getCleanCounters(overview.alliance.id, war.id, globals) : [];
     const teams = war ? await getWarTeams(war.id, battlegroup) : {};
     return {
@@ -416,7 +423,17 @@ export async function loadWarPage(
       wars: seasonWars,
       war,
       closed: war ? isWarClosed(war, seasonWars, season.closed) : season.closed,
-      matchmakingAt: season.closed ? undefined : await getCurrentMatchmaking(season),
+      matchmakingAt: current?.opensAt,
+      next: nextWars({
+        lastNumber: seasonWars[0]?.number,
+        current,
+        currentOpened:
+          current !== undefined &&
+          seasonWars.some((w) => w.matchmakingAt?.getTime() === current.opensAt.getTime()),
+        next: calendar?.next,
+        followed: calendar?.followed ?? false,
+        plays,
+      }),
       moved: season.closed
         ? []
         : await getMovedPlayers(
