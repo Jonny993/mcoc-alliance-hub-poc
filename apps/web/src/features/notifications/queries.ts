@@ -4,6 +4,7 @@ import {
   allianceAccounts,
   allianceMembers,
   alliances,
+  attackChecks,
   notificationMutedAlliances,
   notificationOptOuts,
   notifications,
@@ -73,6 +74,21 @@ export const isExpired = sql<boolean>`case ${notifications.kind}
         where m.alliance_id = a.alliance_id and m.user_id = a.user_id))
   else false end`;
 
+/**
+ * The person acted on it: for the attack question, their account, in that alliance, answered it
+ * after it was sent, "Not yet" and a taken-back answer included. A later reminder of the same war
+ * is a new row, so it starts active. It still opens, so the answer can be changed.
+ * The columns of `notifications` are written with their table: Drizzle prints them bare, and in
+ * this subquery a bare `created_at` or `user_id` would mean the ones of `alliance_members`.
+ */
+export const isHandled = sql<boolean>`case ${notifications.kind}
+  when 'attack-reminder' then exists (select 1 from ${attackChecks} c
+    join ${allianceMembers} m on m.id = c.member_id
+    where c.war_id = ${subjectId}::int and m.user_id = notifications.user_id
+      and m.alliance_id = notifications.alliance_id
+      and c.answered_at >= notifications.created_at)
+  else false end`;
+
 /** The counts of the shell. Zero when they cannot be read: they must never take a page down. */
 export async function getNoticeCounts(): Promise<NoticeCounts> {
   const at = Date.now();
@@ -88,6 +104,7 @@ export async function getNoticeCounts(): Promise<NoticeCounts> {
               visibleTo({ ...viewer, userId }),
               isNull(notifications.readAt),
               sql`not ${isExpired}`,
+              sql`not ${isHandled}`,
             ),
           )
         : 0,
@@ -134,6 +151,7 @@ export async function getNotifications(viewer: Viewer) {
       readAt: notifications.readAt,
       createdAt: notifications.createdAt,
       expired: isExpired,
+      handled: isHandled,
     })
     .from(notifications)
     .where(visibleTo({ ...viewer, userId }))

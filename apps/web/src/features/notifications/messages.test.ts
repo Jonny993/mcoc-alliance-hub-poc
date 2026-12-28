@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { kindsFor } from "./kinds";
 import {
   attackReminderMessage,
+  handledBody,
   joinRequestMessage,
   minutesToResend,
   planBody,
@@ -20,6 +21,20 @@ describe("attack reminder", () => {
       title: "[ZA] Did you join the attack?",
       body: "War 3 · BG2 · tap to answer",
     });
+  });
+});
+
+describe("a handled attack question", () => {
+  it("no longer says to tap to answer", () => {
+    const { body } = attackReminderMessage({ tag: "ZA", label: "War 3", battlegroup: 2 });
+    expect(handledBody("attack-reminder", body)).toBe("War 3 · BG2 · answered");
+  });
+
+  it("leaves other texts alone", () => {
+    expect(handledBody("war-plan", "War 3 · BG2 · tap to answer")).toBe(
+      "War 3 · BG2 · tap to answer",
+    );
+    expect(handledBody("attack-reminder", "Something else")).toBe("Something else");
   });
 });
 
@@ -74,7 +89,10 @@ describe("timeAgo", () => {
     [0, "just now"],
     [5, "5 min ago"],
     [60 * 3 + 20, "3 h ago"],
-    [60 * 24 * 2, "2 d ago"],
+    [60 * 24 - 1, "23 h ago"],
+    [60 * 24, "1d 0:00 ago"],
+    [60 * 24 + 65, "1d 1:05 ago"],
+    [60 * 24 * 2, "2d 0:00 ago"],
     [60 * 24 * 40, "Nov 17, 2026"],
   ])("%i minutes", (minutes, text) => {
     expect(timeAgo(before(minutes), now)).toBe(text);

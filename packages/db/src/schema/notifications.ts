@@ -163,6 +163,7 @@ export const attackChecks = pgTable(
       .references(() => allianceMembers.id, { onDelete: "cascade" }),
     /** Null until somebody answers: only true stops the reminders. */
     joined: boolean(),
+    /** Last time the player touched the answer, "Not yet" and a taken-back one included. */
     answeredAt: timestamp({ withTimezone: true }),
     remindedAt: timestamp({ withTimezone: true }),
   },

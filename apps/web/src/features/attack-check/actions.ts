@@ -47,7 +47,7 @@ export async function setJoined(input: {
   const { rows } = await db().execute<{ member_id: number }>(sql`
     insert into ${attackChecks} (war_id, member_id, joined, answered_at)
     select p.war_id, p.member_id, ${joined}::boolean,
-      case when ${joined}::boolean is null then null else now() end
+      now()
     from ${warPlayers} p
     join ${wars} w on w.id = p.war_id
     join ${seasons} s on s.id = w.season_id
@@ -58,8 +58,8 @@ export async function setJoined(input: {
       do update set joined = excluded.joined, answered_at = excluded.answered_at
     returning member_id
   `);
-  if (rows.length > 0 && joined) {
-    // Answered: the question in their list is no longer news.
+  if (rows.length > 0) {
+    // Any answer, even one taken back: the question in their list is no longer news.
     await db().execute(sql`
       update ${notifications} set read_at = now()
       where alliance_id = ${access.allianceId} and kind = 'attack-reminder' and read_at is null
