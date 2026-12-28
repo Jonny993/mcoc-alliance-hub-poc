@@ -53,7 +53,6 @@ export function AttackStatus({
   warId,
   startsAt,
   endsAt,
-  confirmed,
   amPm,
   canEdit,
 }: {
@@ -61,8 +60,6 @@ export function AttackStatus({
   /** When the attack starts: an hour after matchmaking, unless a time was stored. */
   startsAt: Date | null;
   endsAt: Date | null;
-  /** Whether an officer typed the time left; until then the end is the usual one. */
-  confirmed: boolean;
   amPm: boolean;
   canEdit: boolean;
 }) {
@@ -103,7 +100,7 @@ export function AttackStatus({
           </>
         )}
       </p>
-      {canEdit && !confirmed && remainingTime !== undefined && (
+      {canEdit && remainingTime !== undefined && (
         <Button
           size="sm"
           onClick={() => {
