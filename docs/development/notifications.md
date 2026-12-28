@@ -45,6 +45,8 @@ A notification whose subject is over stays in the list, but it cannot be opened 
 | `attack-reminder` | The attack is over                                                                          | Ended   |
 | `join-request`    | The account was linked or removed                                                           | Handled |
 
+An `attack-reminder` is also **Handled** once the person it belongs to answered it, in that alliance, after it was sent (`isHandled` in `queries.ts`): "Yes", "Not yet" and a taken-back answer all count, because `attack_checks.answered_at` keeps the time of the last tap. It stays openable, so the answer can be changed, but it is read, not counted on the bell, and its text says "answered" instead of "tap to answer". The next reminder of the war replaces the row, so it starts active again, unless the person joined.
+
 This is worked out when the list is read (`isExpired` in `queries.ts`), so nothing has to be updated when a war closes. A push that is still on a phone then opens the list instead of the old page.
 
 Join requests are also visible without notifications: a number on **Members** (on **More** on a phone), which then opens the Invites tab, and a button on the alliance card of `/dashboard`.

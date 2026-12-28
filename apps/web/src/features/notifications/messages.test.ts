@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { kindsFor } from "./kinds";
 import {
   attackReminderMessage,
+  handledBody,
   joinRequestMessage,
   minutesToResend,
   planBody,
@@ -20,6 +21,20 @@ describe("attack reminder", () => {
       title: "[ZA] Did you join the attack?",
       body: "War 3 · BG2 · tap to answer",
     });
+  });
+});
+
+describe("a handled attack question", () => {
+  it("no longer says to tap to answer", () => {
+    const { body } = attackReminderMessage({ tag: "ZA", label: "War 3", battlegroup: 2 });
+    expect(handledBody("attack-reminder", body)).toBe("War 3 · BG2 · answered");
+  });
+
+  it("leaves other texts alone", () => {
+    expect(handledBody("war-plan", "War 3 · BG2 · tap to answer")).toBe(
+      "War 3 · BG2 · tap to answer",
+    );
+    expect(handledBody("attack-reminder", "Something else")).toBe("Something else");
   });
 });
 

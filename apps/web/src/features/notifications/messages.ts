@@ -59,6 +59,14 @@ export function planBody(input: {
   return `${label} · BG${battlegroup} · ${mine}`;
 }
 
+const TAP_TO_ANSWER = "tap to answer";
+
+/** The text of a notification the person already acted on: it must not ask again. */
+export function handledBody(kind: NotificationKind, body: string): string {
+  if (kind !== "attack-reminder") return body;
+  return body.endsWith(TAP_TO_ANSWER) ? `${body.slice(0, -TAP_TO_ANSWER.length)}answered` : body;
+}
+
 /** The question comes back until the player says yes. "[ZA] Did you join the attack?" */
 export function attackReminderMessage(input: {
   tag: string;
@@ -68,7 +76,7 @@ export function attackReminderMessage(input: {
 }): Message {
   return {
     title: tagged(input.tag, "Did you join the attack?"),
-    body: `${input.label} · BG${input.battlegroup} · tap to answer`,
+    body: `${input.label} · BG${input.battlegroup} · ${TAP_TO_ANSWER}`,
   };
 }
 
@@ -96,3 +104,6 @@ export function timeAgo(date: Date, now: Date): string {
 /** Why a notification can no longer be opened. */
 export const expiredLabel = (kind: NotificationKind) =>
   kind === "join-request" ? "Handled" : "Ended";
+
+/** The label of one the person already dealt with, and that still opens. */
+export const HANDLED_LABEL = "Handled";

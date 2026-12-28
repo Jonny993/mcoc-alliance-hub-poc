@@ -21,7 +21,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { markRead } from "./actions";
-import { expiredLabel } from "./messages";
+import { expiredLabel, handledBody, HANDLED_LABEL } from "./messages";
 import { useNoticeCounts } from "./notice-counts";
 
 const icons: Record<NotificationKind, LucideIcon> = {
@@ -43,18 +43,21 @@ export interface NotificationEntry {
   read: boolean;
   /** What it was about is over: it cannot be opened. */
   expired: boolean;
+  /** The person acted on it, but it still opens (the attack question, to change the answer). */
+  handled: boolean;
 }
 
 /**
- * What is still to read, then the rest. Opening a notification reads it. One that is over is never
- * unread: nobody can act on it any more.
+ * What is still to read, then the rest. Opening a notification reads it. One that is over, or that
+ * the person already dealt with, is never unread.
  */
 export function NotificationList({ entries }: { entries: NotificationEntry[] }) {
   const router = useRouter();
   const { setUnread } = useNoticeCounts();
   // Read here, before the server says so.
   const [readNow, setReadNow] = useState<ReadonlySet<number>>(new Set());
-  const isRead = (entry: NotificationEntry) => entry.read || entry.expired || readNow.has(entry.id);
+  const isRead = (entry: NotificationEntry) =>
+    entry.read || entry.expired || entry.handled || readNow.has(entry.id);
   const unread = entries.filter((entry) => !isRead(entry));
   const read = entries.filter(isRead);
 
@@ -168,13 +171,20 @@ function Row({
       }
       meta={
         <>
-          <span className="basis-full">{entry.body}</span>
+          <span className="basis-full">
+            {entry.handled && !entry.expired ? handledBody(entry.kind, entry.body) : entry.body}
+          </span>
           <span className="text-caption">{entry.when}</span>
         </>
       }
       trailing={
         entry.expired ? (
           <Badge>{expiredLabel(entry.kind)}</Badge>
+        ) : entry.handled ? (
+          <>
+            <Badge>{HANDLED_LABEL}</Badge>
+            <ChevronRight aria-hidden className="size-4" />
+          </>
         ) : (
           <ChevronRight aria-hidden className="size-4" />
         )
