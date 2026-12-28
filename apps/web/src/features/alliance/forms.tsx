@@ -17,7 +17,7 @@ import {
 } from "@mcoc/ui/dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
 import { RowActions } from "@mcoc/ui/row-actions";
-import { CirclePlus, Link2, Pencil, Plus, Trash2, Unlink, UserCheck } from "lucide-react";
+import { CirclePlus, Copy, Link2, Pencil, Plus, Trash2, Unlink, UserCheck } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import {
@@ -28,6 +28,7 @@ import {
   updateMember,
   type ActionState,
 } from "./actions";
+import { CopyPlayersDialog, type CopyDestination } from "./copy-dialog";
 import { PlayerClaimDialog, PlayerInviteDialog, PlayerUnlinkDialog } from "./access-panel";
 import { Field, MemberFields } from "./member-fields";
 import { roleLabels } from "./schema";
@@ -163,6 +164,7 @@ export function MemberRow({
   canEdit,
   locked = false,
   canClaim = false,
+  copyDestinations = [],
 }: {
   member: AllianceMember;
   /** Their role, account and place in the alliance are not for this viewer to take away. */
@@ -172,8 +174,11 @@ export function MemberRow({
   canEdit: boolean;
   /** The viewer is linked to no player yet and may say that this one is them. */
   canClaim?: boolean;
+  /** Where the hub admin may copy this player; empty for everybody else. */
+  copyDestinations?: readonly CopyDestination[];
 }) {
   const [editing, setEditing] = useState(false);
+  const [copying, setCopying] = useState(false);
   const [targetGroup, setTargetGroup] = useState<number>(member.battlegroup);
   const targetMembers = members.filter(
     (other) => other.battlegroup === targetGroup && other.id !== member.id,
@@ -290,6 +295,16 @@ export function MemberRow({
                 icon: Pencil,
                 onSelect: () => setEditing(true),
               },
+              ...(copyDestinations.length > 0
+                ? [
+                    {
+                      label: `Copy ${member.inGameName} to another alliance`,
+                      menuLabel: "Copy to another alliance",
+                      icon: Copy,
+                      onSelect: () => setCopying(true),
+                    },
+                  ]
+                : []),
               ...(locked
                 ? []
                 : [
@@ -304,6 +319,15 @@ export function MemberRow({
             ]}
           />
         </div>
+      )}
+      {copyDestinations.length > 0 && (
+        <CopyPlayersDialog
+          open={copying}
+          onOpenChange={setCopying}
+          members={[member]}
+          destinations={copyDestinations}
+          initialIds={[member.id]}
+        />
       )}
       <PlayerClaimDialog
         memberId={member.id}

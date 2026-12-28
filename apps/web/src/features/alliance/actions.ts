@@ -17,8 +17,9 @@ import { notifyAccepted } from "@/features/notifications/notify";
 import { db } from "@/lib/db";
 
 import { archiveAlliance, unarchiveAlliance } from "./archive";
+import { copyPlayers, getCopyTargets, getRosterSizes } from "./copy";
 import { checkImportLimits, parseMembersCsv } from "./csv";
-import { getAccess, getViewer } from "@/features/auth/access";
+import { getAccess, getMyAlliances, getViewer } from "@/features/auth/access";
 import { disableMember, reenableMember } from "./disable";
 import { canDemote, canManageAlliance, canManageRow, isHubAdmin } from "./permissions";
 import { allianceInputSchema, memberIdSchema, memberInputSchema } from "./schema";
@@ -464,4 +465,92 @@ function formatIssues(issues: { line: number; message: string }[]): string {
   const shown = issues.slice(0, 8).map((issue) => `Line ${issue.line}: ${issue.message}`);
   if (issues.length > shown.length) shown.push(`…and ${issues.length - shown.length} more.`);
   return shown.join("\n");
+}
+
+/** What the copy dialog needs to know about the destination: its players and how many champions. */
+export interface CopyPreview {
+  targets: {
+    id: number;
+    inGameName: string;
+    userId: string | null;
+    battlegroup: number;
+    disabled: boolean;
+    roster: number;
+  }[];
+  /** Champions of each player of the source alliance. */
+  sourceRosters: Record<number, number>;
+}
+
+/** The destination as it is now, for the hub admin looking at the copy dialog. Null when refused. */
+export async function previewCopy(destinationId: number): Promise<CopyPreview | null> {
+  const access = await getAccess();
+  if (!(await isHubAdmin()) || !access) return null;
+  const parsed = memberIdSchema.safeParse(destinationId);
+  if (!parsed.success || parsed.data === access.allianceId) return null;
+  if (!(await getMyAlliances()).some((entry) => entry.id === parsed.data)) return null;
+  const sources = await db()
+    .select({ id: allianceMembers.id })
+    .from(allianceMembers)
+    .where(
+      and(eq(allianceMembers.allianceId, access.allianceId), isNull(allianceMembers.disabledAt)),
+    );
+  const [targets, sourceRosters] = await Promise.all([
+    getCopyTargets(parsed.data),
+    getRosterSizes(sources.map((row) => row.id)),
+  ]);
+  return { targets, sourceRosters };
+}
+
+/**
+ * Copies players of the open alliance into another one (see `copyPlayers`). Only the hub admin.
+ * Each `choice` is "memberId:battlegroup". Nothing of the source alliance changes.
+ */
+export async function copyPlayersToAlliance(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const viewer = await getViewer();
+  const access = await getAccess();
+  if (!viewer.hubAdmin || !access) return { ok: false, message: "Only the hub admin can do this." };
+  const destination = memberIdSchema.safeParse(formData.get("destinationId"));
+  if (!destination.success || destination.data === access.allianceId) return FORM_ERROR;
+  if (!(await getMyAlliances()).some((entry) => entry.id === destination.data)) return FORM_ERROR;
+  const choices = formData
+    .getAll("choice")
+    .map((value) => String(value).split(":").map(Number))
+    .map(([memberId, battlegroup]) => ({ memberId: memberId ?? 0, battlegroup: battlegroup ?? 0 }));
+  const unique = new Set(choices.map((choice) => choice.memberId));
+  if (
+    choices.length === 0 ||
+    unique.size !== choices.length ||
+    choices.some(
+      (c) => !Number.isInteger(c.memberId) || c.memberId < 1 || ![1, 2, 3].includes(c.battlegroup),
+    )
+  ) {
+    return FORM_ERROR;
+  }
+  let copied = 0;
+  try {
+    copied = await copyPlayers({
+      fromId: access.allianceId,
+      toId: destination.data,
+      choices,
+      byUserId: viewer.userId,
+    });
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+  }
+  if (copied !== choices.length) {
+    return {
+      ok: false,
+      message:
+        "Nothing was copied: a place or a name changed in the meantime. Close the dialog and try again.",
+    };
+  }
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    savedAt: Date.now(),
+    message: `${copied} ${copied === 1 ? "player" : "players"} copied.`,
+  };
 }
