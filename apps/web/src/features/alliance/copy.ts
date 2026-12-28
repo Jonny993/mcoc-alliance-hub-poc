@@ -59,7 +59,7 @@ export interface CopyChoice {
 
 /**
  * Copies the chosen active players of `fromId` into `toId`, each into the battlegroup chosen for
- * them: name, Telegram name, role, roster and account link. A player whose account is a removed
+ * them: name, role, roster and account link. A player whose account is a removed
  * player of the destination comes back there instead, and the roster they had is replaced. Returns
  * how many players were copied; 0 when a rule failed and nothing was changed.
  */

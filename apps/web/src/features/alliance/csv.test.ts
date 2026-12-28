@@ -41,11 +41,17 @@ describe("parseMembersCsv", () => {
     expect(result.members).toHaveLength(3);
     expect(result.members[0]).toMatchObject({
       inGameName: "Aegis",
-      telegramName: "aegis_tg",
       battlegroup: 1,
       role: "officer",
     });
-    expect(result.members[2]?.telegramName).toBeUndefined();
+  });
+
+  it("still reads an older file with a telegram_name column", () => {
+    const result = parseMembersCsv(
+      "in_game_name,telegram_name,battlegroup,role\nAegis,@aegis_tg,1,officer",
+    );
+    expect(result.issues).toEqual([]);
+    expect(result.members[0]).toEqual({ inGameName: "Aegis", battlegroup: 1, role: "officer" });
   });
 
   it("accepts BG prefixes, a missing role and any column order", () => {
@@ -71,8 +77,8 @@ describe("parseMembersCsv", () => {
 
   it("round-trips an export, including formula-looking names", () => {
     const csv = membersToCsv([
-      { inGameName: "=SUM(1)", telegramName: "x", battlegroup: 1, role: "member" },
-      { inGameName: 'Quote, "Q"', telegramName: null, battlegroup: 2, role: "officer" },
+      { inGameName: "=SUM(1)", battlegroup: 1, role: "member" },
+      { inGameName: 'Quote, "Q"', battlegroup: 2, role: "officer" },
     ]);
     expect(csv).toContain("'=SUM(1)");
     const result = parseMembersCsv(csv);

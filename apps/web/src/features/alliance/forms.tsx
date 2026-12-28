@@ -219,22 +219,20 @@ export function MemberRow({
             </Badge>
           )}
         </div>
-        <div className="text-small text-fg-muted flex items-center gap-2">
-          <span className="min-w-0 truncate">
-            {member.telegramName ? `@${member.telegramName}` : "No Telegram name"}
-          </span>
-          {/* The words say it; the icon and the tone make it easy to spot in a long list. */}
-          {canEdit &&
-            (member.userId ? (
-              <Badge tone="accent" className="shrink-0">
+        {canEdit && (
+          <p className="text-small flex items-center">
+            {/* The words say it; the icon and the tone make it easy to spot in a long list. */}
+            {member.userId ? (
+              <Badge tone="accent">
                 <Link2 aria-hidden className="size-3" /> Linked
               </Badge>
             ) : (
-              <Badge tone="danger" className="shrink-0">
+              <Badge tone="danger">
                 <Unlink aria-hidden className="size-3" /> Not linked
               </Badge>
-            ))}
-        </div>
+            )}
+          </p>
+        )}
         <Feedback state={roleState} />
       </div>
       {/* Tablet and up: role in a fixed column so every row lines up. */}

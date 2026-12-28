@@ -131,8 +131,8 @@ function CopyForm({
           alliance
         </DialogTitle>
         <DialogDescription>
-          Name, Telegram name, role, roster and account link are copied. War, defense and seasons
-          stay here, and the player stays here too.
+          Name, role, roster and account link are copied. War, defense and seasons stay here, and
+          the player stays here too.
         </DialogDescription>
       </DialogHeader>
       {ready && loaded.preview ? (

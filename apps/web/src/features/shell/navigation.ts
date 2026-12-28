@@ -155,7 +155,7 @@ export const sections: Record<string, Section> = {
     href: "/videos",
     title: "Fight videos",
     milestone: "M7",
-    summary: "Fight videos shared through Telegram, by node and defender.",
+    summary: "Fight videos, by node and defender.",
   },
   roster: {
     id: "roster",

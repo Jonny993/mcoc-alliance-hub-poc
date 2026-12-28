@@ -153,7 +153,7 @@ export async function addMember(_previous: ActionState, formData: FormData): Pro
   if (!parsed.success) return firstIssue(parsed.error);
   if (!allianceId.success) return FORM_ERROR;
   if (!(await canManageAlliance(allianceId.data))) return READ_ONLY;
-  const { inGameName, telegramName, battlegroup, role } = parsed.data;
+  const { inGameName, battlegroup, role } = parsed.data;
   // Optional: the new member is the player of an account that joined and has no entry yet.
   const accountId = formData.has("accountId")
     ? memberIdSchema.safeParse(formData.get("accountId"))
@@ -169,8 +169,8 @@ export async function addMember(_previous: ActionState, formData: FormData): Pro
   let inserted;
   try {
     inserted = await db().execute(sql`
-      insert into ${allianceMembers} (alliance_id, in_game_name, telegram_name, battlegroup, role, user_id, officer_appointed_by)
-      select ${allianceId.data}, ${inGameName}, ${telegramName ?? null}, ${battlegroup}::smallint, ${role}::member_role, ${userId}, ${role === "officer" ? (await getViewer()).userId : null}
+      insert into ${allianceMembers} (alliance_id, in_game_name, battlegroup, role, user_id, officer_appointed_by)
+      select ${allianceId.data}, ${inGameName}, ${battlegroup}::smallint, ${role}::member_role, ${userId}, ${role === "officer" ? (await getViewer()).userId : null}
       where (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data} and disabled_at is null) < ${MAX_ALLIANCE_MEMBERS}
         and ${accountId ? sql`${userId} is not null` : sql`true`}
         and (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data} and battlegroup = ${battlegroup} and disabled_at is null) < ${MEMBERS_PER_BATTLEGROUP}
@@ -208,7 +208,7 @@ export async function updateMember(
   if (!parsed.success) return firstIssue(parsed.error);
   if (!id.success) return FORM_ERROR;
   if (!(await canManageRow("member", id.data))) return READ_ONLY;
-  const { inGameName, telegramName, battlegroup, role } = parsed.data;
+  const { inGameName, battlegroup, role } = parsed.data;
   const swapValue = formData.get("swapWith");
   const swap = swapValue ? memberIdSchema.safeParse(swapValue) : undefined;
   if (swap && (!swap.success || swap.data === id.data)) return FORM_ERROR;
@@ -229,7 +229,6 @@ export async function updateMember(
           set battlegroup = case when m.id = ${id.data} then ${battlegroup}::smallint
                 else (select battlegroup from ${allianceMembers} where id = ${id.data}) end,
               in_game_name = case when m.id = ${id.data} then ${inGameName} else m.in_game_name end,
-              telegram_name = case when m.id = ${id.data} then ${telegramName ?? null}::text else m.telegram_name end,
               role = case when m.id = ${id.data} then ${role}::member_role else m.role end,
               officer_appointed_by = case when m.id = ${id.data} then ${appointedBy} else m.officer_appointed_by end,
               updated_at = now()
@@ -242,7 +241,7 @@ export async function updateMember(
         `)
       : await db().execute(sql`
           update ${allianceMembers} as m
-          set in_game_name = ${inGameName}, telegram_name = ${telegramName ?? null},
+          set in_game_name = ${inGameName},
               battlegroup = ${battlegroup}::smallint, role = ${role}::member_role,
               officer_appointed_by = ${appointedBy}, updated_at = now()
           where m.id = ${id.data}
@@ -426,16 +425,16 @@ export async function importMembers(
   const rows = sql.join(
     members.map(
       (member) =>
-        sql`(${member.inGameName}, ${member.telegramName ?? null}::text, ${member.battlegroup}::smallint, ${member.role}::member_role)`,
+        sql`(${member.inGameName}, ${member.battlegroup}::smallint, ${member.role}::member_role)`,
     ),
     sql`, `,
   );
   let inserted;
   try {
     inserted = await db().execute(sql`
-      with incoming(in_game_name, telegram_name, battlegroup, role) as (values ${rows})
-      insert into ${allianceMembers} (alliance_id, in_game_name, telegram_name, battlegroup, role, officer_appointed_by)
-      select ${allianceId.data}, in_game_name, telegram_name, battlegroup, role,
+      with incoming(in_game_name, battlegroup, role) as (values ${rows})
+      insert into ${allianceMembers} (alliance_id, in_game_name, battlegroup, role, officer_appointed_by)
+      select ${allianceId.data}, in_game_name, battlegroup, role,
         case when role = 'officer' then ${appointedBy}::text end
       from incoming
       where (select count(*) from ${allianceMembers} where alliance_id = ${allianceId.data})
