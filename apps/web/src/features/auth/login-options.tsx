@@ -63,6 +63,9 @@ export function LoginOptions({
     };
   }, [next]);
 
+  // The LINE advice only makes sense where LINE is offered.
+  const lineTrouble = trouble === "line" && providers.includes("line");
+
   async function signIn(id: LoginProvider, provider: string, inBrowser = false) {
     setPending(id);
     setError(null);
@@ -84,30 +87,30 @@ export function LoginOptions({
   return (
     <div className="flex flex-col gap-3">
       {trouble && (
-        <div role="alert" className="flex flex-col gap-3">
+        <div role="alert" className="flex flex-col gap-2">
           <Notice tone="danger">
-            Sign-in didn&apos;t complete. If you&apos;re in a private window, open this page in a
-            normal browser tab and try again.
-            {trouble === "line" &&
-              " Or sign in with LINE here: the LINE app stays closed and you use your LINE email and password or a QR code."}
+            {lineTrouble
+              ? "Private window? Open this page in a normal tab and LINE sign-in will work."
+              : "Sign-in didn't complete. If you're in a private window, open this page in a normal browser tab and try again."}
           </Notice>
-          <div className="flex flex-wrap gap-2">
+          <Button
+            variant="primary"
+            size="lg"
+            className="w-full"
+            onClick={async () => setCopied(await copyText(cleanLink(window.location.href)))}
+          >
+            {copied ? "Link copied" : "Copy link"}
+          </Button>
+          {lineTrouble && (
             <Button
-              variant="secondary"
-              onClick={async () => setCopied(await copyText(cleanLink(window.location.href)))}
+              variant="ghost"
+              className="w-full"
+              disabled={pending !== null}
+              onClick={() => void signIn("line", "line", true)}
             >
-              {copied ? "Link copied" : "Copy link"}
+              Or sign in with LINE here (email and password)
             </Button>
-            {trouble === "line" && providers.includes("line") && (
-              <Button
-                variant="secondary"
-                disabled={pending !== null}
-                onClick={() => void signIn("line", "line", true)}
-              >
-                Sign in with LINE in this browser
-              </Button>
-            )}
-          </div>
+          )}
         </div>
       )}
       {providerOptions
