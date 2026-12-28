@@ -104,6 +104,14 @@ export function warAt(period: Period, at: Date): { number: number; opensAt: Date
   return opensAt && { number: passed.length, opensAt };
 }
 
+/** The next war of a period after an instant: its number from 1 and when matchmaking opens. */
+export function nextWarAt(period: Period, at: Date): { number: number; opensAt: Date } | undefined {
+  const slots = warSlots(period);
+  const index = slots.findIndex((slot) => slot > at);
+  const opensAt = slots[index];
+  return opensAt && { number: index + 1, opensAt };
+}
+
 /** The latest an attack can end: the opponent is found at the end of matchmaking. */
 export const latestAttackEnd = (opensAt: Date): Date =>
   new Date(opensAt.getTime() + (MATCHMAKING_MAX_HOURS + ATTACK_HOURS) * HOUR);

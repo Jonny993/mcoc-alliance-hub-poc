@@ -1,7 +1,14 @@
 import "server-only";
 
 import { allianceMembers, seasons, wars, type Alliance, type Season } from "@mcoc/db/schema";
-import { loadPeriods, periodAt, periodOrder, warAt, warSlots } from "@mcoc/game-data/calendar";
+import {
+  loadPeriods,
+  nextWarAt,
+  periodAt,
+  periodOrder,
+  warAt,
+  warSlots,
+} from "@mcoc/game-data/calendar";
 import { and, count, desc, eq, isNull } from "drizzle-orm";
 
 import { startAllianceSeason } from "@/features/defense/start-season";
@@ -9,6 +16,7 @@ import { createWar } from "@/features/war/create";
 import { db } from "@/lib/db";
 
 import { applyEndTime, getEndEarly, usualAttackEnd } from "./end-time";
+import { warNumber, type CalendarWar } from "./numbering";
 
 async function getOpenSeason(allianceId: number): Promise<Season | undefined> {
   const [season] = await db()
@@ -80,7 +88,7 @@ export async function openCurrentWar(alliance: Alliance, now: Date): Promise<voi
   // Somebody may have opened it by hand already.
   if (!last || last.createdAt < slot.opensAt) {
     await createWar(season.id, {
-      number: Math.max(slot.number, (last?.number ?? 0) + 1),
+      number: warNumber(last?.number, slot.number),
       tier: last?.tier ?? season.currentTier,
       matchmakingAt: slot.opensAt,
       attackEndsAt: usualAttackEnd(slot.opensAt, early),
@@ -101,13 +109,15 @@ export async function ensureCalendar(alliance: Alliance): Promise<void> {
   }
 }
 
-/** Matchmaking time of the war on now, when the season is the one the calendar says is on. */
-export async function getCurrentMatchmaking(season: {
+/** The calendar's war on now and the one after it, when the season is the one the calendar follows. */
+export async function getCalendarWars(season: {
   number: number;
   kind: Season["kind"];
-}): Promise<Date | undefined> {
+}): Promise<{ followed: boolean; current?: CalendarWar; next?: CalendarWar }> {
   const now = new Date();
   const period = periodAt(await loadPeriods(db()), now);
-  if (!period || periodOrder(period) !== periodOrder(season)) return undefined;
-  return warAt(period, now)?.opensAt;
+  if (!period || periodOrder(period) !== periodOrder(season)) return { followed: false };
+  const current = warAt(period, now);
+  const next = nextWarAt(period, now);
+  return { followed: true, ...(current && { current }), ...(next && { next }) };
 }

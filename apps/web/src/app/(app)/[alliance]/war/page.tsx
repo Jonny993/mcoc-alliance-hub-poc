@@ -26,6 +26,7 @@ import {
 } from "@/features/war/types";
 import { AttackStatus, ResultPrompt } from "@/features/war/attack-status";
 import { attackStartsAt, warAwaitingResult } from "@/features/war/rules";
+import { NoWarYet } from "@/features/war/no-war-yet";
 import { OpenWar, ReopenWar, WarSettings } from "@/features/war/war-forms";
 import { quickFillSteps } from "@/features/guide/content";
 import { hasSeen, QUICK_FILL_GUIDE } from "@/features/guide/flags";
@@ -173,6 +174,7 @@ export default async function WarPage({
     war,
     closed,
     matchmakingAt,
+    next,
     moved,
     moving,
     battlegroup,
@@ -209,8 +211,7 @@ export default async function WarPage({
   // The calendar already opened the war that is on: there is no other one to open.
   const onNow =
     matchmakingAt !== undefined && wars[0]?.matchmakingAt?.getTime() === matchmakingAt.getTime();
-  const nextNumber = (wars[0]?.number ?? 0) + 1;
-  const nextLabel = warLabel(season, { number: nextNumber });
+  const nextLabel = warLabel(season, { number: next.byHand });
   const href = (query: { war?: number; bg?: number }) => ({
     pathname: `/${slug}/war` as Route,
     query: { war: query.war ?? war?.id, bg: query.bg ?? battlegroup },
@@ -281,8 +282,12 @@ export default async function WarPage({
 
       {!war ? (
         <Notice>
-          No war has been opened in this season yet.
-          {canPlanSeason ? ` Open ${nextLabel} to start planning the attack.` : ""}
+          <NoWarYet
+            season={season}
+            automatic={next.automatic}
+            amPm={amPm}
+            openLabel={canPlanSeason && !onNow ? nextLabel : undefined}
+          />
         </Notice>
       ) : (
         <>
