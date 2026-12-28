@@ -13,6 +13,7 @@ import {
   warPlayers,
   warTeamChampions,
 } from "@mcoc/db/schema";
+import { ATTACK_HOURS } from "@mcoc/game-data/calendar";
 import type { WarNodeAbility } from "@mcoc/game-data/war";
 import { and, asc, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
@@ -83,8 +84,9 @@ export async function getAllChampions(): Promise<ChampionLite[]> {
 }
 
 export async function getSeasonWars(seasonId: number): Promise<WarView[]> {
-  return db()
+  const rows = await db()
     .select({
+      createdAt: wars.createdAt,
       id: wars.id,
       seasonId: wars.seasonId,
       number: wars.number,
@@ -102,6 +104,11 @@ export async function getSeasonWars(seasonId: number): Promise<WarView[]> {
     .from(wars)
     .where(eq(wars.seasonId, seasonId))
     .orderBy(desc(wars.number));
+  // A war opened before its end was stored lasts 44 hours from when it was opened, as the reminders count.
+  return rows.map(({ createdAt, ...war }) => ({
+    ...war,
+    attackEndsAt: war.attackEndsAt ?? new Date(createdAt.getTime() + ATTACK_HOURS * 3_600_000),
+  }));
 }
 
 /** Settings of the three tiers of a period; a tier nobody edited has empty lists. */

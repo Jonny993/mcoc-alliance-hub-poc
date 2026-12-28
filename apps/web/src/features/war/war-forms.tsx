@@ -239,8 +239,10 @@ const dayLabel = new Intl.DateTimeFormat("en", {
 
 /** The days an attack can end on: from the day it started, or the end that is set, for four days. */
 function endDays(war: WarView): DayOption[] {
-  const first = new Date(war.matchmakingAt ?? war.attackEndsAt ?? Date.now());
-  const last = new Date(war.attackEndsAt ?? first);
+  const end = war.attackEndsAt ?? new Date();
+  // Without a matchmaking time the days start two before the end, so an earlier day can be chosen.
+  const first = new Date(war.matchmakingAt ?? end.getTime() - 2 * 86_400_000);
+  const last = new Date(end);
   const days: DayOption[] = [];
   for (let at = new Date(first); days.length < 5 || at <= last; at.setDate(at.getDate() + 1)) {
     days.push({ value: dayValue(at), label: dayLabel.format(at) });
@@ -337,25 +339,27 @@ export function WarSettings({
         <input type="hidden" name="warId" value={war.id} />
         <OpponentFields tier={war.tier} tag={war.opponentTag} name={war.opponent} />
         <ResultField name="result" label="Result" defaultValue={war.result} />
-        <div className="grid grid-cols-[1fr_auto] items-end gap-4">
-          <div
-            role="group"
-            aria-label="Attack ends"
-            className="text-small text-fg-muted flex min-w-0 flex-col gap-1"
-          >
-            Attack ends
-            <DayTimeField days={endDays(war)} {...end} onChange={setEnd} />
-            {end.time && <EndHint at={new Date(instantOf(end.day, end.time))} />}
+        <div>
+          <div className="grid grid-cols-[1fr_auto] items-end gap-4">
+            <div
+              role="group"
+              aria-label="Attack ends"
+              className="text-small text-fg-muted flex min-w-0 flex-col gap-1"
+            >
+              Attack ends
+              <DayTimeField days={endDays(war)} {...end} onChange={setEnd} />
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <span id="keep-end-time" className="text-small text-fg-muted">
+                Next wars
+              </span>
+              {/* As tall as the field beside it. */}
+              <span className="min-h-touch-target flex items-center">
+                <Switch name="keepEndTime" aria-labelledby="keep-end-time" />
+              </span>
+            </div>
           </div>
-          <div className="flex flex-col items-center gap-1">
-            <span id="keep-end-time" className="text-small text-fg-muted">
-              Next wars
-            </span>
-            {/* As tall as the field beside it. */}
-            <span className="min-h-touch-target flex items-center">
-              <Switch name="keepEndTime" aria-labelledby="keep-end-time" />
-            </span>
-          </div>
+          {end.time && <EndHint at={new Date(instantOf(end.day, end.time))} />}
         </div>
         <ChampionSetField
           catalog={catalog}

@@ -13,7 +13,7 @@ import { Feedback, initial, submit } from "@/features/defense/season-forms";
 import { formatTime } from "@/lib/clock";
 
 import { recordResult, setTimeLeft } from "./actions";
-import { timeLeft, timesFromRemaining } from "./rules";
+import { remaining, timeLeft, timesFromRemaining } from "./rules";
 import { warResultLabels } from "./types";
 
 const onMinute = (change: () => void) => {
@@ -104,7 +104,23 @@ export function AttackStatus({
         )}
       </p>
       {canEdit && !confirmed && remainingTime !== undefined && (
-        <Button size="sm" onClick={() => setTyping(true)}>
+        <Button
+          size="sm"
+          onClick={() => {
+            // Start from what the page shows now, so a small correction is a small change.
+            const left = endsAt && remaining(endsAt, new Date());
+            setLeft(
+              left
+                ? {
+                    days: Math.floor(left.hours / 24),
+                    hours: left.hours % 24,
+                    minutes: left.minutes,
+                  }
+                : { days: 0, hours: 0, minutes: 0 },
+            );
+            setTyping(true);
+          }}
+        >
           <Timer aria-hidden /> Set time left
         </Button>
       )}
