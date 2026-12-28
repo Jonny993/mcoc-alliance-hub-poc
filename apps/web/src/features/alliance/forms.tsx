@@ -24,11 +24,13 @@ import {
   Link2,
   Pencil,
   Plus,
+  ShieldCheck,
+  ShieldOff,
   Trash2,
   Unlink,
   UserCheck,
 } from "lucide-react";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 
 import {
   addMember,
@@ -248,28 +250,10 @@ export function MemberRow({
       )}
       {canEdit && (
         <div className="ml-auto flex items-center gap-1">
-          {/* Phone: change the role in the edit modal; the shortcut needs the room of a tablet. */}
-          <div className="hidden w-28 shrink-0 md:flex">
-            <form action={changeRole} className={locked ? "hidden" : "w-full"}>
-              <input type="hidden" name="memberId" value={member.id} />
-              <input
-                type="hidden"
-                name="role"
-                value={member.role === "officer" ? "member" : "officer"}
-              />
-              <Button
-                type="submit"
-                variant="ghost"
-                size="sm"
-                loading={changingRole}
-                className="w-full"
-              >
-                {member.role === "officer" ? "Make member" : "Make officer"}
-              </Button>
-            </form>
-          </div>
           <RowActions
             name={member.inGameName}
+            menuOnly
+            pending={changingRole}
             actions={[
               ...(!member.userId && canClaim
                 ? [
@@ -308,6 +292,21 @@ export function MemberRow({
                 icon: Pencil,
                 onSelect: () => setEditing(true),
               },
+              ...(locked
+                ? []
+                : [
+                    {
+                      label: `${member.role === "officer" ? "Make member" : "Make officer"}: ${member.inGameName}`,
+                      menuLabel: member.role === "officer" ? "Make member" : "Make officer",
+                      icon: member.role === "officer" ? ShieldOff : ShieldCheck,
+                      onSelect: () => {
+                        const data = new FormData();
+                        data.set("memberId", String(member.id));
+                        data.set("role", member.role === "officer" ? "member" : "officer");
+                        startTransition(() => changeRole(data));
+                      },
+                    },
+                  ]),
               ...(copyDestinations.length > 0
                 ? [
                     {

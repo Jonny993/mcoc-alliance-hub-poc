@@ -30,6 +30,8 @@ export interface RowActionsProps {
   actions: readonly RowAction[];
   /** One of the actions is running. */
   pending?: boolean;
+  /** Keep the actions in the menu at every size, not only on phone: for rows with many actions. */
+  menuOnly?: boolean;
 }
 
 function ActionIconButton({
@@ -59,16 +61,18 @@ function ActionIconButton({
 }
 
 /**
- * The actions of a list row. From the tablet up each one is its own button; on phone two or more
- * share a single menu, so the name of the row keeps its room.
+ * The actions of a list row. From the tablet up each one is its own button (unless `menuOnly`); on
+ * phone two or more share a single menu, so the name of the row keeps its room.
  */
-export function RowActions({ name, actions, pending = false }: RowActionsProps) {
+export function RowActions({ name, actions, pending = false, menuOnly = false }: RowActionsProps) {
   const disabled = !useHydrated();
   const [first, ...others] = actions;
   if (!first) return null;
   return (
     <>
-      <div className="hidden items-center gap-1 md:flex">
+      <div
+        className={menuOnly && others.length > 0 ? "hidden" : "hidden items-center gap-1 md:flex"}
+      >
         {actions.map((action) => (
           <ActionIconButton
             key={action.label}
@@ -78,7 +82,7 @@ export function RowActions({ name, actions, pending = false }: RowActionsProps) 
           />
         ))}
       </div>
-      <div className="flex md:hidden">
+      <div className={menuOnly && others.length > 0 ? "flex" : "flex md:hidden"}>
         {others.length === 0 ? (
           <ActionIconButton action={first} disabled={disabled} pending={pending} />
         ) : (
