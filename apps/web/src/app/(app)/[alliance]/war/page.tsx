@@ -3,6 +3,7 @@ import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { GlobalMark } from "@mcoc/ui/global-mark";
 import { cn } from "@mcoc/ui/lib/cn";
 import { Notice } from "@mcoc/ui/notice";
+import { GuideHelp } from "@/features/guide/guide-help";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { MovedNotice } from "@/features/war/moved-notice";
 import { Ban } from "lucide-react";
@@ -130,7 +131,7 @@ export default async function WarPage({
   const data = await loadWarPage(toNumber(params.war), toNumber(params.bg));
   const shell = (children: React.ReactNode) => (
     <div className="page-container">
-      <PageTitle>War plan</PageTitle>
+      <PageTitle help={<GuideHelp topic="war" />}>War plan</PageTitle>
       {children}
     </div>
   );

@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@mcoc/ui/dropdown-menu";
 import { ChevronDown, ImagePlus, ListChecks, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import type { AscensionLimits } from "@/features/game/limits";
@@ -104,7 +105,12 @@ export function RosterBoard({
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <ActionButton action="add" label="Add champion(s)" variant="primary">
+                <ActionButton
+                  action="add"
+                  label="Add champion(s)"
+                  variant="primary"
+                  data-tour="roster-add"
+                >
                   <ChevronDown aria-hidden />
                 </ActionButton>
               </DropdownMenuTrigger>
@@ -122,9 +128,38 @@ export function RosterBoard({
       </div>
 
       {total === 0 ? (
-        <p className="rounded-card border-line bg-surface text-body text-fg-muted border p-4">
-          {canEdit ? "This roster is empty. Add the first champion." : "This roster is empty."}
-        </p>
+        canEdit ? (
+          <div className="rounded-card border-line bg-surface flex flex-col items-center gap-3 border p-6 text-center">
+            <h2 className="heading text-fg text-lg font-bold">Your roster is empty</h2>
+            <p className="text-body text-fg-muted max-w-prose">
+              Upload screenshots of your Battle Deck and the champions are filled in for you.
+              Officers use your roster to plan the defense and the war.
+            </p>
+            <Button variant="primary" size="lg" onClick={() => setImporting(true)}>
+              <ImagePlus aria-hidden /> Upload your roster
+            </Button>
+            <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+              <Link
+                data-back
+                href="/guide?topic=roster"
+                className="text-small text-accent-ink underline"
+              >
+                How do I take the screenshots?
+              </Link>
+              <button
+                type="button"
+                className="text-small text-accent-ink cursor-pointer underline"
+                onClick={() => setEditing({ kind: "add" })}
+              >
+                Or add one by hand
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="rounded-card border-line bg-surface text-body text-fg-muted border p-4">
+            This roster is empty.
+          </p>
+        )
       ) : entries.length === 0 ? (
         <p className="rounded-card border-line bg-surface text-body text-fg-muted border p-4">
           No champion matches these filters.

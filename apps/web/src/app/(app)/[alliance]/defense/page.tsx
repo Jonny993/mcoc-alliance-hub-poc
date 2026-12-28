@@ -1,4 +1,5 @@
 import { Notice } from "@mcoc/ui/notice";
+import { GuideHelp } from "@/features/guide/guide-help";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { MovedNotice } from "@/features/war/moved-notice";
 import { cn } from "@mcoc/ui/lib/cn";
@@ -38,7 +39,7 @@ export default async function DefensePage({
   const data = await loadDefensePage(toNumber(params.season), toNumber(params.bg));
   const shell = (children: React.ReactNode) => (
     <div className="page-container">
-      <PageTitle>Defense</PageTitle>
+      <PageTitle help={<GuideHelp topic="defense" />}>Defense</PageTitle>
       {children}
     </div>
   );

@@ -92,7 +92,7 @@ export const guideTopics: Record<GuideAudience, readonly GuideTopic[]> = {
       steps: [
         {
           title: "Import your Battle Deck",
-          body: "Open Roster, tap Add champion(s), then Import Battle Deck screenshots. The first time, a short tutorial shows how to take them.",
+          body: "Tap Roster in the bar at the bottom, then Add champion(s) at the top right, then Import Battle Deck screenshots. The first time, a short tutorial shows how to take them.",
         },
         {
           title: "Or add one by hand",
@@ -129,6 +129,24 @@ export const guideTopics: Record<GuideAudience, readonly GuideTopic[]> = {
         {
           title: "Read the node before fighting",
           body: "Tap a node for the defender, your attacker, the fight strategy, the video link and the node effects.",
+        },
+      ],
+    },
+    {
+      id: "champions",
+      title: "Look up a champion",
+      steps: [
+        {
+          title: "Open Champions",
+          body: "On a phone it is under More, in Database. On larger screens it is in the menu on the side.",
+        },
+        {
+          title: "Search or filter",
+          body: "Type a name, or tap a class to narrow the list. Sort by prestige or by name.",
+        },
+        {
+          title: "Open the details",
+          body: "Tap a champion for abilities, synergies, immunities and how to play it. The arrows at the top go to the previous and next champion; the back arrow returns to the list.",
         },
       ],
     },

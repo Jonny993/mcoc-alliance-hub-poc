@@ -3,6 +3,7 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@mcoc/ui/accordion";
 import { StepGuide, type GuideStep } from "@mcoc/ui/step-guide";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@mcoc/ui/tabs";
+import { useEffect } from "react";
 
 import { battleDeckGuideSteps } from "./battle-deck-tutorial";
 import { guideTopics, type GuideAudience } from "./content";
@@ -16,9 +17,12 @@ const audiences: readonly { value: GuideAudience; label: string }[] = [
 /** The first steps in the app, for members and for officers. */
 export function Guide({
   initial,
+  topic,
   imageUrls,
 }: {
   initial: GuideAudience;
+  /** The part a screen asked for with its "?": opened and scrolled into view. */
+  topic?: string | undefined;
   /** Address of the pictures of the tutorials, by name. */
   imageUrls: Readonly<Record<string, string>>;
 }) {
@@ -35,6 +39,9 @@ export function Guide({
       steps: quickFillGuideSteps(imageUrls),
     },
   };
+  useEffect(() => {
+    if (topic) document.getElementById(`guide-${topic}`)?.scrollIntoView({ block: "start" });
+  }, [topic]);
   return (
     <Tabs defaultValue={initial} className="flex flex-col gap-4">
       <TabsList aria-label="Guide for">
@@ -48,14 +55,18 @@ export function Guide({
         <TabsContent key={value} value={value}>
           <Accordion
             type="multiple"
-            defaultValue={guideTopics[value].slice(0, 1).map((topic) => topic.id)}
+            defaultValue={
+              topic && guideTopics[value].some((item) => item.id === topic)
+                ? [topic]
+                : guideTopics[value].slice(0, 1).map((item) => item.id)
+            }
             className="flex flex-col gap-3"
           >
-            {[...guideTopics[value], tutorials[value]].map((topic) => (
-              <AccordionItem key={topic.id} value={topic.id}>
-                <AccordionTrigger>{topic.title}</AccordionTrigger>
+            {[...guideTopics[value], tutorials[value]].map((item) => (
+              <AccordionItem key={item.id} id={`guide-${item.id}`} value={item.id}>
+                <AccordionTrigger>{item.title}</AccordionTrigger>
                 <AccordionContent>
-                  <StepGuide steps={topic.steps} />
+                  <StepGuide steps={item.steps} />
                 </AccordionContent>
               </AccordionItem>
             ))}

@@ -23,7 +23,7 @@ export function EnterAllianceButton({ slug }: { slug: string }) {
   return (
     <Button asChild variant="primary">
       <a
-        href={`/${slug}/war`}
+        href={`/${slug}`}
         aria-busy={pending || undefined}
         onClick={(event) => {
           // A new tab or window leaves this page as it is.
