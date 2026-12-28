@@ -86,28 +86,30 @@ export function LoginOptions({
       {trouble && (
         <div role="alert" className="flex flex-col gap-3">
           <Notice tone="danger">
-            Sign-in didn&apos;t complete. If you&apos;re in a private window, open this page in a
-            normal browser tab and try again.
-            {trouble === "line" &&
-              " Or sign in with LINE here: the LINE app stays closed and you use your LINE email and password or a QR code."}
+            {trouble === "line"
+              ? "LINE sign-in didn't complete. Try again here, without the LINE app: use your LINE email and password or a QR code."
+              : "Sign-in didn't complete. If you're in a private window, open this page in a normal browser tab and try again."}
           </Notice>
-          <div className="flex flex-wrap gap-2">
+          {trouble === "line" && providers.includes("line") ? (
+            <Button
+              variant="primary"
+              size="lg"
+              className="w-full"
+              disabled={pending !== null}
+              onClick={() => void signIn("line", "line", true)}
+            >
+              Sign in with LINE in this browser
+            </Button>
+          ) : (
             <Button
               variant="secondary"
+              size="lg"
+              className="w-full"
               onClick={async () => setCopied(await copyText(cleanLink(window.location.href)))}
             >
               {copied ? "Link copied" : "Copy link"}
             </Button>
-            {trouble === "line" && providers.includes("line") && (
-              <Button
-                variant="secondary"
-                disabled={pending !== null}
-                onClick={() => void signIn("line", "line", true)}
-              >
-                Sign in with LINE in this browser
-              </Button>
-            )}
-          </div>
+          )}
         </div>
       )}
       {providerOptions
