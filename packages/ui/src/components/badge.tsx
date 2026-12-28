@@ -3,9 +3,9 @@ import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
 
-/** One or two words beside a name: role (outline), battlegroup (neutral), planner (accent), a problem such as "Disabled" (danger). A small icon (size 12) may come before the words. Never a button. */
+/** One or two words beside a name: role (outline), battlegroup (neutral), planner (accent), a problem such as "Disabled" (danger). Never a button. */
 export const badgeVariants = cva(
-  "inline-flex h-5 items-center gap-1 rounded-sm px-[7px] text-[11px] leading-none font-semibold whitespace-nowrap",
+  "inline-flex h-5 items-center rounded-sm px-[7px] text-[11px] leading-none font-semibold whitespace-nowrap",
   {
     variants: {
       tone: {
@@ -13,8 +13,6 @@ export const badgeVariants = cva(
         outline: "border border-accent-ink text-accent-ink",
         accent: "bg-accent-soft text-accent-ink",
         danger: "border border-danger text-danger",
-        /** A problem that needs somebody to act: a solid chip that stands out in a list. */
-        alert: "bg-danger text-bg",
       },
     },
     defaultVariants: { tone: "neutral" },

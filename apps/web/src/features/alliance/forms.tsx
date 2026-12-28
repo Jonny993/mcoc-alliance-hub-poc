@@ -2,6 +2,7 @@
 
 import { MEMBERS_PER_BATTLEGROUP, type AllianceMember } from "@mcoc/db/schema";
 import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
+import { cn } from "@mcoc/ui/lib/cn";
 import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import {
@@ -19,7 +20,6 @@ import { Input, NativeSelect } from "@mcoc/ui/input";
 import { RowActions } from "@mcoc/ui/row-actions";
 import {
   CirclePlus,
-  CircleCheck,
   Copy,
   Link2,
   Pencil,
@@ -226,28 +226,26 @@ export function MemberRow({
         <span aria-hidden className="bg-danger absolute inset-y-0 left-0 w-1" />
       )}
       <div className="min-w-0 flex-1">
-        <p className="text-body-strong text-fg truncate">{member.inGameName}</p>
-        <Feedback state={roleState} />
-      </div>
-      {/* Two fixed columns, so the role and the linked state line up on every row. */}
-      <div className="flex w-[62px] shrink-0 md:w-20">
-        {member.role !== "member" && <Badge tone="outline">{roleLabels[member.role]}</Badge>}
-      </div>
-      {canEdit && (
-        <div className="flex w-[86px] shrink-0 justify-end">
-          {member.userId ? (
-            <CircleCheck
-              aria-label="Linked"
-              role="img"
-              className="text-success size-[22px] shrink-0"
-            />
-          ) : (
-            <Badge tone="alert" className="h-6 shrink-0 px-2.5 text-[13px]">
-              <Unlink aria-hidden className="size-3.5" /> Unlinked
+        <div className="flex items-center gap-2">
+          <p className="text-body-strong text-fg truncate">{member.inGameName}</p>
+          {member.role !== "member" && (
+            <Badge tone="outline" className="shrink-0">
+              {roleLabels[member.role]}
             </Badge>
           )}
         </div>
-      )}
+        {canEdit && (
+          <p
+            className={cn(
+              "text-small truncate font-medium",
+              member.userId ? "text-success" : "text-danger",
+            )}
+          >
+            {member.userId ? "Linked" : "Not linked"}
+          </p>
+        )}
+        <Feedback state={roleState} />
+      </div>
       {canEdit && (
         <div className="ml-auto flex items-center gap-1">
           <RowActions
