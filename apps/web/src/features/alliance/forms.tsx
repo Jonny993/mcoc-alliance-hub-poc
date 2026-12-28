@@ -2,6 +2,7 @@
 
 import { MEMBERS_PER_BATTLEGROUP, type AllianceMember } from "@mcoc/db/schema";
 import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
+import { cn } from "@mcoc/ui/lib/cn";
 import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import {
@@ -17,8 +18,19 @@ import {
 } from "@mcoc/ui/dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
 import { RowActions } from "@mcoc/ui/row-actions";
-import { CirclePlus, Link2, Pencil, Plus, Trash2, Unlink, UserCheck } from "lucide-react";
-import { useActionState, useState } from "react";
+import {
+  CirclePlus,
+  Copy,
+  Link2,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  ShieldOff,
+  Trash2,
+  Unlink,
+  UserCheck,
+} from "lucide-react";
+import { startTransition, useActionState, useState } from "react";
 
 import {
   addMember,
@@ -28,6 +40,7 @@ import {
   updateMember,
   type ActionState,
 } from "./actions";
+import { CopyPlayersDialog, type CopyDestination } from "./copy-dialog";
 import { PlayerClaimDialog, PlayerInviteDialog, PlayerUnlinkDialog } from "./access-panel";
 import { Field, MemberFields } from "./member-fields";
 import { roleLabels } from "./schema";
@@ -163,6 +176,7 @@ export function MemberRow({
   canEdit,
   locked = false,
   canClaim = false,
+  copyDestinations = [],
 }: {
   member: AllianceMember;
   /** Their role, account and place in the alliance are not for this viewer to take away. */
@@ -172,8 +186,11 @@ export function MemberRow({
   canEdit: boolean;
   /** The viewer is linked to no player yet and may say that this one is them. */
   canClaim?: boolean;
+  /** Where the hub admin may copy this player; empty for everybody else. */
+  copyDestinations?: readonly CopyDestination[];
 }) {
   const [editing, setEditing] = useState(false);
+  const [copying, setCopying] = useState(false);
   const [targetGroup, setTargetGroup] = useState<number>(member.battlegroup);
   const targetMembers = members.filter(
     (other) => other.battlegroup === targetGroup && other.id !== member.id,
@@ -204,54 +221,37 @@ export function MemberRow({
   const [roleState, changeRole, changingRole] = useActionState(setMemberRole, initial);
 
   return (
-    <li className="border-line flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 md:flex-nowrap">
-      <div className="min-w-0 flex-auto md:flex-1">
+    <li className="border-line relative flex min-h-14 items-center gap-x-3 border-t px-4 py-2">
+      {canEdit && !member.userId && (
+        <span aria-hidden className="bg-danger absolute inset-y-0 left-0 w-1" />
+      )}
+      <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="text-body-strong text-fg truncate">{member.inGameName}</p>
           {member.role !== "member" && (
-            <Badge tone="outline" className="shrink-0 md:hidden">
+            <Badge tone="outline" className="shrink-0">
               {roleLabels[member.role]}
             </Badge>
           )}
         </div>
-        <p className="text-small text-fg-muted truncate">
-          {[
-            member.telegramName && `@${member.telegramName}`,
-            canEdit ? (member.userId ? "Linked" : "Not linked") : null,
-          ]
-            .filter(Boolean)
-            .join(" · ") || "No Telegram name"}
-        </p>
+        {canEdit && (
+          <p
+            className={cn(
+              "text-small truncate font-medium",
+              member.userId ? "text-success" : "text-danger",
+            )}
+          >
+            {member.userId ? "Linked" : "Not linked"}
+          </p>
+        )}
         <Feedback state={roleState} />
-      </div>
-      {/* Tablet and up: role in a fixed column so every row lines up. */}
-      <div className="hidden w-20 shrink-0 md:flex">
-        {member.role !== "member" && <Badge tone="outline">{roleLabels[member.role]}</Badge>}
       </div>
       {canEdit && (
         <div className="ml-auto flex items-center gap-1">
-          {/* Phone: change the role in the edit modal; the shortcut needs the room of a tablet. */}
-          <div className="hidden w-28 shrink-0 md:flex">
-            <form action={changeRole} className={locked ? "hidden" : "w-full"}>
-              <input type="hidden" name="memberId" value={member.id} />
-              <input
-                type="hidden"
-                name="role"
-                value={member.role === "officer" ? "member" : "officer"}
-              />
-              <Button
-                type="submit"
-                variant="ghost"
-                size="sm"
-                loading={changingRole}
-                className="w-full"
-              >
-                {member.role === "officer" ? "Make member" : "Make officer"}
-              </Button>
-            </form>
-          </div>
           <RowActions
             name={member.inGameName}
+            menuOnly
+            pending={changingRole}
             actions={[
               ...(!member.userId && canClaim
                 ? [
@@ -294,6 +294,31 @@ export function MemberRow({
                 ? []
                 : [
                     {
+                      label: `${member.role === "officer" ? "Make member" : "Make officer"}: ${member.inGameName}`,
+                      menuLabel: member.role === "officer" ? "Make member" : "Make officer",
+                      icon: member.role === "officer" ? ShieldOff : ShieldCheck,
+                      onSelect: () => {
+                        const data = new FormData();
+                        data.set("memberId", String(member.id));
+                        data.set("role", member.role === "officer" ? "member" : "officer");
+                        startTransition(() => changeRole(data));
+                      },
+                    },
+                  ]),
+              ...(copyDestinations.length > 0
+                ? [
+                    {
+                      label: `Copy ${member.inGameName} to another alliance`,
+                      menuLabel: "Copy to another alliance",
+                      icon: Copy,
+                      onSelect: () => setCopying(true),
+                    },
+                  ]
+                : []),
+              ...(locked
+                ? []
+                : [
+                    {
                       label: `Remove ${member.inGameName}`,
                       menuLabel: "Remove",
                       icon: Trash2,
@@ -304,6 +329,15 @@ export function MemberRow({
             ]}
           />
         </div>
+      )}
+      {copyDestinations.length > 0 && (
+        <CopyPlayersDialog
+          open={copying}
+          onOpenChange={setCopying}
+          members={[member]}
+          destinations={copyDestinations}
+          initialIds={[member.id]}
+        />
       )}
       <PlayerClaimDialog
         memberId={member.id}

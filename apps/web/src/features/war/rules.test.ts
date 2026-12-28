@@ -169,7 +169,7 @@ describe("plans and chat message", () => {
     expect(plans[2]!.missingSteps).toEqual([1, 2]);
   });
 
-  it("writes one block per player with fights, Telegram name first", () => {
+  it("writes one block per player with fights, by the in-game name", () => {
     const text = chatMessage({
       title: "ZA · War 1 · BG1",
       banned: ["Hood"],
@@ -179,7 +179,7 @@ describe("plans and chat message", () => {
       "ZA · War 1 · BG1",
       "Banned: Hood",
       "",
-      "alice_tg (path 1/1)",
+      "Alice (path 1/1)",
       "Node 1: Champion 5 7★",
       "Node 10: Champion 5 7★",
       "Node 19: Champion 6 7★",

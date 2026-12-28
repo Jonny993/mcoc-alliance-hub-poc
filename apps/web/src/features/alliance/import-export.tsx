@@ -32,9 +32,9 @@ export function ImportExport({
     <DialogForm action={action}>
       <DialogBody>
         <p className="text-body text-fg-muted">
-          Fill the template (Excel or any spreadsheet, saved as CSV) with in-game name, Telegram
-          name, battlegroup (1 to 3) and role, then upload it. Names already in the alliance and
-          files that do not fit the limits are refused as a whole.
+          Fill the template (Excel or any spreadsheet, saved as CSV) with in-game name, battlegroup
+          (1 to 3) and role, then upload it. Names already in the alliance and files that do not fit
+          the limits are refused as a whole.
         </p>
         <div className="flex flex-wrap gap-2">
           {/* Plain links to route handlers: the browser downloads the file. */}

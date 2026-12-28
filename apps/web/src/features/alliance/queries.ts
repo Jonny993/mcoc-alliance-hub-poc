@@ -140,7 +140,6 @@ export async function getAccessOverview(allianceId: number): Promise<AccessOverv
 export interface DisabledMemberRow {
   id: number;
   inGameName: string;
-  telegramName: string | null;
   /** The battlegroup they were in. */
   battlegroup: number;
   role: MemberRole;
@@ -158,7 +157,6 @@ export async function getDisabledMembers(allianceId: number): Promise<DisabledMe
     .select({
       id: allianceMembers.id,
       inGameName: allianceMembers.inGameName,
-      telegramName: allianceMembers.telegramName,
       battlegroup: allianceMembers.battlegroup,
       role: allianceMembers.role,
       disabledAt: allianceMembers.disabledAt,

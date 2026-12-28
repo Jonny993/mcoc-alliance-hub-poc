@@ -4,7 +4,7 @@
  *
  * Usage:
  *   pnpm --filter @mcoc/db db:mock:seed    create the mock alliance (refuses if an alliance exists)
- *   pnpm --filter @mcoc/db db:mock:add     SAFE: add the fictitious members (real names, no Telegram, max 10 per
+ *   pnpm --filter @mcoc/db db:mock:add     SAFE: add the fictitious members (real names only, max 10 per
  *                                          battlegroup) to the EXISTING alliance, each with every 7★
  *                                          champions at rank 5; deletes nothing. With --replace-old it first
  *                                          deletes the older made-up members (Aegis, Blaze, ...) after listing
@@ -50,7 +50,6 @@ interface Snapshot {
   takenAt: string;
   members: {
     inGameName: string;
-    telegramName: string | null;
     battlegroup: number;
     role: "officer" | "member";
   }[];
@@ -149,7 +148,7 @@ async function buildSnapshot(): Promise<Snapshot | undefined> {
   const allianceId = alliances[0]!.id as number;
   const estimated = await hasEstimatedColumns();
   const members = await sql`
-    select in_game_name as "inGameName", telegram_name as "telegramName", battlegroup,
+    select in_game_name as "inGameName", battlegroup,
            role::text as role
     from alliance_members where alliance_id = ${allianceId}
     order by battlegroup, role desc, in_game_name`;
@@ -252,7 +251,7 @@ async function restoreSeasons(snapshot: Snapshot, allianceId: number): Promise<v
   );
 }
 
-/** Real in-game names of the alliance (names only: no Telegram), by battlegroup. */
+/** Real in-game names of the alliance (names only), by battlegroup. */
 const FAKE_NAMES = [
   [
     "DoB16",
@@ -344,8 +343,8 @@ async function seed(): Promise<void> {
     console.warn(`Using the snapshot taken ${snapshot.takenAt} (pass --random to ignore it).`);
     for (const member of snapshot.members) {
       await sql`
-        insert into alliance_members (alliance_id, in_game_name, telegram_name, battlegroup, role)
-        values (${created.id}, ${member.inGameName}, ${member.telegramName},
+        insert into alliance_members (alliance_id, in_game_name, battlegroup, role)
+        values (${created.id}, ${member.inGameName},
                 ${member.battlegroup}::smallint, ${member.role}::member_role)`;
     }
     // Champions are matched by slug, which is the same on every database branch.
@@ -383,8 +382,8 @@ async function seed(): Promise<void> {
         // The first member of each battlegroup is an officer.
         const role = position === 0 ? "officer" : "member";
         const [row] = await sql`
-          insert into alliance_members (alliance_id, in_game_name, telegram_name, battlegroup, role)
-          values (${created.id}, ${name}, null, ${index + 1}::smallint, ${role}::member_role)
+          insert into alliance_members (alliance_id, in_game_name, battlegroup, role)
+          values (${created.id}, ${name}, ${index + 1}::smallint, ${role}::member_role)
           returning id`;
         ids.push(row!.id as number);
       }
@@ -414,7 +413,7 @@ async function confirm(word: string): Promise<void> {
 }
 
 /**
- * Adds the fictitious members (real names, no Telegram) to the existing alliance, each with a mock
+ * Adds the fictitious members (real names) to the existing alliance, each with a mock
  * roster. Never deletes or updates anything, unless `--replace-old` is passed: that first deletes
  * the older made-up members (Aegis, Blaze, ...) after listing them and asking for confirmation.
  */
@@ -473,8 +472,8 @@ async function add(): Promise<void> {
         continue;
       }
       const [row] = await sql`
-        insert into alliance_members (alliance_id, in_game_name, telegram_name, battlegroup, role)
-        values (${alliance.id}, ${name}, null, ${battlegroup}::smallint, 'member'::member_role)
+        insert into alliance_members (alliance_id, in_game_name, battlegroup, role)
+        values (${alliance.id}, ${name}, ${battlegroup}::smallint, 'member'::member_role)
         returning id`;
       ids.push(row!.id as number);
       count += 1;

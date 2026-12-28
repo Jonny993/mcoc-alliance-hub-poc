@@ -24,22 +24,20 @@ describe("allianceInputSchema", () => {
 });
 
 describe("memberInputSchema", () => {
-  const valid = { inGameName: " Thor ", telegramName: "@thor", battlegroup: "2", role: "officer" };
+  const valid = { inGameName: " Thor ", battlegroup: "2", role: "officer" };
 
   it("parses form values", () => {
     expect(memberInputSchema.parse(valid)).toEqual({
       inGameName: "Thor",
-      telegramName: "thor",
       battlegroup: 2,
       role: "officer",
     });
   });
 
-  it("treats an empty Telegram name as not set", () => {
-    expect(memberInputSchema.parse({ ...valid, telegramName: "" }).telegramName).toBeUndefined();
-    expect(
-      memberInputSchema.parse({ ...valid, telegramName: undefined }).telegramName,
-    ).toBeUndefined();
+  it("ignores a Telegram name sent by an old form", () => {
+    expect(memberInputSchema.parse({ ...valid, telegramName: "@thor" })).not.toHaveProperty(
+      "telegramName",
+    );
   });
 
   it("requires the in-game name", () => {

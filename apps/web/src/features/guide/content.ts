@@ -140,7 +140,7 @@ export const guideTopics: Record<GuideAudience, readonly GuideTopic[]> = {
       steps: [
         {
           title: "Add the players",
-          body: "Open Members & invites, pick a battlegroup and add each player with their in-game and Telegram names.",
+          body: "Open Members & invites, pick a battlegroup and add each player with their in-game name.",
         },
         {
           title: "Send each player their link",

@@ -56,7 +56,6 @@ Secrets never appear in issues, pull requests, chat or logs.
 | `APP_VERSION`                           | Vercel (per environment, optional)                         | Version reported by `/api/health`                                  |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Vercel (a pair per environment)                            | [Push notifications](../development/notifications.md#setup)        |
 | `REMINDER_SECRET`                       | Vercel (production), GitHub Actions secrets (`production`) | [Attack reminder](../development/notifications.md#attack-reminder) |
-| `TELEGRAM_BOT_TOKEN`                    | Vercel, GitHub Actions secrets (M7)                        | Telegram bot                                                       |
 
 The end of the **Settings** page shows the running build (branch, short commit and build date), so after a merge you can check that the new deployment is live. It reads Vercel's `VERCEL_GIT_COMMIT_*` variables and says `local` elsewhere.
 
