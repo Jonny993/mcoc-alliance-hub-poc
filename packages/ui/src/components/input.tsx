@@ -39,13 +39,15 @@ export function Input({
 }
 
 /**
- * A number field that never keeps a value above its `max` or below zero when `min` is zero or more:
- * the number is clamped as it is typed, so 55555 in a minutes field becomes 59.
+ * A number field that tidies what is typed: leading zeros go as you type ("011" becomes 11), and
+ * a value above `max` or below `min` is brought back into range when you leave the field, not
+ * while typing, so a number can still be typed from its first digits.
  */
 function NumberInput({
   className,
   size,
   onInput,
+  onBlur,
   ...props
 }: Omit<ComponentProps<"input">, "size" | "type"> & { size: FieldSize }) {
   const max = props.max === undefined ? undefined : Number(props.max);
@@ -58,12 +60,21 @@ function NumberInput({
       className={cn(fieldClassName(size), className)}
       onInput={(event) => {
         const field = event.currentTarget;
+        if (/^-?0\d/.test(field.value)) field.value = field.value.replace(/^(-?)0+(?=\d)/, "$1");
+        onInput?.(event);
+      }}
+      onBlur={(event) => {
+        const field = event.currentTarget;
         const value = Number(field.value);
         if (field.value !== "" && !Number.isNaN(value)) {
-          if (max !== undefined && value > max) field.value = String(max);
-          else if (min !== undefined && min >= 0 && value < 0) field.value = String(min);
+          const clamped = Math.min(max ?? value, Math.max(min ?? value, value));
+          if (clamped !== value) {
+            field.value = String(clamped);
+            // The value changed here, so a controlled field must hear of it.
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+          }
         }
-        onInput?.(event);
+        onBlur?.(event);
       }}
       {...props}
     />

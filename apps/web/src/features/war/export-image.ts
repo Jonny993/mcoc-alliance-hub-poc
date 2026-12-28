@@ -158,7 +158,7 @@ function drawBans(
 /**
  * Draws the attack of one battlegroup as a PNG: the classic map with the opposing defender in each
  * circle (its global at the lower left), the champion we attack with at the lower right, the node
- * number and the attacker's name (Telegram first) underneath, and the banned champions on top.
+ * number and the attacker's name (in-game name) underneath, and the banned champions on top.
  */
 export async function renderAttackMapImage(
   title: string,
@@ -303,7 +303,7 @@ const SLOT_W = 84;
 const AVATAR_R = 28;
 
 /**
- * Draws the plan as a table: one row per player with fights, the name (Telegram first) and path on
+ * Draws the plan as a table: one row per player with fights, the name (in-game name) and path on
  * the left and, in node order, the champion they attack with, its node number, and the opposing
  * defender in a small circle at the lower right. Nodes where somebody died get the crosses above the portrait.
  */

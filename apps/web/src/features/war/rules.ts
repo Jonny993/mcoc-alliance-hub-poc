@@ -1,6 +1,7 @@
 import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
 import { ATTACK_HOURS } from "@mcoc/game-data/calendar";
 
+import { ATTACK_START_DELAY_MINUTES } from "@/features/attack-check/rules";
 import { exportName } from "@/features/defense/types";
 import { pickableChampions } from "@/features/defense/rules";
 import type { OwnedChampion } from "@/features/defense/types";
@@ -391,12 +392,24 @@ export function remaining(end: Date, now: Date): { hours: number; minutes: numbe
   return { hours: Math.floor(total / 60), minutes: total % 60 };
 }
 
-/** "4h 42m" until an instant, as the game counts down; undefined once it has passed. */
+/** "1d 6:38" until an instant, as the game counts down; undefined once it has passed. */
 export function timeLeft(end: Date, now: Date): string | undefined {
   const left = remaining(end, now);
   if (!left) return undefined;
-  const { hours, minutes } = left;
-  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  const days = Math.floor(left.hours / 24);
+  const clock = `${left.hours % 24}:${String(left.minutes).padStart(2, "0")}`;
+  return days > 0 ? `${days}d ${clock}` : clock;
+}
+
+/** When the attack of a war starts: the stored time, else an hour after matchmaking. */
+export function attackStartsAt(war: {
+  attackStartedAt: Date | null;
+  matchmakingAt: Date | null;
+}): Date | null {
+  if (war.attackStartedAt) return war.attackStartedAt;
+  return war.matchmakingAt
+    ? new Date(war.matchmakingAt.getTime() + ATTACK_START_DELAY_MINUTES * 60_000)
+    : null;
 }
 
 /** The latest war whose attack is over, when nobody has recorded how it went. */

@@ -13,7 +13,7 @@ Each milestone maps to a GitHub milestone. Issues are created only for the miles
 | M4    | Accounts & alliances           | Next    |
 | M5    | Rosters                        | Planned |
 | M6    | War planning (**POC success**) | Parked  |
-| M7    | Counters & Telegram videos     | Planned |
+| M7    | Counters & fight videos        | Planned |
 | M8    | Beyond the reference app       | Planned |
 | Spike | Game assets extraction         | Parked  |
 
@@ -82,7 +82,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 **Alliance and members (no accounts yet)**
 
 - An alliance has up to 30 members, in 3 groups of 10 (one group per person)
-- Members are first entered locally by the admin, with no email. Each member has two fields: in-game name and Telegram name
+- Members are first entered locally by the admin, with no email. Each member has one field: the in-game name
 - Admin page `/admin` to create the alliance, add members and assign groups (local only at first, #48)
 
 **Accounts and invites**
@@ -137,13 +137,13 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 
 **Exit criteria:** a real war is planned in the app end to end.
 
-## M7 – Counters & Telegram videos
+## M7 – Counters & fight videos
 
 **Goal:** keep alliance knowledge in one place.
 
 - Alliance counters per defender and node, entered by hand
 - Counter suggestion algorithm (later), feeding suggested counters into the same screen
-- Telegram bot: members send fight videos, the bot stores Telegram `file_id`s, the app opens the bot chat to replay a video (no video storage on our side)
+- Fight videos: members keep them on YouTube, the app stores only the link with the node and the fight and shows the video in the app (no video storage on our side; no Telegram bot, see [ADR 0016](adr/0016-fight-videos-on-youtube-without-a-telegram-bot.md)). Player or embed to be decided
 
 ## M8 – Beyond the reference app
 

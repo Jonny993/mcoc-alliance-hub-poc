@@ -2,13 +2,13 @@ import { MAX_ALLIANCE_MEMBERS, MEMBERS_PER_BATTLEGROUP, type Battlegroup } from 
 
 import { countByBattlegroup, memberInputSchema, type MemberInput } from "./schema";
 
-export const CSV_HEADER = ["in_game_name", "telegram_name", "battlegroup", "role"] as const;
+export const CSV_HEADER = ["in_game_name", "battlegroup", "role"] as const;
 
 /** Rows shown in the downloadable template. */
 export const TEMPLATE_ROWS: string[][] = [
-  ["Aegis", "@aegis_tg", "1", "officer"],
-  ["Blaze", "@blaze_tg", "1", "member"],
-  ["Cinder", "", "2", "member"],
+  ["Aegis", "1", "officer"],
+  ["Blaze", "1", "member"],
+  ["Cinder", "2", "member"],
 ];
 
 /** Excel reads a cell starting with one of these as a formula. */
@@ -26,19 +26,13 @@ export function toCsv(rows: readonly (readonly string[])[]): string {
 export function membersToCsv(
   members: readonly {
     inGameName: string;
-    telegramName: string | null;
     battlegroup: number;
     role: string;
   }[],
 ): string {
   return toCsv([
     [...CSV_HEADER],
-    ...members.map((member) => [
-      member.inGameName,
-      member.telegramName ? `@${member.telegramName}` : "",
-      String(member.battlegroup),
-      member.role,
-    ]),
+    ...members.map((member) => [member.inGameName, String(member.battlegroup), member.role]),
   ]);
 }
 
@@ -114,7 +108,7 @@ export function parseMembersCsv(text: string): ParsedImport {
       ],
     };
   }
-  const telegramColumn = column("telegram_name");
+  // An older file may still have a telegram_name column: it is ignored.
   const roleColumn = column("role");
   const members: MemberInput[] = [];
   const issues: ImportIssue[] = [];
@@ -127,7 +121,6 @@ export function parseMembersCsv(text: string): ParsedImport {
       index >= 0 ? (cells[index] ?? "").trim().replace(/^'(?=[=+\-@])/, "") : "";
     const parsed = memberInputSchema.safeParse({
       inGameName: cell(nameColumn),
-      telegramName: cell(telegramColumn),
       battlegroup: cell(groupColumn).replace(/^bg\s*/i, ""),
       role: (cell(roleColumn) || "member").toLowerCase(),
     });

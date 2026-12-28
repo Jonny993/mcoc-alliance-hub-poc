@@ -5,12 +5,13 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { getViewer } from "@/features/auth/access";
+import { getMyAlliances, getViewer } from "@/features/auth/access";
 import { mayDemote } from "@/features/auth/access-rules";
 import { requirePlanner } from "@/features/auth/guard";
 import { AccountsPanel, InvitesPanel } from "@/features/alliance/access-panel";
 import { isDisabledIn } from "@/features/alliance/disable";
 import { DisabledMembers } from "@/features/alliance/disabled-members";
+import { CopyPlayersButton } from "@/features/alliance/copy-dialog";
 import { AddMemberDialog, MemberRow } from "@/features/alliance/forms";
 import { ImportExportDialog } from "@/features/alliance/import-export-dialog";
 import { canManageAlliance } from "@/features/alliance/permissions";
@@ -23,6 +24,7 @@ import {
   type DisabledMemberRow,
 } from "@/features/alliance/queries";
 import { countByBattlegroup } from "@/features/alliance/schema";
+import { allianceTitle } from "@/features/alliance/title";
 import { LinkPending } from "@/features/shared/link-pending";
 import { RefreshButton } from "@/features/shared/refresh-button";
 
@@ -66,6 +68,12 @@ export default async function MembersPage({
   if (!overview) redirect("/dashboard");
 
   const { alliance, members } = overview;
+  // The hub admin may copy players into any other alliance that was not deleted.
+  const copyDestinations = viewer.hubAdmin
+    ? (await getMyAlliances())
+        .filter((entry) => entry.id !== alliance.id)
+        .map((entry) => ({ id: entry.id, title: allianceTitle(entry.tag, entry.name) }))
+    : [];
   const counts = countByBattlegroup(members);
   const linked = new Set(members.map((member) => member.userId));
   // A hub admin enters without a player: offer to say which one they are.
@@ -82,7 +90,15 @@ export default async function MembersPage({
         ? "disabled"
         : "players";
   const battlegroup = BATTLEGROUPS.find((bg) => String(bg) === query.bg) ?? 1;
-  const inGroup = members.filter((member) => member.battlegroup === battlegroup);
+  // Officers first, then linked players before the ones nobody is linked to, then by name.
+  const inGroup = members
+    .filter((member) => member.battlegroup === battlegroup)
+    .sort(
+      (a, b) =>
+        Number(b.role !== "member") - Number(a.role !== "member") ||
+        Number(b.userId !== null) - Number(a.userId !== null) ||
+        a.inGameName.localeCompare(b.inGameName, undefined, { sensitivity: "base" }),
+    );
   const full = counts[battlegroup] >= MEMBERS_PER_BATTLEGROUP;
   const path = `/${slug}/members`;
 
@@ -145,12 +161,17 @@ export default async function MembersPage({
           </nav>
           {canEdit && (
             <div className="flex items-center justify-between gap-2">
-              <ImportExportDialog
-                allianceId={alliance.id}
-                canEdit={canEdit}
-                hasMembers={members.length > 0}
-                full={members.length >= MAX_ALLIANCE_MEMBERS}
-              />
+              <div className="flex items-center gap-2">
+                <ImportExportDialog
+                  allianceId={alliance.id}
+                  canEdit={canEdit}
+                  hasMembers={members.length > 0}
+                  full={members.length >= MAX_ALLIANCE_MEMBERS}
+                />
+                {copyDestinations.length > 0 && (
+                  <CopyPlayersButton members={members} destinations={copyDestinations} />
+                )}
+              </div>
               <AddMemberDialog
                 key={battlegroup}
                 allianceId={alliance.id}
@@ -176,6 +197,7 @@ export default async function MembersPage({
                     canEdit={canEdit}
                     canClaim={canClaim}
                     locked={!mayDemote(viewer, member)}
+                    copyDestinations={copyDestinations}
                   />
                 ))}
               </ul>

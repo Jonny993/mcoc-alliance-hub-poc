@@ -67,7 +67,6 @@ function DisabledRow({
               Was in BG{row.battlegroup} · {roleLabels[row.role]}
             </span>
             <span className="basis-full">
-              {row.telegramName ? `@${row.telegramName}` : "No Telegram name"} ·{" "}
               {row.accountName ? `Account: ${row.accountName}` : "No account"} · {row.rosterSize}{" "}
               {row.rosterSize === 1 ? "champion" : "champions"}
             </span>

@@ -11,9 +11,21 @@ export const DropdownMenu = DropdownMenuPrimitive.Root;
 export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 export const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 
+/**
+ * Whether the last input was the keyboard. Radix hands focus back to the
+ * trigger on close; after a tap or click that leaves the trigger drawn with a
+ * focus ring, so only keyboard users get the focus back.
+ */
+let lastInputWasKeyboard = false;
+if (typeof document !== "undefined") {
+  document.addEventListener("keydown", () => (lastInputWasKeyboard = true), true);
+  document.addEventListener("pointerdown", () => (lastInputWasKeyboard = false), true);
+}
+
 export function DropdownMenuContent({
   className,
   sideOffset = 6,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   return (
@@ -23,6 +35,10 @@ export function DropdownMenuContent({
         sideOffset={sideOffset}
         // Never flush against the screen edge.
         collisionPadding={8}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (!lastInputWasKeyboard) event.preventDefault();
+        }}
         className={cn(
           "border-line bg-surface text-fg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 z-50 min-w-[10rem] overflow-hidden rounded-md border p-1 shadow-xl",
           className,

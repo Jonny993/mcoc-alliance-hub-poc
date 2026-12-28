@@ -19,6 +19,7 @@ import {
   playerPlans,
   routeConflicts,
   teamFirst,
+  attackStartsAt,
   timeLeft,
   remaining,
   timesFromRemaining,
@@ -168,7 +169,7 @@ describe("plans and chat message", () => {
     expect(plans[2]!.missingSteps).toEqual([1, 2]);
   });
 
-  it("writes one block per player with fights, Telegram name first", () => {
+  it("writes one block per player with fights, by the in-game name", () => {
     const text = chatMessage({
       title: "ZA · War 1 · BG1",
       banned: ["Hood"],
@@ -178,7 +179,7 @@ describe("plans and chat message", () => {
       "ZA · War 1 · BG1",
       "Banned: Hood",
       "",
-      "alice_tg (path 1/1)",
+      "Alice (path 1/1)",
       "Node 1: Champion 5 7★",
       "Node 10: Champion 5 7★",
       "Node 19: Champion 6 7★",
@@ -425,8 +426,20 @@ describe("attack times", () => {
   const now = new Date("2026-12-27T13:33:00Z");
 
   it("counts down as the game does", () => {
-    expect(timeLeft(new Date("2026-12-27T18:15:00Z"), now)).toBe("4h 42m");
+    expect(timeLeft(new Date("2026-12-27T18:15:00Z"), now)).toBe("4:42");
+    expect(timeLeft(new Date("2026-12-29T20:11:00Z"), now)).toBe("2d 6:38");
+    expect(timeLeft(new Date("2026-12-27T13:50:00Z"), now)).toBe("0:17");
     expect(timeLeft(now, now)).toBeUndefined();
+  });
+
+  it("starts an hour after matchmaking unless a time is stored", () => {
+    const matchmakingAt = new Date("2026-12-27T21:00:00Z");
+    expect(attackStartsAt({ attackStartedAt: null, matchmakingAt })).toEqual(
+      new Date("2026-12-27T22:00:00Z"),
+    );
+    const stored = new Date("2026-12-27T21:30:00Z");
+    expect(attackStartsAt({ attackStartedAt: stored, matchmakingAt })).toEqual(stored);
+    expect(attackStartsAt({ attackStartedAt: null, matchmakingAt: null })).toBeNull();
   });
 
   it("takes the end from the time left in the game", () => {

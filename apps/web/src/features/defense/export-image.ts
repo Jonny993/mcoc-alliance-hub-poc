@@ -233,7 +233,7 @@ export function drawNodeLabel(
 
 /**
  * Draws the defense of one battlegroup as a PNG: the classic map, a portrait on each node with its
- * number and the player who places it (Telegram name first). Duplicated champions get a red ring and
+ * number and the player who places it (in-game name). Duplicated champions get a red ring and
  * champions with the global its badge. Resolves with `null` when the browser cannot produce the image
  * (for example a portrait from another site tainted it).
  */
@@ -332,7 +332,7 @@ const SLOT_W = 84;
 const AVATAR_R = 28;
 
 /**
- * Draws the same defense as a table: one row per player, the name on the left (Telegram name first)
+ * Draws the same defense as a table: one row per player, the name on the left (in-game name)
  * and on the right the portraits of their defenders, each with its node number underneath.
  */
 export async function renderAssignmentsImage(
@@ -391,7 +391,7 @@ export async function renderAssignmentsImage(
     context.fill();
     context.stroke();
 
-    // Telegram name first; the in-game name and the global count use the space under it.
+    // The name; the and the global count use the space under it.
     const first = row[0]!;
     const shown = exportName(first);
     const details = [

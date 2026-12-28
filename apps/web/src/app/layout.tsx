@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import type { ReactNode } from "react";
 
+import { Toaster } from "@mcoc/ui/toast";
 import { defaultTheme } from "@mcoc/ui/themes";
 
 import { splashStartupImages } from "@/features/install/splash-sizes";
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <KeyboardViewportFix />
         <OrientationLock />
         {children}
+        <Toaster />
       </body>
     </html>
   );

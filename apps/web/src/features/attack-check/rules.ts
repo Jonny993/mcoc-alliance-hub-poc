@@ -3,6 +3,12 @@ import { formatTime } from "@/lib/clock";
 /** How long the attack phase of a war lasts in the game: 1 day and 20 hours. */
 export const ATTACK_HOURS = 44;
 
+/**
+ * The attack starts this long after matchmaking opens: 23:00 in Rome when matchmaking opens at
+ * 22:00. It is counted from the matchmaking instant, so it follows daylight saving with the game.
+ */
+export const ATTACK_START_DELAY_MINUTES = 60;
+
 /** Nobody is reminded from 23:00 to 08:00 of their own time. */
 const NIGHT_FROM = 23;
 const NIGHT_TO = 8;

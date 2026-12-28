@@ -13,7 +13,6 @@ export async function GET() {
     alliance: { name: alliance.name },
     members: members.map((member) => ({
       inGameName: member.inGameName,
-      telegramName: member.telegramName,
       battlegroup: member.battlegroup,
       role: member.role,
     })),

@@ -6,7 +6,7 @@ export interface DefenderView {
   node: number;
   memberId: number;
   memberName: string;
-  /** Name in Telegram, if the member gave one: the exported images show it before the in-game name. */
+  /** Name in Telegram, if one was ever saved. Kept in the data but not shown anywhere. */
   telegramName: string | null;
   championId: number;
   name: string;
@@ -92,7 +92,7 @@ export function seasonLabel(season: Pick<SeasonView, "number" | "kind">): string
     : `Season ${season.number}`;
 }
 
-/** How a player is named on the exported images: Telegram name first, in-game name as fallback. */
+/** How a player is named on the exported images: by the in-game name. */
 export function exportName(player: { telegramName: string | null; memberName: string }): string {
-  return player.telegramName?.trim() || player.memberName;
+  return player.memberName;
 }

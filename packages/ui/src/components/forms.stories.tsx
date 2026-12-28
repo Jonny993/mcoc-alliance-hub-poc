@@ -18,6 +18,7 @@ import {
 } from "./dialog";
 import { FormDialog } from "./form-dialog";
 import { GlobalMark } from "./global-mark";
+import { DayTimeField, DurationField } from "./duration-field";
 import { Input, NativeSelect, Textarea } from "./input";
 import { NavTabs } from "./nav-tabs";
 import { SwitchRow } from "./switch";
@@ -40,6 +41,26 @@ export const Fields: Story = {
       <Textarea aria-label="Notes" placeholder="Notes" />
     </div>
   ),
+};
+
+export const TimeFields: Story = {
+  render: function Render() {
+    const [duration, setDuration] = useState({ days: 1, hours: 6, minutes: 38 });
+    const [when, setWhen] = useState({ day: "2026-12-28", time: "21:30" });
+    return (
+      <div className="grid max-w-sm gap-4">
+        <DurationField value={duration} onChange={setDuration} />
+        <DayTimeField
+          days={[
+            { value: "2026-12-27", label: "Sat 27 Dec" },
+            { value: "2026-12-28", label: "Sun 28 Dec" },
+          ]}
+          {...when}
+          onChange={setWhen}
+        />
+      </div>
+    );
+  },
 };
 
 export const Switches: Story = {

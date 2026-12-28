@@ -38,7 +38,7 @@ export function MemberFields({
   onBattlegroupChange?: ((battlegroup: number) => void) | undefined;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
       <Field label="In-game name">
         <Input
           name="inGameName"
@@ -46,15 +46,6 @@ export function MemberFields({
           required
           maxLength={40}
           defaultValue={member?.inGameName ?? defaultName}
-          disabled={disabled}
-        />
-      </Field>
-      <Field label="Telegram name">
-        <Input
-          name="telegramName"
-          maxLength={40}
-          defaultValue={member?.telegramName ?? ""}
-          placeholder="@handle"
           disabled={disabled}
         />
       </Field>

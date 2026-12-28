@@ -180,14 +180,20 @@ export const saveWarDefendersSchema = z.object({
     ),
 });
 
-export const startAttackSchema = z.object({ warId: id });
-
 /** The time left in the attack, as the game counts it down. */
 export const timeLeftSchema = z
   .object({
     warId: id,
-    hours: z.coerce.number().int().min(0).max(48),
+    days: z.coerce.number().int().min(0).max(2),
+    hours: z.coerce.number().int().min(0).max(23),
     minutes: z.coerce.number().int().min(0).max(59),
   })
-  .refine((value) => value.hours + value.minutes > 0, "Type the time left as the game shows it.");
+  .refine(
+    (value) => value.days * 1440 + value.hours * 60 + value.minutes > 0,
+    "Choose the time left as the game shows it.",
+  )
+  .refine(
+    (value) => value.days * 1440 + value.hours * 60 + value.minutes <= 48 * 60,
+    "The attack lasts at most 48 hours.",
+  );
 export const recordResultSchema = z.object({ warId: id, result: z.enum(WAR_RESULTS) });

@@ -15,6 +15,7 @@
     "./lib/champion-match": "./src/lib/champion-match.ts",
     "./themes": "./src/tokens/themes.ts",
     "./switch": "./src/components/switch.tsx",
+    "./duration-field": "./src/components/duration-field.tsx",
     "./sheet": "./src/components/sheet.tsx",
     "./action-bar": "./src/components/action-bar.tsx",
     "./action-button": "./src/components/action-button.tsx",

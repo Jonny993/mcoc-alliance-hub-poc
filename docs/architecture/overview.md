@@ -13,14 +13,11 @@
             └──────┬───────┘                ▲
                    │ deep links             │
             ┌──────▼───────┐                │
- Players ──▶│  Telegram    │◀──────▶ apps/bot (M7)
-            └──────────────┘
  Community data sources ──▶ packages/game-data ──▶ database (M3)
 ```
 
-- **apps/web** – the product. Server Components for reads, Server Actions for writes, Route Handlers only where an HTTP API is required (Telegram webhook, health check).
+- **apps/web** – the product. Server Components for reads, Server Actions for writes, Route Handlers only where an HTTP API is required (health check, cron endpoints).
 - **Neon PostgreSQL** – single relational database; one Neon branch per environment (see [Environments](../process/environments.md)).
-- **apps/bot** – Telegram bot. Stores only Telegram `file_id`s for fight videos; videos stay on Telegram.
 - **packages/game-data** – ingestion pipeline that turns community sources into catalog records.
 
 ## Monorepo layout
@@ -28,7 +25,6 @@
 ```
 apps/
   web/            Next.js application
-  bot/            Telegram bot (M7)
 packages/
   ui/             Design system and component library (M2)
   db/             Drizzle schema, migrations, database client

@@ -19,6 +19,7 @@ An ADR records one significant decision: the context, the decision and its conse
 | [0013](0013-battlegroups-recorded-per-war.md)                  | Battlegroups recorded per war                       | Accepted |
 | [0014](0014-web-push-without-a-third-party.md)                 | Web Push without a third party                      | Accepted |
 | [0015](0015-war-calendar-shared-and-applied-on-visit.md)       | A shared war calendar, applied on visit             | Accepted |
+| [0016](0016-fight-videos-on-youtube-without-a-telegram-bot.md) | Fight videos on YouTube, without a Telegram bot     | Accepted |
 
 ## Template
 

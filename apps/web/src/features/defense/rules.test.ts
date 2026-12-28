@@ -211,9 +211,8 @@ describe("planAutoFill", () => {
 });
 
 describe("exportName", () => {
-  it("shows the Telegram name and falls back to the in-game name", () => {
-    expect(exportName({ telegramName: "aegis_tg", memberName: "Aegis" })).toBe("aegis_tg");
+  it("names a player by the in-game name, even when a Telegram name was saved", () => {
+    expect(exportName({ telegramName: "aegis_tg", memberName: "Aegis" })).toBe("Aegis");
     expect(exportName({ telegramName: null, memberName: "Aegis" })).toBe("Aegis");
-    expect(exportName({ telegramName: "  ", memberName: "Aegis" })).toBe("Aegis");
   });
 });

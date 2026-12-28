@@ -27,17 +27,8 @@ export const allianceInputSchema = z.object({
     .refine((tag) => !reservedSlugs.has(toSlug(tag)), "That tag is reserved"),
 });
 
-/** Telegram handle as typed: an optional leading "@" is dropped; empty means "not set". */
-const telegramName = z
-  .string()
-  .trim()
-  .max(40, "Telegram name is too long (40 characters at most)")
-  .transform((value) => value.replace(/^@+/, "") || undefined)
-  .optional();
-
 export const memberInputSchema = z.object({
   inGameName: name("In-game name"),
-  telegramName,
   battlegroup: z.coerce
     .number()
     .int()

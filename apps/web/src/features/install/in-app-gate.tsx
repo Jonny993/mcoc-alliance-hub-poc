@@ -68,7 +68,7 @@ function CopyLinkHint() {
   const [copied, setCopied] = useState(false);
   if (!state || (state.platform !== "ios" && state.platform !== "android")) return null;
   return (
-    <aside className="fixed inset-x-0 bottom-0 flex flex-col items-center gap-1 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center">
+    <aside className="fixed inset-x-0 bottom-0 flex flex-col items-center gap-1 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center [body:has([data-sign-in-trouble])_&]:hidden">
       <span className="text-small text-fg-muted">
         Opened this from a chat app? Use your browser.
       </span>
