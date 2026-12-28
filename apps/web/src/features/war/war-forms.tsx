@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@mcoc/ui/dialog";
+import { DayTimeField, type DayOption } from "@mcoc/ui/duration-field";
 import { FormDialog } from "@mcoc/ui/form-dialog";
 import { Input, NativeSelect } from "@mcoc/ui/input";
 import { Switch } from "@mcoc/ui/switch";
@@ -35,6 +36,7 @@ import {
 import { saveTierSettings } from "@/features/calendar/actions";
 
 import { deleteWar, openWar, reopenWar, updateWar } from "./actions";
+import { timeLeft } from "./rules";
 import { warResultLabels, type TierSettingsView, type WarView } from "./types";
 
 const TIERS = [1, 2, 3] as const;
@@ -226,20 +228,41 @@ export function ReopenWar({
 const pad = (value: number) => String(value).padStart(2, "0");
 const clockTime = (at: Date) => `${pad(at.getHours())}:${pad(at.getMinutes())}`;
 
-/** The instant of a clock time on the day of another one, on this device. */
-function onDayOf(day: Date, time: string): string {
-  const [hours = 0, minutes = 0] = time.split(":").map(Number);
-  const at = new Date(day);
-  at.setHours(hours, minutes, 0, 0);
-  return at.toISOString();
+/** The calendar day of an instant on this device, as the form sends it: 2026-12-28. */
+const dayValue = (at: Date) => `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+
+const dayLabel = new Intl.DateTimeFormat("en", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+
+/** The days an attack can end on: from the day it started, or the end that is set, for four days. */
+function endDays(war: WarView): DayOption[] {
+  const end = war.attackEndsAt ?? new Date();
+  // Without a matchmaking time the days start two before the end, so an earlier day can be chosen.
+  const first = new Date(war.matchmakingAt ?? end.getTime() - 2 * 86_400_000);
+  const last = new Date(end);
+  const days: DayOption[] = [];
+  for (let at = new Date(first); days.length < 5 || at <= last; at.setDate(at.getDate() + 1)) {
+    days.push({ value: dayValue(at), label: dayLabel.format(at) });
+  }
+  return days;
 }
 
-/** The next time the clock shows `time`, for a war that has no end yet. */
-function nextAt(time: string): string {
-  const now = new Date();
-  const at = new Date(onDayOf(now, time));
-  if (at <= now) at.setDate(at.getDate() + 1);
-  return at.toISOString();
+/** The instant of a day and a clock time on this device, which alone knows its time zone. */
+function instantOf(day: string, time: string): string {
+  return new Date(`${day}T${time}`).toISOString();
+}
+
+/** How long is left until the end that is typed, so a wrong day shows at once. */
+function EndHint({ at }: { at: Date }) {
+  const left = timeLeft(at, new Date());
+  return (
+    <p className="text-small text-fg-muted mt-1.5">
+      {left ? `Ends in ${left}` : "That time has already passed."}
+    </p>
+  );
 }
 
 /** Edits the tier, opponent and opposing bans of a war, and deletes it (after a confirmation). */
@@ -255,8 +278,9 @@ export function WarSettings({
   canEdit: boolean;
 }) {
   const [editing, setEditing] = useState(false);
-  // The end as a time of this device's clock, when the form is opened.
-  const [endTime, setEndTime] = useState("");
+  // The end as a day and a time of this device's clock, when the form is opened.
+  const [end, setEnd] = useState({ day: "", time: "" });
+  const [opened, setOpened] = useState({ day: "", time: "" });
   const [deleting, setDeleting] = useState(false);
   const [state, action, pending] = useActionState(
     async (previous: DefenseActionState, data: FormData) => {
@@ -282,7 +306,11 @@ export function WarSettings({
       <Button
         size="sm"
         onClick={() => {
-          setEndTime(war.attackEndsAt ? clockTime(war.attackEndsAt) : "");
+          const current = war.attackEndsAt
+            ? { day: dayValue(war.attackEndsAt), time: clockTime(war.attackEndsAt) }
+            : { day: dayValue(new Date()), time: "" };
+          setEnd(current);
+          setOpened(current);
           setEditing(true);
         }}
       >
@@ -301,30 +329,37 @@ export function WarSettings({
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
-          const time = String(data.get("endsTime") ?? "");
-          // Only this device knows its time zone, so it says which instant the time means.
-          const changed = time !== endTime || data.has("keepEndTime");
-          const endsAt = war.attackEndsAt ? onDayOf(war.attackEndsAt, time) : nextAt(time);
-          data.set("endsAt", time && changed ? endsAt : "");
+          // Only this device knows its time zone, so it says which instant the day and time mean.
+          const changed =
+            end.day !== opened.day || end.time !== opened.time || data.has("keepEndTime");
+          data.set("endsAt", end.time && changed ? instantOf(end.day, end.time) : "");
           startTransition(() => action(data));
         }}
       >
         <input type="hidden" name="warId" value={war.id} />
         <OpponentFields tier={war.tier} tag={war.opponentTag} name={war.opponent} />
         <ResultField name="result" label="Result" defaultValue={war.result} />
-        <div className="grid grid-cols-[1fr_auto] items-end gap-4">
-          <Field label="Attack ends at">
-            <Input type="time" name="endsTime" defaultValue={endTime} />
-          </Field>
-          <div className="flex flex-col items-center gap-1">
-            <span id="keep-end-time" className="text-small text-fg-muted">
-              Next wars
-            </span>
-            {/* As tall as the field beside it. */}
-            <span className="min-h-touch-target flex items-center">
-              <Switch name="keepEndTime" aria-labelledby="keep-end-time" />
-            </span>
+        <div>
+          <div className="grid grid-cols-[1fr_auto] items-end gap-4">
+            <div
+              role="group"
+              aria-label="Attack ends"
+              className="text-small text-fg-muted flex min-w-0 flex-col gap-1"
+            >
+              Attack ends
+              <DayTimeField days={endDays(war)} {...end} onChange={setEnd} />
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <span id="keep-end-time" className="text-small text-fg-muted">
+                Next wars
+              </span>
+              {/* As tall as the field beside it. */}
+              <span className="min-h-touch-target flex items-center">
+                <Switch name="keepEndTime" aria-labelledby="keep-end-time" />
+              </span>
+            </div>
           </div>
+          {end.time && <EndHint at={new Date(instantOf(end.day, end.time))} />}
         </div>
         <ChampionSetField
           catalog={catalog}

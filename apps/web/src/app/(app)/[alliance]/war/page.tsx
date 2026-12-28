@@ -25,7 +25,7 @@ import {
   type ChampionLite,
 } from "@/features/war/types";
 import { AttackStatus, ResultPrompt } from "@/features/war/attack-status";
-import { warAwaitingResult } from "@/features/war/rules";
+import { attackStartsAt, warAwaitingResult } from "@/features/war/rules";
 import { OpenWar, ReopenWar, WarSettings } from "@/features/war/war-forms";
 import { quickFillSteps } from "@/features/guide/content";
 import { hasSeen, QUICK_FILL_GUIDE } from "@/features/guide/flags";
@@ -329,9 +329,8 @@ export default async function WarPage({
                 <AttackStatus
                   key={war.id}
                   warId={war.id}
-                  startedAt={war.attackStartedAt}
+                  startsAt={attackStartsAt(war)}
                   endsAt={war.attackEndsAt}
-                  confirmed={war.attackEndsConfirmed}
                   amPm={amPm}
                   canEdit={canEdit}
                 />

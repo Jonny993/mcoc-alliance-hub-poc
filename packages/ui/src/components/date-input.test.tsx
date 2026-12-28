@@ -25,12 +25,21 @@ describe("Input type=date", () => {
 });
 
 describe("Input type=number", () => {
-  it("clamps what is typed to the max", () => {
+  it("drops leading zeros while typing", () => {
     render(<Input type="number" aria-label="Minutes" min={0} max={59} />);
     const field = screen.getByLabelText("Minutes") as HTMLInputElement;
-    fireEvent.input(field, { target: { value: "55555" } });
-    expect(field.value).toBe("59");
-    fireEvent.input(field, { target: { value: "-4" } });
+    fireEvent.input(field, { target: { value: "011" } });
+    expect(field.value).toBe("11");
+    fireEvent.input(field, { target: { value: "0" } });
     expect(field.value).toBe("0");
+  });
+
+  it("brings the number back into range when the field is left", () => {
+    render(<Input type="number" aria-label="Minutes" min={0} max={59} />);
+    const field = screen.getByLabelText("Minutes") as HTMLInputElement;
+    fireEvent.input(field, { target: { value: "555" } });
+    expect(field.value).toBe("555");
+    fireEvent.blur(field);
+    expect(field.value).toBe("59");
   });
 });

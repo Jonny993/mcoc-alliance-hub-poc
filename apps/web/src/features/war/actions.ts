@@ -43,7 +43,6 @@ import {
   saveWarDefendersSchema,
   saveWarNodeSchema,
   saveWarTeamSchema,
-  startAttackSchema,
   timeLeftSchema,
   updateWarSchema,
 } from "./schema";
@@ -252,28 +251,6 @@ export async function deleteWar(
   return { ok: true, message: "War deleted." };
 }
 
-/** An officer says the attack is on, which starts the reminders. */
-export async function startAttack(warId: number): Promise<DefenseActionState> {
-  const parsed = startAttackSchema.safeParse({ warId });
-  if (!parsed.success) return BAD_INPUT;
-  if (!(await canPlanDefense())) return READ_ONLY;
-  const found = await findWar(parsed.data.warId);
-  if (!found) return { ok: false, message: "That war no longer exists." };
-  const refused = locked(found);
-  if (refused) return refused;
-  const now = new Date();
-  await db()
-    .update(wars)
-    // A war of the calendar already has its end: saying the attack is on does not move it.
-    .set({
-      attackStartedAt: now,
-      attackEndsAt: found.war.attackEndsAt ?? attackEnd(now, found.war.matchmakingAt),
-    })
-    .where(and(eq(wars.id, parsed.data.warId), isNull(wars.attackStartedAt)));
-  refresh();
-  return { ok: true, message: "Attack started." };
-}
-
 /** Sets the end of the attack from the time left an officer reads in the game. */
 export async function setTimeLeft(
   _previous: DefenseActionState,
@@ -282,14 +259,17 @@ export async function setTimeLeft(
   const parsed = timeLeftSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return firstIssue(parsed.error);
   if (!(await canPlanDefense())) return READ_ONLY;
-  const { warId, hours, minutes } = parsed.data;
+  const { warId, days, hours, minutes } = parsed.data;
   const found = await findWar(warId);
   if (!found) return { ok: false, message: "That war no longer exists." };
   const refused = locked(found);
   if (refused) return refused;
   await db()
     .update(wars)
-    .set({ ...timesFromRemaining(found.war, hours, minutes), attackEndsConfirmed: true })
+    .set({
+      ...timesFromRemaining(found.war, days * 24 + hours, minutes),
+      attackEndsConfirmed: true,
+    })
     .where(eq(wars.id, warId));
   refresh();
   return { ok: true, message: "End of the attack saved." };
