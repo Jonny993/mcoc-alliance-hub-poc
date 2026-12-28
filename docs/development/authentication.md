@@ -62,6 +62,7 @@ A second method made with the same verified email (Google and Discord) opens the
 Invite links are often opened inside the browser of a chat app, which does not keep the sign-in.
 
 - Invite links carry `openExternalBrowser=1`, which makes LINE open them in the phone's browser.
+- LINE opens its own app to sign in and returns to the phone's normal browser. From a private tab that return fails (the state cookie lives in the private tab). The sign-in page then shows a notice, in the normal tab (`/login?provider=line&error=...`, set through `errorCallbackURL`) and in the original tab on return when there is still no session: copy the link to a normal tab, or sign in with LINE inside the browser (`disable_auto_login=true`, sent for that one sign-in). No security check is relaxed.
 - `/login` and `/invite/<token>` detect other in-app browsers (`features/install/browser.ts`) and offer **Open in browser** (tried at once on Android) and **Copy link**. Not every app can be detected, so phones always see a small **Copy link**.
 - The first time someone is inside an alliance the app offers to install itself: the browser's own prompt in Chrome and Edge, illustrated steps elsewhere. **Remind me later** and the close button do the same. In a browser the header always keeps an install icon (the installed app does not show it), and **Settings** has the entry. The "already asked" mark lives in the device's local storage.
 

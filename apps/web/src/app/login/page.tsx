@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { LoginOptions } from "@/features/auth/login-options";
 import { InAppGate } from "@/features/install/in-app-gate";
+import { failedProvider } from "@/features/auth/sign-in-trouble";
 import { enabledProviders } from "@/lib/auth";
 import { safeNext } from "@/lib/safe-next";
 
@@ -13,7 +14,10 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const next = safeNext((await searchParams).next);
+  const query = await searchParams;
+  const next = safeNext(query.next);
+  // Better Auth sends a sign-in that came back wrong here with `error`; `provider` says which.
+  const failed = query.error ? { provider: failedProvider(query.provider) } : null;
   const providers = enabledProviders();
   return (
     <InAppGate>
@@ -27,7 +31,7 @@ export default async function LoginPage({
         </div>
         {providers.length > 0 ? (
           <div className="flex flex-col gap-3">
-            <LoginOptions providers={providers} next={next} />
+            <LoginOptions providers={providers} next={next} failed={failed} />
             <p className="text-small text-fg-muted text-center">
               Already signed in before? Use the same one. You can connect the others later in
               Settings.
