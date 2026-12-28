@@ -51,6 +51,8 @@ This is worked out when the list is read (`isExpired` in `queries.ts`), so nothi
 
 Join requests are also visible without notifications: a number on **Members** (on **More** on a phone), which then opens the Invites tab, and a button on the alliance card of `/dashboard`.
 
+Notifications can be deleted, for good and without confirmation: a swipe to the left on a phone, a trash button from the tablet up (`removeNotification`). Ages read "5 min ago", "3 h ago", then "1d 3:20 ago" like the war countdown, and a date after 30 days.
+
 ## What a person chooses
 
 **Settings → Notifications**: push on this device (with a test), and one switch per kind for the account, and, for who can hear from two alliances or more (the hub admin: all of them), one switch per alliance (`notification_muted_alliances`). Off means neither push nor list; a muted alliance also shows no notice on its War and Defense pages. The browser's question appears only after a tap: on the switch **This device**, or on the button of the guide.

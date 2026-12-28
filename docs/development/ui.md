@@ -96,7 +96,7 @@ Import each from its own entry, for example `@mcoc/ui/select`.
 | `card`                 | `Card` (optional section title)                                                                                                                                                                                 |
 | `stat-tile`            | `StatTile`                                                                                                                                                                                                      |
 | `progress-bar`         | `ProgressBar` (`role="progressbar"`, optional class colour)                                                                                                                                                     |
-| `list-row`             | `ListRow`                                                                                                                                                                                                       |
+| `list-row`             | `ListRow` (with `onSwipeRemove`, a row that a swipe to the left removes; wide screens need a button too)                                                                                                        |
 | `avatar`, `page-title` | `Avatar`, `PageTitle`                                                                                                                                                                                           |
 
 ## Storybook

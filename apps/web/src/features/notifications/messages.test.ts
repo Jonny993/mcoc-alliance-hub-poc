@@ -89,7 +89,10 @@ describe("timeAgo", () => {
     [0, "just now"],
     [5, "5 min ago"],
     [60 * 3 + 20, "3 h ago"],
-    [60 * 24 * 2, "2 d ago"],
+    [60 * 24 - 1, "23 h ago"],
+    [60 * 24, "1d 0:00 ago"],
+    [60 * 24 + 65, "1d 1:05 ago"],
+    [60 * 24 * 2, "2d 0:00 ago"],
     [60 * 24 * 40, "Nov 17, 2026"],
   ])("%i minutes", (minutes, text) => {
     expect(timeAgo(before(minutes), now)).toBe(text);

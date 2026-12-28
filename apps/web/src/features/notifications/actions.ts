@@ -45,6 +45,18 @@ export async function markRead(input: { id: number } | { upTo: number }): Promis
     );
 }
 
+/** Deletes one notification of the signed-in account, for good. */
+export async function removeNotification(id: number): Promise<boolean> {
+  const parsed = z.number().int().positive().safeParse(id);
+  const user = await getSessionUser();
+  if (!parsed.success || !user) return false;
+  const removed = await db()
+    .delete(notifications)
+    .where(and(eq(notifications.id, parsed.data), eq(notifications.userId, user.id)))
+    .returning({ id: notifications.id });
+  return removed.length > 0;
+}
+
 /** Turns a kind of notification on or off for the signed-in account. */
 export async function setKind(kind: string, on: boolean): Promise<boolean> {
   const parsed = z.object({ kind: z.enum(optionalKinds), on: z.boolean() }).safeParse({ kind, on });

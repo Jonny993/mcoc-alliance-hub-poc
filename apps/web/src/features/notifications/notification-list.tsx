@@ -12,6 +12,7 @@ import {
   DoorOpen,
   Map,
   Shield,
+  Trash2,
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
@@ -20,7 +21,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { markRead } from "./actions";
+import { markRead, removeNotification } from "./actions";
 import { expiredLabel, handledBody, HANDLED_LABEL } from "./messages";
 import { useNoticeCounts } from "./notice-counts";
 
@@ -58,8 +59,11 @@ export function NotificationList({ entries }: { entries: NotificationEntry[] }) 
   const [readNow, setReadNow] = useState<ReadonlySet<number>>(new Set());
   const isRead = (entry: NotificationEntry) =>
     entry.read || entry.expired || entry.handled || readNow.has(entry.id);
-  const unread = entries.filter((entry) => !isRead(entry));
-  const read = entries.filter(isRead);
+  // Deleted here, before the server says so.
+  const [removedNow, setRemovedNow] = useState<ReadonlySet<number>>(new Set());
+  const shown = entries.filter((entry) => !removedNow.has(entry.id));
+  const unread = shown.filter((entry) => !isRead(entry));
+  const read = shown.filter(isRead);
 
   useEffect(() => {
     // A push that arrives while the list is open.
@@ -77,6 +81,25 @@ export function NotificationList({ entries }: { entries: NotificationEntry[] }) 
       () => setUnread(0),
       () => setReadNow(before),
     );
+  };
+  // Gone for good, with no way back. If the server fails, the row comes back.
+  const remove = (entry: NotificationEntry) => {
+    if (!isRead(entry)) setUnread(unread.length - 1);
+    setRemovedNow((now) => new Set(now).add(entry.id));
+    removeNotification(entry.id).then(
+      (done) => {
+        if (!done) restore(entry);
+      },
+      () => restore(entry),
+    );
+  };
+  const restore = (entry: NotificationEntry) => {
+    setRemovedNow((now) => {
+      const next = new Set(now);
+      next.delete(entry.id);
+      return next;
+    });
+    if (!isRead(entry)) setUnread(unread.length);
   };
   const open = (entry: NotificationEntry) => {
     if (isRead(entry)) return;
@@ -97,14 +120,20 @@ export function NotificationList({ entries }: { entries: NotificationEntry[] }) 
           }
         >
           {unread.map((entry) => (
-            <Row key={entry.id} entry={entry} unread onOpen={() => open(entry)} />
+            <Row
+              key={entry.id}
+              entry={entry}
+              unread
+              onOpen={() => open(entry)}
+              onRemove={() => remove(entry)}
+            />
           ))}
         </Section>
       )}
       {read.length > 0 && (
         <Section title="Read">
           {read.map((entry) => (
-            <Row key={entry.id} entry={entry} />
+            <Row key={entry.id} entry={entry} onRemove={() => remove(entry)} />
           ))}
         </Section>
       )}
@@ -136,16 +165,20 @@ function Row({
   entry,
   unread = false,
   onOpen,
+  onRemove,
 }: {
   entry: NotificationEntry;
   unread?: boolean;
   onOpen?: () => void;
+  onRemove: () => void;
 }) {
   const Icon = icons[entry.kind] ?? UserPlus;
   return (
     <ListRow
       aria-disabled={entry.expired || undefined}
-      className={cn("relative px-4 last:border-b-0", !entry.expired && "hover:bg-surface-2")}
+      onSwipeRemove={onRemove}
+      className="last:border-b-0"
+      contentClassName={cn("px-4", !entry.expired && "hover:bg-surface-2")}
       leading={
         <span className="bg-surface-2 border-line flex size-10 shrink-0 items-center justify-center rounded-md border">
           <Icon
@@ -178,17 +211,31 @@ function Row({
         </>
       }
       trailing={
-        entry.expired ? (
-          <Badge>{expiredLabel(entry.kind)}</Badge>
-        ) : entry.handled ? (
-          <>
-            <Badge>{HANDLED_LABEL}</Badge>
-            <ChevronRight aria-hidden className="size-4" />
-          </>
-        ) : (
-          <ChevronRight aria-hidden className="size-4" />
-        )
+        <>
+          <TrailingState entry={entry} />
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={`Delete ${entry.title}`}
+            title="Delete"
+            onClick={onRemove}
+            // Above the link that covers the row. Phones swipe instead.
+            className="relative z-10 hidden md:inline-flex"
+          >
+            <Trash2 aria-hidden />
+          </Button>
+        </>
       }
     />
+  );
+}
+
+function TrailingState({ entry }: { entry: NotificationEntry }) {
+  if (entry.expired) return <Badge>{expiredLabel(entry.kind)}</Badge>;
+  return (
+    <>
+      {entry.handled && <Badge>{HANDLED_LABEL}</Badge>}
+      <ChevronRight aria-hidden className="size-4" />
+    </>
   );
 }

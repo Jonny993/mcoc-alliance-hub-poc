@@ -89,7 +89,7 @@ export function minutesToResend(sentAt: Date, now: Date): number {
   return Math.max(0, Math.ceil(left / 60_000));
 }
 
-/** "just now", "5 min ago", "3 h ago", "2 d ago", then the date. */
+/** "just now", "5 min ago", "3 h ago", "1d 3:20 ago" (days, then hours and minutes, as in war), then the date. */
 export function timeAgo(date: Date, now: Date): string {
   const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
   if (minutes < 1) return "just now";
@@ -97,7 +97,10 @@ export function timeAgo(date: Date, now: Date): string {
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours} h ago`;
   const days = Math.floor(hours / 24);
-  if (days < 30) return `${days} d ago`;
+  if (days < 30) {
+    const clock = `${hours % 24}:${String(minutes % 60).padStart(2, "0")}`;
+    return `${days}d ${clock} ago`;
+  }
   return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(date);
 }
 
