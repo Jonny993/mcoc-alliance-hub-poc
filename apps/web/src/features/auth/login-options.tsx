@@ -63,6 +63,9 @@ export function LoginOptions({
     };
   }, [next]);
 
+  // The LINE advice only makes sense where LINE is offered.
+  const lineTrouble = trouble === "line" && providers.includes("line");
+
   async function signIn(id: LoginProvider, provider: string, inBrowser = false) {
     setPending(id);
     setError(null);
@@ -86,7 +89,7 @@ export function LoginOptions({
       {trouble && (
         <div role="alert" className="flex flex-col gap-2">
           <Notice tone="danger">
-            {trouble === "line"
+            {lineTrouble
               ? "Private window? Open this page in a normal tab and LINE sign-in will work."
               : "Sign-in didn't complete. If you're in a private window, open this page in a normal browser tab and try again."}
           </Notice>
@@ -98,7 +101,7 @@ export function LoginOptions({
           >
             {copied ? "Link copied" : "Copy link"}
           </Button>
-          {trouble === "line" && providers.includes("line") && (
+          {lineTrouble && (
             <Button
               variant="ghost"
               className="w-full"
