@@ -187,7 +187,7 @@ export const guideTopics: readonly GuideTopic[] = [
       },
       {
         title: "Find your defenders",
-        body: "Tap a node to see the champion, the player and the node effects. Then place your defenders on the same nodes in the game.",
+        body: "Tap a node to see the champion, the player and what the node does, which helps when you do not remember it. Then place your defenders on the same nodes in the game.",
       },
       {
         from: "officer",
@@ -232,6 +232,10 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         title: "Read the node before fighting",
         body: "Tap a node for the defender, your attacker, the fight strategy, the video link and the node effects.",
+      },
+      {
+        title: "Your fights, deaths and export",
+        body: "Tap your name in the player list to see your path and your nodes, and the champions you have to bring. You can copy your own nodes, export the map or the assignments as an image, see the deaths of the battlegroup, and use Show nodes without player to see the nodes nobody has yet.",
       },
       {
         title: "Say if you joined the attack",

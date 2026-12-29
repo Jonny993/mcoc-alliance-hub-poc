@@ -225,6 +225,30 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
               body: "Tap a node to see the defender, your attacker, the fight plan and the node effects.",
               side: "top",
             },
+            {
+              target: '[data-tour="war-players"]',
+              title: "Your fights and champions",
+              body: "Tap your own name to see your path and your nodes, and the champions you must bring. Copy fights copies your nodes as text.",
+              side: "top",
+            },
+            {
+              target: '[data-tour="war-free-nodes"]',
+              title: "Nodes without a player",
+              body: "Puts the focus on the map on the nodes nobody attacks yet.",
+              side: "bottom",
+            },
+            {
+              target: '[data-tour="war-deaths"]',
+              title: "Deaths",
+              body: "Deaths in this battlegroup, and how many count: only the first three on a node cost a bonus.",
+              side: "bottom",
+            },
+            {
+              target: '[data-tour="war-export"]',
+              title: "Export",
+              body: "You can export the map, or the players and their assignments, as an image too.",
+              side: "bottom",
+            },
             help,
           ];
     case "defense":
@@ -258,7 +282,7 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
             {
               target: '[data-slot="war-map"] button',
               title: "Where you defend",
-              body: "Your officers place the defenders. Tap a node to see who stands there.",
+              body: "Your officers place the defenders. Tap a node to see who stands there and what the node does, in case you do not remember it.",
               side: "top",
             },
             help,
