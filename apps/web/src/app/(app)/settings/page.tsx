@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SectionTour } from "@/features/guide/section-tour";
 import { headers } from "next/headers";
 
 import { PageTitle } from "@mcoc/ui/page-title";
@@ -40,6 +41,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   });
   return (
     <div className="page-container">
+      <SectionTour tour="settings" role="member" />
       <PageTitle>Settings</PageTitle>
       {/* Phone and tablet: sign-out lives here; the desktop sidebar has it. */}
       <AccountSummary className="lg:hidden" />

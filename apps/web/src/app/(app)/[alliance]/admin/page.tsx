@@ -1,3 +1,4 @@
+import { SectionTour } from "@/features/guide/section-tour";
 import { Card } from "@mcoc/ui/card";
 import { PageTitle } from "@mcoc/ui/page-title";
 import type { Metadata, Route } from "next";
@@ -42,6 +43,7 @@ export default async function AdminPage() {
   if (!(await isHubAdmin())) redirect("/dashboard");
   return (
     <div className="page-container">
+      <SectionTour tour="alliance-settings" role="officer" />
       <PageTitle>Alliance settings</PageTitle>
       {/* A card from the tablet up, like the other settings; plain on a phone. */}
       <Card className="max-md:gap-4 max-md:border-0 max-md:bg-transparent max-md:p-0">
@@ -56,6 +58,7 @@ export default async function AdminPage() {
           Players and invites are in{" "}
           <Link
             data-back
+            data-tour="members-link"
             href={`/${alliance.slug}/members` as Route}
             className="text-accent-ink underline"
           >

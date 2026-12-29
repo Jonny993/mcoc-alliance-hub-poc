@@ -103,6 +103,7 @@ export function AttackStatus({
       {canEdit && remainingTime !== undefined && (
         <Button
           size="sm"
+          data-tour="attack-time"
           onClick={() => {
             // Start from what the page shows now, so a small correction is a small change.
             const left = endsAt && remaining(endsAt, new Date());

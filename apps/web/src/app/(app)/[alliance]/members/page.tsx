@@ -163,7 +163,7 @@ export default async function MembersPage({
           </nav>
           {canEdit && (
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2" data-tour="members-tools">
                 <ImportExportDialog
                   allianceId={alliance.id}
                   canEdit={canEdit}
@@ -174,13 +174,15 @@ export default async function MembersPage({
                   <CopyPlayersButton members={members} destinations={copyDestinations} />
                 )}
               </div>
-              <AddMemberDialog
-                key={battlegroup}
-                allianceId={alliance.id}
-                battlegroup={battlegroup}
-                canAdd={!full}
-                reason={`Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members)`}
-              />
+              <div data-tour="member-add">
+                <AddMemberDialog
+                  key={battlegroup}
+                  allianceId={alliance.id}
+                  battlegroup={battlegroup}
+                  canAdd={!full}
+                  reason={`Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members)`}
+                />
+              </div>
             </div>
           )}
           <section
