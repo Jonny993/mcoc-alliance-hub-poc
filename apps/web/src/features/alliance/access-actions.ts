@@ -236,7 +236,7 @@ export async function linkAccount(
  * then plays both. Only an officer or the Admin does it, never for their own account, and an
  * account has at most `MAX_PLAYERS_PER_ACCOUNT` players in an alliance.
  */
-export async function linkSamePerson(
+export async function linkAltAccount(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {

@@ -26,7 +26,7 @@ import {
   claimPlayer,
   createInvite,
   linkAccount,
-  linkSamePerson,
+  linkAltAccount,
   removeAccount,
   revokeInvite,
   unlinkMember,
@@ -294,7 +294,7 @@ export function PlayerSamePersonDialog({
 }: PlayerDialogProps & { choices: SamePersonChoice[] }) {
   const [state, action, pending] = useActionState(
     async (previous: ActionState, formData: FormData) => {
-      const result = await linkSamePerson(previous, formData);
+      const result = await linkAltAccount(previous, formData);
       if (result.ok) onOpenChange(false);
       return result;
     },
@@ -306,7 +306,7 @@ export function PlayerSamePersonDialog({
       <DialogContent keepFocusOnDialog className="md:w-[min(92vw,480px)]">
         <DialogForm action={action}>
           <DialogHeader>
-            <DialogTitle>{name} is the same person as…</DialogTitle>
+            <DialogTitle>{name} is an alt account of…</DialogTitle>
             <DialogDescription>
               Whoever signs in with that account will also be able to play as {name}, with its own
               role and roster. An account has at most {MAX_PLAYERS_PER_ACCOUNT} players per

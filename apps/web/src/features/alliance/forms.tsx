@@ -330,8 +330,8 @@ export function MemberRow({
               ...(!member.userId && !locked && samePersonChoices.length > 0
                 ? [
                     {
-                      label: `${member.inGameName} is the same person as another player`,
-                      menuLabel: "Same person as…",
+                      label: `${member.inGameName} is an alt account of another player`,
+                      menuLabel: "Alt account of…",
                       icon: Users,
                       onSelect: () => setAccount("same"),
                     },
