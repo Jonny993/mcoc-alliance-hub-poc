@@ -2,7 +2,7 @@
 
 import { Popover, PopoverContent, PopoverTrigger } from "@mcoc/ui/popover";
 import { ChevronUp } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import type { MyPlayer } from "./access";
 import { PlayerSwitcher } from "./player-switcher";
@@ -26,11 +26,12 @@ export function AccountMenu({
   canTest: boolean;
   testing: boolean;
 }) {
+  const [open, setOpen] = useState(false);
   const several = players.length > 1;
   if (!several && !canTest)
     return <div className="flex min-w-0 flex-1 items-center gap-3">{children}</div>;
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -43,9 +44,20 @@ export function AccountMenu({
       </PopoverTrigger>
       <PopoverContent side="top" align="start" className="flex w-72 flex-col gap-2">
         {several && (
-          <PlayerSwitcher players={players} color={color} className="border-0 bg-transparent p-0" />
+          <PlayerSwitcher
+            players={players}
+            color={color}
+            className="border-0 bg-transparent p-0"
+            onDone={() => setOpen(false)}
+          />
         )}
-        {canTest && <TestAsPlayer on={testing} className="border-0 bg-transparent p-0" />}
+        {canTest && (
+          <TestAsPlayer
+            on={testing}
+            className="border-0 bg-transparent p-0"
+            onDone={() => setOpen(false)}
+          />
+        )}
       </PopoverContent>
     </Popover>
   );

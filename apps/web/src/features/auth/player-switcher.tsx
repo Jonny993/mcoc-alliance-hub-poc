@@ -20,11 +20,14 @@ export function PlayerSwitcher({
   players,
   color,
   className,
+  onDone,
 }: {
   players: MyPlayer[];
   /** The color of the account, the same as in Members. */
   color: string;
   className?: string | undefined;
+  /** Called when the player changed, for a menu to close. */
+  onDone?: (() => void) | undefined;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -48,6 +51,7 @@ export function PlayerSwitcher({
                 startTransition(async () => {
                   setFailed(!(await switchPlayer(player.id)));
                   router.refresh();
+                  onDone?.();
                 })
               }
               style={{ borderLeftColor: color }}

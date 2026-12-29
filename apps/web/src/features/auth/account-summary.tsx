@@ -36,7 +36,7 @@ export async function AccountSummary({
         ?.playsAs
     : undefined;
   // An account that plays several players of this alliance chooses which one it is playing.
-  const players = access ? await getMyPlayers().catch(() => []) : [];
+  const players = await getMyPlayers().catch(() => []);
   const name = playerName ?? viewer.name ?? "Signed in";
   // The header already names the alliance.
   const active = players.find((player) => player.active);

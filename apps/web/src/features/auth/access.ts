@@ -204,7 +204,13 @@ export const getMyPlayers = cache(async (): Promise<MyPlayer[]> => {
   const viewer = await getViewer();
   if (!viewer.userId) return [];
   const access = await getAccess();
-  if (!access) return [];
+  // A page with no alliance of its own (Settings) still shows the players of the one in use: the
+  // last one visited, else the first the account plays in.
+  const allianceId = access?.allianceId ?? viewer.memberships[0]?.allianceId;
+  if (allianceId === undefined) return [];
+  const activeId =
+    access?.memberId ??
+    pickMembership(viewer.memberships, allianceId, await rememberedPlayer(allianceId))?.memberId;
   const rows = await db()
     .select({
       id: allianceMembers.id,
@@ -215,11 +221,11 @@ export const getMyPlayers = cache(async (): Promise<MyPlayer[]> => {
     .from(allianceMembers)
     .where(
       and(
-        eq(allianceMembers.allianceId, access.allianceId),
+        eq(allianceMembers.allianceId, allianceId),
         eq(allianceMembers.userId, viewer.userId),
         isNull(allianceMembers.disabledAt),
       ),
     )
     .orderBy(asc(allianceMembers.id));
-  return rows.map((row) => ({ ...row, active: row.id === access.memberId }));
+  return rows.map((row) => ({ ...row, active: row.id === activeId }));
 });

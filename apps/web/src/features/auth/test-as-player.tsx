@@ -16,7 +16,16 @@ import { setTestAsPlayer } from "./player-switch";
  * For the hub admin who also plays: use the app with the rights of the active player only, to see
  * what a member or an officer sees. Off again from the same button.
  */
-export function TestAsPlayer({ on, className }: { on: boolean; className?: string | undefined }) {
+export function TestAsPlayer({
+  on,
+  className,
+  onDone,
+}: {
+  on: boolean;
+  className?: string | undefined;
+  /** Called when the change is done, for a menu to close. */
+  onDone?: (() => void) | undefined;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
@@ -40,6 +49,7 @@ export function TestAsPlayer({ on, className }: { on: boolean; className?: strin
           startTransition(async () => {
             await setTestAsPlayer(!on);
             router.refresh();
+            onDone?.();
           })
         }
       >
