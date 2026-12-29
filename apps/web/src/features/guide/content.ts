@@ -190,6 +190,10 @@ export const guideTopics: readonly GuideTopic[] = [
         body: "Tap a node to see the champion, the player and what the node does, which helps when you do not remember it. Then place your defenders on the same nodes in the game.",
       },
       {
+        title: "Export the defense",
+        body: "Export makes an image of the map, or of the list of players with their champions, that you can keep or send. It works once the defenders are placed.",
+      },
+      {
         from: "officer",
         title: "Place the defenders",
         body: "Tap a node to choose the player and the champion. Only champions the player owns are offered, and a champion with several stars shows its highest.",
