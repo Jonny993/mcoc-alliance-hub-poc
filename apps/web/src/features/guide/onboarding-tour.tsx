@@ -30,7 +30,7 @@ function steps(list: readonly TourStep[]): DriveStep[] {
         element,
         popover: {
           title: step.title,
-          description: step.body,
+          description: phone ? step.body : (step.bodyWide ?? step.body),
           // The bar of a phone is at the bottom, the menu of a larger screen at the side.
           side: nav ? (phone ? "top" : "right") : (step.side ?? "bottom"),
         },
