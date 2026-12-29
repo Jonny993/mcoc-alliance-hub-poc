@@ -31,3 +31,25 @@ export function Ago({ at, now }: { at: string; now: number }) {
     minutes < 1 ? "just now" : minutes < 60 ? `${minutes} min ago` : label(date, new Date());
   return <time dateTime={at}>{hydrated ? text : "\u00a0"}</time>;
 }
+
+function clock(date: Date): string {
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(date);
+}
+
+/**
+ * When a visit happened: the moment it started and, if the person stayed on the section for a
+ * while, when the last page was opened: "Today 03:07–03:10".
+ */
+export function Span({ from, to }: { from: string; to: string }) {
+  const hydrated = useHydrated();
+  if (!hydrated) return <time dateTime={from}>{"\u00a0"}</time>;
+  const start = new Date(from);
+  const end = new Date(to);
+  const longer = end.getTime() - start.getTime() >= 60_000 && clock(start) !== clock(end);
+  return (
+    <time dateTime={from}>
+      {label(start, new Date())}
+      {longer ? `–${clock(end)}` : ""}
+    </time>
+  );
+}

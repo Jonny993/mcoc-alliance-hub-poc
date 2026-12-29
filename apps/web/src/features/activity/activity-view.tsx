@@ -8,7 +8,7 @@ import Link from "next/link";
 
 import { loggedSections } from "./paths";
 import type { ActivityFilter, ActivityRow, Person } from "./queries";
-import { Ago, When } from "./when";
+import { Ago, Span } from "./when";
 
 const sectionNames: Record<string, string> = {
   war: "War plan",
@@ -143,6 +143,7 @@ export function ActivityLog({
   params,
   alliances,
   personName,
+  people,
 }: {
   rows: ActivityRow[];
   more: boolean;
@@ -150,6 +151,7 @@ export function ActivityLog({
   params: Params;
   alliances: { id: number; tag: string }[];
   personName: string | undefined;
+  people: Person[];
 }) {
   const kinds: [string, string | undefined][] = [
     ["All", undefined],
@@ -180,7 +182,18 @@ export function ActivityLog({
       </div>
       <form action="/activity" className="flex flex-wrap items-center gap-2">
         {params.kind && <input type="hidden" name="kind" value={params.kind} />}
-        {params.user && <input type="hidden" name="user" value={params.user} />}
+        <div className="w-40">
+          <NativeSelect name="user" defaultValue={filter.userId ?? ""} aria-label="Person">
+            <option value="">Anybody</option>
+            {[...people]
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map((person) => (
+                <option key={person.userId} value={person.userId}>
+                  {person.name}
+                </option>
+              ))}
+          </NativeSelect>
+        </div>
         <div className="w-40">
           <NativeSelect name="section" defaultValue={filter.section ?? ""} aria-label="Section">
             <option value="">Any section</option>
@@ -221,7 +234,7 @@ export function ActivityLog({
                   <span className="text-body-strong min-w-0 flex-1 truncate">{row.who}</span>
                   <KindBadge row={row} />
                   <span className="text-fg-muted shrink-0 text-[13px]">
-                    <When at={row.lastAt.toISOString()} />
+                    <Span from={row.createdAt.toISOString()} to={row.lastAt.toISOString()} />
                   </span>
                 </div>
                 <p className="text-fg-muted text-[13px]">
@@ -237,25 +250,29 @@ export function ActivityLog({
                 <TableRow>
                   <TableHead>When</TableHead>
                   <TableHead>Who</TableHead>
-                  <TableHead>Type</TableHead>
                   <TableHead>Section</TableHead>
-                  <TableHead>Alliance</TableHead>
-                  <TableHead>What</TableHead>
+                  <TableHead className="w-full">What</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell>
-                      <When at={row.lastAt.toISOString()} />
+                      <Span from={row.createdAt.toISOString()} to={row.lastAt.toISOString()} />
                     </TableCell>
                     <TableCell>{row.who}</TableCell>
                     <TableCell>
-                      <KindBadge row={row} />
+                      {sectionName(row.section)}
+                      {row.alliance ? (
+                        <span className="text-fg-muted"> · {row.alliance}</span>
+                      ) : null}
                     </TableCell>
-                    <TableCell>{sectionName(row.section)}</TableCell>
-                    <TableCell>{row.alliance ?? "—"}</TableCell>
-                    <TableCell className="whitespace-normal">{what(row)}</TableCell>
+                    <TableCell className="py-2 whitespace-normal">
+                      <span className="flex items-center gap-2">
+                        <KindBadge row={row} />
+                        <span>{what(row)}</span>
+                      </span>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

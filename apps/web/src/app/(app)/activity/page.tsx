@@ -63,6 +63,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
           filter={filter}
           params={params}
           alliances={alliances}
+          people={people}
           personName={people.find((person) => person.userId === filter.userId)?.name}
         />
       </div>

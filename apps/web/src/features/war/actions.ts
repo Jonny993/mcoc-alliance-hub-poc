@@ -28,6 +28,7 @@ import {
   usualAttackEnd,
 } from "@/features/calendar/end-time";
 import { canPlanDefense } from "@/features/defense/permissions";
+import { championLabel, memberLabel } from "@/features/activity/names";
 import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
@@ -174,7 +175,7 @@ export async function openWar(
       .set({ result: previousResult })
       .where(and(eq(wars.seasonId, seasonId), eq(wars.number, last.number)));
   }
-  await refresh("Opened a war");
+  await refresh(`Opened a war${opponent ? ` against ${opponent}` : ""}`);
   return { ok: true, message: "War opened." };
 }
 
@@ -298,7 +299,7 @@ export async function recordResult(warId: number, result: string): Promise<Defen
     .update(wars)
     .set({ result: parsed.data.result })
     .where(and(eq(wars.id, parsed.data.warId), isNull(wars.result)));
-  await refresh("Saved a war result");
+  await refresh(`Saved a war result: ${parsed.data.result}`);
   return { ok: true, message: "Result saved." };
 }
 
@@ -441,7 +442,7 @@ export async function saveWarTeam(
       : []),
   ]);
   await dropEmptyNodes(warId);
-  await refresh("Saved a war team");
+  await refresh(`Saved the war team of ${await memberLabel(memberId)} in BG${battlegroup}`);
   return { ok: true, message: "Team saved." };
 }
 
@@ -623,7 +624,19 @@ export async function saveWarNode(
     }
   }
   await dropEmptyNodes(input.warId);
-  await refresh("Saved a war node");
+  await refresh(
+    [
+      `BG${input.battlegroup} node ${input.node}:`,
+      input.defenderChampionId
+        ? `defender ${await championLabel(input.defenderChampionId)}`
+        : "no defender",
+      hasAttacker
+        ? `attacker ${await championLabel(attackerChampionId, attackerStars)} (${await memberLabel(attackerMemberId)})`
+        : "",
+    ]
+      .filter(Boolean)
+      .join(", "),
+  );
   return { ok: true, message: "Node saved." };
 }
 
@@ -648,7 +661,7 @@ export async function clearWarNode(
         eq(warNodes.node, parsed.data.node),
       ),
     );
-  await refresh("Cleared a war node");
+  await refresh(`Cleared BG${parsed.data.battlegroup} node ${parsed.data.node} of the war plan`);
   return { ok: true, message: "Node cleared." };
 }
 
@@ -688,7 +701,7 @@ export async function clearWarBattlegroup(
         ),
       ),
     );
-  await refresh("Cleared a war battlegroup");
+  await refresh(`Cleared BG${parsed.data.battlegroup} of the war plan`);
   return { ok: true, message: "Battlegroup cleared." };
 }
 
@@ -736,6 +749,6 @@ export async function saveWarDefenders(
       set: { defenderChampionId: sql`excluded.defender_champion_id` },
     });
   await dropEmptyNodes(warId);
-  await refresh("Saved war defenders");
+  await refresh(`Saved ${picks.length} defenders in BG${battlegroup}`);
   return { ok: true, message: "Defenders saved." };
 }

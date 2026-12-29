@@ -6,6 +6,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
 import { getAscensionLimits } from "@/features/game/queries";
+import { memberLabel } from "@/features/activity/names";
 import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
@@ -121,7 +122,10 @@ export async function saveRosterEntry(
     }
     throw error;
   }
-  await recordChange("roster", `Saved ${champion.name} ${input.stars}★ in a roster`);
+  await recordChange(
+    "roster",
+    `Saved ${champion.name} ${input.stars}★ in the roster of ${await memberLabel(input.memberId)}`,
+  );
   revalidatePath("/", "layout");
   return { ok: true, message: `${champion.name} ${input.stars}★ saved.`, savedAt: Date.now() };
 }
@@ -142,7 +146,10 @@ export async function removeRosterEntry(
         eq(rosterEntries.memberId, parsed.data.memberId),
       ),
     );
-  await recordChange("roster", "Removed a champion from a roster");
+  await recordChange(
+    "roster",
+    `Removed a champion from the roster of ${await memberLabel(parsed.data.memberId)}`,
+  );
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -157,7 +164,7 @@ export async function deleteMemberRoster(memberId: number): Promise<RosterAction
     return { ok: false, message: "Only officers can delete a roster." };
   }
   await deleteRoster(memberId);
-  await recordChange("roster", "Deleted a whole roster");
+  await recordChange("roster", `Deleted the whole roster of ${await memberLabel(memberId)}`);
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -288,7 +295,10 @@ export async function importRosterEntries(
       return { ok: false, message: "That member no longer exists." };
     throw error;
   }
-  await recordChange("roster", `Imported ${values.length} champions into a roster`);
+  await recordChange(
+    "roster",
+    `Imported ${values.length} champions into the roster of ${await memberLabel(memberId)}`,
+  );
   revalidatePath("/", "layout");
   return {
     ok: true,
@@ -357,7 +367,10 @@ export async function verifyRosterEntries(
       );
   }
   const count = new Set(changes.flatMap((change) => change.ids)).size;
-  await recordChange("roster", `Verified ${count} roster champions`);
+  await recordChange(
+    "roster",
+    `Verified ${count} champions in the roster of ${await memberLabel(input.memberId)}`,
+  );
   revalidatePath("/", "layout");
   return {
     ok: true,
