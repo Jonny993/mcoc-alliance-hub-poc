@@ -111,7 +111,8 @@ export async function getPlanGroups(
         subject: notificationSends.subject,
         at: notificationSends.sentAt,
         by: sql<string | null>`coalesce((select m.in_game_name from ${allianceMembers} m
-          where m.alliance_id = ${allianceId} and m.user_id = ${notificationSends.sentBy}), ${users.name})`,
+          where m.alliance_id = ${allianceId} and m.user_id = ${notificationSends.sentBy}
+          order by (m.role = 'officer') desc, m.id limit 1), ${users.name})`,
       })
       .from(notificationSends)
       .leftJoin(users, eq(users.id, notificationSends.sentBy))

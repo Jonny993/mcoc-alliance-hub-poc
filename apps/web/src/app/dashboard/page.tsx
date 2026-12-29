@@ -53,9 +53,8 @@ export default async function DashboardPage() {
     viewer.hubAdmin ? getDeletedAlliances().catch(() => []) : [],
   ]);
 
-  // The in-game name, when it is the same in every alliance the person plays in.
-  const names = new Set(alliances.flatMap((alliance) => alliance.playsAs ?? []));
-  const playerName = names.size === 1 ? [...names][0] : undefined;
+  // The in-game name, never the sign-in provider's: the first one when the names differ.
+  const playerName = alliances.find((alliance) => alliance.playsAs)?.playsAs ?? undefined;
   const greeting = playerName ?? viewer.name;
 
   return (

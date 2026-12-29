@@ -4,6 +4,7 @@ import {
   allianceAccounts,
   allianceMembers,
   MAX_ALLIANCE_MEMBERS,
+  MAX_PLAYERS_PER_ACCOUNT,
   MEMBERS_PER_BATTLEGROUP,
   rosterEntries,
 } from "@mcoc/db/schema";
@@ -91,15 +92,22 @@ export async function copyPlayers(input: {
       select distinct on (s.id) s.id as src_id, t.id as target_id
       from src s join ${m} t
         on t.alliance_id = ${toId} and t.disabled_at is not null
-        and ((s.user_id is not null and t.user_id = s.user_id)
+        and ((s.user_id is not null and t.user_id = s.user_id
+              and (lower(t.in_game_name) = lower(s.in_game_name)
+                or (select count(*) from ${m} x
+                    where x.alliance_id = ${toId} and x.user_id = s.user_id) = 1))
           or (t.user_id is null and lower(t.in_game_name) = lower(s.in_game_name)))
       order by s.id, (t.user_id is not null) desc
     ),
     ok as (
       select (select count(*) from src) = ${choices.length}
         and not exists (
-          select 1 from src s join ${m} t on t.alliance_id = ${toId}
-          where t.disabled_at is null and s.user_id is not null and t.user_id = s.user_id)
+          select 1 from src s
+          where s.user_id is not null
+            and (select count(*) from ${m} t where t.alliance_id = ${toId}
+                  and t.disabled_at is null and t.user_id = s.user_id)
+              + (select count(*) from src o where o.user_id = s.user_id)
+              > ${MAX_PLAYERS_PER_ACCOUNT})
         and not exists (
           select 1 from src s join ${m} t on t.alliance_id = ${toId}
             and lower(t.in_game_name) = lower(s.in_game_name)

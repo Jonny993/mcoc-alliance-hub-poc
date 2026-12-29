@@ -204,12 +204,15 @@ export const getMyPlayers = cache(async (): Promise<MyPlayer[]> => {
   const viewer = await getViewer();
   if (!viewer.userId) return [];
   const access = await getAccess();
-  // A page with no alliance of its own (Settings) still shows the players of the one in use: the
-  // last one visited, else the first the account plays in.
-  const allianceId = access?.allianceId ?? viewer.memberships[0]?.allianceId;
+  // The alliance in use, when the account plays there. A page with no alliance of its own
+  // (Settings), or one where a hub admin has no player, shows the first alliance it does play in.
+  const inUse = access?.allianceId;
+  const allianceId = viewer.memberships.some((row) => row.allianceId === inUse)
+    ? inUse
+    : viewer.memberships[0]?.allianceId;
   if (allianceId === undefined) return [];
   const activeId =
-    access?.memberId ??
+    (access?.allianceId === allianceId ? access.memberId : undefined) ??
     pickMembership(viewer.memberships, allianceId, await rememberedPlayer(allianceId))?.memberId;
   const rows = await db()
     .select({

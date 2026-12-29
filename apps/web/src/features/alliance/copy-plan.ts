@@ -1,4 +1,8 @@
-import { MAX_ALLIANCE_MEMBERS, MEMBERS_PER_BATTLEGROUP } from "@mcoc/db/schema";
+import {
+  MAX_ALLIANCE_MEMBERS,
+  MAX_PLAYERS_PER_ACCOUNT,
+  MEMBERS_PER_BATTLEGROUP,
+} from "@mcoc/db/schema";
 
 /*
  * The rules of copying players into another alliance, as plain functions: the dialog shows their
@@ -29,8 +33,13 @@ export type CopyVerdict =
 
 /** What happens to one player, or why they are left out. */
 export function classifyCopy(source: CopySource, targets: readonly CopyTarget[]): CopyVerdict {
+  const name = source.inGameName.toLowerCase();
+  // An account can play several players there: the player is the one with the same name, or, when
+  // the account has only one removed player there, that one (a player who changed their name).
+  const ofAccount = source.userId === null ? [] : targets.filter((t) => t.userId === source.userId);
   const sameAccount =
-    source.userId === null ? undefined : targets.find((t) => t.userId === source.userId);
+    ofAccount.find((t) => t.inGameName.toLowerCase() === name) ??
+    (ofAccount.length === 1 && ofAccount[0]!.disabled ? ofAccount[0] : undefined);
   if (sameAccount) {
     return sameAccount.disabled
       ? { kind: "reactivate", targetId: sameAccount.id }
@@ -43,7 +52,6 @@ export function classifyCopy(source: CopySource, targets: readonly CopyTarget[])
       t.inGameName.toLowerCase() === source.inGameName.toLowerCase(),
   );
   if (sameNameRemoved) return { kind: "reactivate", targetId: sameNameRemoved.id };
-  const name = source.inGameName.toLowerCase();
   const sameName = targets.find((t) => t.inGameName.toLowerCase() === name);
   if (sameName) {
     return {
@@ -51,6 +59,12 @@ export function classifyCopy(source: CopySource, targets: readonly CopyTarget[])
       reason: sameName.disabled
         ? "A removed player there has this name"
         : "Name already taken there",
+    };
+  }
+  if (ofAccount.filter((t) => !t.disabled).length >= MAX_PLAYERS_PER_ACCOUNT) {
+    return {
+      kind: "skip",
+      reason: `Its account already has ${MAX_PLAYERS_PER_ACCOUNT} players there`,
     };
   }
   return { kind: "new" };

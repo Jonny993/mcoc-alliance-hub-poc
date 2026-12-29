@@ -207,7 +207,9 @@ export async function getAlertAlliances(userId: string) {
     getMutedAlliances(userId),
   ]);
   return mine.map((alliance) => {
-    const member = rows.find((row) => row.allianceId === alliance.id);
+    // An account with several players is an officer there if any of them is.
+    const players = rows.filter((row) => row.allianceId === alliance.id);
+    const member = players.find((row) => row.role === "officer") ?? players[0];
     const role = member?.role === "officer" ? "Officer" : "Member";
     return {
       id: alliance.id,

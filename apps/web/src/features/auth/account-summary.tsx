@@ -31,15 +31,21 @@ export async function AccountSummary({
   if (!viewer.signedIn) return null;
   // A database outage must not hide sign-out.
   const access = await getAccess().catch(() => undefined);
-  const playerName = access
-    ? (await getMyAlliances().catch(() => [])).find((mine) => mine.id === access.allianceId)
-        ?.playsAs
-    : undefined;
+  const alliances = access ? await getMyAlliances().catch(() => []) : [];
+  const playerName = alliances.find((mine) => mine.id === access?.allianceId)?.playsAs;
   // An account that plays several players of this alliance chooses which one it is playing.
   const players = await getMyPlayers().catch(() => []);
-  const name = playerName ?? viewer.name ?? "Signed in";
   // The header already names the alliance.
   const active = players.find((player) => player.active);
+  // The name people know is the in-game one, never the one of the sign-in provider: where the
+  // account has no player (a hub admin looking at another alliance), the one it plays elsewhere.
+  const name =
+    active?.name ??
+    playerName ??
+    players[0]?.name ??
+    alliances.find((mine) => mine.playsAs)?.playsAs ??
+    viewer.name ??
+    "Signed in";
   // The hub admin stays admin whatever the player; the player's own role follows.
   const detail = access
     ? access.role === "admin" && active
