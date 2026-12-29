@@ -10,6 +10,7 @@ import { getMyAlliances, getViewer, type MyAlliance } from "@/features/auth/acce
 import { EnterAllianceButton } from "@/features/alliance/enter-alliance-button";
 import { getDeletedAlliances } from "@/features/alliance/queries";
 import { UserMenu } from "@/features/auth/user-menu";
+import { landingPath } from "@/features/guide/landing";
 import { AddAlliance } from "@/features/dashboard/add-alliance";
 import { DeletedAlliances } from "@/features/dashboard/deleted-alliances";
 import { GameCard } from "@/features/dashboard/game-card";
@@ -40,7 +41,7 @@ export default async function DashboardPage() {
     if (alliances.length === 0) redirect("/welcome");
     // With one alliance there is nothing to choose: go straight in.
     const [only] = alliances;
-    if (only && alliances.length === 1) redirect(`/${only.slug}/war` as Route);
+    if (only && alliances.length === 1) redirect(await landingPath(only.slug));
   }
 
   const [waiting, counts, deleted] = await Promise.all([

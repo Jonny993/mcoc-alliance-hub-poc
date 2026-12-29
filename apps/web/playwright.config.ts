@@ -2,6 +2,8 @@ import { resolve } from "node:path";
 
 import { defineConfig, devices } from "@playwright/test";
 
+import { seenTours } from "./e2e/seen-tours";
+
 // The app under test reads the repository-root .env: look at the same database it would use.
 try {
   process.loadEnvFile(resolve(import.meta.dirname, "../../.env"));
@@ -32,9 +34,16 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
     // This device has been asked to install already: the prompt would cover the page under test.
+    // It has also seen every tour (the app open without sign-in keeps them under "device"): a tour
+    // starts by itself and its overlay would cover what the tests click.
     storageState: {
       cookies: [],
-      origins: [{ origin: baseURL, localStorage: [{ name: "mcoc-install-asked", value: "1" }] }],
+      origins: [
+        {
+          origin: baseURL,
+          localStorage: [{ name: "mcoc-install-asked", value: "1" }, ...seenTours],
+        },
+      ],
     },
   },
   // Mobile first: phones are the primary targets, desktop is checked too.

@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { ClassIconProvider } from "@mcoc/ui/class-icon";
 
+import { VisitTracker } from "@/features/activity/visit-tracker";
 import { KeepTimeZone } from "@/features/attack-check/keep-time-zone";
 import { getAllianceName } from "@/features/alliance/queries";
 import { allianceTitle } from "@/features/alliance/title";
@@ -60,6 +61,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           <Suspense>
             <RememberPage />
           </Suspense>
+          <VisitTracker />
           {children}
           {/* Only for people who are in: past the invite and the waiting page. */}
           {(access || viewer.memberships.length > 0) && <InstallPrompt />}

@@ -2,12 +2,15 @@ import { championClassLabels } from "@mcoc/ui/champion-card";
 import { Button } from "@mcoc/ui/button";
 import { Chip, ChipCount, ChipDot } from "@mcoc/ui/chip";
 import { PageTitle } from "@mcoc/ui/page-title";
+import { GuideHelp } from "@/features/guide/guide-help";
 import { RelicCard } from "@mcoc/ui/relic-card";
 import { Gem, X } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { SectionTour } from "@/features/guide/section-tour";
+import { tourRole } from "@/features/guide/tour-role";
 import { SearchBox } from "@/features/catalog/search-box";
 import {
   activeFilterCount,
@@ -133,8 +136,9 @@ export default async function RelicsPage({ searchParams }: PageProps<"/commons/r
 
   return (
     <div className="page-container">
+      <SectionTour tour="relics" role={await tourRole()} />
       <div className="flex items-end justify-between gap-3">
-        <PageTitle>Relics</PageTitle>
+        <PageTitle help={<GuideHelp topic="relics" />}>Relics</PageTitle>
         {all && (
           <div className="flex items-end gap-4">
             {/* Beside the title there is room for it: showing it moves nothing. On a phone it is next to the filter button. */}

@@ -162,7 +162,11 @@ export function DefenseBoard({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-small flex items-center gap-2" aria-live="polite">
+        <p
+          className="text-small flex items-center gap-2"
+          aria-live="polite"
+          data-tour="defense-diversity"
+        >
           <span className="text-fg-muted">Diversity</span>
           <span
             data-diversity
@@ -183,7 +187,7 @@ export function DefenseBoard({
         <div className="flex flex-wrap gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" disabled={defenders.length === 0}>
+              <Button size="sm" disabled={defenders.length === 0} data-tour="defense-export">
                 <Download aria-hidden /> Export<span className="max-md:hidden"> image</span>{" "}
                 <ChevronDown aria-hidden />
               </Button>
@@ -214,6 +218,7 @@ export function DefenseBoard({
               size="sm"
               variant="danger"
               disabled={defenders.length === 0}
+              data-tour="plan-clear"
               onClick={() => setConfirmClear(true)}
             >
               <Trash2 aria-hidden /> Clear<span className="max-md:hidden"> BG{battlegroup}</span>

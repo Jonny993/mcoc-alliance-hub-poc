@@ -23,6 +23,8 @@ import {
   notifyAccepted,
   notifyJoinRequest,
 } from "@/features/notifications/notify";
+import { memberLabel } from "@/features/activity/names";
+import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
 import type { ActionState } from "./actions";
@@ -32,21 +34,20 @@ import { memberIdSchema } from "./schema";
 
 const DENIED: ActionState = {
   ok: false,
-  message: "Only officers and the hub admin can change this.",
+  message: "Only officers and the Admin can change this.",
 };
 const PROTECTED: ActionState = {
   ok: false,
-  message:
-    "You cannot do this to yourself or to an officer someone else appointed. Ask the hub admin.",
+  message: "You cannot do this to yourself or to an officer someone else appointed. Ask the Admin.",
 };
 const OFFICER_ROW: ActionState = {
   ok: false,
-  message: "Only the hub admin or whoever appointed this officer can give the role to an account.",
+  message: "Only the Admin or whoever appointed this officer can give the role to an account.",
 };
 const FORM_ERROR: ActionState = { ok: false, message: "Check the fields and try again." };
 
 const DISABLED_MESSAGE =
-  "You cannot rejoin an alliance you were removed from. Only the hub admin can let you back in.";
+  "You cannot rejoin an alliance you were removed from. Only the Admin can let you back in.";
 
 export interface InviteState extends ActionState {
   /** The new invite link. Shown once: only a hash of the token is stored. */
@@ -104,6 +105,10 @@ export async function createInvite(
       createdByUserId: (await getSessionUser())?.id ?? null,
       expiresAt: inviteExpiry(parsed.data.days),
     });
+  await recordChange(
+    "members",
+    `Created an invite${memberId ? ` for ${await memberLabel(memberId)}` : ""}`,
+  );
   revalidatePath("/", "layout");
   // LINE opens a link with this parameter in the phone's browser instead of its own.
   const url = withLineParameter(`${await appOrigin()}/invite/${token}`);
@@ -122,6 +127,7 @@ export async function revokeInvite(
     .update(allianceInvites)
     .set({ revokedAt: sql`now()` })
     .where(and(eq(allianceInvites.id, id.data), isNull(allianceInvites.revokedAt)));
+  await recordChange("members", "Revoked an invite");
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -179,6 +185,10 @@ export async function acceptInvite(token: string): Promise<ActionState> {
   if (joined.length > 0 && invite.memberId === null) {
     notifyJoinRequest(invite.allianceId, user.id);
   }
+  if (joined.length > 0) {
+    const who = invite.memberId === null ? "an invite link" : await memberLabel(invite.memberId);
+    await recordChange("members", `Accepted an invite (${who})`, invite.allianceId);
+  }
   redirect("/dashboard");
 }
 
@@ -207,6 +217,7 @@ export async function linkAccount(
     return { ok: false, message: "Could not link: the account or the member is already linked." };
   }
   notifyAccepted(memberId.data, (await getViewer()).userId);
+  await recordChange("members", `Linked an account to ${await memberLabel(memberId.data)}`);
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -220,7 +231,7 @@ export async function claimPlayer(
   if (!memberId.success) return FORM_ERROR;
   const viewer = await getViewer();
   if (!viewer.hubAdmin || !viewer.userId) {
-    return { ok: false, message: "Only the hub admin can do this. Ask for an invite link." };
+    return { ok: false, message: "Only the Admin can do this. Ask for an invite link." };
   }
   const access = await getAccess();
   if (!access) return { ok: false, message: "Choose an alliance first." };
@@ -245,6 +256,7 @@ export async function claimPlayer(
     .update(allianceInvites)
     .set({ revokedAt: sql`now()` })
     .where(and(eq(allianceInvites.memberId, memberId.data), isNull(allianceInvites.revokedAt)));
+  await recordChange("members", `Claimed the player ${await memberLabel(memberId.data)}`);
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -262,6 +274,7 @@ export async function unlinkMember(
     .update(allianceMembers)
     .set({ userId: null, updatedAt: sql`now()` })
     .where(eq(allianceMembers.id, memberId.data));
+  await recordChange("members", `Unlinked the account of ${await memberLabel(memberId.data)}`);
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -285,6 +298,7 @@ export async function removeAccount(
   `);
   const [account] = gone.rows;
   if (account) forgetJoinRequest({ allianceId: account.alliance_id, userId: account.user_id });
+  await recordChange("members", "Removed an account");
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }

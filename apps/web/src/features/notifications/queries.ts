@@ -209,7 +209,7 @@ export async function getAlertAlliances(userId: string) {
     return {
       id: alliance.id,
       title: `[${alliance.tag}] ${alliance.name}`,
-      description: member ? `${role} · BG${member.battlegroup}` : "Hub admin",
+      description: member ? `${role} · BG${member.battlegroup}` : "Admin",
       on: !muted.includes(alliance.id),
     };
   });

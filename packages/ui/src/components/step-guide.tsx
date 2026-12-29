@@ -31,8 +31,13 @@ export interface StepGuideProps {
   className?: string;
 }
 
-const mediaClass =
-  "[&_img]:mx-auto [&_img]:max-h-[45dvh] [&_img]:max-w-full [&_img]:rounded-md [&_img]:object-contain [&_video]:mx-auto [&_video]:max-h-[45dvh] [&_video]:max-w-full [&_video]:rounded-md";
+/** A picture never passes the width of its step; how tall it may be depends on the layout. */
+const mediaBase =
+  "[&_img]:max-w-full [&_img]:rounded-md [&_img]:object-contain [&_video]:max-w-full [&_video]:rounded-md";
+/** In a list the picture lines up with the text and stays small, so the steps are easy to scan. */
+const listMediaClass = `${mediaBase} [&_img]:max-h-[32dvh] [&_video]:max-h-[32dvh]`;
+/** One step at a time: the picture is the centre of the page. */
+const pagesMediaClass = `${mediaBase} flex justify-center [&_img]:max-h-[45dvh] [&_video]:max-h-[45dvh]`;
 
 /** An arrow drawn over a picture, in the coordinates of `viewBox` (x, y, width, height). */
 export interface GuideArrow {
@@ -97,7 +102,7 @@ export function GuideImage({
   );
   if (!arrow) return image;
   return (
-    <span className="relative mx-auto block w-fit max-w-full">
+    <span className="relative block w-fit max-w-full">
       {image}
       <ArrowOverlay arrow={arrow} />
     </span>
@@ -142,7 +147,7 @@ export function StepGuide({
                 {step.title}
               </p>
               {step.body && <div className="text-small text-fg-muted">{step.body}</div>}
-              {step.media && <div className={cn("pt-1", mediaClass)}>{step.media}</div>}
+              {step.media && <div className={cn("pt-1", listMediaClass)}>{step.media}</div>}
             </div>
           </li>
         ))}
@@ -161,7 +166,7 @@ export function StepGuide({
         className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto text-center *:shrink-0"
       >
         {step.media ? (
-          <div className={cn("w-full", mediaClass)}>{step.media}</div>
+          <div className={cn("w-full", pagesMediaClass)}>{step.media}</div>
         ) : step.icon ? (
           <IconTile className="size-20 [&_svg]:size-10">{step.icon}</IconTile>
         ) : null}

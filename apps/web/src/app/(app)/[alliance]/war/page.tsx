@@ -3,6 +3,8 @@ import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { GlobalMark } from "@mcoc/ui/global-mark";
 import { cn } from "@mcoc/ui/lib/cn";
 import { Notice } from "@mcoc/ui/notice";
+import { SectionTour } from "@/features/guide/section-tour";
+import { GuideHelp } from "@/features/guide/guide-help";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { MovedNotice } from "@/features/war/moved-notice";
 import { Ban } from "lucide-react";
@@ -130,7 +132,7 @@ export default async function WarPage({
   const data = await loadWarPage(toNumber(params.war), toNumber(params.bg));
   const shell = (children: React.ReactNode) => (
     <div className="page-container">
-      <PageTitle>War plan</PageTitle>
+      <PageTitle help={<GuideHelp topic="war" />}>War plan</PageTitle>
       {children}
     </div>
   );
@@ -222,6 +224,7 @@ export default async function WarPage({
 
   return shell(
     <>
+      <SectionTour tour="war" role={planner ? "officer" : "member"} />
       {/* Only a battlegroup asked for in the address is a choice worth keeping. */}
       {params.bg !== undefined && (
         <RememberBattlegroup value={rememberedValue(memberId, battlegroup)} />

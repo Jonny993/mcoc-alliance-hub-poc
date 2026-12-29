@@ -295,6 +295,7 @@ export function WarBoard({
         <p
           className="text-small text-fg-muted flex flex-wrap items-center gap-x-3"
           aria-live="polite"
+          data-tour="war-progress"
         >
           <span>
             Defenders <span className="text-fg font-semibold tabular-nums">{withDefender}/50</span>
@@ -313,7 +314,11 @@ export function WarBoard({
         <div className="flex flex-wrap gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" disabled={assigned === 0 && withDefender === 0}>
+              <Button
+                size="sm"
+                disabled={assigned === 0 && withDefender === 0}
+                data-tour="war-export"
+              >
                 <Download aria-hidden /> Export<span className="max-md:hidden"> image</span>{" "}
                 <ChevronDown aria-hidden />
               </Button>
@@ -341,6 +346,7 @@ export function WarBoard({
               size="sm"
               variant="danger"
               disabled={nodes.length === 0}
+              data-tour="plan-clear"
               onClick={() => setConfirmClear(true)}
             >
               <Trash2 aria-hidden /> Clear BG{battlegroup}
@@ -396,7 +402,10 @@ export function WarBoard({
               {unassigned === 0 ? "Plan complete" : `${unassigned} nodes to assign`}
             </h2>
           )}
-          <p className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums">
+          <p
+            className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums"
+            data-tour="war-deaths"
+          >
             <Skull aria-hidden className="size-4" />
             Deaths BG{battlegroup} <span className="text-fg font-semibold">{deathsHere}</span>
             <span aria-hidden>·</span>
@@ -407,6 +416,7 @@ export function WarBoard({
               size="sm"
               variant={onlyFree ? "primary" : "secondary"}
               aria-pressed={onlyFree}
+              data-tour="war-free-nodes"
               onClick={() => {
                 setOnlyFree(!onlyFree);
                 setFocus(undefined);
@@ -423,7 +433,7 @@ export function WarBoard({
               )}
             </p>
           )}
-          <ul className="grid grid-cols-2 gap-2">
+          <ul className="grid grid-cols-2 gap-2" data-tour="war-players">
             {listed.map((plan) => {
               const problem = plan.overLimit || plan.conflicts.size > 0;
               const disabled = disabledIds.has(plan.memberId);

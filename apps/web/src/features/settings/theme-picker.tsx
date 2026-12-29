@@ -14,7 +14,7 @@ export function ThemePicker() {
   // A tap before the page is ready would check a theme without applying it.
   const hydrated = useHydrated();
   return (
-    <fieldset disabled={!hydrated} className="flex flex-col gap-3">
+    <fieldset disabled={!hydrated} className="flex flex-col gap-3" data-tour="theme-picker">
       <legend className="text-overline text-fg-muted mb-3 uppercase">Theme</legend>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {themes.map((option) => {

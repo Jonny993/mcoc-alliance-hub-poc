@@ -8,6 +8,9 @@ import { getAccess } from "@/features/auth/access";
 import { getAlliance } from "@/features/alliance/queries";
 import { battleDeckSteps } from "@/features/guide/content";
 import { BATTLE_DECK_TUTORIAL, hasSeen } from "@/features/guide/flags";
+import { GuideHelp } from "@/features/guide/guide-help";
+import { SectionTour } from "@/features/guide/section-tour";
+import { tourRole } from "@/features/guide/tour-role";
 import { tutorialImageUrls } from "@/lib/assets";
 import {
   applyRosterFilters,
@@ -142,8 +145,9 @@ export default async function RosterPage({
 
   return (
     <div className="page-container">
+      <SectionTour tour="roster" role={await tourRole()} />
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <PageTitle>Roster</PageTitle>
+        <PageTitle help={<GuideHelp topic="roster" />}>Roster</PageTitle>
         {ownOnly ? null : playerView ? (
           <ButtonLink
             size="sm"
@@ -155,7 +159,10 @@ export default async function RosterPage({
             <Eye aria-hidden /> Exit<span className="max-md:hidden"> player view</span>
           </ButtonLink>
         ) : (
-          <div className="flex items-end gap-3 max-md:w-full md:flex-wrap">
+          <div
+            className="flex items-end gap-3 max-md:w-full md:flex-wrap"
+            data-tour="roster-player"
+          >
             <MemberSelect
               members={members.members.map((m) => ({
                 id: m.id,
