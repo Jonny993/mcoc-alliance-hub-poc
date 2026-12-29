@@ -19,6 +19,8 @@ export const BATTLEGROUPS = [1, 2, 3] as const;
 export type Battlegroup = (typeof BATTLEGROUPS)[number];
 export const MEMBERS_PER_BATTLEGROUP = 10;
 export const MAX_ALLIANCE_MEMBERS = BATTLEGROUPS.length * MEMBERS_PER_BATTLEGROUP;
+/** Players one account may have in the same alliance: a person can play a second or third account. */
+export const MAX_PLAYERS_PER_ACCOUNT = 3;
 
 /**
  * Roles of a member: officers plan the war, members only edit their own roster. The admin is not a
@@ -94,7 +96,8 @@ export const allianceMembers = pgTable(
       table.allianceId,
       sql`lower(${table.inGameName})`,
     ),
-    uniqueIndex("alliance_members_user_unique").on(table.allianceId, table.userId),
+    // One account can play several players of an alliance (see MAX_PLAYERS_PER_ACCOUNT).
+    index("alliance_members_user_idx").on(table.allianceId, table.userId),
     index("alliance_members_battlegroup_idx").on(table.allianceId, table.battlegroup),
     check("alliance_members_battlegroup_range", sql`${table.battlegroup} between 1 and 3`),
   ],
