@@ -31,5 +31,8 @@ export async function markQuickFillGuideSeen(): Promise<void> {
 
 /** A tour was shown (finished, skipped or left): do not start it again by itself. */
 export async function markTourSeen(id: string, role: TourRole = "member"): Promise<void> {
-  if (isTourId(id) && (role === "member" || role === "officer")) await markSeen(tourFlag(id, role));
+  if (!isTourId(id) || (role !== "member" && role !== "officer")) return;
+  await markSeen(tourFlag(id, role));
+  // Whoever has seen the welcome tour as an officer has been welcomed: they land on the war.
+  if (id === "roster" && role === "officer") await markSeen(tourFlag(id, "member"));
 }

@@ -46,17 +46,17 @@ export function tourPath(id: TourId, slug: string): string {
   return paths[id].startsWith("/") ? paths[id] : `/${slug}/${paths[id]}`;
 }
 
-/** Tours that read differently for an officer: the officer version has a flag of its own. */
-const tourDiffersByRole: readonly TourId[] = ["war", "defense"];
+/** Tours only an officer can open: they have one version, and one flag. */
+const officerOnly: readonly TourId[] = ["members", "season", "alliance-settings", "game-settings"];
 
 /**
  * The account flag that says the tour was shown. The roster keeps the one of the first release.
- * An officer's version of a tour that differs from the member's has its own flag, so whoever is
- * made an officer (in any way, and whoever links them) sees it on the first visit.
+ * An officer's version of a tour has its own flag, so whoever is made an officer (in any way,
+ * and whoever links them) sees every section again on the first visit.
  */
 export function tourFlag(id: TourId, role: TourRole = "member"): string {
-  if (id === "roster") return ONBOARDING_TOUR;
-  return role === "officer" && tourDiffersByRole.includes(id) ? `tour-${id}-officer` : `tour-${id}`;
+  if (id === "roster" && role === "member") return ONBOARDING_TOUR;
+  return role === "officer" && !officerOnly.includes(id) ? `tour-${id}-officer` : `tour-${id}`;
 }
 
 export function isTourId(value: string): value is TourId {
@@ -97,6 +97,16 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
           body: "Tap here, then Import Battlegrounds Deck screenshots. Your officers plan the war with it.",
           side: "bottom",
         },
+        ...(role === "officer"
+          ? [
+              {
+                target: '[data-tour="roster-player"]',
+                title: "Another player's roster",
+                body: "As an officer you can open any player's roster here, fix it or upload it for them. Player view shows it as they see it.",
+                side: "bottom",
+              } satisfies TourStep,
+            ]
+          : []),
         help,
       ];
     case "war":
@@ -321,7 +331,10 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
         {
           target: "#notifications",
           title: "Notifications",
-          body: "Switch on This device and tap Allow when your phone asks, then choose what to receive. On iPhone, install the app first.",
+          body:
+            role === "officer"
+              ? "Switch on This device and tap Allow when your phone asks, then choose what to receive. As an officer you also get Join requests: somebody used an invite link and waits to be linked. On iPhone, install the app first."
+              : "Switch on This device and tap Allow when your phone asks, then choose what to receive. On iPhone, install the app first.",
           side: "top",
         },
         {

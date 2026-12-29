@@ -6,6 +6,7 @@ import { Button } from "@mcoc/ui/button";
 import { Chip, ChipCount, ChipDot } from "@mcoc/ui/chip";
 import { DetailsPrestige } from "@mcoc/ui/champion-details";
 import { SectionTour } from "@/features/guide/section-tour";
+import { tourRole } from "@/features/guide/tour-role";
 import { GuideHelp } from "@/features/guide/guide-help";
 import { PageTitle } from "@mcoc/ui/page-title";
 
@@ -83,7 +84,7 @@ export default async function ChampionsPage({ searchParams }: PageProps<"/common
 
   return (
     <div className="page-container">
-      <SectionTour tour="champions" role="member" />
+      <SectionTour tour="champions" role={await tourRole()} />
       <div className="flex items-end justify-between gap-3">
         <PageTitle help={<GuideHelp topic="champions" />}>Champions</PageTitle>
         {catalog && (
