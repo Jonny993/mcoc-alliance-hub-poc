@@ -7,7 +7,7 @@ import { getViewer } from "@/features/auth/access";
 import { db } from "@/lib/db";
 
 import { BATTLE_DECK_TUTORIAL, QUICK_FILL_GUIDE } from "./flag-names";
-import { isTourId, tourFlag } from "./tours";
+import { isTourId, tourFlag, type TourRole } from "./tours";
 
 async function markSeen(flag: string): Promise<void> {
   const viewer = await getViewer();
@@ -30,6 +30,6 @@ export async function markQuickFillGuideSeen(): Promise<void> {
 }
 
 /** A tour was shown (finished, skipped or left): do not start it again by itself. */
-export async function markTourSeen(id: string): Promise<void> {
-  if (isTourId(id)) await markSeen(tourFlag(id));
+export async function markTourSeen(id: string, role: TourRole = "member"): Promise<void> {
+  if (isTourId(id) && (role === "member" || role === "officer")) await markSeen(tourFlag(id, role));
 }

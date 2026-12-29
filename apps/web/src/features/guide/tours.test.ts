@@ -24,9 +24,12 @@ describe("tours", () => {
   });
 
   it("keeps one flag per tour, the roster one being the one of the first release", () => {
-    const flags = tourIds.map(tourFlag);
+    const flags = tourIds.map((id) => tourFlag(id));
     expect(new Set(flags).size).toBe(tourIds.length);
     expect(tourFlag("roster")).toBe("onboarding-tour");
+    expect(tourFlag("war", "officer")).toBe("tour-war-officer");
+    expect(tourFlag("war", "member")).toBe("tour-war");
+    expect(tourFlag("champions", "officer")).toBe("tour-champions");
   });
 
   it("knows its ids and builds the addresses", () => {

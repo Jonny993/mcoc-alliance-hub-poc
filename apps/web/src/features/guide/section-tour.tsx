@@ -14,6 +14,10 @@ export async function SectionTour({
   quiet?: boolean;
 }) {
   return (
-    <OnboardingTour tour={tour} role={role} start={!quiet && !(await hasSeen(tourFlag(tour)))} />
+    <OnboardingTour
+      tour={tour}
+      role={role}
+      start={!quiet && !(await hasSeen(tourFlag(tour, role)))}
+    />
   );
 }

@@ -39,6 +39,34 @@ function steps(list: readonly TourStep[]): DriveStep[] {
   });
 }
 
+/**
+ * Keeps the popup off the bottom bar of a phone. Below the highlighted element if it fits above the
+ * bar, else above it, else at the top of the screen with a scroll. The arrow points nowhere then,
+ * so it goes.
+ */
+function keepAboveBar(element: Element | undefined): void {
+  const bar = visibleNav();
+  const popup = document.querySelector<HTMLElement>(".driver-popover.mcoc-tour");
+  if (!bar || !popup) return;
+  const barTop = bar.getBoundingClientRect().top;
+  // A rail or sidebar is not at the bottom.
+  if (barTop < window.innerHeight / 2) return;
+  const limit = barTop - 8;
+  popup.style.maxHeight = `${limit - 8}px`;
+  popup.style.overflowY = "auto";
+  const box = popup.getBoundingClientRect();
+  if (box.bottom <= limit && box.top >= 8) return;
+  const target = element?.getBoundingClientRect();
+  const height = box.height;
+  let top = 8;
+  if (target && target.top - height - 12 >= 8) top = target.top - height - 12;
+  else if (target && target.bottom + 12 + height <= limit) top = target.bottom + 12;
+  else top = Math.max(8, limit - height);
+  popup.style.top = `${top}px`;
+  popup.style.bottom = "auto";
+  popup.querySelector<HTMLElement>(".driver-popover-arrow")?.style.setProperty("display", "none");
+}
+
 const SHOWN = "mcoc-tour-shown";
 const ASKED = "mcoc-tour-asked";
 
@@ -79,10 +107,14 @@ export function OnboardingTour({
       prevBtnText: "Back",
       doneBtnText: "Got it",
       steps: list,
+      onHighlighted: (element) => {
+        // Driver places the popup first; this runs once it is there.
+        window.setTimeout(() => keepAboveBar(element), 60);
+      },
       // Finished, skipped or closed by the person: it does not start again by itself. Leaving the
       // page (below) is not that.
       onDestroyStarted: () => {
-        void markTourSeen(id);
+        void markTourSeen(id, role);
         tour.destroy();
       },
       onDestroyed: () => {
@@ -97,7 +129,7 @@ export function OnboardingTour({
       // Once started it counts as seen: leaving halfway (to the guide, say) and coming back must
       // not restart it. The Guide has a button to see it again. The address loses ?tour for
       // the same reason.
-      void markTourSeen(id);
+      void markTourSeen(id, role);
       const url = new URL(window.location.href);
       url.searchParams.delete("tour");
       window.sessionStorage.setItem(`${SHOWN}:${id}`, "1");

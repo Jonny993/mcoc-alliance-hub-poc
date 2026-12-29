@@ -48,9 +48,17 @@ export function tourPath(id: TourId, slug: string): string {
   return paths[id].startsWith("/") ? paths[id] : `/${slug}/${paths[id]}`;
 }
 
-/** The account flag that says the tour was shown. The roster keeps the one of the first release. */
-export function tourFlag(id: TourId): string {
-  return id === "roster" ? ONBOARDING_TOUR : `tour-${id}`;
+/** Tours that read differently for an officer: the officer version has a flag of its own. */
+const tourDiffersByRole: readonly TourId[] = ["war", "defense"];
+
+/**
+ * The account flag that says the tour was shown. The roster keeps the one of the first release.
+ * An officer's version of a tour that differs from the member's has its own flag, so whoever is
+ * made an officer (in any way, and whoever links them) sees it on the first visit.
+ */
+export function tourFlag(id: TourId, role: TourRole = "member"): string {
+  if (id === "roster") return ONBOARDING_TOUR;
+  return role === "officer" && tourDiffersByRole.includes(id) ? `tour-${id}-officer` : `tour-${id}`;
 }
 
 export function isTourId(value: string): value is TourId {
