@@ -365,7 +365,7 @@ export const guideTopics: readonly GuideTopic[] = [
   },
   {
     id: "alliance-settings",
-    title: "Alliances and Alliance settings",
+    title: "Alliance settings",
     from: "admin",
     steps: [
       {
