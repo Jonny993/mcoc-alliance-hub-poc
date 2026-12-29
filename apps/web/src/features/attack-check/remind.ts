@@ -109,7 +109,11 @@ async function remind(targets: readonly Target[]): Promise<number> {
       },
       targets
         .filter((target) => claimed.has(target.member_id))
-        .map((target) => ({ userId: target.user_id, ...message })),
+        .map((target) => ({
+          userId: target.user_id,
+          memberId: target.member_id,
+          ...message,
+        })),
     );
   } catch (error) {
     // Nobody was asked: the next run tries again.

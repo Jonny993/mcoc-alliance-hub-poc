@@ -84,7 +84,9 @@ export const isExpired = sql<boolean>`case ${notifications.kind}
 export const isHandled = sql<boolean>`case ${notifications.kind}
   when 'attack-reminder' then exists (select 1 from ${attackChecks} c
     join ${allianceMembers} m on m.id = c.member_id
-    where c.war_id = ${subjectId}::int and m.user_id = notifications.user_id
+    where c.war_id = ${subjectId}::int
+      and (case when notifications.member_id is null then m.user_id = notifications.user_id
+        else m.id = notifications.member_id end)
       and m.alliance_id = notifications.alliance_id
       and c.answered_at >= notifications.created_at)
   else false end`;
@@ -148,6 +150,7 @@ export async function getNotifications(viewer: Viewer) {
       title: notifications.title,
       body: notifications.body,
       href: notifications.href,
+      memberId: notifications.memberId,
       readAt: notifications.readAt,
       createdAt: notifications.createdAt,
       expired: isExpired,

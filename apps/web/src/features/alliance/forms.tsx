@@ -20,7 +20,6 @@ import { Input, NativeSelect } from "@mcoc/ui/input";
 import { RowActions } from "@mcoc/ui/row-actions";
 import {
   CirclePlus,
-  ChevronDown,
   Copy,
   Link2,
   Pencil,
@@ -180,37 +179,6 @@ export function AddMemberDialog({
   );
 }
 
-/** The players of one person that share a battlegroup: one block, which folds to a single line. */
-export function PersonGroup({
-  color,
-  count,
-  children,
-}: {
-  color: string;
-  count: number;
-  children: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(true);
-  return (
-    <li className="border-line bg-surface-2 border-t" style={{ borderLeft: `4px solid ${color}` }}>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="text-caption text-fg-muted flex h-8 w-full items-center gap-2 px-3 text-left"
-      >
-        <Users aria-hidden className="size-4" />
-        <span>One person · {count} players</span>
-        <ChevronDown
-          aria-hidden
-          className={cn("ml-auto size-4 transition-transform", !open && "-rotate-90")}
-        />
-      </button>
-      {open && <ul>{children}</ul>}
-    </li>
-  );
-}
-
 /** Another player of the same person, when it is not in the same block. */
 export interface PersonSibling {
   id: number;
@@ -315,15 +283,18 @@ export function MemberRow({
             )}
           >
             {member.userId ? "Linked" : "Not linked"}
-            {siblings.map((other) => (
+            {siblings[0] && (
               <Link
-                key={other.id}
-                href={`${path ?? ""}?bg=${other.battlegroup}#member-${other.id}` as Route}
+                href={
+                  `${path ?? ""}?bg=${siblings[0].battlegroup}#member-${siblings[0].id}` as Route
+                }
                 className="text-fg-muted hover:text-accent-ink ml-2 font-normal"
               >
-                = {other.name} · BG{other.battlegroup} ›
+                = {siblings[0].name}
+                {siblings.length > 1 ? ` +${siblings.length - 1}` : ""} · BG
+                {siblings[0].battlegroup} ›
               </Link>
-            ))}
+            )}
           </p>
         )}
         <Feedback state={roleState} />

@@ -18,6 +18,8 @@ Everything a person should know arrives in one list, `/notifications`, behind th
 - A text can appear on a locked screen: it holds the alliance tag and numbers, never the name of a person. The title starts with the tag (`[ZA] Attack plan ready`), because a person can hear from more than one alliance.
 - Linking the account, or removing it, marks its join request as read for every officer.
 
+- An account that plays two or more players in an alliance gets one notification per player, with the in-game name at the end of the title (`[ZA] Attack plan ready · Joo2`). A tap switches to that player first, then opens the page (`/notifications/<id>`).
+
 ## The attack reminder
 
 The attack starts an hour after matchmaking (23:00 in Rome), with nobody pressing anything, or when an officer opens a war by hand, see [War calendar](war-calendar.md): from then the war plan asks every player **Did you join the attack?**. **Yes, I am in** stops the reminders of that war for that player and can be undone; **Not yet** counts the hours again from there, and the card then says from what time we ask again. Two hours before the attack ends, whoever has not said **Yes** gets one last reminder, whatever their hours, unless they were asked or answered in the half hour before that mark; the run being hourly, it goes out between 2h15 and 1h15 before the end. Like the others, it is not sent at night. Code: `apps/web/src/features/attack-check`.

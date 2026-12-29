@@ -1,5 +1,5 @@
 {
-  "id": "1f106e9d-c4de-46fa-b7d3-8584c4a451bc",
+  "id": "a4cb24d3-f9b0-41ac-9781-39570e55193f",
   "prevId": "13f4fd33-10b8-4474-8c9b-0814b120fd59",
   "version": "7",
   "dialect": "postgresql",
@@ -3963,6 +3963,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "member_id": {
+          "name": "member_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "section": {
           "name": "section",
           "type": "text",
@@ -4083,6 +4089,15 @@
           "tableFrom": "activity_log",
           "tableTo": "alliances",
           "columnsFrom": ["alliance_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "activity_log_member_id_alliance_members_id_fk": {
+          "name": "activity_log_member_id_alliance_members_id_fk",
+          "tableFrom": "activity_log",
+          "tableTo": "alliance_members",
+          "columnsFrom": ["member_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"

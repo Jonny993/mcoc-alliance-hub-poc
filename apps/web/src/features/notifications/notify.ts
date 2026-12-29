@@ -21,6 +21,11 @@ import { sendPushes } from "./push";
 
 interface Outgoing extends Message {
   userId: string;
+  /**
+   * The player it is for. When the account has several players in the alliance, the title says
+   * which, and a tap plays as that player.
+   */
+  memberId?: number | undefined;
 }
 
 /** Notifications older than this are dropped when new ones are written. */
@@ -47,19 +52,28 @@ export async function notify(
   if (to.length === 0) return 0;
   const { allianceId, kind, subject, href, replace = false, ttlSeconds } = about;
   const rows = sql.join(
-    to.map(({ userId, title, body }) => sql`(${userId}, ${title}, ${body})`),
+    to.map(
+      ({ userId, memberId, title, body }) =>
+        sql`(${userId}, ${memberId ?? null}::int, ${title}, ${body})`,
+    ),
     sql`, `,
   );
   const written = await db().execute<{ id: number; user_id: string; title: string; body: string }>(
     sql`
-      with incoming(user_id, title, body) as (values ${rows}),
+      with incoming(user_id, member_id, title, body) as (values ${rows}),
       old as (
         delete from ${notifications} where created_at < now() - make_interval(days => ${KEPT_DAYS})
           or (${replace}::boolean and alliance_id = ${allianceId} and subject = ${subject}
-            and user_id in (select i.user_id from incoming i))
+            and exists (select 1 from incoming i where i.user_id = notifications.user_id
+              and i.member_id is not distinct from notifications.member_id))
       )
-      insert into ${notifications} (user_id, alliance_id, kind, subject, title, body, href)
-      select i.user_id, ${allianceId}::int, ${kind}, ${subject}, i.title, i.body, ${href}
+      insert into ${notifications} (user_id, member_id, alliance_id, kind, subject, title, body, href)
+      select i.user_id, i.member_id, ${allianceId}::int, ${kind}, ${subject},
+        i.title || coalesce((select ' · ' || p.in_game_name from ${allianceMembers} p
+          where p.id = i.member_id and (select count(*) from ${allianceMembers} x
+            where x.alliance_id = p.alliance_id and x.user_id = p.user_id
+              and x.disabled_at is null) > 1), ''),
+        i.body, ${href}
       from incoming i
       where not exists (select 1 from ${notificationOptOuts} o
         where o.user_id = i.user_id and o.kind = ${kind})
@@ -183,7 +197,7 @@ export function notifyAccepted(memberId: number, byUserId: string | null) {
     if (userId === byUserId) return;
     await notify(
       { allianceId, kind: "accepted", subject: `accepted:${userId}`, href: `/${slug}/war` },
-      [{ userId, ...acceptedMessage(player) }],
+      [{ userId, memberId, ...acceptedMessage(player) }],
     );
   });
 }

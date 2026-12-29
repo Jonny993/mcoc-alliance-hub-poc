@@ -5,6 +5,7 @@ import {
   MEMBERS_PER_BATTLEGROUP,
 } from "@mcoc/db/schema";
 import { NavTabs } from "@mcoc/ui/nav-tabs";
+import { ColorGroup } from "@mcoc/ui/color-group";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { GuideHelp } from "@/features/guide/guide-help";
 import type { Metadata, Route } from "next";
@@ -23,7 +24,7 @@ import {
 import { isDisabledIn } from "@/features/alliance/disable";
 import { DisabledMembers } from "@/features/alliance/disabled-members";
 import { CopyPlayersButton } from "@/features/alliance/copy-dialog";
-import { AddMemberDialog, MemberRow, PersonGroup } from "@/features/alliance/forms";
+import { AddMemberDialog, MemberRow } from "@/features/alliance/forms";
 import { personColor } from "@/features/alliance/person-color";
 import { ImportExportDialog } from "@/features/alliance/import-export-dialog";
 import { canManageAlliance } from "@/features/alliance/permissions";
@@ -253,13 +254,13 @@ export default async function MembersPage({
                   if (together.length < 2) return rowFor(member);
                   together.forEach((other) => rendered.add(other.id));
                   return (
-                    <PersonGroup
+                    <ColorGroup
                       key={`person-${member.userId}`}
                       color={personColor(member.userId!)}
-                      count={together.length}
+                      label={`One person · ${together.length} players`}
                     >
                       {together.map((other) => rowFor(other, true))}
-                    </PersonGroup>
+                    </ColorGroup>
                   );
                 })}
               </ul>

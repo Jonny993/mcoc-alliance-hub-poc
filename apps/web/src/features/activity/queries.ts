@@ -81,7 +81,7 @@ export async function getActivity(
   const rowsQuery = db()
     .select({
       id: activityLog.id,
-      who: sql<string>`coalesce((select min(${allianceMembers.inGameName}) from ${allianceMembers} where ${allianceMembers.userId} = ${users.id}), ${users.name})`,
+      who: sql<string>`coalesce((select m.in_game_name from ${allianceMembers} m where m.id = ${activityLog.memberId}), (select min(${allianceMembers.inGameName}) from ${allianceMembers} where ${allianceMembers.userId} = ${users.id}), ${users.name})`,
       userId: users.id,
       kind: activityLog.kind,
       device: activityLog.device,

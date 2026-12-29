@@ -4,7 +4,6 @@ const COLORS = [
   "var(--class-science)",
   "var(--class-mystic)",
   "var(--class-tech)",
-  "var(--class-skill)",
 ] as const;
 
 /** A color for one account, the same everywhere, to show which players belong to one person. */
