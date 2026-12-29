@@ -116,6 +116,7 @@ export function Guide({
                   variant="secondary"
                   href={tourLinks[item.id] as Route}
                   data-back
+                  onClick={() => saveLastTopic(item.id)}
                 >
                   <Compass aria-hidden /> Show me
                 </ButtonLink>
