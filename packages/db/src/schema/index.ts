@@ -9,3 +9,4 @@ export * from "./champion-extras";
 export * from "./prestige";
 export * from "./notifications";
 export * from "./calendar";
+export * from "./activity";

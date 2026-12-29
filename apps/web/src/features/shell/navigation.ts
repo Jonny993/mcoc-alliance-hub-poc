@@ -1,4 +1,5 @@
 import {
+  Activity,
   BookOpen,
   CalendarDays,
   ChartColumn,
@@ -59,6 +60,7 @@ export const navGroups: NavGroup[] = [
         icon: CalendarDays,
       },
       { id: "stats", href: "/stats", label: "Stats", icon: ChartColumn },
+      { id: "activity", href: "/activity", label: "Activities", icon: Activity },
       {
         id: "admin",
         href: "/admin",
@@ -115,7 +117,7 @@ export const hiddenIds: readonly string[] = ["counters", "videos", "stats"];
 /** The entries somebody without that right does not see, and the ones not built yet. */
 export function isShown(id: string, rights: { admin: boolean; planner: boolean }): boolean {
   if (hiddenIds.includes(id)) return false;
-  if (id === "admin") return rights.admin;
+  if (id === "admin" || id === "activity") return rights.admin;
   if (["members", "season", "stats", "game-settings"].includes(id)) return rights.planner;
   return true;
 }
@@ -128,6 +130,7 @@ export const moreIds = [
   "members",
   "stats",
   "admin",
+  "activity",
   "game-settings",
   "champions",
   "relics",

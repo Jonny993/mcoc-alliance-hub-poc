@@ -15,6 +15,7 @@ import { revalidatePath } from "next/cache";
 import { isHubAdmin } from "@/features/alliance/permissions";
 import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
+import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
 import { getSeasonGroups } from "@/features/war/players";
@@ -57,7 +58,8 @@ const CLOSED: DefenseActionState = {
   message: "This season is closed: its defense is read-only.",
 };
 
-function refresh() {
+async function refresh(summary?: string) {
+  if (summary) await recordChange("defense", summary);
   revalidatePath("/", "layout");
 }
 
@@ -121,7 +123,7 @@ export async function startSeason(
   });
   if (!started) return { ok: false, message: "The season could not be started." };
   const { first, copied, skipped } = started;
-  refresh();
+  await refresh("Started a season");
   return {
     ok: true,
     message: first
@@ -171,7 +173,7 @@ export async function updateSeason(
       attackersPerMember,
     })
     .where(eq(seasons.id, seasonId));
-  refresh();
+  await refresh("Edited a season");
   return { ok: true, message: "Season saved." };
 }
 
@@ -218,7 +220,7 @@ export async function deleteSeason(
       reopened = true;
     }
   }
-  refresh();
+  await refresh("Deleted a season");
   return {
     ok: true,
     message: reopened ? "Season deleted. The previous season is open again." : "Season deleted.",
@@ -328,7 +330,7 @@ export async function placeDefender(
       message: `That member already has ${DEFENDERS_PER_MEMBER} defenders placed.`,
     };
   }
-  refresh();
+  await refresh();
   return { ok: true, message: "Defender saved." };
 }
 
@@ -353,7 +355,7 @@ export async function removeDefender(
         eq(seasonDefenders.node, node),
       ),
     );
-  refresh();
+  await refresh();
   return { ok: true, message: "Defender removed." };
 }
 
@@ -376,7 +378,7 @@ export async function clearBattlegroup(
         eq(seasonDefenders.battlegroup, parsed.data.battlegroup),
       ),
     );
-  refresh();
+  await refresh();
   return { ok: true, message: "Battlegroup cleared." };
 }
 
@@ -422,7 +424,7 @@ export async function importDefense(
       .insert(seasonDefenders)
       .values(plan.accepted.map((candidate) => ({ ...candidate, seasonId })));
   }
-  refresh();
+  await refresh();
   const skipped = plan.skipped.length;
   return {
     ok: true,
@@ -481,7 +483,7 @@ export async function autoFillBattlegroup(
     .insert(seasonDefenders)
     .values(plan.map((placement) => ({ seasonId, battlegroup, ...placement })))
     .onConflictDoNothing();
-  refresh();
+  await refresh();
   return {
     ok: true,
     message: `${plan.length} defender${plan.length === 1 ? "" : "s"} added at random.`,
