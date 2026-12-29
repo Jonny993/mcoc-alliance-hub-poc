@@ -23,6 +23,7 @@ import {
   notifyAccepted,
   notifyJoinRequest,
 } from "@/features/notifications/notify";
+import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
 import type { ActionState } from "./actions";
@@ -104,6 +105,7 @@ export async function createInvite(
       createdByUserId: (await getSessionUser())?.id ?? null,
       expiresAt: inviteExpiry(parsed.data.days),
     });
+  await recordChange("members", "Created an invite");
   revalidatePath("/", "layout");
   // LINE opens a link with this parameter in the phone's browser instead of its own.
   const url = withLineParameter(`${await appOrigin()}/invite/${token}`);
@@ -122,6 +124,7 @@ export async function revokeInvite(
     .update(allianceInvites)
     .set({ revokedAt: sql`now()` })
     .where(and(eq(allianceInvites.id, id.data), isNull(allianceInvites.revokedAt)));
+  await recordChange("members", "Revoked an invite");
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -207,6 +210,7 @@ export async function linkAccount(
     return { ok: false, message: "Could not link: the account or the member is already linked." };
   }
   notifyAccepted(memberId.data, (await getViewer()).userId);
+  await recordChange("members", "Linked an account to a player");
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -245,6 +249,7 @@ export async function claimPlayer(
     .update(allianceInvites)
     .set({ revokedAt: sql`now()` })
     .where(and(eq(allianceInvites.memberId, memberId.data), isNull(allianceInvites.revokedAt)));
+  await recordChange("members", "Claimed a player");
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -262,6 +267,7 @@ export async function unlinkMember(
     .update(allianceMembers)
     .set({ userId: null, updatedAt: sql`now()` })
     .where(eq(allianceMembers.id, memberId.data));
+  await recordChange("members", "Unlinked an account from a player");
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -285,6 +291,7 @@ export async function removeAccount(
   `);
   const [account] = gone.rows;
   if (account) forgetJoinRequest({ allianceId: account.alliance_id, userId: account.user_id });
+  await recordChange("members", "Removed an account");
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }

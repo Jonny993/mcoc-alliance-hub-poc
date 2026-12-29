@@ -267,6 +267,13 @@
       "when": 1798400569227,
       "tag": "0038_muted_alliances",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798543740673,
+      "tag": "0039_activity_log",
+      "breakpoints": true
     }
   ]
 }

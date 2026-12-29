@@ -5,6 +5,7 @@ import { sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { isHubAdmin } from "@/features/alliance/permissions";
+import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
 import { ascensionLimitsSchema } from "./limits";
@@ -31,6 +32,7 @@ export async function saveAscensionLimits(
     .insert(appMeta)
     .values({ key: ASCENSION_LIMITS_KEY, value })
     .onConflictDoUpdate({ target: appMeta.key, set: { value, updatedAt: sql`now()` } });
+  await recordChange("game-settings", "Changed the ascension limits");
   revalidatePath("/", "layout");
   return { ok: true, message: "Saved." };
 }

@@ -28,6 +28,7 @@ import {
   usualAttackEnd,
 } from "@/features/calendar/end-time";
 import { canPlanDefense } from "@/features/defense/permissions";
+import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
 import { createWar } from "./create";
@@ -68,7 +69,8 @@ const firstIssue = (error: { issues: { message: string }[] }): DefenseActionStat
   message: error.issues[0]?.message ?? "Check the fields.",
 });
 
-function refresh() {
+async function refresh(summary: string) {
+  await recordChange("war", summary);
   revalidatePath("/", "layout");
 }
 
@@ -172,7 +174,7 @@ export async function openWar(
       .set({ result: previousResult })
       .where(and(eq(wars.seasonId, seasonId), eq(wars.number, last.number)));
   }
-  refresh();
+  await refresh("Opened a war");
   return { ok: true, message: "War opened." };
 }
 
@@ -192,7 +194,7 @@ export async function reopenWar(
     .update(wars)
     .set({ reopenedAt: reopen ? sql`now()` : null })
     .where(eq(wars.id, warId));
-  refresh();
+  await refresh("Reopened or closed a war");
   return { ok: true, message: reopen ? "War reopened." : "War closed." };
 }
 
@@ -236,7 +238,7 @@ export async function updateWar(
   if (found.latest) {
     await db().update(seasons).set({ currentTier: tier }).where(eq(seasons.id, found.season.id));
   }
-  refresh();
+  await refresh("Edited a war");
   return { ok: true, message: "War saved." };
 }
 
@@ -253,7 +255,7 @@ export async function deleteWar(
   const refused = locked(found);
   if (refused) return refused;
   await db().delete(wars).where(eq(wars.id, parsed.data.warId));
-  refresh();
+  await refresh("Deleted a war");
   return { ok: true, message: "War deleted." };
 }
 
@@ -277,7 +279,7 @@ export async function setTimeLeft(
       attackEndsConfirmed: true,
     })
     .where(eq(wars.id, warId));
-  refresh();
+  await refresh("Saved the end of the attack");
   return { ok: true, message: "End of the attack saved." };
 }
 
@@ -296,7 +298,7 @@ export async function recordResult(warId: number, result: string): Promise<Defen
     .update(wars)
     .set({ result: parsed.data.result })
     .where(and(eq(wars.id, parsed.data.warId), isNull(wars.result)));
-  refresh();
+  await refresh("Saved a war result");
   return { ok: true, message: "Result saved." };
 }
 
@@ -439,7 +441,7 @@ export async function saveWarTeam(
       : []),
   ]);
   await dropEmptyNodes(warId);
-  refresh();
+  await refresh("Saved a war team");
   return { ok: true, message: "Team saved." };
 }
 
@@ -621,7 +623,7 @@ export async function saveWarNode(
     }
   }
   await dropEmptyNodes(input.warId);
-  refresh();
+  await refresh("Saved a war node");
   return { ok: true, message: "Node saved." };
 }
 
@@ -646,7 +648,7 @@ export async function clearWarNode(
         eq(warNodes.node, parsed.data.node),
       ),
     );
-  refresh();
+  await refresh("Cleared a war node");
   return { ok: true, message: "Node cleared." };
 }
 
@@ -686,7 +688,7 @@ export async function clearWarBattlegroup(
         ),
       ),
     );
-  refresh();
+  await refresh("Cleared a war battlegroup");
   return { ok: true, message: "Battlegroup cleared." };
 }
 
@@ -734,6 +736,6 @@ export async function saveWarDefenders(
       set: { defenderChampionId: sql`excluded.defender_champion_id` },
     });
   await dropEmptyNodes(warId);
-  refresh();
+  await refresh("Saved war defenders");
   return { ok: true, message: "Defenders saved." };
 }

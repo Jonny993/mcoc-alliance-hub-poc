@@ -1,0 +1,100 @@
+import "server-only";
+
+import { activityLog, allianceMembers, alliances, users } from "@mcoc/db/schema";
+import { and, desc, eq, sql, type SQL } from "drizzle-orm";
+
+import { db } from "@/lib/db";
+
+import { onlineMinutes } from "./paths";
+
+export const pageSize = 50;
+
+export interface ActivityFilter {
+  kind?: "visit" | "change" | undefined;
+  userId?: string | undefined;
+  section?: string | undefined;
+  allianceId?: number | undefined;
+  page: number;
+}
+
+export interface ActivityRow {
+  id: number;
+  who: string;
+  userId: string;
+  kind: "visit" | "change";
+  section: string;
+  summary: string;
+  alliance: string | null;
+  createdAt: Date;
+  lastAt: Date;
+}
+
+export interface Person {
+  userId: string;
+  name: string;
+  lastSeenAt: Date | null;
+  online: boolean;
+  /** The section of their latest visit. */
+  where: string | null;
+}
+
+/** The name people know: the in-game name when the account is linked to a player, else the account's. */
+const personName = sql<string>`coalesce(min(${allianceMembers.inGameName}), ${users.name})`;
+
+/** Everybody with an account: who is online now and when each person was last seen. */
+export async function getPeople(): Promise<Person[]> {
+  const rows = await db()
+    .select({
+      userId: users.id,
+      name: personName,
+      lastSeenAt: users.lastSeenAt,
+      online: sql<boolean>`${users.lastSeenAt} > now() - make_interval(mins => ${onlineMinutes})`,
+      where: sql<
+        string | null
+      >`(select ${activityLog.section} from ${activityLog} where ${activityLog.userId} = ${users.id} and ${activityLog.kind} = 'visit' order by ${activityLog.lastAt} desc limit 1)`,
+    })
+    .from(users)
+    .leftJoin(allianceMembers, eq(allianceMembers.userId, users.id))
+    .groupBy(users.id)
+    .orderBy(sql`${users.lastSeenAt} desc nulls last`, users.name);
+  return rows.map((row) => ({ ...row, online: row.online === true }));
+}
+
+/** One page of the log, newest first, and whether there is another one. */
+export async function getActivity(
+  filter: ActivityFilter,
+): Promise<{ rows: ActivityRow[]; more: boolean }> {
+  const conditions: SQL[] = [];
+  if (filter.kind) conditions.push(eq(activityLog.kind, filter.kind));
+  if (filter.userId) conditions.push(eq(activityLog.userId, filter.userId));
+  if (filter.section) conditions.push(eq(activityLog.section, filter.section));
+  if (filter.allianceId) conditions.push(eq(activityLog.allianceId, filter.allianceId));
+  const rows = await db()
+    .select({
+      id: activityLog.id,
+      who: sql<string>`coalesce((select min(${allianceMembers.inGameName}) from ${allianceMembers} where ${allianceMembers.userId} = ${users.id}), ${users.name})`,
+      userId: users.id,
+      kind: activityLog.kind,
+      section: activityLog.section,
+      summary: activityLog.summary,
+      alliance: alliances.tag,
+      createdAt: activityLog.createdAt,
+      lastAt: activityLog.lastAt,
+    })
+    .from(activityLog)
+    .innerJoin(users, eq(users.id, activityLog.userId))
+    .leftJoin(alliances, eq(alliances.id, activityLog.allianceId))
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(activityLog.lastAt))
+    .limit(pageSize + 1)
+    .offset(filter.page * pageSize);
+  return { rows: rows.slice(0, pageSize), more: rows.length > pageSize };
+}
+
+/** The alliances the log can be filtered on. */
+export async function getFilterAlliances(): Promise<{ id: number; tag: string }[]> {
+  return db()
+    .select({ id: alliances.id, tag: alliances.tag })
+    .from(alliances)
+    .orderBy(alliances.tag);
+}
