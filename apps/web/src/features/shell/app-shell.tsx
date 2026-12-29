@@ -88,10 +88,14 @@ export function AppShell({
   // With somebody waiting, Members opens on them.
   const inAlliance = (entry: NavItem) => ({
     ...entry,
-    href: sectionHref(
-      allianceSlug,
-      entry.id === "members" && badge ? `${entry.href}?tab=invites` : entry.href,
-    ),
+    href:
+      // Activities opens on the alliance the header shows, which the server cannot always tell.
+      entry.id === "activity" && allianceSlug
+        ? `${entry.href}?from=${allianceSlug}`
+        : sectionHref(
+            allianceSlug,
+            entry.id === "members" && badge ? `${entry.href}?tab=invites` : entry.href,
+          ),
     // On phone Members is inside More.
     ...(entry.id === "members" || entry.id === "more" ? { badge } : {}),
   });

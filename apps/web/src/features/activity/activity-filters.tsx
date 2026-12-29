@@ -25,12 +25,14 @@ export function ActivityFilters({
   people,
   alliances,
   active,
+  resetTo,
 }: {
   values: FilterValues;
   people: { userId: string; name: string }[];
   alliances: { id: number; tag: string }[];
   /** Whether anything differs from what the page shows when it opens; if not, Reset is off. */
   active: boolean;
+  resetTo: string | undefined;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -95,7 +97,11 @@ export function ActivityFilters({
       <Button
         className="col-span-2 sm:col-span-1"
         disabled={!active || pending}
-        onClick={() => startTransition(() => router.replace(pathname as Route))}
+        onClick={() =>
+          startTransition(() =>
+            router.replace((resetTo ? `${pathname}?from=${resetTo}` : pathname) as Route),
+          )
+        }
       >
         Reset filters
       </Button>

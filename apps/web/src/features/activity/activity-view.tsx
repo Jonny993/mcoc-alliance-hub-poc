@@ -121,6 +121,7 @@ export function ActivityLog({
   people,
   values,
   filtersActive,
+  resetTo,
 }: {
   rows: ActivityRow[];
   /** How many pages the filter has, at least 1. */
@@ -132,6 +133,8 @@ export function ActivityLog({
   people: Person[];
   values: FilterValues;
   filtersActive: boolean;
+  /** The alliance the page was opened from, kept when the filters are reset. */
+  resetTo: string | undefined;
 }) {
   const kinds: [string, string | undefined][] = [
     ["All", undefined],
@@ -158,6 +161,7 @@ export function ActivityLog({
         people={people}
         alliances={alliances}
         active={filtersActive}
+        resetTo={resetTo}
       />
       {rows.length === 0 ? (
         <p className="text-fg-muted text-body">Nothing recorded yet for this filter.</p>

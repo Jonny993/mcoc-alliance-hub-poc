@@ -30,7 +30,9 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
   const remembered = (await cookies()).get(ALLIANCE_COOKIE)?.value;
   const current = await getAccess().catch(() => null);
   // The alliance of the header; without one (no page of an alliance opened yet), the first.
+  const from = one("from");
   const defaultAlliance =
+    alliances?.find((entry) => entry.slug === from)?.id ??
     current?.allianceId ??
     alliances?.find((entry) => entry.slug === remembered)?.id ??
     alliances?.[0]?.id;
@@ -51,6 +53,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
     section: filter.section,
     alliance: chosen,
     people: one("people"),
+    from,
   };
   const values = {
     user: filter.userId ?? "",
@@ -93,6 +96,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
           people={people}
           values={values}
           filtersActive={filtersActive}
+          resetTo={from}
         />
       </div>
     </div>
