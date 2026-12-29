@@ -22,6 +22,7 @@ Index of the project documentation. Keep this page in sync when a document is ad
 - [UI package](development/ui.md) – `@mcoc/ui`: tokens, themes, Tailwind utilities, components, Storybook
 - [Authentication](development/authentication.md) – Better Auth, Discord/Google/Telegram setup, invites, admin
 - [Notifications](development/notifications.md) – the list, push on phones, who receives what, VAPID keys (#230)
+- [Activity log](development/activity-log.md) – visits, changes and who is online, for the hub admin (#283)
 - [War calendar](development/war-calendar.md) – seasons and wars that open by themselves, attack times, the daily sync (#235)
 - [Game data](development/game-data.md) – `@mcoc/game-data`: champion import from the MCOC Wiki
 - [Prestige](development/prestige.md) – how prestige is computed, the data it needs and the weekly import (#200)

@@ -16,6 +16,10 @@ export const users = pgTable(
     telegramId: text(),
     telegramUsername: text(),
     telegramPhoneNumber: text(),
+    /** Last request of the person to the app, written at most every few minutes. */
+    lastSeenAt: timestamp({ withTimezone: true }),
+    /** The kind of device of that request: phone, tablet or desktop. */
+    lastDevice: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

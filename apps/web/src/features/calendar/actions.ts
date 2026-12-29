@@ -12,6 +12,7 @@ import type { DefenseActionState } from "@/features/defense/actions";
 import { canPlanDefense } from "@/features/defense/permissions";
 import { globalSchema, removeGlobalSchema } from "@/features/defense/schema";
 import { tierSettingsSchema } from "@/features/war/schema";
+import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
 import { participationSchema, periodSchema } from "./schema";
@@ -31,7 +32,8 @@ const firstIssue = (error: z.ZodError): DefenseActionState => ({
   message: error.issues[0]?.message ?? "Check the fields.",
 });
 
-function refresh() {
+async function refresh(summary: string) {
+  await recordChange("game-settings", summary);
   revalidatePath("/", "layout");
 }
 
@@ -47,7 +49,7 @@ export async function saveParticipation(input: {
     return { ok: false, message: "Only officers can change this." };
   }
   await db().update(alliances).set(parsed.data).where(eq(alliances.id, access.allianceId));
-  refresh();
+  await refresh("Changed the wars the alliance plays");
   return { ok: true, message: "Saved." };
 }
 
@@ -71,7 +73,7 @@ export async function savePeriod(
     .values({ number, kind, ...values })
     .onConflictDoUpdate({ target: [gamePeriods.number, gamePeriods.kind], set: values });
   await inheritSettings(db(), { number, kind });
-  refresh();
+  await refresh("Saved a war period");
   return { ok: true, message: "Calendar saved." };
 }
 
@@ -91,7 +93,7 @@ export async function saveGlobal(
       target: [gameGlobals.periodId, gameGlobals.side],
       set: { name, tag, championIds, lines },
     });
-  refresh();
+  await refresh("Saved a global");
   return { ok: true, message: "Global saved." };
 }
 
@@ -108,7 +110,7 @@ export async function removeGlobal(
     .where(
       and(eq(gameGlobals.periodId, parsed.data.periodId), eq(gameGlobals.side, parsed.data.side)),
     );
-  refresh();
+  await refresh("Removed a global");
   return { ok: true, message: "Global removed." };
 }
 
@@ -128,6 +130,6 @@ export async function saveTierSettings(
       target: [gameTierSettings.periodId, gameTierSettings.tier],
       set: { fixedBanIds, immuneIds },
     });
-  refresh();
+  await refresh("Saved tier settings");
   return { ok: true, message: `Tier ${tier} saved.` };
 }
