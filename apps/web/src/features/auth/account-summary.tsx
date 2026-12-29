@@ -4,6 +4,7 @@ import { authEnabled } from "@/lib/auth";
 
 import { SignOutButton } from "./account-card";
 import { PlayerSwitcher } from "./player-switcher";
+import { TestAsPlayer } from "./test-as-player";
 
 const roleLabel = { admin: "Admin", officer: "officer", member: "player" } as const;
 
@@ -35,7 +36,9 @@ export async function AccountSummary({ className }: { className?: string }) {
   const detail = access
     ? access.role === "admin" && active
       ? `${roleLabel.admin} · ${roleLabel[active.role]}`
-      : roleLabel[access.role]
+      : viewer.testingAsPlayer
+        ? `${roleLabel[access.role]} · test`
+        : roleLabel[access.role]
     : undefined;
   return (
     <div className={`flex flex-col gap-2 ${className ?? ""}`}>
@@ -52,6 +55,7 @@ export async function AccountSummary({ className }: { className?: string }) {
         </div>
         <SignOutButton />
       </div>
+      {viewer.canTestAsPlayer && <TestAsPlayer on={viewer.testingAsPlayer} />}
       {players.length > 1 && viewer.userId && (
         <PlayerSwitcher players={players} color={personColor(viewer.userId)} />
       )}

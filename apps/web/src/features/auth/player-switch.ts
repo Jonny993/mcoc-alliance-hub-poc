@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
 
-import { playerCookieName } from "./access-rules";
+import { isHubAdminEmail, playerCookieName, TEST_AS_PLAYER_COOKIE } from "./access-rules";
 import { getSessionUser } from "./session";
 
 /** Remembers on this device which of their players the signed-in account is playing as. */
@@ -32,6 +32,25 @@ export async function switchPlayer(memberId: number): Promise<boolean> {
     sameSite: "lax",
     httpOnly: true,
   });
+  revalidatePath("/", "layout");
+  return true;
+}
+
+/** The hub admin plays with the rights of the active player, or goes back to being admin. */
+export async function setTestAsPlayer(on: boolean): Promise<boolean> {
+  const user = await getSessionUser();
+  if (!user || !isHubAdminEmail(user, process.env.HUB_ADMIN_EMAILS)) return false;
+  const jar = await cookies();
+  if (on) {
+    jar.set(TEST_AS_PLAYER_COOKIE, "1", {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+      sameSite: "lax",
+      httpOnly: true,
+    });
+  } else {
+    jar.delete(TEST_AS_PLAYER_COOKIE);
+  }
   revalidatePath("/", "layout");
   return true;
 }

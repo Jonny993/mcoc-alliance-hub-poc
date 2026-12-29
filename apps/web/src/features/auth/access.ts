@@ -13,6 +13,7 @@ import {
   isHubAdminEmail,
   pickMembership,
   playerCookieName,
+  TEST_AS_PLAYER_COOKIE,
   type AccessRole,
   type Membership,
 } from "./access-rules";
@@ -24,6 +25,10 @@ export interface Viewer {
   name: string | null;
   /** Creates and manages every alliance of the hub. */
   hubAdmin: boolean;
+  /** The hub admin plays one of their players and wants only that player's rights, to test them. */
+  testingAsPlayer: boolean;
+  /** A hub admin who also plays: may switch the test on. */
+  canTestAsPlayer: boolean;
   /** Member rows linked to the account. */
   memberships: Membership[];
 }
@@ -39,9 +44,26 @@ export const getViewer = cache(async (): Promise<Viewer> => {
   // Reading the cookies first keeps every caller out of the static build.
   await cookies();
   if (localOpenMode())
-    return { signedIn: true, userId: null, name: null, hubAdmin: true, memberships: [] };
+    return {
+      signedIn: true,
+      userId: null,
+      name: null,
+      hubAdmin: true,
+      testingAsPlayer: false,
+      canTestAsPlayer: false,
+      memberships: [],
+    };
   const user = await getSessionUser();
-  if (!user) return { signedIn: false, userId: null, name: null, hubAdmin: false, memberships: [] };
+  if (!user)
+    return {
+      signedIn: false,
+      userId: null,
+      name: null,
+      hubAdmin: false,
+      testingAsPlayer: false,
+      canTestAsPlayer: false,
+      memberships: [],
+    };
   const memberships = await db()
     .select({
       allianceId: allianceMembers.allianceId,
@@ -50,11 +72,19 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     })
     .from(allianceMembers)
     .where(and(eq(allianceMembers.userId, user.id), isNull(allianceMembers.disabledAt)));
+  // Only a real hub admin can ask for this, and it only takes rights away.
+  const isAdmin = isHubAdminEmail(user, process.env.HUB_ADMIN_EMAILS);
+  const testing =
+    isAdmin &&
+    memberships.length > 0 &&
+    (await cookies()).get(TEST_AS_PLAYER_COOKIE)?.value === "1";
   return {
     signedIn: true,
     userId: user.id,
     name: user.name,
-    hubAdmin: isHubAdminEmail(user, process.env.HUB_ADMIN_EMAILS),
+    hubAdmin: isAdmin && !testing,
+    testingAsPlayer: testing,
+    canTestAsPlayer: isAdmin && memberships.length > 0,
     memberships,
   };
 });

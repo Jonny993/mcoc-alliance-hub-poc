@@ -7,6 +7,9 @@ export interface Membership {
   role: "officer" | "member";
 }
 
+/** The cookie with which the hub admin plays with the rights of the active player, to test them. */
+export const TEST_AS_PLAYER_COOKIE = "mcoc_test_as_player";
+
 /** The cookie that remembers, on this device, which player of an alliance is playing. */
 export const playerCookieName = (allianceId: number) => `mcoc_player_${allianceId}`;
 
