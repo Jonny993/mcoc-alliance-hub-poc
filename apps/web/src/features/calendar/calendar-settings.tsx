@@ -54,7 +54,7 @@ export async function CalendarSettings({
   const last = all.at(-1);
   return (
     <>
-      <Card title="War calendar">
+      <Card title="War calendar" data-tour="war-calendar">
         <p className="text-small text-fg-muted">
           Wars start Wednesday, Friday and Sunday. The dates are read every day from Kabam&apos;s
           announcements. Pick a period to see its globals and bans.

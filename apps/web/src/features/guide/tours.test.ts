@@ -31,9 +31,10 @@ describe("tours", () => {
 
   it("knows its ids and builds the addresses", () => {
     expect(isTourId("war")).toBe(true);
-    expect(isTourId("settings")).toBe(false);
+    expect(isTourId("notifications")).toBe(false);
     expect(tourPath("war", "mock")).toBe("/mock/war");
     expect(tourPath("champions", "mock")).toBe("/commons/champions");
+    expect(tourPath("alliance-settings", "mock")).toBe("/mock/admin");
     expect(tourHref("mock", "defense")).toMatch(/^\/mock\/defense\?tour=\d+$/);
   });
 });

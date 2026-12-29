@@ -1,7 +1,18 @@
 import { ONBOARDING_TOUR } from "./flag-names";
 
 /** The screens that have a tour. The roster one is the welcome tour of a new account. */
-export const tourIds = ["roster", "war", "defense", "members", "season", "champions"] as const;
+export const tourIds = [
+  "roster",
+  "war",
+  "defense",
+  "members",
+  "season",
+  "champions",
+  "relics",
+  "settings",
+  "alliance-settings",
+  "game-settings",
+] as const;
 export type TourId = (typeof tourIds)[number];
 
 /** What a person may do on the screen: members read and play, officers plan. */
@@ -23,6 +34,10 @@ const paths: Record<TourId, string> = {
   members: "members",
   season: "season",
   champions: "/commons/champions",
+  relics: "/commons/relics",
+  settings: "/settings",
+  "alliance-settings": "admin",
+  "game-settings": "/commons/game-settings",
 };
 
 export function tourPath(id: TourId, slug: string): string {
@@ -79,13 +94,19 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
             {
               target: 'nav[aria-label="Wars"]',
               title: "Pick a war",
-              body: "Each war of the season is here. Open the next one when matchmaking is done.",
+              body: "Each war of the season is here. The next one opens by itself when matchmaking starts, or you open it by hand from this page.",
               side: "bottom",
             },
             {
               target: '[aria-label="Matchup"]',
               title: "The matchup",
-              body: "Tier, opponent and result. Change them from the war settings above.",
+              body: "Tier, opponent and result. Change them, and the champions the opponent banned, from Settings above.",
+              side: "bottom",
+            },
+            {
+              target: '[data-tour="attack-time"]',
+              title: "Time left in the attack",
+              body: "Type the time the game shows, for example 1d 6:38. The countdown and the attack reminders follow it.",
               side: "bottom",
             },
             battlegroups,
@@ -99,6 +120,24 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
               target: '[aria-label="Quick fill defenders"]',
               title: "Quick fill",
               body: "Faster for a whole battlegroup: type the enemy defenders node by node, in the order of the map.",
+              side: "bottom",
+            },
+            {
+              target: '[data-tour="war-progress"]',
+              title: "How far you are",
+              body: "Defenders and attackers placed out of 50. A red count means a node breaks a route.",
+              side: "bottom",
+            },
+            {
+              target: '[data-tour="war-players"]',
+              title: "Your players",
+              body: "Each player with their nodes and path, and the champions they must bring. Tap a name to highlight their nodes, then Copy fights to send them as text.",
+              side: "top",
+            },
+            {
+              target: '[data-tour="war-export"]',
+              title: "Share the plan",
+              body: "Export the map, or the players and their assignments, as an image for the group chat.",
               side: "bottom",
             },
             help,
@@ -124,10 +163,28 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
         ? [
             battlegroups,
             {
+              target: '[data-tour="defense-diversity"]',
+              title: "Diversity",
+              body: "Fifty different champions in a battlegroup earn the diversity points. A champion placed twice turns red, and the export asks before it goes out.",
+              side: "bottom",
+            },
+            {
               target: '[data-slot="war-map"] button',
               title: "Place the defenders",
-              body: "Tap a node and pick a champion from the players of the battlegroup. A champion placed twice turns red.",
+              body: "Tap a node and pick a champion from the players of the battlegroup. Each player can put up to five.",
               side: "top",
+            },
+            {
+              target: '[aria-label="Auto-fill"]',
+              title: "Auto-fill",
+              body: "Fills the empty nodes at random with champions not already on the map. What you placed stays where it is.",
+              side: "bottom",
+            },
+            {
+              target: '[data-tour="defense-export"]',
+              title: "Share the defense",
+              body: "Export the map, or the players with their champions, as an image for the members.",
+              side: "bottom",
             },
             help,
           ]
@@ -151,6 +208,24 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
         },
         battlegroups,
         {
+          target: '[data-tour="member-add"]',
+          title: "Add a player",
+          body: "Adds a player to the battlegroup you are looking at, with their in-game name. A battlegroup holds ten.",
+          side: "bottom",
+        },
+        {
+          target: '[data-tour="members-tools"]',
+          title: "Import and export",
+          body: "Import the list from a file, or export it as CSV or JSON. The hub admin can also copy players to another alliance.",
+          side: "bottom",
+        },
+        {
+          target: 'section[aria-label^="Battlegroup "] li',
+          title: "A player",
+          body: "Officers come first. Not linked means nobody has signed in as this player yet. The menu edits the player, moves them or removes them.",
+          side: "top",
+        },
+        {
           target: '[aria-label="Waiting to be linked"]',
           title: "People waiting for you",
           body: "Somebody signed in with an invite link or a general one. Link them to their player here.",
@@ -170,6 +245,12 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
           target: '[aria-label="Current season"]',
           title: "The season",
           body: "It starts by itself with the game calendar, and the dates are the same for every alliance.",
+          side: "bottom",
+        },
+        {
+          target: '[data-tour="participation"]',
+          title: "Wars we play",
+          body: "Season wars and off season wars each have a switch. On: every war of that kind opens by itself when matchmaking starts. Off: the alliance skips them, and you can still open one by hand from War. A change applies from the next war.",
           side: "bottom",
         },
         {
@@ -198,6 +279,88 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
           target: '[data-slot="champion-card"]',
           title: "Open the details",
           body: "Tap a champion for abilities, synergies, immunities and how to play it. The arrow at the top brings you back.",
+          side: "top",
+        },
+        help,
+      ];
+    case "relics":
+      return [
+        {
+          target: '[role="search"]',
+          title: "Search a relic",
+          body: "Type a name or a stat, or pick a class or a type to narrow the list.",
+          side: "bottom",
+        },
+        {
+          target: '[aria-label$=": show details"]',
+          title: "Open the details",
+          body: "Tap a relic for its stats and the champions that use it. The arrow at the top brings you back.",
+          side: "top",
+        },
+        help,
+      ];
+    case "settings":
+      return [
+        {
+          target: '[aria-label="Sign-in methods"]',
+          title: "How you sign in",
+          body: "Connect more than one method (Google, Discord, Telegram, LINE) so you can still get in if one fails.",
+          side: "bottom",
+        },
+        {
+          target: "#notifications",
+          title: "Notifications",
+          body: "Switch on This device and tap Allow when your phone asks, then choose what to receive. On iPhone, install the app first.",
+          side: "top",
+        },
+        {
+          target: '[data-tour="install-card"]',
+          title: "Install the app",
+          body: "Add MCOC Hub to your home screen: it opens full screen and keeps you signed in.",
+          side: "top",
+        },
+        {
+          target: '[data-tour="theme-picker"]',
+          title: "Pick a theme",
+          body: "Three looks, each light or dark. It is saved on this device only.",
+          side: "top",
+        },
+        help,
+      ];
+    case "alliance-settings":
+      return [
+        {
+          target: '[aria-label="Rename the alliance"]',
+          title: "Rename",
+          body: "Change the name and the tag of the alliance.",
+          side: "bottom",
+        },
+        {
+          target: '[aria-label="Delete the alliance"]',
+          title: "Delete",
+          body: "Moves the alliance to the archive. The hub admin can restore it from My alliances.",
+          side: "bottom",
+        },
+        {
+          target: '[data-tour="members-link"]',
+          title: "Players and invites",
+          body: "Players, roles and invite links are in Members & invites.",
+          side: "top",
+        },
+        help,
+      ];
+    case "game-settings":
+      return [
+        {
+          target: '[data-tour="ascension-limits"]',
+          title: "Highest ascension",
+          body: "The top ascension each star level can reach. It is the same for every alliance and limits what a roster can hold.",
+          side: "bottom",
+        },
+        {
+          target: '[data-tour="war-calendar"]',
+          title: "War calendar",
+          body: "Seasons and off seasons with their dates, read every day from Kabam's announcements. Pick a period to see its globals and bans.",
           side: "top",
         },
         help,
