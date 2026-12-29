@@ -35,6 +35,7 @@ describe("tours", () => {
     expect(tourPath("war", "mock")).toBe("/mock/war");
     expect(tourPath("champions", "mock")).toBe("/commons/champions");
     expect(tourPath("alliance-settings", "mock")).toBe("/mock/admin");
+    expect(tourPath("activity", "mock")).toBe("/activity");
     expect(tourHref("mock", "defense")).toMatch(/^\/mock\/defense\?tour=\d+$/);
   });
 });

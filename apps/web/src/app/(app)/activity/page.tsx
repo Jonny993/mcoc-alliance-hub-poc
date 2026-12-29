@@ -9,6 +9,8 @@ import { RefreshButton } from "@/features/activity/refresh-button";
 import { getActivity, getFilterAlliances, getPeople } from "@/features/activity/queries";
 import { ALLIANCE_COOKIE } from "@/features/alliance/slug";
 import { getAccess, getViewer } from "@/features/auth/access";
+import { GuideHelp } from "@/features/guide/guide-help";
+import { SectionTour } from "@/features/guide/section-tour";
 
 export const metadata: Metadata = { title: "Activities" };
 export const dynamic = "force-dynamic";
@@ -83,7 +85,10 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
   const now = new Date().getTime();
   return (
     <div className="page-container">
-      <PageTitle actions={<RefreshButton />}>Activities</PageTitle>
+      <SectionTour tour="activity" role="officer" />
+      <PageTitle help={<GuideHelp topic="activity" />} actions={<RefreshButton />}>
+        Activities
+      </PageTitle>
       <div className="grid gap-6 min-[1200px]:grid-cols-[300px_1fr] min-[1200px]:items-start">
         <PresenceList people={people} params={params} showAll={params.people === "all"} now={now} />
         <ActivityLog

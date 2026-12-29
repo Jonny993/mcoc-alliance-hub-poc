@@ -20,6 +20,8 @@ describe("guide topics", () => {
     }
     expect(hasTopic("officer", "alliance-settings")).toBe(false);
     expect(hasTopic("admin", "alliance-settings")).toBe(true);
+    expect(hasTopic("officer", "activity")).toBe(false);
+    expect(hasTopic("admin", "activity")).toBe(true);
   });
 
   it("shows each role more than the one before", () => {

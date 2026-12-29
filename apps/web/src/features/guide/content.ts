@@ -383,6 +383,33 @@ export const guideTopics: readonly GuideTopic[] = [
     ],
   },
   {
+    id: "activity",
+    title: "Activities",
+    from: "admin",
+    steps: [
+      {
+        title: "Where it is",
+        body: "Activities is in the Admin group and only the hub admin sees it. It shows who does what, when and where.",
+      },
+      {
+        title: "Who is online",
+        body: "Online now lists people seen in the last five minutes, with their device. Last seen shows the others; tap a person to filter the log.",
+      },
+      {
+        title: "Visits and changes",
+        body: "A visit is a section somebody opened. A change is something they saved: members and invites, alliances, game settings, roster removals, and wars or defense when they are opened, closed, deleted or given a result.",
+      },
+      {
+        title: "Filter and refresh",
+        body: "Filter by person, section or alliance. The log opens on your current alliance; All alliances shows everything. It never updates by itself, so tap Refresh for the latest.",
+      },
+      {
+        title: "How long it is kept",
+        body: "Entries older than 90 days are deleted.",
+      },
+    ],
+  },
+  {
     id: "champions",
     title: "Look up a champion",
     steps: [

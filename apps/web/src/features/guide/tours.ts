@@ -12,6 +12,7 @@ export const tourIds = [
   "settings",
   "alliance-settings",
   "game-settings",
+  "activity",
 ] as const;
 export type TourId = (typeof tourIds)[number];
 
@@ -40,6 +41,7 @@ const paths: Record<TourId, string> = {
   settings: "/settings",
   "alliance-settings": "admin",
   "game-settings": "/commons/game-settings",
+  activity: "/activity",
 };
 
 export function tourPath(id: TourId, slug: string): string {
@@ -349,6 +351,40 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
           title: "Players and invites",
           body: "Players, roles and invite links are in Members & invites.",
           side: "top",
+        },
+        help,
+      ];
+    case "activity":
+      return [
+        {
+          target: '[data-tour="activity-online"]',
+          title: "Who is online",
+          body: "People seen in the last five minutes, with the kind of device. Below, the last time everybody else was seen. Tap a person to filter the log by them.",
+          side: "bottom",
+        },
+        {
+          target: '[data-tour="activity-kinds"]',
+          title: "Visits and changes",
+          body: "Visits are the sections people opened. Changes are what they saved: members, invites, alliances, game settings, roster removals, war and defense results.",
+          side: "bottom",
+        },
+        {
+          target: '[data-tour="activity-filters"]',
+          title: "Filter the log",
+          body: "Narrow it by person, section or alliance. It opens on the alliance you are in; choose All alliances to see everything.",
+          side: "bottom",
+        },
+        {
+          target: '[data-tour="activity-log"]',
+          title: "The log",
+          body: "One line for each visit or change, with who, where and when. Rows are kept for 90 days.",
+          side: "top",
+        },
+        {
+          target: '[aria-label="Refresh"]',
+          title: "Refresh",
+          body: "The page never updates by itself. Tap here to load the latest activity with the same filters.",
+          side: "bottom",
         },
         help,
       ];
