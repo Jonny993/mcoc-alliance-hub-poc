@@ -43,9 +43,11 @@ The quick fill pictures (new files, so no `--force`: files already in the store 
 pnpm --filter @mcoc/game-data assets:upload --only=tutorial/quick-fill-1.webp,tutorial/quick-fill-2.webp,tutorial/quick-fill-3.webp,tutorial/quick-fill-4.webp,tutorial/quick-fill-5.webp,tutorial/quick-fill-7.webp
 ```
 
-## First-run tour and help
+## Tours and help
 
-- **Landing.** `/<tag>` and the dashboard open the war plan, except for an account that has not seen the tour (flag `onboarding-tour`): it lands on the roster ([`landing.ts`](../../apps/web/src/features/guide/landing.ts)).
-- **Tour.** [`OnboardingTour`](../../apps/web/src/features/guide/onboarding-tour.tsx) uses [Driver.js](https://driverjs.com) (MIT) on the roster page: the navigation, the Add champion(s) button (only if the person can edit) and the "?". Closing or finishing it saves the flag. The Guide has a **Take the tour** button that opens `/<tag>/roster?tour=<number>` (a new number each time, so Back does not restart it).
+- **Landing.** `/<tag>` and the dashboard open the war plan, except for an account that has not seen the welcome tour (flag `onboarding-tour`): it lands on the roster ([`landing.ts`](../../apps/web/src/features/guide/landing.ts)).
+- **One tour per screen.** Roster, War, Defense, Members, Season and Champions each have a tour ([`tours.ts`](../../apps/web/src/features/guide/tours.ts)) of two to six steps that points at parts of the real screen with [Driver.js](https://driverjs.com) (MIT). The steps differ by role (members read and play, officers plan), and a step whose target is not on screen is skipped. A screen shows its tour with `<SectionTour tour="war" role={...} />`; it starts once per account (flag `tour-<id>`, the roster keeps `onboarding-tour`) and counts as seen as soon as it starts, so leaving halfway and coming back does not restart it.
+- **Replay.** `/<tag>/<section>?tour=<number>` shows a tour again (`tourHref(slug, id)` builds it, with a new number each time so Back does not repeat it). The Guide has **Take the tour** for the roster one.
+- **Install sheet.** It never opens over a tour: it waits for the tour to end.
 - **Empty roster.** The roster shows an **Upload your roster** button that opens the screenshot import.
-- **"?" on every screen.** `GuideHelp` puts a `HelpButton` beside the title of Roster, Defense, War plan and Champions. It links to `/guide?topic=<id>`, which opens that topic; the back arrow returns. A screen that gets a "?" needs a member topic with that id in `content.ts` (`topics.test.ts` checks it).
+- **"?" on every screen.** `GuideHelp` puts a `HelpButton` beside the title. It links to `/guide?topic=<id>`, which opens that topic; the back arrow returns.

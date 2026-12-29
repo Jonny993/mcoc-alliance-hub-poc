@@ -7,7 +7,8 @@ import { getAccess } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
 import { battleDeckSteps, quickFillSteps } from "@/features/guide/content";
 import { Guide } from "@/features/guide/guide";
-import { audienceFor, tourHref } from "@/features/guide/topics";
+import { audienceFor } from "@/features/guide/topics";
+import { tourHref } from "@/features/guide/tours";
 import { ButtonLink } from "@/features/shared/button-link";
 import { tutorialImageUrls } from "@/lib/assets";
 

@@ -7,9 +7,9 @@ import type { Metadata, Route } from "next";
 import { getAccess } from "@/features/auth/access";
 import { getAlliance } from "@/features/alliance/queries";
 import { battleDeckSteps } from "@/features/guide/content";
-import { BATTLE_DECK_TUTORIAL, ONBOARDING_TOUR, hasSeen } from "@/features/guide/flags";
+import { BATTLE_DECK_TUTORIAL, hasSeen } from "@/features/guide/flags";
 import { GuideHelp } from "@/features/guide/guide-help";
-import { OnboardingTour } from "@/features/guide/onboarding-tour";
+import { SectionTour } from "@/features/guide/section-tour";
 import { tutorialImageUrls } from "@/lib/assets";
 import {
   applyRosterFilters,
@@ -134,8 +134,6 @@ export default async function RosterPage({
       ? { memberName: member.inGameName, preview: await previewRosterDeletion(member.id) }
       : undefined;
   const tutorialSeen = canEdit && (await hasSeen(BATTLE_DECK_TUTORIAL));
-  // The tour starts by itself for somebody new (and, read in the browser, when the Guide asks).
-  const tourWanted = !(await hasSeen(ONBOARDING_TOUR));
   const verifyCount = roster.filter(needsVerification).length;
   const prestige = playerPrestige(roster);
 
@@ -146,7 +144,7 @@ export default async function RosterPage({
 
   return (
     <div className="page-container">
-      <OnboardingTour canEdit={canEdit} start={tourWanted} />
+      <SectionTour tour="roster" role="member" />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageTitle help={<GuideHelp topic="roster" />}>Roster</PageTitle>
         {ownOnly ? null : playerView ? (

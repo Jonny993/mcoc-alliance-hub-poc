@@ -4,8 +4,9 @@ import { driver, type DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
 import { useEffect, useState } from "react";
 
-import { markOnboardingTourSeen } from "./actions";
+import { markTourSeen } from "./actions";
 import { TOUR_ENDED } from "./tour-events";
+import { tourSteps, type TourId, type TourRole, type TourStep } from "./tours";
 
 /** The navigation that is on screen: bottom bar on phone, rail or sidebar from the tablet up. */
 function visibleNav(): Element | undefined {
@@ -14,56 +15,44 @@ function visibleNav(): Element | undefined {
   );
 }
 
-function steps(canEdit: boolean): DriveStep[] {
-  const nav = visibleNav();
+/** The steps whose target is on screen, with the side of the popup that suits the screen. */
+function steps(list: readonly TourStep[]): DriveStep[] {
   const phone = window.innerWidth < 768;
-  const list: DriveStep[] = [];
-  if (nav) {
-    list.push({
-      element: nav,
-      popover: {
-        title: "Everything is here",
-        description: phone
-          ? "Roster, Defense, War and Settings are in the bar at the bottom. The rest is under More."
-          : "Roster, Defense, War and the rest are in the menu on the side.",
-        side: phone ? "top" : "right",
+  return list.flatMap((step): DriveStep[] => {
+    const element =
+      step.target === "nav"
+        ? visibleNav()
+        : [...document.querySelectorAll(step.target)].find((el) => el.getClientRects().length > 0);
+    if (!element) return [];
+    const nav = step.target === "nav";
+    return [
+      {
+        element,
+        popover: {
+          title: step.title,
+          description: step.body,
+          // The bar of a phone is at the bottom, the menu of a larger screen at the side.
+          side: nav ? (phone ? "top" : "right") : (step.side ?? "bottom"),
+        },
       },
-    });
-  }
-  if (canEdit && document.querySelector('[data-tour="roster-add"]')) {
-    list.push({
-      element: '[data-tour="roster-add"]',
-      popover: {
-        title: "Start with your roster",
-        description:
-          "Tap here, then Import Battlegrounds Deck screenshots. Your officers plan the war with it.",
-        side: "bottom",
-      },
-    });
-  }
-  if (document.querySelector('[data-tour="help"]')) {
-    list.push({
-      element: '[data-tour="help"]',
-      popover: {
-        title: "Stuck? Tap the ?",
-        description:
-          "Every screen has one. It opens the guide at the right place, and the arrow at the top brings you back.",
-        side: "bottom",
-      },
-    });
-  }
-  return list;
+    ];
+  });
 }
 
 const SHOWN = "mcoc-tour-shown";
 const ASKED = "mcoc-tour-asked";
 
-/** Starts the first-run tour on the page it is placed in, once per account (or when asked). */
+/**
+ * Starts the tour of the screen it is placed in: once per account, with the steps of the role of
+ * the person, and again when the address asks for it (`?tour=<number>`).
+ */
 export function OnboardingTour({
-  canEdit,
+  tour: id,
+  role,
   start: startAtLoad,
 }: {
-  canEdit: boolean;
+  tour: TourId;
+  role: TourRole;
   start: boolean;
 }) {
   // Kept as it was when the page opened: marking the tour as seen re-renders the page with false,
@@ -73,12 +62,12 @@ export function OnboardingTour({
     // Asked for from the Guide (the address says so, read now: a cached page may carry old props)...
     // Each request has its own value, so the same address shown again on Back does not count twice.
     const request = new URLSearchParams(window.location.search).get("tour");
-    const asked = request !== null && window.sessionStorage.getItem(ASKED) !== request;
+    const asked = request !== null && window.sessionStorage.getItem(`${ASKED}:${id}`) !== request;
     // ...or new here, and not already shown in this tab. A page the browser keeps and shows again
     // on Back still says "new": the tab remembers.
-    const shown = window.sessionStorage.getItem(SHOWN) === "1";
+    const shown = window.sessionStorage.getItem(`${SHOWN}:${id}`) === "1";
     if (!asked && (!start || shown)) return;
-    const list = steps(canEdit);
+    const list = steps(tourSteps(id, role));
     if (list.length === 0) return;
     const tour = driver({
       showProgress: true,
@@ -93,7 +82,7 @@ export function OnboardingTour({
       // Finished, skipped or closed by the person: it does not start again by itself. Leaving the
       // page (below) is not that.
       onDestroyStarted: () => {
-        void markOnboardingTourSeen();
+        void markTourSeen(id);
         tour.destroy();
       },
       onDestroyed: () => {
@@ -108,11 +97,11 @@ export function OnboardingTour({
       // Once started it counts as seen: leaving halfway (to the guide, say) and coming back must
       // not restart it. The Guide has a button to see it again. The address loses ?tour for
       // the same reason.
-      void markOnboardingTourSeen();
+      void markTourSeen(id);
       const url = new URL(window.location.href);
       url.searchParams.delete("tour");
-      window.sessionStorage.setItem(SHOWN, "1");
-      if (request !== null) window.sessionStorage.setItem(ASKED, request);
+      window.sessionStorage.setItem(`${SHOWN}:${id}`, "1");
+      if (request !== null) window.sessionStorage.setItem(`${ASKED}:${id}`, request);
       window.history.replaceState(window.history.state, "", url);
       tour.drive();
     }, 400);
@@ -121,6 +110,6 @@ export function OnboardingTour({
       if (tour.isActive()) tour.destroy();
       delete document.documentElement.dataset.tour;
     };
-  }, [canEdit, start]);
+  }, [id, role, start]);
   return null;
 }
