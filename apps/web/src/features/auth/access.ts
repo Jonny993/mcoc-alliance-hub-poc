@@ -9,7 +9,13 @@ import { ALLIANCE_COOKIE, ALLIANCE_HEADER } from "@/features/alliance/slug";
 import { localOpenMode } from "@/lib/auth";
 import { db } from "@/lib/db";
 
-import { isHubAdminEmail, type AccessRole, type Membership } from "./access-rules";
+import {
+  isHubAdminEmail,
+  pickMembership,
+  playerCookieName,
+  type AccessRole,
+  type Membership,
+} from "./access-rules";
 import { getSessionUser } from "./session";
 
 export interface Viewer {
@@ -20,6 +26,12 @@ export interface Viewer {
   hubAdmin: boolean;
   /** Member rows linked to the account. */
   memberships: Membership[];
+}
+
+/** The player remembered on this device for an alliance, if the cookie holds a number. */
+async function rememberedPlayer(allianceId: number): Promise<number | undefined> {
+  const value = Number((await cookies()).get(playerCookieName(allianceId))?.value);
+  return Number.isInteger(value) && value > 0 ? value : undefined;
 }
 
 /** Who is asking. Cached for the duration of a request. */
@@ -78,9 +90,14 @@ export const getMyAlliances = cache(async (): Promise<MyAlliance[]> => {
     .where(isNull(alliances.archivedAt))
     .groupBy(alliances.id)
     .orderBy(asc(alliances.id));
-  const mine = new Map(viewer.memberships.map((row) => [row.allianceId, row]));
+  const active = new Map<number, Membership>();
+  for (const allianceId of new Set(viewer.memberships.map((row) => row.allianceId))) {
+    const row = pickMembership(viewer.memberships, allianceId, await rememberedPlayer(allianceId));
+    if (row) active.set(allianceId, row);
+  }
+  const mine = active;
   const names = new Map<number, string>();
-  for (const membership of viewer.memberships) {
+  for (const membership of active.values()) {
     const [member] = await db()
       .select({ name: allianceMembers.inGameName })
       .from(allianceMembers)
@@ -117,7 +134,11 @@ export const getAccess = cache(async (): Promise<Access | null> => {
   const found = mine.find((entry) => entry.slug === wanted);
   const alliance = found ?? (!inAddress && mine.length === 1 ? mine[0] : undefined);
   if (!alliance) return null;
-  const membership = viewer.memberships.find((row) => row.allianceId === alliance.id);
+  const membership = pickMembership(
+    viewer.memberships,
+    alliance.id,
+    await rememberedPlayer(alliance.id),
+  );
   return {
     allianceId: alliance.id,
     slug: alliance.slug,
@@ -138,4 +159,37 @@ export const getMenuAccess = cache(async (): Promise<Pick<Access, "slug" | "role
   const mine = await getMyAlliances();
   const played = new Set(viewer.memberships.map((row) => row.allianceId));
   return mine.find((entry) => played.has(entry.id)) ?? mine[0] ?? null;
+});
+
+export interface MyPlayer {
+  id: number;
+  name: string;
+  role: "officer" | "member";
+  battlegroup: number;
+  active: boolean;
+}
+
+/** The players the viewer has in the alliance they are looking at; more than one is rare. */
+export const getMyPlayers = cache(async (): Promise<MyPlayer[]> => {
+  const viewer = await getViewer();
+  if (!viewer.userId) return [];
+  const access = await getAccess();
+  if (!access) return [];
+  const rows = await db()
+    .select({
+      id: allianceMembers.id,
+      name: allianceMembers.inGameName,
+      role: allianceMembers.role,
+      battlegroup: allianceMembers.battlegroup,
+    })
+    .from(allianceMembers)
+    .where(
+      and(
+        eq(allianceMembers.allianceId, access.allianceId),
+        eq(allianceMembers.userId, viewer.userId),
+        isNull(allianceMembers.disabledAt),
+      ),
+    )
+    .orderBy(asc(allianceMembers.id));
+  return rows.map((row) => ({ ...row, active: row.id === access.memberId }));
 });

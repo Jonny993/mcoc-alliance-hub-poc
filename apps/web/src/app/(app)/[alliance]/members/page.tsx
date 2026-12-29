@@ -1,4 +1,9 @@
-import { BATTLEGROUPS, MAX_ALLIANCE_MEMBERS, MEMBERS_PER_BATTLEGROUP } from "@mcoc/db/schema";
+import {
+  BATTLEGROUPS,
+  MAX_ALLIANCE_MEMBERS,
+  MAX_PLAYERS_PER_ACCOUNT,
+  MEMBERS_PER_BATTLEGROUP,
+} from "@mcoc/db/schema";
 import { NavTabs } from "@mcoc/ui/nav-tabs";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { GuideHelp } from "@/features/guide/guide-help";
@@ -10,11 +15,16 @@ import { getMyAlliances, getViewer } from "@/features/auth/access";
 import { mayDemote } from "@/features/auth/access-rules";
 import { requirePlanner } from "@/features/auth/guard";
 import { SectionTour } from "@/features/guide/section-tour";
-import { AccountsPanel, InvitesPanel } from "@/features/alliance/access-panel";
+import {
+  AccountsPanel,
+  InvitesPanel,
+  type SamePersonChoice,
+} from "@/features/alliance/access-panel";
 import { isDisabledIn } from "@/features/alliance/disable";
 import { DisabledMembers } from "@/features/alliance/disabled-members";
 import { CopyPlayersButton } from "@/features/alliance/copy-dialog";
-import { AddMemberDialog, MemberRow } from "@/features/alliance/forms";
+import { AddMemberDialog, MemberRow, PersonGroup } from "@/features/alliance/forms";
+import { personColor } from "@/features/alliance/person-color";
 import { ImportExportDialog } from "@/features/alliance/import-export-dialog";
 import { canManageAlliance } from "@/features/alliance/permissions";
 import {
@@ -102,6 +112,47 @@ export default async function MembersPage({
         a.inGameName.localeCompare(b.inGameName, undefined, { sensitivity: "base" }),
     );
   const full = counts[battlegroup] >= MEMBERS_PER_BATTLEGROUP;
+  // Accounts that play several players: one block when they share this battlegroup.
+  const playersOf = (userId: string) => members.filter((member) => member.userId === userId);
+  const accountChoices: SamePersonChoice[] = [];
+  for (const userId of new Set(
+    members.flatMap((member) => (member.userId ? [member.userId] : [])),
+  )) {
+    const players = playersOf(userId);
+    // An officer cannot add players to their own account; the hub admin may.
+    if (players.length >= MAX_PLAYERS_PER_ACCOUNT || (!viewer.hubAdmin && userId === viewer.userId))
+      continue;
+    accountChoices.push({
+      otherId: players[0]!.id,
+      label: players.map((player) => `${player.inGameName} (BG${player.battlegroup})`).join(" + "),
+    });
+  }
+  const rendered = new Set<number>();
+  const rowFor = (member: (typeof members)[number], inBlock = false) => (
+    <MemberRow
+      key={member.id}
+      member={member}
+      members={members}
+      canEdit={canEdit}
+      canClaim={canClaim}
+      locked={!mayDemote(viewer, member)}
+      copyDestinations={copyDestinations}
+      inBlock={inBlock}
+      path={path}
+      {...(member.userId
+        ? {
+            color: personColor(member.userId),
+            siblings: playersOf(member.userId)
+              .filter((other) => other.id !== member.id && other.battlegroup !== member.battlegroup)
+              .map((other) => ({
+                id: other.id,
+                name: other.inGameName,
+                battlegroup: other.battlegroup,
+              })),
+          }
+        : { samePersonChoices: accountChoices })}
+    />
+  );
   const path = `/${slug}/members`;
 
   return (
@@ -194,17 +245,23 @@ export default async function MembersPage({
               <p className="text-small text-fg-muted px-4 py-3">No members yet.</p>
             ) : (
               <ul className="min-[1800px]:grid min-[1800px]:grid-cols-2 [&>li:first-child]:border-t-0 min-[1800px]:[&>li:nth-child(2)]:border-t-0 min-[1800px]:[&>li:nth-child(odd)]:border-r">
-                {inGroup.map((member) => (
-                  <MemberRow
-                    key={member.id}
-                    member={member}
-                    members={members}
-                    canEdit={canEdit}
-                    canClaim={canClaim}
-                    locked={!mayDemote(viewer, member)}
-                    copyDestinations={copyDestinations}
-                  />
-                ))}
+                {inGroup.map((member) => {
+                  if (rendered.has(member.id)) return null;
+                  const together = member.userId
+                    ? inGroup.filter((other) => other.userId === member.userId)
+                    : [];
+                  if (together.length < 2) return rowFor(member);
+                  together.forEach((other) => rendered.add(other.id));
+                  return (
+                    <PersonGroup
+                      key={`person-${member.userId}`}
+                      color={personColor(member.userId!)}
+                      count={together.length}
+                    >
+                      {together.map((other) => rowFor(other, true))}
+                    </PersonGroup>
+                  );
+                })}
               </ul>
             )}
           </section>

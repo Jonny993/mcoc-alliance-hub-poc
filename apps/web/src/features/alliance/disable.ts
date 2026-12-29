@@ -78,11 +78,16 @@ export async function reenableMember(input: {
   return result.rows.length > 0;
 }
 
-/** Whether this account was removed from this alliance: only the hub admin lets it back in. */
+/**
+ * Whether this account was removed from this alliance: only the hub admin lets it back in. An
+ * account that still plays another player there was not removed, only that player was.
+ */
 export async function isDisabledIn(allianceId: number, userId: string): Promise<boolean> {
   const result = await db().execute(sql`
     select 1 from ${allianceMembers}
     where alliance_id = ${allianceId} and user_id = ${userId} and disabled_at is not null
+      and not exists (select 1 from ${allianceMembers} o
+        where o.alliance_id = ${allianceId} and o.user_id = ${userId} and o.disabled_at is null)
     limit 1
   `);
   return result.rows.length > 0;
