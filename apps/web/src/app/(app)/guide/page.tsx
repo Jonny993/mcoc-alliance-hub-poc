@@ -25,6 +25,8 @@ export default async function GuidePage({ searchParams }: PageProps<"/guide">) {
   const tourLinks = Object.fromEntries(
     access
       ? guideFor(role).flatMap((item) => {
+          // Notifications: the panel with the steps to turn them on, here and now.
+          if (item.id === "notifications") return [[item.id, "/settings?push-guide=1"]];
           const tour = tourForTopic(item.id);
           return tour ? [[item.id, tourHref(access.slug, tour)]] : [];
         })

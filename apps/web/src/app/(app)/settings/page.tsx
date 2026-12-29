@@ -31,7 +31,7 @@ async function signInAccounts() {
 }
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
-  const { error } = await searchParams;
+  const { error, "push-guide": pushGuide } = await searchParams;
   const accounts = await signInAccounts();
   const env = serverEnv();
   const build = formatBuildInfo({
@@ -42,7 +42,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   });
   return (
     <div className="page-container">
-      <SectionTour tour="settings" role="member" />
+      <SectionTour tour="settings" role="member" quiet={pushGuide === "1"} />
       <PageTitle help={<GuideHelp topic="settings" />}>Settings</PageTitle>
       {/* Phone and tablet: sign-out lives here; the desktop sidebar has it. */}
       <AccountSummary className="lg:hidden" />
@@ -53,7 +53,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           error={typeof error === "string" ? error : undefined}
         />
       )}
-      <NotificationSettings />
+      <NotificationSettings guide={pushGuide === "1"} />
       <InstallCard />
       <ThemePicker />
       <p className="text-small text-fg-muted">The theme is saved on this device.</p>
