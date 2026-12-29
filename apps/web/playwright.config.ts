@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 
 import { defineConfig, devices } from "@playwright/test";
 
-import { tourFlag, tourIds } from "./src/features/guide/tours";
+import { seenTours } from "./e2e/seen-tours";
 
 // The app under test reads the repository-root .env: look at the same database it would use.
 try {
@@ -22,12 +22,6 @@ const port = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
 // Optional local override, e.g. a system Chrome when Playwright browsers are not installed.
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
-const seenTours = tourIds.flatMap((id) =>
-  (["member", "officer"] as const).map((role) => ({
-    name: `mcoc-tour-seen:device:${tourFlag(id, role)}`,
-    value: "1",
-  })),
-);
 const chromiumLaunch = executablePath ? { launchOptions: { executablePath } } : {};
 
 export default defineConfig({

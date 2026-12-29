@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-// A device that has never been asked to install.
-test.use({ storageState: { cookies: [], origins: [] } });
+import { e2eBaseURL, seenTours } from "./seen-tours";
+
+// A device that has never been asked to install (it has seen the tours: they would cover the page).
+test.use({
+  storageState: { cookies: [], origins: [{ origin: e2eBaseURL, localStorage: seenTours }] },
+});
 
 test.describe("installing the app", () => {
   test("asks once inside an alliance, then keeps a way back", async ({ page, isMobile }) => {
