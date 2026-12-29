@@ -3,6 +3,7 @@ import { getAccess, getMyAlliances, getMyPlayers, getViewer } from "@/features/a
 import { authEnabled } from "@/lib/auth";
 
 import { SignOutButton } from "./account-card";
+import { AccountMenu } from "./account-menu";
 import { PlayerSwitcher } from "./player-switcher";
 import { TestAsPlayer } from "./test-as-player";
 
@@ -17,7 +18,14 @@ function initials(name: string): string {
  * The signed-in person with sign-out, for the desktop sidebar and Settings. Rendered on the
  * server, so it is part of the first paint and never pops in afterwards.
  */
-export async function AccountSummary({ className }: { className?: string }) {
+export async function AccountSummary({
+  className,
+  menu = false,
+}: {
+  className?: string;
+  /** The sidebar: the players and the test switch open from the name instead of sitting below. */
+  menu?: boolean;
+}) {
   if (!authEnabled()) return null;
   const viewer = await getViewer();
   if (!viewer.signedIn) return null;
@@ -40,24 +48,41 @@ export async function AccountSummary({ className }: { className?: string }) {
         ? `${roleLabel[access.role]} · test`
         : roleLabel[access.role]
     : undefined;
+  const identity = (
+    <>
+      <span
+        aria-hidden
+        className="bg-surface-2 border-line text-fg flex size-9 shrink-0 items-center justify-center rounded-md border text-[12px] font-semibold"
+      >
+        {initials(name)}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="text-small text-fg truncate font-semibold">{name}</span>
+        {detail && <span className="text-caption text-fg-muted truncate">{detail}</span>}
+      </div>
+    </>
+  );
+  const color = personColor(viewer.userId ?? "");
   return (
     <div className={`flex flex-col gap-2 ${className ?? ""}`}>
-      <div className="border-line bg-surface flex min-w-0 items-center gap-3 rounded-md border p-2">
-        <span
-          aria-hidden
-          className="bg-surface-2 border-line text-fg flex size-10 shrink-0 items-center justify-center rounded-md border text-[13px] font-semibold"
-        >
-          {initials(name)}
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-small text-fg truncate font-semibold">{name}</span>
-          {detail && <span className="text-caption text-fg-muted truncate">{detail}</span>}
-        </div>
+      <div className="border-line bg-surface flex min-w-0 items-center gap-2 rounded-md border p-2">
+        {menu ? (
+          <AccountMenu
+            players={players}
+            color={color}
+            canTest={viewer.canTestAsPlayer}
+            testing={viewer.testingAsPlayer}
+          >
+            {identity}
+          </AccountMenu>
+        ) : (
+          <div className="flex min-w-0 flex-1 items-center gap-3">{identity}</div>
+        )}
         <SignOutButton />
       </div>
-      {viewer.canTestAsPlayer && <TestAsPlayer on={viewer.testingAsPlayer} />}
-      {players.length > 1 && viewer.userId && (
-        <PlayerSwitcher players={players} color={personColor(viewer.userId)} />
+      {!menu && viewer.canTestAsPlayer && <TestAsPlayer on={viewer.testingAsPlayer} />}
+      {!menu && players.length > 1 && viewer.userId && (
+        <PlayerSwitcher players={players} color={color} />
       )}
     </div>
   );

@@ -56,7 +56,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           showAdmin={viewer.hubAdmin}
           showPlanning={viewer.hubAdmin || mayPlan(menu?.role)}
           canSwitch={viewer.hubAdmin || viewer.memberships.length > 1}
-          sidebarAccount={<AccountSummary />}
+          sidebarAccount={<AccountSummary menu />}
         >
           <Suspense>
             <RememberPage />

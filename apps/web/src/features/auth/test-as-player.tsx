@@ -2,6 +2,7 @@
 
 import { Button } from "@mcoc/ui/button";
 import { Loader } from "@mcoc/ui/loader";
+import { cn } from "@mcoc/ui/lib/cn";
 import { FlaskConical } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
@@ -15,12 +16,14 @@ import { setTestAsPlayer } from "./player-switch";
  * For the hub admin who also plays: use the app with the rights of the active player only, to see
  * what a member or an officer sees. Off again from the same button.
  */
-export function TestAsPlayer({ on }: { on: boolean }) {
+export function TestAsPlayer({ on, className }: { on: boolean; className?: string | undefined }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
-    <div className="border-line bg-surface flex items-center gap-3 rounded-md border p-2">
-      <div className="min-w-0 flex-1">
+    <div
+      className={cn("border-line bg-surface flex flex-col gap-2 rounded-md border p-2", className)}
+    >
+      <div className="min-w-0">
         <p className="text-small text-fg font-semibold">Test as player</p>
         <p className="text-caption text-fg-muted">
           {on
@@ -29,6 +32,7 @@ export function TestAsPlayer({ on }: { on: boolean }) {
         </p>
       </div>
       <Button
+        className="w-full"
         variant={on ? "primary" : "secondary"}
         disabled={pending}
         aria-pressed={on}
