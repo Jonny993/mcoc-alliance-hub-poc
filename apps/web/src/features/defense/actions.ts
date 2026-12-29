@@ -50,7 +50,7 @@ const READ_ONLY: DefenseActionState = {
 };
 const HUB_ONLY: DefenseActionState = {
   ok: false,
-  message: "Only the hub admin changes the seasons: they are the same for every alliance.",
+  message: "Only the Admin changes the seasons: they are the same for every alliance.",
 };
 const BAD_INPUT: DefenseActionState = { ok: false, message: "Check the fields and try again." };
 const CLOSED: DefenseActionState = {

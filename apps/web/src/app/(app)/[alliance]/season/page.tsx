@@ -131,7 +131,7 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
         {ahead && (
           <p role="alert" className="text-small text-danger">
             The game calendar says this is {seasonLabel(ahead)}. Wars do not open by themselves
-            until the hub admin corrects the number.
+            until the Admin corrects the number.
           </p>
         )}
         {!current ? (

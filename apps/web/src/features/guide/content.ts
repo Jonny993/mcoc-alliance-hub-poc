@@ -102,7 +102,7 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         from: "officer",
         title: "Your tools are in the Admin group",
-        body: "Under More, or in the menu on the side, Members & invites and War season are for officers. Game settings is there too, and Alliance settings only for the hub admin.",
+        body: "Under More, or in the menu on the side, Members & invites and War season are for officers. Game settings is there too, and Alliance settings only for the Admin.",
       },
     ],
   },
@@ -130,6 +130,10 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         title: "Filters and sorting",
         body: "Filter by stars, rank or class: nothing is filtered when the page opens, and only values you own are offered. Sort by prestige (PI) or by name. The default order is stars, rank, ascension, then signature.",
+      },
+      {
+        title: "From a champion to its relics",
+        body: "Open a champion in your roster and tap the relic recommended for it to see that relic in Relics. The back arrow brings you back to the roster.",
       },
       {
         title: "Your prestige",
@@ -188,7 +192,7 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         from: "officer",
         title: "Place the defenders",
-        body: "Tap a node to choose the player and the champion. Fill places the rest at random. Only champions the player owns are offered, and a champion with several stars shows its highest.",
+        body: "Tap a node to choose the player and the champion. Only champions the player owns are offered, and a champion with several stars shows its highest.",
       },
       {
         from: "officer",
@@ -198,7 +202,12 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         from: "officer",
         title: "Share it",
-        body: "Export makes an image of the map, or of the list of players, to send to the group. Notify the players sends it to their phones.",
+        body: "Export makes an image of the map, or of the list of players, to send to the group. The bell, Notify the players, sends the plan to their phones and shows who has read it.",
+      },
+      {
+        from: "officer",
+        title: "Start over",
+        body: "Clear BG empties the battlegroup you are on: all its defenders are removed from the map and the other groups are not touched. It asks you to confirm.",
       },
       {
         from: "officer",
@@ -251,7 +260,22 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         from: "officer",
         title: "Assign the fights",
-        body: "Tap a node to choose the attacker, the player and the fight strategy. A route that breaks the rules is shown red and counted at the top, but it is not blocked. Show nodes without player lists what is left to assign.",
+        body: "Tap a node to choose the attacker, the player and the fight strategy. A route that breaks the rules is shown red and counted at the top, but it is not blocked. Show nodes without player puts the focus on the map on the nodes that nobody has been assigned to yet.",
+      },
+      {
+        from: "officer",
+        title: "Who brings which champions",
+        body: "Tap the pencil on a player to add the champions they bring, even for a node you have not chosen yet, for example for the synergies. The champions offered are only those the player owns that are not already placed on defense and not banned, and a champion already in the node counts in the team by itself.",
+      },
+      {
+        from: "officer",
+        title: "Deaths",
+        body: "On the Attack info of a node write the deaths and with which champion. Deaths is the total of the battlegroup; Counting is what really costs, because each node has three attack bonuses and only three deaths per node count.",
+      },
+      {
+        from: "officer",
+        title: "Tell the players and start over",
+        body: "The bell, Notify the players, sends the attack plan of the battlegroup and shows who has read it. Clear BG removes the opposing defenders, attackers, teams and notes of that battlegroup after you confirm; the other groups are not touched.",
       },
       {
         from: "officer",
@@ -299,8 +323,8 @@ export const guideTopics: readonly GuideTopic[] = [
         body: "Tap the link button on a player's row and send that link only to them. It works once, and whoever accepts it becomes that player. Revoke invite stops it at once.",
       },
       {
-        title: "Or share a general link",
-        body: "In the Invites tab, create an invite link. People who accept it appear under Waiting to be linked until you link them to a player. Nobody picks a player by themselves.",
+        title: "Or share an alliance link",
+        body: "In the Invites tab, create an alliance (general) link. Whoever opens it signs in and then waits under Waiting to be linked until an officer lets them in by linking them to a player. A personal link is different: it is made for one player, and whoever opens it signs in and is in at once, as that player.",
       },
       {
         title: "Roles and battlegroups",
@@ -308,7 +332,7 @@ export const guideTopics: readonly GuideTopic[] = [
       },
       {
         title: "Unlink or remove",
-        body: "Unlink account takes the account out of the alliance but keeps the player, who needs a new invite to come back. Removing a player keeps their name on past wars and nodes. Only the hub admin sees the Disabled tab, where a player can be brought back.",
+        body: "Unlink account takes the account out of the alliance but keeps the player, who needs a new invite to come back. Removing a player keeps their name on past wars and nodes. Only the Admin sees the Disabled tab, where a player can be brought back.",
       },
       {
         title: "Copy players to another alliance",
@@ -335,7 +359,7 @@ export const guideTopics: readonly GuideTopic[] = [
       },
       {
         title: "If the number is wrong",
-        body: "A red notice means the calendar is ahead of the season name. Wars do not open by themselves until the hub admin fixes the number.",
+        body: "A red notice means the calendar is ahead of the season name. Wars do not open by themselves until the Admin fixes the number.",
       },
       {
         title: "Past seasons",
@@ -359,7 +383,7 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         from: "admin",
         title: "Dates and limits",
-        body: "Only the hub admin changes the dates of a period and the highest ascension of each rarity: 4★ to 6★ champions and 7★ champions.",
+        body: "Only the Admin changes the dates of a period and the highest ascension of each rarity: 4★ to 6★ champions and 7★ champions.",
       },
     ],
   },
@@ -389,7 +413,7 @@ export const guideTopics: readonly GuideTopic[] = [
     steps: [
       {
         title: "Where it is",
-        body: "Activities is in the Admin group and only the hub admin sees it. It shows who does what, when and where.",
+        body: "Activities is in the Admin group and only the Admin sees it. It shows who does what, when and where.",
       },
       {
         title: "Who is online",
@@ -423,7 +447,7 @@ export const guideTopics: readonly GuideTopic[] = [
       },
       {
         title: "Open the details",
-        body: "Tap a champion for stats, abilities, synergies, immunities and how to play it. The chips near the top jump to a part. The arrows at the top go to the previous and next champion; the back arrow returns to the list.",
+        body: "Tap a champion for stats, abilities, synergies, immunities and how to play it. The chips near the top jump to a part. The arrows at the top go to the previous and next champion; the back arrow returns to the list. The relics recommended for the champion open the relic details.",
       },
     ],
   },
@@ -437,7 +461,7 @@ export const guideTopics: readonly GuideTopic[] = [
       },
       {
         title: "Filter",
-        body: "Narrow the list by class, type and runes. Tap a relic for its stats.",
+        body: "Narrow the list by class, type and runes. Tap a relic for its stats; from there you can open the champions it is recommended for.",
       },
     ],
   },

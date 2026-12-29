@@ -59,7 +59,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         <h1 className="heading text-fg text-[24px] font-bold">You cannot rejoin yet</h1>
         <p className="text-body text-fg-muted">
           You were removed from [{invite.allianceTag}] {invite.allianceName}, so an invite cannot
-          bring you back. Only the hub admin can let you back in: wait for them to do it.
+          bring you back. Only the Admin can let you back in: wait for them to do it.
         </p>
       </Shell>
     );

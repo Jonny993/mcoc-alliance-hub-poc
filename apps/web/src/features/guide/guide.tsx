@@ -82,7 +82,17 @@ export function Guide({
         );
       }
     });
-    return () => cancelAnimationFrame(frame);
+    // A page brought back from the browser's memory (a phone returning to the app) does not run
+    // the effect again: open the saved part then too.
+    const restore = (event: PageTransitionEvent) => {
+      const saved = event.persisted ? readLastTopic(topics) : undefined;
+      if (saved) setOpen([saved]);
+    };
+    window.addEventListener("pageshow", restore);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pageshow", restore);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topic]);
   return (
@@ -101,7 +111,12 @@ export function Guide({
           <AccordionTrigger
             action={
               tourLinks[item.id] && (
-                <ButtonLink size="sm" variant="secondary" href={tourLinks[item.id] as Route}>
+                <ButtonLink
+                  size="sm"
+                  variant="secondary"
+                  href={tourLinks[item.id] as Route}
+                  data-back
+                >
                   <Compass aria-hidden /> Show me
                 </ButtonLink>
               )

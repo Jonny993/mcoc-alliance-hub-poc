@@ -239,7 +239,7 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
         {
           target: '[data-tour="members-tools"]',
           title: "Import and export",
-          body: "Import the list from a file, or export it as CSV or JSON. The hub admin can also copy players to another alliance.",
+          body: "Import the list from a file, or export it as CSV or JSON. The Admin can also copy players to another alliance.",
           side: "bottom",
         },
         {
@@ -364,7 +364,7 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
         {
           target: '[aria-label="Delete the alliance"]',
           title: "Delete",
-          body: "Moves the alliance to the archive. The hub admin can restore it from My alliances.",
+          body: "Moves the alliance to the archive. The Admin can restore it from My alliances.",
           side: "bottom",
         },
         {
