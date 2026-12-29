@@ -2,6 +2,8 @@ import { resolve } from "node:path";
 
 import { defineConfig, devices } from "@playwright/test";
 
+import { tourFlag, tourIds } from "./src/features/guide/tours";
+
 // The app under test reads the repository-root .env: look at the same database it would use.
 try {
   process.loadEnvFile(resolve(import.meta.dirname, "../../.env"));
@@ -20,6 +22,12 @@ const port = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
 // Optional local override, e.g. a system Chrome when Playwright browsers are not installed.
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+const seenTours = tourIds.flatMap((id) =>
+  (["member", "officer"] as const).map((role) => ({
+    name: `mcoc-tour-seen:device:${tourFlag(id, role)}`,
+    value: "1",
+  })),
+);
 const chromiumLaunch = executablePath ? { launchOptions: { executablePath } } : {};
 
 export default defineConfig({
@@ -32,9 +40,16 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
     // This device has been asked to install already: the prompt would cover the page under test.
+    // It has also seen every tour (the app open without sign-in keeps them under "device"): a tour
+    // starts by itself and its overlay would cover what the tests click.
     storageState: {
       cookies: [],
-      origins: [{ origin: baseURL, localStorage: [{ name: "mcoc-install-asked", value: "1" }] }],
+      origins: [
+        {
+          origin: baseURL,
+          localStorage: [{ name: "mcoc-install-asked", value: "1" }, ...seenTours],
+        },
+      ],
     },
   },
   // Mobile first: phones are the primary targets, desktop is checked too.
