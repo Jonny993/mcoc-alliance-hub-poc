@@ -54,7 +54,8 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 
 /**
  * The log: one line per entry, the same columns on every row (type, section, who, when, what).
- * Tapping a row opens the whole entry in a dialog, so long summaries never push the columns apart.
+ * The first four columns take what they need, so names are never cut; What gets the rest, up to two
+ * lines. Tapping a row opens the whole entry in a dialog.
  */
 export function ActivityTable({
   rows,
@@ -94,14 +95,14 @@ export function ActivityTable({
         ))}
       </ul>
       <div className="hidden md:block">
-        <Table className="table-fixed">
+        <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[88px]">Type</TableHead>
-              <TableHead className={showAlliance ? "w-[168px]" : "w-[124px]"}>Section</TableHead>
-              <TableHead className="w-[104px]">Who</TableHead>
-              <TableHead className="w-[172px]">When</TableHead>
-              <TableHead>What</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Section</TableHead>
+              <TableHead>Who</TableHead>
+              <TableHead>When</TableHead>
+              <TableHead className="w-full">What</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -110,14 +111,14 @@ export function ActivityTable({
                 <TableCell>
                   <KindBadge kind={row.kind} />
                 </TableCell>
-                <TableCell className="truncate">
+                <TableCell>
                   {sectionName(row.section)}
                   {showAlliance && row.alliance ? (
                     <span className="text-fg-muted"> · {row.alliance}</span>
                   ) : null}
                 </TableCell>
                 <TableCell>
-                  <span className="flex items-center gap-1.5">
+                  <span className="flex max-w-48 items-center gap-1.5">
                     <DeviceIcon device={row.device} />
                     <span className="truncate">{row.who}</span>
                   </span>
@@ -125,7 +126,9 @@ export function ActivityTable({
                 <TableCell>
                   <Span from={row.createdAt} to={row.lastAt} />
                 </TableCell>
-                <TableCell className="truncate">{what(row)}</TableCell>
+                <TableCell className="py-2 whitespace-normal">
+                  <span className="line-clamp-2 break-words">{what(row)}</span>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
