@@ -2,7 +2,11 @@
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@mcoc/ui/accordion";
 import { StepGuide, type GuideStep } from "@mcoc/ui/step-guide";
+import { Compass } from "lucide-react";
+import type { Route } from "next";
 import { useEffect } from "react";
+
+import { ButtonLink } from "@/features/shared/button-link";
 
 import { battleDeckGuideSteps } from "./battle-deck-tutorial";
 import type { GuideRole, GuideTopic } from "./content";
@@ -26,12 +30,15 @@ export function Guide({
   role,
   topic,
   imageUrls,
+  tourLinks,
 }: {
   role: GuideRole;
   /** The part a screen asked for with its "?": opened and scrolled into view. */
   topic?: string | undefined;
   /** Address of the pictures of the tutorials, by name. */
   imageUrls: Readonly<Record<string, string>>;
+  /** Where the tour of a topic starts, for the topics that have one. */
+  tourLinks: Readonly<Record<string, string>>;
 }) {
   const topics = guideFor(role);
   useEffect(() => {
@@ -52,6 +59,11 @@ export function Guide({
           <AccordionTrigger>{item.title}</AccordionTrigger>
           <AccordionContent>
             <StepGuide steps={stepsOf(item, imageUrls)} />
+            {tourLinks[item.id] && (
+              <ButtonLink size="sm" className="mt-3" href={tourLinks[item.id] as Route}>
+                <Compass aria-hidden /> Show me on the screen
+              </ButtonLink>
+            )}
           </AccordionContent>
         </AccordionItem>
       ))}
