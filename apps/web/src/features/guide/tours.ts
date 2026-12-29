@@ -23,6 +23,8 @@ export interface TourStep {
   target: string;
   title: string;
   body: string;
+  /** The text on a tablet or a computer, when it differs from the one of a phone. */
+  bodyWide?: string;
   side?: "top" | "bottom" | "left" | "right";
 }
 
@@ -78,7 +80,8 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
         {
           target: "nav",
           title: "Everything is here",
-          body: "Roster, Defense, War and Settings are in the bar at the bottom of a phone, or in the menu on the side. The rest is under More.",
+          body: "Roster, Defense, War and Settings are in the bar at the bottom. The rest is under More.",
+          bodyWide: "Roster, Defense, War and the rest are in the menu on the side.",
         },
         {
           target: '[data-tour="roster-add"]',
