@@ -10,6 +10,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { SectionTour } from "@/features/guide/section-tour";
+import { tourRole } from "@/features/guide/tour-role";
 import { SearchBox } from "@/features/catalog/search-box";
 import {
   activeFilterCount,
@@ -135,7 +136,7 @@ export default async function RelicsPage({ searchParams }: PageProps<"/commons/r
 
   return (
     <div className="page-container">
-      <SectionTour tour="relics" role="member" />
+      <SectionTour tour="relics" role={await tourRole()} />
       <div className="flex items-end justify-between gap-3">
         <PageTitle help={<GuideHelp topic="relics" />}>Relics</PageTitle>
         {all && (

@@ -18,7 +18,7 @@ describe("tours", () => {
   });
 
   it("tells officers and members different things where they do different things", () => {
-    for (const id of ["war", "defense"] as const) {
+    for (const id of ["roster", "war", "defense", "settings"] as const) {
       expect(tourSteps(id, "officer")).not.toEqual(tourSteps(id, "member"));
     }
   });
@@ -29,7 +29,9 @@ describe("tours", () => {
     expect(tourFlag("roster")).toBe("onboarding-tour");
     expect(tourFlag("war", "officer")).toBe("tour-war-officer");
     expect(tourFlag("war", "member")).toBe("tour-war");
-    expect(tourFlag("champions", "officer")).toBe("tour-champions");
+    expect(tourFlag("champions", "officer")).toBe("tour-champions-officer");
+    expect(tourFlag("roster", "officer")).toBe("tour-roster-officer");
+    expect(tourFlag("members", "officer")).toBe("tour-members");
   });
 
   it("knows its ids and builds the addresses", () => {
