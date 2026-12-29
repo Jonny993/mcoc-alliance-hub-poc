@@ -30,7 +30,13 @@ export async function AccountSummary({ className }: { className?: string }) {
   const players = access ? await getMyPlayers().catch(() => []) : [];
   const name = playerName ?? viewer.name ?? "Signed in";
   // The header already names the alliance.
-  const detail = access ? roleLabel[access.role] : undefined;
+  const active = players.find((player) => player.active);
+  // The hub admin stays admin whatever the player; the player's own role follows.
+  const detail = access
+    ? access.role === "admin" && active
+      ? `${roleLabel.admin} · ${roleLabel[active.role]}`
+      : roleLabel[access.role]
+    : undefined;
   return (
     <div className={`flex flex-col gap-2 ${className ?? ""}`}>
       <div className="border-line bg-surface flex min-w-0 items-center gap-3 rounded-md border p-2">
