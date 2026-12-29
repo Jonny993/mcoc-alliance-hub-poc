@@ -346,6 +346,7 @@ export function WarBoard({
               size="sm"
               variant="danger"
               disabled={nodes.length === 0}
+              data-tour="plan-clear"
               onClick={() => setConfirmClear(true)}
             >
               <Trash2 aria-hidden /> Clear BG{battlegroup}
@@ -401,7 +402,10 @@ export function WarBoard({
               {unassigned === 0 ? "Plan complete" : `${unassigned} nodes to assign`}
             </h2>
           )}
-          <p className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums">
+          <p
+            className="text-small text-fg-muted flex items-center gap-1.5 tabular-nums"
+            data-tour="war-deaths"
+          >
             <Skull aria-hidden className="size-4" />
             Deaths BG{battlegroup} <span className="text-fg font-semibold">{deathsHere}</span>
             <span aria-hidden>·</span>
@@ -412,6 +416,7 @@ export function WarBoard({
               size="sm"
               variant={onlyFree ? "primary" : "secondary"}
               aria-pressed={onlyFree}
+              data-tour="war-free-nodes"
               onClick={() => {
                 setOnlyFree(!onlyFree);
                 setFocus(undefined);

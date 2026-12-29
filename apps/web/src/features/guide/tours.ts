@@ -77,6 +77,20 @@ const battlegroups: TourStep = {
   side: "bottom",
 };
 
+const notify = (plan: "war" | "defense"): TourStep => ({
+  target: '[aria-label="Notify the players"]',
+  title: "Tell the players",
+  body: `Sends a notification that the ${plan === "war" ? "attack plan" : "defense"} is ready, or still in progress. You choose who receives it and confirm before it goes out.`,
+  side: "bottom",
+});
+
+const clear = (plan: "war" | "defense"): TourStep => ({
+  target: '[data-tour="plan-clear"]',
+  title: "Clear the battlegroup",
+  body: `Empties the ${plan === "war" ? "enemy map and the assignments" : "defense"} of this battlegroup, after you confirm. The other battlegroups stay as they are.`,
+  side: "bottom",
+});
+
 /**
  * The steps of a tour for a role. A step whose target is not on screen (nothing to show yet, or a
  * part this person does not see) is skipped when the tour starts.
@@ -94,7 +108,7 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
         {
           target: '[data-tour="roster-add"]',
           title: "Start with your roster",
-          body: "Tap here, then Import Battlegrounds Deck screenshots. Your officers plan the war with it.",
+          body: "Tap here, then either import Battlegrounds Deck screenshots or add your champions by hand, one by one. Your officers plan the war with it.",
           side: "bottom",
         },
         ...(role === "officer"
@@ -107,6 +121,12 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
               } satisfies TourStep,
             ]
           : []),
+        {
+          target: '[data-slot="champion-card"]',
+          title: "Your champions",
+          body: "Tap one to see or edit it. From its details you can jump to the relic recommended for that champion, and back.",
+          side: "top",
+        },
         help,
       ];
     case "war":
@@ -156,11 +176,37 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
               side: "top",
             },
             {
+              target: '[aria-label^="Edit the team of"]',
+              title: "Who brings what",
+              body: "Tap the pencil on a player to set the champions they bring to the war.",
+              side: "top",
+            },
+            {
+              target: '[data-tour="war-free-nodes"]',
+              title: "Nodes without a player",
+              body: "Puts the focus on the map on the nodes nobody attacks yet, so you see what is left to assign.",
+              side: "bottom",
+            },
+            {
+              target: '[data-tour="war-deaths"]',
+              title: "Deaths",
+              body: "Deaths in this battlegroup, and how many count: only the first three on a node cost a bonus.",
+              side: "bottom",
+            },
+            {
+              target: '[aria-labelledby="usable-title"]',
+              title: "Rosters of the players",
+              body: "The champions each player can bring, already without the ones on defense and the banned ones. Filter by class to find the right attacker.",
+              side: "top",
+            },
+            {
               target: '[data-tour="war-export"]',
               title: "Share the plan",
               body: "Export the map, or the players and their assignments, as an image for the group chat.",
               side: "bottom",
             },
+            notify("war"),
+            clear("war"),
             help,
           ]
         : [
@@ -196,17 +242,13 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
               side: "top",
             },
             {
-              target: '[aria-label="Auto-fill"]',
-              title: "Auto-fill",
-              body: "Fills the empty nodes at random with champions not already on the map. What you placed stays where it is.",
-              side: "bottom",
-            },
-            {
               target: '[data-tour="defense-export"]',
               title: "Share the defense",
               body: "Export the map, or the players with their champions, as an image for the members.",
               side: "bottom",
             },
+            notify("defense"),
+            clear("defense"),
             help,
           ]
         : [
@@ -255,7 +297,7 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
         {
           target: '[aria-label="Invite links"]',
           title: "Invite your players",
-          body: "Send each player their own link, or share a general one for the whole alliance.",
+          body: "A personal link (the link button on a player's row) registers them and puts them straight into that player. A general link registers them too, but they wait in the list above until an officer links them.",
           side: "top",
         },
         help,
@@ -299,7 +341,7 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
         {
           target: '[data-slot="champion-card"]',
           title: "Open the details",
-          body: "Tap a champion for abilities, synergies, immunities and how to play it. The arrow at the top brings you back.",
+          body: "Tap a champion for abilities, synergies, immunities and how to play it. From there you can jump to its recommended relic, and the arrow at the top brings you back.",
           side: "top",
         },
         help,
@@ -315,7 +357,7 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
         {
           target: '[aria-label$=": show details"]',
           title: "Open the details",
-          body: "Tap a relic for its stats and the champions that use it. The arrow at the top brings you back.",
+          body: "Tap a relic for its stats and the champions that use it: from there you can open the champion's details. The arrow at the top brings you back.",
           side: "top",
         },
         help,

@@ -22,6 +22,8 @@ html {
 
 /* The first-run tour (Driver.js) in the colours of the theme. */
 .driver-popover.mcoc-tour {
+  /* Hidden until the script has placed it (data-placed), so it never shows and then jumps. */
+  max-width: min(320px, calc(100vw - 24px));
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line);
@@ -47,16 +49,28 @@ html {
 .driver-popover.mcoc-tour .driver-popover-arrow-side-right.driver-popover-arrow {
   border-right-color: var(--surface);
 }
-.driver-popover.mcoc-tour button {
+.driver-popover.mcoc-tour:not([data-placed]) {
+  visibility: hidden;
+}
+.driver-popover.mcoc-tour .driver-popover-footer {
+  gap: 8px;
+}
+.driver-popover.mcoc-tour .driver-popover-footer button {
   background: var(--surface-2);
   color: var(--text);
   border: 1px solid var(--line);
   text-shadow: none;
-  border-radius: 6px;
-  min-height: 36px;
-  padding: 0 12px;
+  border-radius: 8px;
+  min-height: 44px;
+  min-width: 72px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
 }
-.driver-popover.mcoc-tour .driver-popover-next-btn {
+.driver-popover.mcoc-tour .driver-popover-navigation-btns {
+  gap: 12px;
+}
+.driver-popover.mcoc-tour .driver-popover-footer .driver-popover-next-btn {
   background: var(--accent);
   color: var(--on-accent);
   border-color: var(--accent);
@@ -65,4 +79,10 @@ html {
   color: var(--text-muted);
   background: transparent;
   border: 0;
+  width: 44px;
+  height: 44px;
+  top: 2px;
+  right: 2px;
+  font-size: 26px;
+  line-height: 1;
 }
