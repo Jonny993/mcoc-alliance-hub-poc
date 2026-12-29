@@ -8,14 +8,13 @@ import { db } from "@/lib/db";
 import { asDevice, type Device } from "./device";
 import { onlineMinutes } from "./paths";
 
-export const pageSize = 50;
-
 export interface ActivityFilter {
   kind?: "visit" | "change" | undefined;
   userId?: string | undefined;
   section?: string | undefined;
   allianceId?: number | undefined;
   page: number;
+  pageSize: number;
 }
 
 export interface ActivityRow {
@@ -71,7 +70,7 @@ export async function getPeople(): Promise<Person[]> {
 /** One page of the log, newest first, and whether there is another one. */
 export async function getActivity(
   filter: ActivityFilter,
-): Promise<{ rows: ActivityRow[]; pages: number }> {
+): Promise<{ rows: ActivityRow[]; pages: number; total: number }> {
   const conditions: SQL[] = [];
   if (filter.kind) conditions.push(eq(activityLog.kind, filter.kind));
   if (filter.userId) conditions.push(eq(activityLog.userId, filter.userId));
@@ -97,12 +96,13 @@ export async function getActivity(
     .leftJoin(alliances, eq(alliances.id, activityLog.allianceId))
     .where(where)
     .orderBy(desc(activityLog.lastAt))
-    .limit(pageSize)
-    .offset(filter.page * pageSize);
+    .limit(filter.pageSize)
+    .offset(filter.page * filter.pageSize);
   const [rows, [counts]] = await Promise.all([rowsQuery, counted]);
   return {
     rows: rows.map((row) => ({ ...row, device: asDevice(row.device) })),
-    pages: Math.max(1, Math.ceil((counts?.total ?? 0) / pageSize)),
+    total: counts?.total ?? 0,
+    pages: Math.max(1, Math.ceil((counts?.total ?? 0) / filter.pageSize)),
   };
 }
 

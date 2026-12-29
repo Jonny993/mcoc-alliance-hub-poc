@@ -1,10 +1,10 @@
-import { Button } from "@mcoc/ui/button";
 import { Chip } from "@mcoc/ui/chip";
 import type { Route } from "next";
 import Link from "next/link";
 
 import { ActivityFilters, type FilterValues } from "./activity-filters";
 import { DeviceIcon } from "./device-icon";
+import { ActivityPager } from "./activity-pager";
 import { ActivityTable } from "./activity-table";
 import { sectionName } from "./sections";
 import type { ActivityFilter, ActivityRow, Person } from "./queries";
@@ -114,6 +114,7 @@ export function PresenceList({
 export function ActivityLog({
   rows,
   pages,
+  total,
   filter,
   params,
   alliances,
@@ -124,6 +125,7 @@ export function ActivityLog({
   rows: ActivityRow[];
   /** How many pages the filter has, at least 1. */
   pages: number;
+  total: number;
   filter: ActivityFilter;
   params: Params;
   alliances: { id: number; tag: string }[];
@@ -175,29 +177,7 @@ export function ActivityLog({
           }))}
         />
       )}
-      <div className="flex items-center justify-between gap-2">
-        {filter.page > 0 ? (
-          <Button asChild>
-            <Link
-              href={href(params, { page: filter.page > 1 ? String(filter.page - 1) : undefined })}
-            >
-              Newer
-            </Link>
-          </Button>
-        ) : (
-          <Button disabled>Newer</Button>
-        )}
-        <span className="text-fg-muted text-[13px]">
-          Page {filter.page + 1} / {pages}
-        </span>
-        {filter.page + 1 < pages ? (
-          <Button asChild>
-            <Link href={href(params, { page: String(filter.page + 1) })}>Older</Link>
-          </Button>
-        ) : (
-          <Button disabled>Older</Button>
-        )}
-      </div>
+      <ActivityPager page={filter.page} pages={pages} total={total} size={filter.pageSize} />
     </section>
   );
 }

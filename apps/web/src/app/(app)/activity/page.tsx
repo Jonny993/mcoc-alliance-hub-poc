@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { ActivityLog, PresenceList } from "@/features/activity/activity-view";
+import { parsePageSize } from "@/features/activity/sizes";
 import { RefreshButton } from "@/features/activity/refresh-button";
 import { getActivity, getFilterAlliances, getPeople } from "@/features/activity/queries";
 import { ALLIANCE_COOKIE } from "@/features/alliance/slug";
@@ -42,6 +43,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
     section: one("section"),
     allianceId,
     page,
+    pageSize: parsePageSize(one("size")),
   };
   const params = {
     kind: filter.kind,
@@ -84,6 +86,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
         <ActivityLog
           rows={log.rows}
           pages={log.pages}
+          total={log.total}
           filter={filter}
           params={params}
           alliances={alliances ?? []}
