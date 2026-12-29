@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { markTourSeen } from "./actions";
 import { TOUR_ENDED } from "./tour-events";
-import { tourSteps, type TourId, type TourRole, type TourStep } from "./tours";
+import { tourFlag, tourSteps, type TourId, type TourRole, type TourStep } from "./tours";
 
 /** The navigation that is on screen: bottom bar on phone, rail or sidebar from the tablet up. */
 function visibleNav(): Element | undefined {
@@ -45,9 +45,19 @@ function steps(list: readonly TourStep[]): DriveStep[] {
  * so it goes.
  */
 function keepAboveBar(element: Element | undefined): void {
-  const bar = visibleNav();
   const popup = document.querySelector<HTMLElement>(".driver-popover.mcoc-tour");
-  if (!bar || !popup) return;
+  if (!popup) return;
+  try {
+    moveAboveBar(popup, element);
+  } finally {
+    // Hidden until it is where it stays, so it never shows at one place and jumps to another.
+    popup.dataset.placed = "1";
+  }
+}
+
+function moveAboveBar(popup: HTMLElement, element: Element | undefined): void {
+  const bar = visibleNav();
+  if (!bar) return;
   const barTop = bar.getBoundingClientRect().top;
   // A rail or sidebar is not at the bottom.
   if (barTop < window.innerHeight / 2) return;
@@ -67,8 +77,25 @@ function keepAboveBar(element: Element | undefined): void {
   popup.querySelector<HTMLElement>(".driver-popover-arrow")?.style.setProperty("display", "none");
 }
 
-const SHOWN = "mcoc-tour-shown";
+/** What this device remembers, per account: a tour shown, and the last request from the Guide. */
+const SEEN = "mcoc-tour-seen";
 const ASKED = "mcoc-tour-asked";
+
+function remembered(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function remember(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Private mode: the account's flag still holds.
+  }
+}
 
 /**
  * Starts the tour of the screen it is placed in: once per account, with the steps of the role of
@@ -77,10 +104,13 @@ const ASKED = "mcoc-tour-asked";
 export function OnboardingTour({
   tour: id,
   role,
+  scope,
   start: startAtLoad,
 }: {
   tour: TourId;
   role: TourRole;
+  /** The account, so a phone shared by two of them keeps their tours apart. */
+  scope: string;
   start: boolean;
 }) {
   // Kept as it was when the page opened: marking the tour as seen re-renders the page with false,
@@ -90,13 +120,18 @@ export function OnboardingTour({
     // Asked for from the Guide (the address says so, read now: a cached page may carry old props)...
     // Each request has its own value, so the same address shown again on Back does not count twice.
     const request = new URLSearchParams(window.location.search).get("tour");
-    const asked = request !== null && window.sessionStorage.getItem(`${ASKED}:${id}`) !== request;
-    // ...or new here, and not already shown in this tab. A page the browser keeps and shows again
-    // on Back still says "new": the tab remembers.
-    const shown = window.sessionStorage.getItem(`${SHOWN}:${id}`) === "1";
+    // The device remembers it, so an address restored when the app is opened again does not count.
+    const askedKey = `${ASKED}:${scope}:${id}`;
+    const asked = request !== null && remembered(askedKey) !== request;
+    // ...or new here, and not already shown on this device. A page kept by the browser, or one
+    // the database could not answer for, still says "new": the device remembers.
+    const seenKey = `${SEEN}:${scope}:${tourFlag(id, role)}`;
+    const shown = remembered(seenKey) === "1";
     if (!asked && (!start || shown)) return;
     const list = steps(tourSteps(id, role));
     if (list.length === 0) return;
+    let current: Element | undefined;
+    let observer: MutationObserver | undefined;
     const tour = driver({
       showProgress: true,
       allowClose: true,
@@ -107,9 +142,34 @@ export function OnboardingTour({
       prevBtnText: "Back",
       doneBtnText: "Got it",
       steps: list,
+      smoothScroll: false,
+      onHighlightStarted: (element) => {
+        current = element;
+        // The popup stays hidden while the page scrolls and the highlight moves.
+        const popup = document.querySelector<HTMLElement>(".driver-popover.mcoc-tour");
+        if (!popup) return;
+        delete popup.dataset.placed;
+        for (const property of ["top", "bottom", "max-height"])
+          popup.style.removeProperty(property);
+      },
+      onPopoverRender: (popover) => {
+        // Driver places the popup again when the highlight settles or the page moves: put it right
+        // before the screen is painted, so nothing shows at the wrong place.
+        observer?.disconnect();
+        observer = new MutationObserver(() => {
+          observer?.disconnect();
+          if (popover.wrapper.dataset.placed) moveAboveBar(popover.wrapper, current);
+          observer?.observe(popover.wrapper, { attributes: true, attributeFilter: ["style"] });
+        });
+        observer.observe(popover.wrapper, { attributes: true, attributeFilter: ["style"] });
+        // Never leaves it hidden, whatever happens to the placing below.
+        window.setTimeout(() => {
+          popover.wrapper.dataset.placed = "1";
+        }, 1200);
+      },
       onHighlighted: (element) => {
         // Driver places the popup first; this runs once it is there.
-        window.setTimeout(() => keepAboveBar(element), 60);
+        keepAboveBar(element);
       },
       // Finished, skipped or closed by the person: it does not start again by itself. Leaving the
       // page (below) is not that.
@@ -118,6 +178,7 @@ export function OnboardingTour({
         tour.destroy();
       },
       onDestroyed: () => {
+        observer?.disconnect();
         delete document.documentElement.dataset.tour;
         window.dispatchEvent(new Event(TOUR_ENDED));
       },
@@ -132,8 +193,8 @@ export function OnboardingTour({
       void markTourSeen(id, role);
       const url = new URL(window.location.href);
       url.searchParams.delete("tour");
-      window.sessionStorage.setItem(`${SHOWN}:${id}`, "1");
-      if (request !== null) window.sessionStorage.setItem(`${ASKED}:${id}`, request);
+      remember(seenKey, "1");
+      if (request !== null) remember(askedKey, request);
       window.history.replaceState(window.history.state, "", url);
       tour.drive();
     }, 400);
@@ -142,6 +203,6 @@ export function OnboardingTour({
       if (tour.isActive()) tour.destroy();
       delete document.documentElement.dataset.tour;
     };
-  }, [id, role, start]);
+  }, [id, role, scope, start]);
   return null;
 }

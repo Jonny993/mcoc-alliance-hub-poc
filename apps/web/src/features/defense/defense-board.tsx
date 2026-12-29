@@ -218,6 +218,7 @@ export function DefenseBoard({
               size="sm"
               variant="danger"
               disabled={defenders.length === 0}
+              data-tour="plan-clear"
               onClick={() => setConfirmClear(true)}
             >
               <Trash2 aria-hidden /> Clear<span className="max-md:hidden"> BG{battlegroup}</span>
