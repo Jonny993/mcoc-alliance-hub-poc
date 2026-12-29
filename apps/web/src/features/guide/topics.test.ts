@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { guideFor, guideTopics, hasTopic, type GuideRole } from "./content";
-import { guideHref, type GuideTopicId } from "./topics";
+import { guideHref, tourForTopic, type GuideTopicId } from "./topics";
 
 const asked: GuideTopicId[] = ["roster", "defense", "war", "champions", "relics", "settings"];
 const officerAsked: GuideTopicId[] = ["members", "season", "game-settings"];
@@ -52,5 +52,12 @@ describe("guide topics", () => {
 
   it("links to the guide with the topic", () => {
     expect(guideHref("war")).toBe("/guide?topic=war");
+  });
+
+  it("starts a tour for every topic: its own, or the one of Settings for install and notifications", () => {
+    expect(tourForTopic("war")).toBe("war");
+    expect(tourForTopic("start")).toBe("settings");
+    expect(tourForTopic("notifications")).toBe("settings");
+    for (const topic of guideTopics) expect(tourForTopic(topic.id)).toBeDefined();
   });
 });
