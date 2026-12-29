@@ -4,11 +4,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { ActivityLog, PresenceList } from "@/features/activity/activity-view";
+import { RefreshButton } from "@/features/activity/refresh-button";
 import { getActivity, getFilterAlliances, getPeople } from "@/features/activity/queries";
 import { ALLIANCE_COOKIE } from "@/features/alliance/slug";
-import { getViewer } from "@/features/auth/access";
+import { getAccess, getViewer } from "@/features/auth/access";
 
-export const metadata: Metadata = { title: "Activity" };
+export const metadata: Metadata = { title: "Activities" };
 export const dynamic = "force-dynamic";
 
 /** Who does what, when and where, and who is online. Only the hub admin reads it. */
@@ -26,7 +27,12 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
   });
   // It opens on the alliance the admin is in; "all" shows every alliance.
   const remembered = (await cookies()).get(ALLIANCE_COOKIE)?.value;
-  const defaultAlliance = alliances?.find((entry) => entry.slug === remembered)?.id;
+  const current = await getAccess().catch(() => null);
+  // The alliance of the header; without one (no page of an alliance opened yet), the first.
+  const defaultAlliance =
+    current?.allianceId ??
+    alliances?.find((entry) => entry.slug === remembered)?.id ??
+    alliances?.[0]?.id;
   const chosen = one("alliance");
   const allianceId = chosen === "all" ? undefined : Number(chosen) || defaultAlliance;
   const filter = {
@@ -61,7 +67,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
   if (!data) {
     return (
       <div className="page-container">
-        <PageTitle>Activity</PageTitle>
+        <PageTitle actions={<RefreshButton />}>Activities</PageTitle>
         <p role="alert" className="rounded-card border-line bg-surface text-body border p-4">
           The activity is not available right now. Try again in a moment.
         </p>
@@ -72,7 +78,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
   const now = new Date().getTime();
   return (
     <div className="page-container">
-      <PageTitle>Activity</PageTitle>
+      <PageTitle actions={<RefreshButton />}>Activities</PageTitle>
       <div className="grid gap-6 min-[1200px]:grid-cols-[300px_1fr] min-[1200px]:items-start">
         <PresenceList people={people} params={params} showAll={params.people === "all"} now={now} />
         <ActivityLog

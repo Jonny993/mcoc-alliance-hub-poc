@@ -23,6 +23,8 @@ export const activityLog = pgTable(
     kind: text().$type<ActivityKind>().notNull(),
     /** Section id as in the menu: "roster", "war", "champions"... */
     section: text().notNull(),
+    /** The kind of device it was done on: phone, tablet or desktop. */
+    device: text(),
     /** One line for a change; empty for a visit. */
     summary: text().notNull().default(""),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

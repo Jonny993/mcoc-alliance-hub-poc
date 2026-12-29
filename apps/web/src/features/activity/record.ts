@@ -2,23 +2,26 @@ import "server-only";
 
 import { activityLog, alliances, users } from "@mcoc/db/schema";
 import { and, desc, eq, gt, lt, or, isNull, sql } from "drizzle-orm";
+import { headers } from "next/headers";
 
 import { getAccess } from "@/features/auth/access";
 import { getSessionUser } from "@/features/auth/session";
 import { db } from "@/lib/db";
 
+import { deviceOf, type Device } from "./device";
 import { keepDays, loggedPage, presenceMinutes, visitWindowMinutes } from "./paths";
 
 /** Writes that the person is around, at most every few minutes. No other request is made. */
-async function touchPresence(userId: string): Promise<void> {
+async function touchPresence(userId: string, device: Device): Promise<void> {
   await db()
     .update(users)
-    .set({ lastSeenAt: sql`now()` })
+    .set({ lastSeenAt: sql`now()`, lastDevice: device })
     .where(
       and(
         eq(users.id, userId),
         or(
           isNull(users.lastSeenAt),
+          sql`${users.lastDevice} is distinct from ${device}`,
           lt(users.lastSeenAt, sql`now() - make_interval(mins => ${presenceMinutes})`),
         ),
       ),
@@ -31,7 +34,8 @@ export async function recordVisit(pathname: string): Promise<void> {
     const user = await getSessionUser();
     const page = loggedPage(pathname);
     if (!user || !page) return;
-    await touchPresence(user.id);
+    const device = deviceOf((await headers()).get("user-agent"));
+    await touchPresence(user.id, device);
     let allianceId: number | null = null;
     if (page.slug) {
       const [row] = await db()
@@ -67,7 +71,7 @@ export async function recordVisit(pathname: string): Promise<void> {
     }
     await db()
       .insert(activityLog)
-      .values({ userId: user.id, allianceId, kind: "visit", section: page.section });
+      .values({ userId: user.id, allianceId, kind: "visit", section: page.section, device });
     // The log keeps itself tidy without a scheduled job: about one new visit in a hundred cleans up.
     if (Math.random() < 0.01) await pruneActivity();
   } catch (error) {
@@ -84,13 +88,15 @@ export async function recordChange(section: string, summary: string): Promise<vo
     const user = await getSessionUser();
     if (!user) return;
     const access = await getAccess().catch(() => null);
-    await touchPresence(user.id);
+    const device = deviceOf((await headers()).get("user-agent"));
+    await touchPresence(user.id, device);
     await db()
       .insert(activityLog)
       .values({
         userId: user.id,
         allianceId: access?.allianceId ?? null,
         kind: "change",
+        device,
         section,
         summary: summary.slice(0, 200),
       });

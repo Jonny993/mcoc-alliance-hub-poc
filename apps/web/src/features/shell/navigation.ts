@@ -60,7 +60,7 @@ export const navGroups: NavGroup[] = [
         icon: CalendarDays,
       },
       { id: "stats", href: "/stats", label: "Stats", icon: ChartColumn },
-      { id: "activity", href: "/activity", label: "Activity", icon: Activity },
+      { id: "activity", href: "/activity", label: "Activities", icon: Activity },
       {
         id: "admin",
         href: "/admin",

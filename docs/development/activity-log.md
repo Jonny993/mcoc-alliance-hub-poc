@@ -1,4 +1,4 @@
-# Activity log
+# Activity log (menu: Activities)
 
 For the hub admin only (issue 283): who does what, when and where, and who is online.
 
@@ -9,3 +9,5 @@ For the hub admin only (issue 283): who does what, when and where, and who is on
 - **Retention:** 90 days. About one new visit in a hundred deletes the older rows (`pruneActivity`), so there is no scheduled job.
 - **Cost:** a few KB a day for 30 people; writes do not count as Neon egress. The page reads 50 rows and the people list once per load, with no auto-refresh.
 - **Adding a logged action:** call `recordChange` next to the `revalidatePath` of the success path. It never throws.
+- **Device:** the kind of device (phone, tablet, computer) is read from the User-Agent and kept with the presence and with each entry (`users.last_device`, `activity_log.device`). An iPad that asks for the desktop site reads as a computer.
+- **Opening filter:** the log opens on the alliance of the header, or the first one when none is open yet; "All alliances" shows everything.

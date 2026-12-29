@@ -4,6 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { ActivityFilters, type FilterValues } from "./activity-filters";
+import { DeviceIcon } from "./device-icon";
 import { ActivityTable } from "./activity-table";
 import { sectionName } from "./sections";
 import type { ActivityFilter, ActivityRow, Person } from "./queries";
@@ -38,7 +39,10 @@ function PersonRow({ person, params, now }: { person: Person; params: Params; no
       >
         <Dot online={person.online} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-body-strong truncate">{person.name}</span>
+          <span className="text-body-strong flex items-center gap-1.5">
+            <DeviceIcon device={person.device} />
+            <span className="truncate">{person.name}</span>
+          </span>
           <span className="text-fg-muted truncate text-[13px]">
             {person.where ? sectionName(person.where) : "No visit yet"}
           </span>
@@ -162,6 +166,7 @@ export function ActivityLog({
             id: row.id,
             who: row.who,
             kind: row.kind,
+            device: row.device,
             section: row.section,
             summary: row.summary,
             alliance: row.alliance,

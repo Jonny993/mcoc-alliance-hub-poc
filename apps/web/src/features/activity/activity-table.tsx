@@ -15,6 +15,8 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@mcoc/ui/table";
 import { useState } from "react";
 
+import { DeviceIcon } from "./device-icon";
+import type { Device } from "./device";
 import { sectionName } from "./sections";
 import { Span } from "./when";
 
@@ -22,6 +24,7 @@ export interface LogRow {
   id: number;
   who: string;
   kind: "visit" | "change";
+  device: Device | null;
   section: string;
   summary: string;
   alliance: string | null;
@@ -44,7 +47,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-overline text-fg-muted">{label}</dt>
-      <dd className="text-body">{children}</dd>
+      <dd className="text-body break-words">{children}</dd>
     </div>
   );
 }
@@ -74,7 +77,10 @@ export function ActivityTable({
             >
               <span className="flex items-center gap-2">
                 <KindBadge kind={row.kind} />
-                <span className="text-body-strong min-w-0 flex-1 truncate">{row.who}</span>
+                <span className="text-body-strong flex min-w-0 flex-1 items-center gap-1.5">
+                  <DeviceIcon device={row.device} />
+                  <span className="truncate">{row.who}</span>
+                </span>
                 <span className="text-fg-muted shrink-0 text-[13px]">
                   <Span from={row.createdAt} to={row.lastAt} />
                 </span>
@@ -110,7 +116,12 @@ export function ActivityTable({
                     <span className="text-fg-muted"> · {row.alliance}</span>
                   ) : null}
                 </TableCell>
-                <TableCell className="truncate">{row.who}</TableCell>
+                <TableCell>
+                  <span className="flex items-center gap-1.5">
+                    <DeviceIcon device={row.device} />
+                    <span className="truncate">{row.who}</span>
+                  </span>
+                </TableCell>
                 <TableCell>
                   <Span from={row.createdAt} to={row.lastAt} />
                 </TableCell>
@@ -133,7 +144,12 @@ export function ActivityTable({
               </DialogHeader>
               <DialogBody>
                 <dl className="flex flex-col gap-4">
-                  <Detail label="Who">{open.who}</Detail>
+                  <Detail label="Who">
+                    <span className="flex items-center gap-2">
+                      <DeviceIcon device={open.device} />
+                      {open.who}
+                    </span>
+                  </Detail>
                   <Detail label="When">
                     <Span from={open.createdAt} to={open.lastAt} />
                   </Detail>

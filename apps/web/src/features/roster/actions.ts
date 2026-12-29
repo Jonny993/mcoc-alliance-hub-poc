@@ -75,6 +75,8 @@ export async function saveRosterEntry(
   }
 
   const { entryId, ...values } = input;
+  // Whether the entry is new, for the activity log.
+  let created = false;
   try {
     if (entryId !== undefined) {
       // Editing: the entry may move to another star level, unless that one already exists.
@@ -94,7 +96,7 @@ export async function saveRosterEntry(
         .returning({ id: rosterEntries.id });
       if (updated.length === 0) return { ok: false, message: "That entry no longer exists." };
     } else {
-      await db()
+      const [row] = await db()
         .insert(rosterEntries)
         .values(values)
         .onConflictDoUpdate({
@@ -107,7 +109,10 @@ export async function saveRosterEntry(
             signatureEstimated: false,
             updatedAt: sql`now()`,
           },
-        });
+        })
+        // xmax is 0 only on a row that was just inserted, not on one that was updated.
+        .returning({ inserted: sql<boolean>`(xmax = 0)` });
+      created = row?.inserted === true;
     }
   } catch (error) {
     // 23503: the member was deleted in the meantime.
@@ -124,7 +129,7 @@ export async function saveRosterEntry(
   }
   await recordChange(
     "roster",
-    `Saved ${champion.name} ${input.stars}★ in the roster of ${await memberLabel(input.memberId)}`,
+    `${created ? "Inserted" : "Updated"} ${champion.name} ${input.stars}★ in the roster of ${await memberLabel(input.memberId)}`,
   );
   revalidatePath("/", "layout");
   return { ok: true, message: `${champion.name} ${input.stars}★ saved.`, savedAt: Date.now() };

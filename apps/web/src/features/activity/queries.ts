@@ -5,6 +5,7 @@ import { and, count, desc, eq, sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 
+import { asDevice, type Device } from "./device";
 import { onlineMinutes } from "./paths";
 
 export const pageSize = 50;
@@ -22,6 +23,7 @@ export interface ActivityRow {
   who: string;
   userId: string;
   kind: "visit" | "change";
+  device: Device | null;
   section: string;
   summary: string;
   alliance: string | null;
@@ -33,6 +35,7 @@ export interface Person {
   userId: string;
   name: string;
   lastSeenAt: Date | null;
+  device: Device | null;
   online: boolean;
   /** The section of their latest visit. */
   where: string | null;
@@ -48,6 +51,7 @@ export async function getPeople(): Promise<Person[]> {
       userId: users.id,
       name: personName,
       lastSeenAt: users.lastSeenAt,
+      device: users.lastDevice,
       online: sql<boolean>`${users.lastSeenAt} > now() - make_interval(mins => ${onlineMinutes})`,
       where: sql<
         string | null
@@ -57,7 +61,11 @@ export async function getPeople(): Promise<Person[]> {
     .leftJoin(allianceMembers, eq(allianceMembers.userId, users.id))
     .groupBy(users.id)
     .orderBy(sql`${users.lastSeenAt} desc nulls last`, users.name);
-  return rows.map((row) => ({ ...row, online: row.online === true }));
+  return rows.map((row) => ({
+    ...row,
+    device: asDevice(row.device),
+    online: row.online === true,
+  }));
 }
 
 /** One page of the log, newest first, and whether there is another one. */
@@ -77,6 +85,7 @@ export async function getActivity(
       who: sql<string>`coalesce((select min(${allianceMembers.inGameName}) from ${allianceMembers} where ${allianceMembers.userId} = ${users.id}), ${users.name})`,
       userId: users.id,
       kind: activityLog.kind,
+      device: activityLog.device,
       section: activityLog.section,
       summary: activityLog.summary,
       alliance: alliances.tag,
@@ -91,7 +100,10 @@ export async function getActivity(
     .limit(pageSize)
     .offset(filter.page * pageSize);
   const [rows, [counts]] = await Promise.all([rowsQuery, counted]);
-  return { rows, pages: Math.max(1, Math.ceil((counts?.total ?? 0) / pageSize)) };
+  return {
+    rows: rows.map((row) => ({ ...row, device: asDevice(row.device) })),
+    pages: Math.max(1, Math.ceil((counts?.total ?? 0) / pageSize)),
+  };
 }
 
 /** The alliances the log can be filtered on. */
