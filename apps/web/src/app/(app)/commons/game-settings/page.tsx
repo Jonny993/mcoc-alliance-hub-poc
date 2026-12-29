@@ -1,4 +1,6 @@
+import { SectionTour } from "@/features/guide/section-tour";
 import { PageTitle } from "@mcoc/ui/page-title";
+import { GuideHelp } from "@/features/guide/guide-help";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -26,7 +28,8 @@ export default async function GameSettingsPage({
   const requested = Number((await searchParams).period);
   return (
     <div className="page-container">
-      <PageTitle>Game settings</PageTitle>
+      <SectionTour tour="game-settings" role="officer" />
+      <PageTitle help={<GuideHelp topic="game-settings" />}>Game settings</PageTitle>
       {!hubAdmin ? null : limits ? (
         <AscensionLimitsForm limits={limits} />
       ) : (

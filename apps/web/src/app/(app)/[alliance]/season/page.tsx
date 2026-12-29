@@ -1,4 +1,5 @@
 import { PageTitle } from "@mcoc/ui/page-title";
+import { GuideHelp } from "@/features/guide/guide-help";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
@@ -10,6 +11,7 @@ import { requirePlanner } from "@/features/auth/guard";
 import { Participation } from "@/features/calendar/participation";
 import { ensureCalendar } from "@/features/calendar/sync";
 import { canPlanDefense } from "@/features/defense/permissions";
+import { SectionTour } from "@/features/guide/section-tour";
 import {
   getChampionCatalog,
   getKnownTags,
@@ -31,7 +33,7 @@ export const dynamic = "force-dynamic";
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="page-container">
-      <PageTitle>War season</PageTitle>
+      <PageTitle help={<GuideHelp topic="season" />}>War season</PageTitle>
       {children}
     </div>
   );
@@ -105,6 +107,7 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
 
   return (
     <Shell>
+      <SectionTour tour="season" role="officer" />
       {!canEdit && (
         <p className="rounded-card border-line bg-surface text-small text-fg-muted border p-3">
           Only officers can change which wars the alliance plays.
@@ -128,7 +131,7 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
         {ahead && (
           <p role="alert" className="text-small text-danger">
             The game calendar says this is {seasonLabel(ahead)}. Wars do not open by themselves
-            until the hub admin corrects the number.
+            until the Admin corrects the number.
           </p>
         )}
         {!current ? (

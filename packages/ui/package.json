@@ -53,6 +53,7 @@
     "./champion-picker": "./src/components/champion-picker.tsx",
     "./badge": "./src/components/badge.tsx",
     "./avatar": "./src/components/avatar.tsx",
+    "./help-button": "./src/components/help-button.tsx",
     "./page-title": "./src/components/page-title.tsx",
     "./champion-card": "./src/components/champion-card.tsx",
     "./champion-details": "./src/components/champion-details.tsx",

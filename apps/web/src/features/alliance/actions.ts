@@ -36,13 +36,12 @@ export interface ActionState {
 
 const READ_ONLY: ActionState = {
   ok: false,
-  message: "Only officers and the hub admin can change this.",
+  message: "Only officers and the Admin can change this.",
 };
 
 const PROTECTED: ActionState = {
   ok: false,
-  message:
-    "You cannot do this to yourself or to an officer someone else appointed. Ask the hub admin.",
+  message: "You cannot do this to yourself or to an officer someone else appointed. Ask the Admin.",
 };
 
 /** A deleted alliance keeps its name and tag, so that it can be restored. */
@@ -319,7 +318,7 @@ async function takenName(allianceId: number, inGameName: string): Promise<string
     )
     .limit(1);
   return removed
-    ? `${inGameName} was removed from this alliance. Only the hub admin can bring them back.`
+    ? `${inGameName} was removed from this alliance. Only the Admin can bring them back.`
     : `${inGameName} is already in the alliance.`;
 }
 
@@ -357,7 +356,7 @@ export async function restoreMember(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await isHubAdmin())) return { ok: false, message: "Only the hub admin can do this." };
+  if (!(await isHubAdmin())) return { ok: false, message: "Only the Admin can do this." };
   const id = memberIdSchema.safeParse(formData.get("memberId"));
   const battlegroup = memberInputSchema.shape.battlegroup.safeParse(formData.get("battlegroup"));
   const swapValue = formData.get("swapWith");
@@ -449,7 +448,7 @@ export async function importMembers(
     ...duplicates.map((member) => `${member.inGameName} is already in the alliance.`),
     ...members
       .filter((member) => removed.has(member.inGameName.toLowerCase()))
-      .map((member) => `${member.inGameName} was removed: only the hub admin can bring them back.`),
+      .map((member) => `${member.inGameName} was removed: only the Admin can bring them back.`),
     ...checkImportLimits(existing, members),
   ];
   if (problems.length > 0) return { ok: false, message: problems.join("\n") };
@@ -545,7 +544,7 @@ export async function copyPlayersToAlliance(
 ): Promise<ActionState> {
   const viewer = await getViewer();
   const access = await getAccess();
-  if (!viewer.hubAdmin || !access) return { ok: false, message: "Only the hub admin can do this." };
+  if (!viewer.hubAdmin || !access) return { ok: false, message: "Only the Admin can do this." };
   const destination = memberIdSchema.safeParse(formData.get("destinationId"));
   if (!destination.success || destination.data === access.allianceId) return FORM_ERROR;
   if (!(await getMyAlliances()).some((entry) => entry.id === destination.data)) return FORM_ERROR;

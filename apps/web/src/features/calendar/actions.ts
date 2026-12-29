@@ -24,7 +24,7 @@ const OFFICERS_ONLY: DefenseActionState = {
 
 const HUB_ONLY: DefenseActionState = {
   ok: false,
-  message: "Only the hub admin changes the dates.",
+  message: "Only the Admin changes the dates.",
 };
 
 const firstIssue = (error: z.ZodError): DefenseActionState => ({

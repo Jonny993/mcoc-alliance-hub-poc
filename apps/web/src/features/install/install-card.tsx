@@ -13,7 +13,7 @@ export function InstallCard() {
   const state = useInstallState();
   const [open, setOpen] = useState(false);
   return (
-    <Card title="Install the app">
+    <Card title="Install the app" data-tour="install-card">
       {!state ? (
         <p className="text-small text-fg-muted">Checking this device…</p>
       ) : state.standalone ? (

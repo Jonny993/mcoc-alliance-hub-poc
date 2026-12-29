@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { SectionTour } from "@/features/guide/section-tour";
+import { tourRole } from "@/features/guide/tour-role";
 import { headers } from "next/headers";
 
 import { PageTitle } from "@mcoc/ui/page-title";
+import { GuideHelp } from "@/features/guide/guide-help";
 
 import { AccountSummary } from "@/features/auth/account-summary";
 import { SignInMethods } from "@/features/auth/sign-in-methods";
@@ -29,7 +32,7 @@ async function signInAccounts() {
 }
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
-  const { error } = await searchParams;
+  const { error, "push-guide": pushGuide } = await searchParams;
   const accounts = await signInAccounts();
   const env = serverEnv();
   const build = formatBuildInfo({
@@ -40,7 +43,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   });
   return (
     <div className="page-container">
-      <PageTitle>Settings</PageTitle>
+      <SectionTour tour="settings" role={await tourRole()} quiet={pushGuide === "1"} />
+      <PageTitle help={<GuideHelp topic="settings" />}>Settings</PageTitle>
       {/* Phone and tablet: sign-out lives here; the desktop sidebar has it. */}
       <AccountSummary className="lg:hidden" />
       {accounts && (
@@ -50,7 +54,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           error={typeof error === "string" ? error : undefined}
         />
       )}
-      <NotificationSettings />
+      <NotificationSettings guide={pushGuide === "1"} />
       <InstallCard />
       <ThemePicker />
       <p className="text-small text-fg-muted">The theme is saved on this device.</p>

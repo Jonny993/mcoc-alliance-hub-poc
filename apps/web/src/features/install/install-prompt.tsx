@@ -3,6 +3,8 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { TOUR_ENDED } from "@/features/guide/tour-events";
+
 import { InstallSheet } from "./install-sheet";
 import { canOfferInstall, markAsked, useInstallState } from "./install-store";
 
@@ -19,8 +21,17 @@ export function InstallPrompt() {
 
   useEffect(() => {
     if (!due) return;
-    const timer = setTimeout(() => setOpen(true), SETTLE_MS);
-    return () => clearTimeout(timer);
+    // Never over the first-run tour: it goes first, the sheet follows when the tour ends.
+    const show = () => setOpen(true);
+    const timer = setTimeout(() => {
+      if (document.documentElement.dataset.tour === "on") {
+        window.addEventListener(TOUR_ENDED, show, { once: true });
+      } else show();
+    }, SETTLE_MS);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(TOUR_ENDED, show);
+    };
   }, [due]);
 
   if (!state) return null;

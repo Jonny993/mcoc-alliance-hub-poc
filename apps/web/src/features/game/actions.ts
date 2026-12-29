@@ -21,7 +21,7 @@ export async function saveAscensionLimits(
   formData: FormData,
 ): Promise<GameSettingsState> {
   if (!(await isHubAdmin())) {
-    return { ok: false, message: "Only the hub admin can change the game settings." };
+    return { ok: false, message: "Only the Admin can change the game settings." };
   }
   const parsed = ascensionLimitsSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {

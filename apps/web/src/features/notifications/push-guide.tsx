@@ -4,6 +4,7 @@ import { Button } from "@mcoc/ui/button";
 import { Panel, PanelBody, PanelFooter, PanelHeader } from "@mcoc/ui/panel";
 import { StepGuide } from "@mcoc/ui/step-guide";
 import { BellRing } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { unblockSteps } from "@/features/guide/content";
@@ -135,16 +136,28 @@ export function PushGuide({
   );
 }
 
-/** In Settings: the guide opens by itself the first time, where push is off. */
-export function PushGuideOnce({ config }: { config: PushConfig }) {
+/**
+ * In Settings: the guide opens by itself the first time, where push is off. `asked` (the guide's
+ * "Show me") opens it every time; where nothing is left to turn on, the tour of Settings starts
+ * instead, which points at the switches.
+ */
+export function PushGuideOnce({ config, asked = false }: { config: PushConfig; asked?: boolean }) {
   const push = usePush(config);
+  const router = useRouter();
   /** Decided once, when the browser first says it can be helped. */
   const [first, setFirst] = useState<boolean>();
   const [closed, setClosed] = useState(false);
-  if (first === undefined && canBeHelped(push.status)) setFirst(!readDeviceFlag(SEEN_KEY));
+  if (first === undefined && canBeHelped(push.status)) {
+    setFirst(asked || !readDeviceFlag(SEEN_KEY));
+  }
   useEffect(() => {
     if (first) setDeviceFlag(SEEN_KEY);
   }, [first]);
+  const known = push.status !== undefined;
+  const nothingToDo = known && !canBeHelped(push.status);
+  useEffect(() => {
+    if (asked && nothingToDo) router.replace(`/settings?tour=${Date.now()}`);
+  }, [asked, nothingToDo, router]);
 
   if (!first || closed) return null;
   return <PushGuide push={push} onClose={() => setClosed(true)} />;

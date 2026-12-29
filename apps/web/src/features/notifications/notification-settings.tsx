@@ -39,7 +39,7 @@ async function load() {
 }
 
 /** The notifications of the signed-in person: this device, and what to receive. */
-export async function NotificationSettings() {
+export async function NotificationSettings({ guide = false }: { guide?: boolean }) {
   const data = await load();
   if (!data) return null;
   const { config, kinds, off, hours, alliances } = data;
@@ -47,7 +47,7 @@ export async function NotificationSettings() {
   return (
     <Card title="Notifications" id="notifications" className="scroll-mt-4">
       <PushDevice config={config} />
-      <PushGuideOnce config={config} />
+      <PushGuideOnce config={config} asked={guide} />
       {kinds.length > 0 && (
         <div className="border-line border-t pt-3">
           <h3 className="text-body-strong text-fg">What to receive</h3>

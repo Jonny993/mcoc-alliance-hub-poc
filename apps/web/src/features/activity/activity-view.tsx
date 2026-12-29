@@ -78,7 +78,7 @@ export function PresenceList({
   const shown = showAll ? others : others.slice(0, 5);
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-2" data-tour="activity-online">
         <h2 className="text-overline text-fg-muted">Online now · {online.length}</h2>
         <ul className="border-line bg-surface rounded-card border">
           {online.length === 0 ? (
@@ -144,7 +144,7 @@ export function ActivityLog({
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <h2 className="text-overline text-fg-muted">Log</h2>
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-2 overflow-x-auto pb-1" data-tour="activity-kinds">
         {kinds.map(([label, kind]) => (
           <Chip key={label} asChild>
             <Link
@@ -156,30 +156,34 @@ export function ActivityLog({
           </Chip>
         ))}
       </div>
-      <ActivityFilters
-        values={values}
-        people={people}
-        alliances={alliances}
-        active={filtersActive}
-        resetTo={resetTo}
-      />
+      <div data-tour="activity-filters">
+        <ActivityFilters
+          values={values}
+          people={people}
+          alliances={alliances}
+          active={filtersActive}
+          resetTo={resetTo}
+        />
+      </div>
       {rows.length === 0 ? (
         <p className="text-fg-muted text-body">Nothing recorded yet for this filter.</p>
       ) : (
-        <ActivityTable
-          showAlliance={values.alliance === "all"}
-          rows={rows.map((row) => ({
-            id: row.id,
-            who: row.who,
-            kind: row.kind,
-            device: row.device,
-            section: row.section,
-            summary: row.summary,
-            alliance: row.alliance,
-            createdAt: row.createdAt.toISOString(),
-            lastAt: row.lastAt.toISOString(),
-          }))}
-        />
+        <div data-tour="activity-log">
+          <ActivityTable
+            showAlliance={values.alliance === "all"}
+            rows={rows.map((row) => ({
+              id: row.id,
+              who: row.who,
+              kind: row.kind,
+              device: row.device,
+              section: row.section,
+              summary: row.summary,
+              alliance: row.alliance,
+              createdAt: row.createdAt.toISOString(),
+              lastAt: row.lastAt.toISOString(),
+            }))}
+          />
+        </div>
       )}
       <ActivityPager page={filter.page} pages={pages} total={total} size={filter.pageSize} />
     </section>

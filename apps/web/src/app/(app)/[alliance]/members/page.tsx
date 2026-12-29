@@ -1,6 +1,7 @@
 import { BATTLEGROUPS, MAX_ALLIANCE_MEMBERS, MEMBERS_PER_BATTLEGROUP } from "@mcoc/db/schema";
 import { NavTabs } from "@mcoc/ui/nav-tabs";
 import { PageTitle } from "@mcoc/ui/page-title";
+import { GuideHelp } from "@/features/guide/guide-help";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -8,6 +9,7 @@ import { redirect } from "next/navigation";
 import { getMyAlliances, getViewer } from "@/features/auth/access";
 import { mayDemote } from "@/features/auth/access-rules";
 import { requirePlanner } from "@/features/auth/guard";
+import { SectionTour } from "@/features/guide/section-tour";
 import { AccountsPanel, InvitesPanel } from "@/features/alliance/access-panel";
 import { isDisabledIn } from "@/features/alliance/disable";
 import { DisabledMembers } from "@/features/alliance/disabled-members";
@@ -104,8 +106,9 @@ export default async function MembersPage({
 
   return (
     <div className="page-container">
+      <SectionTour tour="members" role="officer" />
       <div className="flex items-end justify-between gap-3">
-        <PageTitle>Members</PageTitle>
+        <PageTitle help={<GuideHelp topic="members" />}>Members</PageTitle>
         <p className="text-small text-fg-muted">
           <span className="text-body-strong text-fg">{members.length}</span> /{" "}
           {MAX_ALLIANCE_MEMBERS} members
@@ -161,7 +164,7 @@ export default async function MembersPage({
           </nav>
           {canEdit && (
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2" data-tour="members-tools">
                 <ImportExportDialog
                   allianceId={alliance.id}
                   canEdit={canEdit}
@@ -172,13 +175,15 @@ export default async function MembersPage({
                   <CopyPlayersButton members={members} destinations={copyDestinations} />
                 )}
               </div>
-              <AddMemberDialog
-                key={battlegroup}
-                allianceId={alliance.id}
-                battlegroup={battlegroup}
-                canAdd={!full}
-                reason={`Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members)`}
-              />
+              <div data-tour="member-add">
+                <AddMemberDialog
+                  key={battlegroup}
+                  allianceId={alliance.id}
+                  battlegroup={battlegroup}
+                  canAdd={!full}
+                  reason={`Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members)`}
+                />
+              </div>
             </div>
           )}
           <section

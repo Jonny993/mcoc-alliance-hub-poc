@@ -3,7 +3,7 @@ import { authEnabled } from "@/lib/auth";
 
 import { SignOutButton } from "./account-card";
 
-const roleLabel = { admin: "hub admin", officer: "officer", member: "player" } as const;
+const roleLabel = { admin: "Admin", officer: "officer", member: "player" } as const;
 
 function initials(name: string): string {
   const letters = name.replace(/[^\p{L}\p{N} ]/gu, "").trim();

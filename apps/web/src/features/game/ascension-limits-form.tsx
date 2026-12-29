@@ -34,7 +34,7 @@ export function AscensionLimitsForm({ limits }: { limits: AscensionLimits }) {
   };
 
   return (
-    <Card title="Highest ascension">
+    <Card title="Highest ascension" data-tour="ascension-limits">
       <p className="text-small text-fg-muted">
         Applies to every alliance. Raise it when the game adds a level. Champions already in a
         roster are not changed.

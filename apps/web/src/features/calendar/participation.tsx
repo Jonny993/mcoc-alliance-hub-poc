@@ -26,7 +26,7 @@ export function Participation({
       setError(result.ok ? undefined : result.message);
     });
   return (
-    <Card title="Wars we play">
+    <Card title="Wars we play" data-tour="participation">
       <p className="text-small text-fg-muted">Changes apply from the next war.</p>
       <SwitchRow
         title="Season wars"

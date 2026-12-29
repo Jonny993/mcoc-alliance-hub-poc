@@ -34,21 +34,20 @@ import { memberIdSchema } from "./schema";
 
 const DENIED: ActionState = {
   ok: false,
-  message: "Only officers and the hub admin can change this.",
+  message: "Only officers and the Admin can change this.",
 };
 const PROTECTED: ActionState = {
   ok: false,
-  message:
-    "You cannot do this to yourself or to an officer someone else appointed. Ask the hub admin.",
+  message: "You cannot do this to yourself or to an officer someone else appointed. Ask the Admin.",
 };
 const OFFICER_ROW: ActionState = {
   ok: false,
-  message: "Only the hub admin or whoever appointed this officer can give the role to an account.",
+  message: "Only the Admin or whoever appointed this officer can give the role to an account.",
 };
 const FORM_ERROR: ActionState = { ok: false, message: "Check the fields and try again." };
 
 const DISABLED_MESSAGE =
-  "You cannot rejoin an alliance you were removed from. Only the hub admin can let you back in.";
+  "You cannot rejoin an alliance you were removed from. Only the Admin can let you back in.";
 
 export interface InviteState extends ActionState {
   /** The new invite link. Shown once: only a hash of the token is stored. */
@@ -232,7 +231,7 @@ export async function claimPlayer(
   if (!memberId.success) return FORM_ERROR;
   const viewer = await getViewer();
   if (!viewer.hubAdmin || !viewer.userId) {
-    return { ok: false, message: "Only the hub admin can do this. Ask for an invite link." };
+    return { ok: false, message: "Only the Admin can do this. Ask for an invite link." };
   }
   const access = await getAccess();
   if (!access) return { ok: false, message: "Choose an alliance first." };
