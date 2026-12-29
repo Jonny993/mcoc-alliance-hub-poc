@@ -1,7 +1,7 @@
 import "server-only";
 
 import { activityLog, allianceMembers, alliances, users } from "@mcoc/db/schema";
-import { and, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 
@@ -63,13 +63,15 @@ export async function getPeople(): Promise<Person[]> {
 /** One page of the log, newest first, and whether there is another one. */
 export async function getActivity(
   filter: ActivityFilter,
-): Promise<{ rows: ActivityRow[]; more: boolean }> {
+): Promise<{ rows: ActivityRow[]; pages: number }> {
   const conditions: SQL[] = [];
   if (filter.kind) conditions.push(eq(activityLog.kind, filter.kind));
   if (filter.userId) conditions.push(eq(activityLog.userId, filter.userId));
   if (filter.section) conditions.push(eq(activityLog.section, filter.section));
   if (filter.allianceId) conditions.push(eq(activityLog.allianceId, filter.allianceId));
-  const rows = await db()
+  const where = conditions.length ? and(...conditions) : undefined;
+  const counted = db().select({ total: count() }).from(activityLog).where(where);
+  const rowsQuery = db()
     .select({
       id: activityLog.id,
       who: sql<string>`coalesce((select min(${allianceMembers.inGameName}) from ${allianceMembers} where ${allianceMembers.userId} = ${users.id}), ${users.name})`,
@@ -84,17 +86,18 @@ export async function getActivity(
     .from(activityLog)
     .innerJoin(users, eq(users.id, activityLog.userId))
     .leftJoin(alliances, eq(alliances.id, activityLog.allianceId))
-    .where(conditions.length ? and(...conditions) : undefined)
+    .where(where)
     .orderBy(desc(activityLog.lastAt))
-    .limit(pageSize + 1)
+    .limit(pageSize)
     .offset(filter.page * pageSize);
-  return { rows: rows.slice(0, pageSize), more: rows.length > pageSize };
+  const [rows, [counts]] = await Promise.all([rowsQuery, counted]);
+  return { rows, pages: Math.max(1, Math.ceil((counts?.total ?? 0) / pageSize)) };
 }
 
 /** The alliances the log can be filtered on. */
-export async function getFilterAlliances(): Promise<{ id: number; tag: string }[]> {
+export async function getFilterAlliances(): Promise<{ id: number; tag: string; slug: string }[]> {
   return db()
-    .select({ id: alliances.id, tag: alliances.tag })
+    .select({ id: alliances.id, tag: alliances.tag, slug: alliances.slug })
     .from(alliances)
     .orderBy(alliances.tag);
 }

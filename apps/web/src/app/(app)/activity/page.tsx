@@ -1,9 +1,11 @@
 import { PageTitle } from "@mcoc/ui/page-title";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { ActivityLog, PresenceList } from "@/features/activity/activity-view";
 import { getActivity, getFilterAlliances, getPeople } from "@/features/activity/queries";
+import { ALLIANCE_COOKIE } from "@/features/alliance/slug";
 import { getViewer } from "@/features/auth/access";
 
 export const metadata: Metadata = { title: "Activity" };
@@ -17,29 +19,45 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
     const value = raw[key];
     return typeof value === "string" && value !== "" ? value : undefined;
   };
-  const kind = one("kind") === "visit" || one("kind") === "change" ? one("kind") : undefined;
-  const allianceId = Number(one("alliance")) || undefined;
   const page = Math.max(0, Math.floor(Number(one("page")) || 0));
+  const alliances = await getFilterAlliances().catch((error: unknown) => {
+    console.error("Activity unavailable", error);
+    return null;
+  });
+  // It opens on the alliance the admin is in; "all" shows every alliance.
+  const remembered = (await cookies()).get(ALLIANCE_COOKIE)?.value;
+  const defaultAlliance = alliances?.find((entry) => entry.slug === remembered)?.id;
+  const chosen = one("alliance");
+  const allianceId = chosen === "all" ? undefined : Number(chosen) || defaultAlliance;
   const filter = {
-    kind: kind as "visit" | "change" | undefined,
+    kind: (one("kind") === "visit" || one("kind") === "change" ? one("kind") : undefined) as
+      "visit" | "change" | undefined,
     userId: one("user"),
     section: one("section"),
     allianceId,
     page,
   };
   const params = {
-    kind,
-    user: one("user"),
-    section: one("section"),
-    alliance: allianceId ? String(allianceId) : undefined,
+    kind: filter.kind,
+    user: filter.userId,
+    section: filter.section,
+    alliance: chosen,
     people: one("people"),
   };
-  const data = await Promise.all([getPeople(), getActivity(filter), getFilterAlliances()]).catch(
-    (error: unknown) => {
-      console.error("Activity unavailable", error);
-      return null;
-    },
-  );
+  const values = {
+    user: filter.userId ?? "",
+    section: filter.section ?? "",
+    alliance: allianceId ? String(allianceId) : "all",
+  };
+  const filtersActive =
+    Boolean(filter.kind || filter.userId || filter.section) ||
+    (allianceId ?? null) !== (defaultAlliance ?? null);
+  const data = alliances
+    ? await Promise.all([getPeople(), getActivity(filter)]).catch((error: unknown) => {
+        console.error("Activity unavailable", error);
+        return null;
+      })
+    : null;
   if (!data) {
     return (
       <div className="page-container">
@@ -50,21 +68,22 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
       </div>
     );
   }
-  const [people, log, alliances] = data;
+  const [people, log] = data;
   const now = new Date().getTime();
   return (
     <div className="page-container">
       <PageTitle>Activity</PageTitle>
-      <div className="grid gap-6 min-[1200px]:grid-cols-[340px_1fr] min-[1200px]:items-start">
+      <div className="grid gap-6 min-[1200px]:grid-cols-[300px_1fr] min-[1200px]:items-start">
         <PresenceList people={people} params={params} showAll={params.people === "all"} now={now} />
         <ActivityLog
           rows={log.rows}
-          more={log.more}
+          pages={log.pages}
           filter={filter}
           params={params}
-          alliances={alliances}
+          alliances={alliances ?? []}
           people={people}
-          personName={people.find((person) => person.userId === filter.userId)?.name}
+          values={values}
+          filtersActive={filtersActive}
         />
       </div>
     </div>

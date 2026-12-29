@@ -1,34 +1,13 @@
-import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
 import { Chip } from "@mcoc/ui/chip";
-import { NativeSelect } from "@mcoc/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@mcoc/ui/table";
 import type { Route } from "next";
 import Link from "next/link";
 
-import { loggedSections } from "./paths";
+import { ActivityFilters, type FilterValues } from "./activity-filters";
+import { ActivityTable } from "./activity-table";
+import { sectionName } from "./sections";
 import type { ActivityFilter, ActivityRow, Person } from "./queries";
-import { Ago, Span } from "./when";
-
-const sectionNames: Record<string, string> = {
-  war: "War plan",
-  defense: "Defense",
-  counters: "Counters",
-  videos: "Fight videos",
-  roster: "Roster",
-  members: "Members",
-  stats: "Stats",
-  admin: "Alliance settings",
-  season: "War season",
-  champions: "Champions",
-  relics: "Relics",
-  "game-settings": "Game settings",
-  dashboard: "Dashboard",
-  settings: "Settings",
-  guide: "Guide",
-  notifications: "Notifications",
-};
-const sectionName = (id: string) => sectionNames[id] ?? id;
+import { Ago } from "./when";
 
 type Params = Record<string, string | undefined>;
 
@@ -127,31 +106,26 @@ export function PresenceList({
   );
 }
 
-function KindBadge({ row }: { row: ActivityRow }) {
-  return row.kind === "visit" ? <Badge>visit</Badge> : <Badge tone="accent">change</Badge>;
-}
-
-function what(row: ActivityRow): string {
-  return row.kind === "visit" ? "Opened" : row.summary;
-}
-
-/** Filters (chips for the kind, selects for the rest) and the log: a list on a phone, a table from the tablet up. */
+/** Filters (chips for the kind, selects for the rest) and the log. */
 export function ActivityLog({
   rows,
-  more,
+  pages,
   filter,
   params,
   alliances,
-  personName,
   people,
+  values,
+  filtersActive,
 }: {
   rows: ActivityRow[];
-  more: boolean;
+  /** How many pages the filter has, at least 1. */
+  pages: number;
   filter: ActivityFilter;
   params: Params;
   alliances: { id: number; tag: string }[];
-  personName: string | undefined;
   people: Person[];
+  values: FilterValues;
+  filtersActive: boolean;
 }) {
   const kinds: [string, string | undefined][] = [
     ["All", undefined],
@@ -172,132 +146,51 @@ export function ActivityLog({
             </Link>
           </Chip>
         ))}
-        {personName && (
-          <Chip asChild>
-            <Link href={href(params, { user: undefined })} aria-current="true">
-              {personName} ✕
-            </Link>
-          </Chip>
-        )}
       </div>
-      <form action="/activity" className="flex flex-wrap items-center gap-2">
-        {params.kind && <input type="hidden" name="kind" value={params.kind} />}
-        <div className="w-40">
-          <NativeSelect name="user" defaultValue={filter.userId ?? ""} aria-label="Person">
-            <option value="">Anybody</option>
-            {[...people]
-              .sort((a, b) => a.name.localeCompare(b.name))
-              .map((person) => (
-                <option key={person.userId} value={person.userId}>
-                  {person.name}
-                </option>
-              ))}
-          </NativeSelect>
-        </div>
-        <div className="w-40">
-          <NativeSelect name="section" defaultValue={filter.section ?? ""} aria-label="Section">
-            <option value="">Any section</option>
-            {loggedSections.map((id) => (
-              <option key={id} value={id}>
-                {sectionName(id)}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="w-40">
-          <NativeSelect
-            name="alliance"
-            defaultValue={filter.allianceId ? String(filter.allianceId) : ""}
-            aria-label="Alliance"
-          >
-            <option value="">Any alliance</option>
-            {alliances.map((alliance) => (
-              <option key={alliance.id} value={alliance.id}>
-                {alliance.tag}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <Button type="submit">Filter</Button>
-      </form>
+      <ActivityFilters
+        values={values}
+        people={people}
+        alliances={alliances}
+        active={filtersActive}
+      />
       {rows.length === 0 ? (
         <p className="text-fg-muted text-body">Nothing recorded yet for this filter.</p>
       ) : (
-        <>
-          <ul className="border-line bg-surface rounded-card border md:hidden">
-            {rows.map((row) => (
-              <li
-                key={row.id}
-                className="border-line flex flex-col gap-1 border-b px-3 py-2.5 last:border-b-0"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-body-strong min-w-0 flex-1 truncate">{row.who}</span>
-                  <KindBadge row={row} />
-                  <span className="text-fg-muted shrink-0 text-[13px]">
-                    <Span from={row.createdAt.toISOString()} to={row.lastAt.toISOString()} />
-                  </span>
-                </div>
-                <p className="text-fg-muted text-[13px]">
-                  {sectionName(row.section)}
-                  {row.alliance ? ` · ${row.alliance}` : ""} · {what(row)}
-                </p>
-              </li>
-            ))}
-          </ul>
-          <div className="hidden md:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>When</TableHead>
-                  <TableHead>Who</TableHead>
-                  <TableHead>Section</TableHead>
-                  <TableHead className="w-full">What</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell>
-                      <Span from={row.createdAt.toISOString()} to={row.lastAt.toISOString()} />
-                    </TableCell>
-                    <TableCell>{row.who}</TableCell>
-                    <TableCell>
-                      {sectionName(row.section)}
-                      {row.alliance ? (
-                        <span className="text-fg-muted"> · {row.alliance}</span>
-                      ) : null}
-                    </TableCell>
-                    <TableCell className="py-2 whitespace-normal">
-                      <span className="flex items-center gap-2">
-                        <KindBadge row={row} />
-                        <span>{what(row)}</span>
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </>
+        <ActivityTable
+          showAlliance={values.alliance === "all"}
+          rows={rows.map((row) => ({
+            id: row.id,
+            who: row.who,
+            kind: row.kind,
+            section: row.section,
+            summary: row.summary,
+            alliance: row.alliance,
+            createdAt: row.createdAt.toISOString(),
+            lastAt: row.lastAt.toISOString(),
+          }))}
+        />
       )}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         {filter.page > 0 ? (
-          <Link
-            href={href(params, { page: filter.page > 1 ? String(filter.page - 1) : undefined })}
-            className="text-accent-ink text-[13px] font-semibold"
-          >
-            Newer
-          </Link>
+          <Button asChild>
+            <Link
+              href={href(params, { page: filter.page > 1 ? String(filter.page - 1) : undefined })}
+            >
+              Newer
+            </Link>
+          </Button>
         ) : (
-          <span />
+          <Button disabled>Newer</Button>
         )}
-        {more && (
-          <Link
-            href={href(params, { page: String(filter.page + 1) })}
-            className="text-accent-ink text-[13px] font-semibold"
-          >
-            Older
-          </Link>
+        <span className="text-fg-muted text-[13px]">
+          Page {filter.page + 1} / {pages}
+        </span>
+        {filter.page + 1 < pages ? (
+          <Button asChild>
+            <Link href={href(params, { page: String(filter.page + 1) })}>Older</Link>
+          </Button>
+        ) : (
+          <Button disabled>Older</Button>
         )}
       </div>
     </section>
