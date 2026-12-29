@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { getMyAlliances, getViewer } from "@/features/auth/access";
 import { mayDemote } from "@/features/auth/access-rules";
 import { requirePlanner } from "@/features/auth/guard";
+import { SectionTour } from "@/features/guide/section-tour";
 import { AccountsPanel, InvitesPanel } from "@/features/alliance/access-panel";
 import { isDisabledIn } from "@/features/alliance/disable";
 import { DisabledMembers } from "@/features/alliance/disabled-members";
@@ -105,6 +106,7 @@ export default async function MembersPage({
 
   return (
     <div className="page-container">
+      <SectionTour tour="members" role="officer" />
       <div className="flex items-end justify-between gap-3">
         <PageTitle help={<GuideHelp topic="members" />}>Members</PageTitle>
         <p className="text-small text-fg-muted">

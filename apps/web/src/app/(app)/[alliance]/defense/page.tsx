@@ -1,4 +1,5 @@
 import { Notice } from "@mcoc/ui/notice";
+import { SectionTour } from "@/features/guide/section-tour";
 import { GuideHelp } from "@/features/guide/guide-help";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { MovedNotice } from "@/features/war/moved-notice";
@@ -102,6 +103,7 @@ export default async function DefensePage({
 
   return shell(
     <>
+      <SectionTour tour="defense" role={(await canPlanDefense()) ? "officer" : "member"} />
       {/* Only a battlegroup asked for in the address is a choice worth keeping. */}
       {params.bg !== undefined && (
         <RememberBattlegroup value={rememberedValue(memberId, battlegroup)} />

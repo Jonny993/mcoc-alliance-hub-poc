@@ -11,6 +11,7 @@ import { requirePlanner } from "@/features/auth/guard";
 import { Participation } from "@/features/calendar/participation";
 import { ensureCalendar } from "@/features/calendar/sync";
 import { canPlanDefense } from "@/features/defense/permissions";
+import { SectionTour } from "@/features/guide/section-tour";
 import {
   getChampionCatalog,
   getKnownTags,
@@ -106,6 +107,7 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
 
   return (
     <Shell>
+      <SectionTour tour="season" role="officer" />
       {!canEdit && (
         <p className="rounded-card border-line bg-surface text-small text-fg-muted border p-3">
           Only officers can change which wars the alliance plays.

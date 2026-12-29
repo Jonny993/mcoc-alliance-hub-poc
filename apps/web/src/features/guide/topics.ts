@@ -14,8 +14,3 @@ export type GuideTopicId =
 export function guideHref(topic: GuideTopicId): string {
   return `/guide?topic=${topic}`;
 }
-
-/** The roster with the tour: each request has its own number, so Back does not restart it. */
-export function tourHref(slug: string): string {
-  return `/${slug}/roster?tour=${Date.now()}`;
-}

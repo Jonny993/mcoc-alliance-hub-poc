@@ -6,7 +6,8 @@ import { cookies } from "next/headers";
 import { getViewer } from "@/features/auth/access";
 import { db } from "@/lib/db";
 
-import { BATTLE_DECK_TUTORIAL, ONBOARDING_TOUR, QUICK_FILL_GUIDE } from "./flag-names";
+import { BATTLE_DECK_TUTORIAL, QUICK_FILL_GUIDE } from "./flag-names";
+import { isTourId, tourFlag } from "./tours";
 
 async function markSeen(flag: string): Promise<void> {
   const viewer = await getViewer();
@@ -28,7 +29,7 @@ export async function markQuickFillGuideSeen(): Promise<void> {
   await markSeen(QUICK_FILL_GUIDE);
 }
 
-/** The first-run tour was finished or skipped: do not start it again by itself. */
-export async function markOnboardingTourSeen(): Promise<void> {
-  await markSeen(ONBOARDING_TOUR);
+/** A tour was shown (finished, skipped or left): do not start it again by itself. */
+export async function markTourSeen(id: string): Promise<void> {
+  if (isTourId(id)) await markSeen(tourFlag(id));
 }
