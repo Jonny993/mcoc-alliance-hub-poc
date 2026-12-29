@@ -15,3 +15,12 @@ export function deviceOf(userAgent: string | null | undefined): Device {
 export function asDevice(value: string | null | undefined): Device | null {
   return devices.find((device) => device === value) ?? null;
 }
+
+const deviceNames: Record<Device, string> = {
+  phone: "Mobile",
+  tablet: "Tablet",
+  desktop: "Desktop",
+};
+
+/** The kind of device in words, for the entry's detail. */
+export const deviceName = (device: Device) => deviceNames[device];

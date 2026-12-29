@@ -6,6 +6,8 @@ import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 
+import { hiddenIds, navGroups } from "@/features/shell/navigation";
+
 import { loggedSections } from "./paths";
 import { sectionName } from "./sections";
 
@@ -15,6 +17,12 @@ export interface FilterValues {
   /** "all", or the id of an alliance. */
   alliance: string;
 }
+
+/** The sections the menu shows: what is not built yet or not in the menu stays out of the list. */
+const menuIds = new Set(navGroups.flatMap((group) => group.items.map((entry) => entry.id)));
+const filterSections = loggedSections.filter(
+  (id) => id === "settings" || (menuIds.has(id) && !hiddenIds.includes(id)),
+);
 
 /**
  * Person, section and alliance. A change filters at once: the page loads again with the new
@@ -74,7 +82,7 @@ export function ActivityFilters({
         onChange={(event) => change("section", event.target.value)}
       >
         <option value="">Any section</option>
-        {loggedSections.map((id) => (
+        {filterSections.map((id) => (
           <option key={id} value={id}>
             {sectionName(id)}
           </option>

@@ -16,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useState } from "react";
 
 import { DeviceIcon } from "./device-icon";
-import type { Device } from "./device";
+import { deviceName, type Device } from "./device";
 import { sectionName } from "./sections";
 import { Span } from "./when";
 
@@ -150,6 +150,7 @@ export function ActivityTable({
                       {open.who}
                     </span>
                   </Detail>
+                  {open.device && <Detail label="Device">{deviceName(open.device)}</Detail>}
                   <Detail label="When">
                     <Span from={open.createdAt} to={open.lastAt} />
                   </Detail>

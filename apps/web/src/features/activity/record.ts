@@ -65,7 +65,7 @@ export async function recordVisit(pathname: string): Promise<void> {
     if (recent) {
       await db()
         .update(activityLog)
-        .set({ lastAt: sql`now()` })
+        .set({ lastAt: sql`now()`, device })
         .where(eq(activityLog.id, recent.id));
       return;
     }
