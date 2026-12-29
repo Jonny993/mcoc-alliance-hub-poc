@@ -56,14 +56,19 @@ export function Guide({
     >
       {topics.map((item) => (
         <AccordionItem key={item.id} id={`guide-${item.id}`} value={item.id}>
-          <AccordionTrigger>{item.title}</AccordionTrigger>
+          <AccordionTrigger
+            action={
+              tourLinks[item.id] && (
+                <ButtonLink size="sm" variant="secondary" href={tourLinks[item.id] as Route}>
+                  <Compass aria-hidden /> Show me
+                </ButtonLink>
+              )
+            }
+          >
+            {item.title}
+          </AccordionTrigger>
           <AccordionContent>
             <StepGuide steps={stepsOf(item, imageUrls)} />
-            {tourLinks[item.id] && (
-              <ButtonLink size="sm" className="mt-3" href={tourLinks[item.id] as Route}>
-                <Compass aria-hidden /> Show me on the screen
-              </ButtonLink>
-            )}
           </AccordionContent>
         </AccordionItem>
       ))}

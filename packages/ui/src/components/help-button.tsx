@@ -22,7 +22,14 @@ export function HelpButton({
   ...props
 }: HelpButtonProps) {
   return (
-    <Button asChild size="icon" variant="ghost" className={cn("rounded-pill size-8", className)}>
+    // A pixel up: the capitals of a title sit above the middle of their line, so the icon only
+    // looks level with them from there.
+    <Button
+      asChild
+      size="icon"
+      variant="ghost"
+      className={cn("rounded-pill size-8 -translate-y-px", className)}
+    >
       <LinkComponent href={href} aria-label="Help" title="Help" {...props}>
         <CircleHelp aria-hidden />
       </LinkComponent>

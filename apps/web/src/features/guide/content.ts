@@ -80,8 +80,12 @@ export const guideTopics: readonly GuideTopic[] = [
         body: "Tap the download icon at the top, or open Settings and tap How to install. You stay signed in and open it like any other app.",
       },
       {
+        title: "Turn on notifications",
+        body: "Right after installing, open Settings, find Notifications, switch on This device and tap Allow. On iPhone and iPad they arrive only in the app on your Home Screen. The topic Turn on notifications has every step.",
+      },
+      {
         title: "Find your way around",
-        body: "On a phone, Roster, Defense, War and Settings are in the bar at the bottom; everything else is under More. On larger screens everything is in the menu on the left.",
+        body: "On a phone, Roster, Defense, War and Settings are in the bar at the bottom; everything else is under More. On larger screens everything is in the menu on the left. After a link between sections, the arrow at the top takes you back.",
       },
       {
         title: "Check your alliance",
@@ -90,6 +94,10 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         title: "Fill your roster",
         body: "This is the most useful thing you can do: officers plan the defense and the war with it.",
+      },
+      {
+        title: "Ask for help on any screen",
+        body: "The ? beside a title opens this guide at that screen. Show me, on a topic here, starts a short tour on the screen itself.",
       },
       {
         from: "officer",
@@ -109,7 +117,7 @@ export const guideTopics: readonly GuideTopic[] = [
       { tutorial: "battle-deck" },
       {
         title: "Or add one by hand",
-        body: "Add champion(s), then Add one by hand. Search the champion, choose stars, rank, signature level and ascension, and save.",
+        body: "Add champion(s), then Add one by hand. Search the champion, choose stars, rank, signature level and ascension, and save. If you already have that champion, a notice says so and shows the other stars you own.",
       },
       {
         title: "Verify estimated values",
@@ -117,11 +125,15 @@ export const guideTopics: readonly GuideTopic[] = [
       },
       {
         title: "Change or remove a champion",
-        body: "Tap a champion you already have to change or remove it. The same champion at different stars is a separate entry. To start over, the bin at the top removes the whole roster, after you confirm.",
+        body: "Tap a champion you already have to change or remove it. The same champion at different stars is a separate entry. The bin at the top removes the whole roster, after you confirm.",
       },
       {
-        title: "Find a champion fast",
-        body: "Filter by stars, rank or class. Nothing is filtered when the page opens, and sorting puts the strongest first.",
+        title: "Filters and sorting",
+        body: "Filter by stars, rank or class: nothing is filtered when the page opens, and only values you own are offered. Sort by prestige (PI) or by name. The default order is stars, rank, ascension, then signature.",
+      },
+      {
+        title: "Your prestige",
+        body: "The prestige of a player is the average of their 30 highest-prestige champions, each counted once at its best version. Relics are not counted.",
       },
       {
         from: "officer",
@@ -144,11 +156,20 @@ export const guideTopics: readonly GuideTopic[] = [
       },
       {
         title: "Choose what to receive",
-        body: "Under What to receive there is one switch for each kind. Everything is also in the list under the bell.",
+        body: "Under What to receive there is one switch for each kind: the attack plan, the defense plan and the attack reminder. Everything is also in the list under the bell, where you can swipe a notice away.",
+      },
+      {
+        title: "More than one alliance",
+        body: "Notices name the alliance they come from. Under Alliances you can mute one alliance and keep the others.",
       },
       {
         title: "If they are blocked",
         body: "Your phone does not ask twice. Allow them in the settings of your phone or browser, under the notifications of MCOC Hub.",
+      },
+      {
+        from: "officer",
+        title: "Tell the players",
+        body: "On Defense and War, Notify the players sends the plan of a battlegroup to the people in it, and tells you who read it. Players without a linked account or who muted it are listed.",
       },
     ],
   },
@@ -167,17 +188,27 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         from: "officer",
         title: "Place the defenders",
-        body: "Tap a node to choose the player and the champion. Fill places the rest at random. Only champions the player owns are offered.",
+        body: "Tap a node to choose the player and the champion. Fill places the rest at random. Only champions the player owns are offered, and a champion with several stars shows its highest.",
       },
       {
         from: "officer",
         title: "Watch the red champions",
-        body: "A champion placed twice in a battlegroup is shown in red and costs diversity points. Saving asks you to confirm.",
+        body: "A champion placed twice in a battlegroup is shown in red and costs diversity points: 50 different champions per battlegroup is the goal. Saving asks you to confirm.",
       },
       {
         from: "officer",
         title: "Share it",
-        body: "Export makes an image of the map, or of the list of players, to send to the group.",
+        body: "Export makes an image of the map, or of the list of players, to send to the group. Notify the players sends it to their phones.",
+      },
+      {
+        from: "officer",
+        title: "When somebody changes battlegroup",
+        body: "Their defenders are removed from the old map when the next war opens, with a warning. Assign the new ones before that war starts.",
+      },
+      {
+        from: "officer",
+        title: "Past seasons",
+        body: "The defense belongs to a season. Open a past one from War season to see what you had then.",
       },
     ],
   },
@@ -194,39 +225,63 @@ export const guideTopics: readonly GuideTopic[] = [
         body: "Tap a node for the defender, your attacker, the fight strategy, the video link and the node effects.",
       },
       {
-        title: "Say how it went",
-        body: "In Attack check tell your officers whether you joined the attack. Before it ends, the app reminds who has not answered.",
+        title: "Say if you joined the attack",
+        body: "When the attack starts the app asks Did you join the attack? Answer, and tap another answer to change it. The time left in the attack is shown. If you have not answered, a reminder comes two hours before the end.",
+      },
+      {
+        title: "Past wars",
+        body: "Pick an earlier war at the top to read it. Closed wars cannot be edited, but you can still copy the nodes.",
       },
       {
         from: "officer",
-        title: "Open the war",
-        body: "Wars open by themselves from the game calendar, a little after matchmaking. In War, open Settings for the tier, the opposing alliance, the opposing bans and the time the attack ends.",
+        title: "Wars open by themselves",
+        body: "A war opens from the game calendar at matchmaking. The attack counts as started an hour after matchmaking. In the war's Settings set the tier, the opposing alliance and its tag, the bans, and the day and time the attack ends. You type the time left as the game shows it, like 1d 6:38.",
+      },
+      {
+        from: "officer",
+        title: "Bans",
+        body: "Fixed bans come with the tier. Add the champions banned by the opponent, and mark the ones that bans never affect. Banned champions are not offered as attackers.",
       },
       {
         from: "officer",
         title: "Enter the enemy defenders",
-        body: "Quick fill goes through the nodes one after the other. Nothing is saved until you tap Save.",
+        body: "Quick fill goes through the nodes one after the other, with the keyboard open. On a phone you see the list of nodes. Nothing is saved until you tap Save.",
       },
       { from: "officer", tutorial: "quick-fill" },
       {
         from: "officer",
         title: "Assign the fights",
-        body: "Tap a node to choose the attacker, the player and the fight strategy. A red route means the attacker cannot reach the node that way. The pencil on a player card edits the champions they bring.",
+        body: "Tap a node to choose the attacker, the player and the fight strategy. A route that breaks the rules is shown red and counted at the top, but it is not blocked. Show nodes without player lists what is left to assign.",
+      },
+      {
+        from: "officer",
+        title: "The champions a player brings",
+        body: "The pencil on a player card sets the champions they bring, usually three, even without a node. Players who already bring champions come first in the list.",
       },
       {
         from: "officer",
         title: "Use the suggested counters",
-        body: "On a node, Suggested counters lists who in the alliance owns a champion that beats the defender. Champions already on the defense are never offered.",
+        body: "On a node, Suggested counters lists who in the alliance owns a champion that beats the defender, from past fights without deaths. Champions already on the defense are never offered.",
       },
       {
         from: "officer",
         title: "Record deaths and the result",
-        body: "Attack info on a node holds the deaths: each node has three attack bonuses and any death loses one. Set the war result when it ends; it also tunes the counters.",
+        body: "Attack info on a node holds the deaths: each node has three attack bonuses and any death loses one. Per battlegroup the app shows Deaths and Counting. Set the war result when it ends; it also tunes the counters.",
+      },
+      {
+        from: "officer",
+        title: "See who joined",
+        body: "Joined lists who answered Yes, who said Not yet and who did not answer. Players with no linked account are marked.",
+      },
+      {
+        from: "officer",
+        title: "Share the plan",
+        body: "Export makes an image of the map or of the players and their assignments. Notify the players sends the attack plan to their phones.",
       },
       {
         from: "officer",
         title: "Closed wars",
-        body: "Opening the next war closes the previous one: it stays readable but cannot be edited. Reopen brings it back, for results entered late.",
+        body: "Opening the next war closes the previous one: it stays readable but cannot be edited. Reopen brings it back, for deaths or the result entered late. Each war keeps the battlegroups as they were when it opened.",
       },
     ],
   },
@@ -241,7 +296,7 @@ export const guideTopics: readonly GuideTopic[] = [
       },
       {
         title: "Send each player their link",
-        body: "Tap the link button on a player's row and send that link only to them. It works once, and whoever accepts it becomes that player.",
+        body: "Tap the link button on a player's row and send that link only to them. It works once, and whoever accepts it becomes that player. Revoke invite stops it at once.",
       },
       {
         title: "Or share a general link",
@@ -252,8 +307,16 @@ export const guideTopics: readonly GuideTopic[] = [
         body: "Open a player to change their battlegroup or make them an officer. Officers manage everything in the alliance except renaming or deleting it, and they cannot remove officers they did not appoint.",
       },
       {
-        title: "Somebody leaves",
-        body: "Remove the player. Their name stays on past wars and nodes, so nothing breaks. Only the hub admin sees the Disabled tab, where a player can be brought back.",
+        title: "Unlink or remove",
+        body: "Unlink account takes the account out of the alliance but keeps the player, who needs a new invite to come back. Removing a player keeps their name on past wars and nodes. Only the hub admin sees the Disabled tab, where a player can be brought back.",
+      },
+      {
+        title: "Copy players to another alliance",
+        body: "Copy player, or Copy players, copies the list to another alliance of yours, when it has room. Pick what to copy in the dialog.",
+      },
+      {
+        title: "Import and export",
+        body: "Import and export moves the list of players in and out as a file, handy to start a new alliance.",
       },
     ],
   },
@@ -264,11 +327,15 @@ export const guideTopics: readonly GuideTopic[] = [
     steps: [
       {
         title: "Seasons follow the game",
-        body: "Seasons and their wars come from the game calendar and are the same for every alliance. Open War season to see the current one.",
+        body: "Seasons and their wars come from the game calendar and are the same for every alliance. Open War season to see the current one, its dates and how many wars it has.",
       },
       {
         title: "Choose the wars you play",
-        body: "Under Wars we play, switch Season wars and Off season wars on or off. Wars of a kind you switched off are not opened for you.",
+        body: "Under Wars we play, switch Season wars and Off season wars on or off. With a kind on, its wars open by themselves at matchmaking. With it off they are not opened by themselves, but you can still open one by hand from War. A change applies from the next war. Only officers can change it; members see it read only.",
+      },
+      {
+        title: "If the number is wrong",
+        body: "A red notice means the calendar is ahead of the season name. Wars do not open by themselves until the hub admin fixes the number.",
       },
       {
         title: "Past seasons",
@@ -287,27 +354,31 @@ export const guideTopics: readonly GuideTopic[] = [
       },
       {
         title: "Globals and bans",
-        body: "In War calendar pick the period: its attack and defense globals and the champions banned in each tier are set there.",
+        body: "In War calendar pick the period: its attack and defense globals and the champions banned in each tier are set there. War season links here.",
       },
       {
         from: "admin",
         title: "Dates and limits",
-        body: "Only the hub admin changes the dates of a period and the highest ascension of each rarity.",
+        body: "Only the hub admin changes the dates of a period and the highest ascension of each rarity: 4★ to 6★ champions and 7★ champions.",
       },
     ],
   },
   {
     id: "alliance-settings",
-    title: "Alliance settings",
+    title: "Alliances and Alliance settings",
     from: "admin",
     steps: [
       {
-        title: "Create and manage alliances",
+        title: "The dashboard",
         body: "The dashboard lists every alliance. Add alliance asks for the name and the tag; the tag becomes the address of its pages.",
       },
       {
         title: "Rename or archive",
-        body: "Alliance settings renames an alliance or archives it. Deleted alliances are kept apart on the dashboard, so one can be restored.",
+        body: "Alliance settings renames an alliance or deletes it. A deleted alliance is only archived: it moves to Deleted alliances on the dashboard, where it can be restored.",
+      },
+      {
+        title: "Who can come in",
+        body: "Invites and officers are managed in Members & invites of each alliance. Officers do everything there except renaming or deleting the alliance.",
       },
     ],
   },
@@ -321,11 +392,11 @@ export const guideTopics: readonly GuideTopic[] = [
       },
       {
         title: "Search or filter",
-        body: "Type a name, or tap a class to narrow the list. Sort by prestige or by name.",
+        body: "Type a name, or tap a class to narrow the list. Punctuation and spaces do not matter. Sort by prestige or by name.",
       },
       {
         title: "Open the details",
-        body: "Tap a champion for abilities, synergies, immunities and how to play it. The arrows at the top go to the previous and next champion; the back arrow returns to the list.",
+        body: "Tap a champion for stats, abilities, synergies, immunities and how to play it. The chips near the top jump to a part. The arrows at the top go to the previous and next champion; the back arrow returns to the list.",
       },
     ],
   },
@@ -349,7 +420,7 @@ export const guideTopics: readonly GuideTopic[] = [
     steps: [
       {
         title: "Look and feel",
-        body: "Pick a theme, light or dark, in Settings.",
+        body: "Pick a theme: Cosmic Arena, Command Center or Clean Ops, each light or dark.",
       },
       {
         title: "Install and notifications",
@@ -357,7 +428,11 @@ export const guideTopics: readonly GuideTopic[] = [
       },
       {
         title: "Sign-in methods",
-        body: "Link another way to sign in, such as Google or Discord, so you can always get back in.",
+        body: "Link another way to sign in, such as Google, Discord, Telegram or LINE, so you can always get back in.",
+      },
+      {
+        title: "About",
+        body: "At the bottom you find the version of the app and where the game data comes from.",
       },
     ],
   },

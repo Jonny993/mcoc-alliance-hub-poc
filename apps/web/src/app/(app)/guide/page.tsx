@@ -1,5 +1,4 @@
-import { Compass } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 
 import { PageTitle } from "@mcoc/ui/page-title";
 
@@ -8,7 +7,6 @@ import { mayPlan } from "@/features/auth/access-rules";
 import { battleDeckSteps, guideFor, quickFillSteps } from "@/features/guide/content";
 import { Guide } from "@/features/guide/guide";
 import { isTourId, tourHref, type TourId } from "@/features/guide/tours";
-import { ButtonLink } from "@/features/shared/button-link";
 import { tutorialImageUrls } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "Guide" };
@@ -31,17 +29,7 @@ export default async function GuidePage({ searchParams }: PageProps<"/guide">) {
   );
   return (
     <div className="page-container">
-      <PageTitle
-        actions={
-          access && (
-            <ButtonLink size="sm" href={tourHref(access.slug) as Route}>
-              <Compass aria-hidden /> Take the tour
-            </ButtonLink>
-          )
-        }
-      >
-        Guide
-      </PageTitle>
+      <PageTitle>Guide</PageTitle>
       <Guide
         role={role}
         topic={topic}
