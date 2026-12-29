@@ -15,27 +15,29 @@ function visibleNav(): Element | undefined {
   );
 }
 
-/** The steps whose target is on screen, with the side of the popup that suits the screen. */
+/**
+ * The steps of a tour for this screen, with the side of the popup that suits it. A step whose
+ * target is not on the page (no war open, no season, an empty map) is not dropped: each person
+ * sees a tour once, so it is shown in the middle of the screen, with the text written for that case.
+ */
 function steps(list: readonly TourStep[]): DriveStep[] {
   const phone = window.innerWidth < 768;
-  return list.flatMap((step): DriveStep[] => {
+  return list.map((step): DriveStep => {
     const element =
       step.target === "nav"
         ? visibleNav()
         : [...document.querySelectorAll(step.target)].find((el) => el.getClientRects().length > 0);
-    if (!element) return [];
     const nav = step.target === "nav";
-    return [
-      {
-        element,
-        popover: {
-          title: step.title,
-          description: phone ? step.body : (step.bodyWide ?? step.body),
-          // The bar of a phone is at the bottom, the menu of a larger screen at the side.
-          side: nav ? (phone ? "top" : "right") : (step.side ?? "bottom"),
-        },
+    const text = phone ? step.body : (step.bodyWide ?? step.body);
+    return {
+      ...(element ? { element } : {}),
+      popover: {
+        title: step.title,
+        description: element ? text : (step.empty ?? text),
+        // The bar of a phone is at the bottom, the menu of a larger screen at the side.
+        side: nav ? (phone ? "top" : "right") : (step.side ?? "bottom"),
       },
-    ];
+    };
   });
 }
 

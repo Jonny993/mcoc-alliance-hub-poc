@@ -26,6 +26,8 @@ export interface TourStep {
   body: string;
   /** The text on a tablet or a computer, when it differs from the one of a phone. */
   bodyWide?: string;
+  /** What to say when the target is not on the page yet (no data): shown in the middle of the screen. */
+  empty?: string;
   side?: "top" | "bottom" | "left" | "right";
 }
 
@@ -138,18 +140,24 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
               target: 'nav[aria-label="Wars"]',
               title: "Pick a war",
               body: "Each war of the season is here. The next one opens by itself when matchmaking starts, or you open it by hand from this page.",
+              empty:
+                "Each war of the season is listed here. The next one opens by itself when matchmaking starts, or you open it by hand from this page. No war is open yet.",
               side: "bottom",
             },
             {
               target: '[aria-label="Matchup"]',
               title: "The matchup",
               body: "Tier, opponent and result. Change them, and the champions the opponent banned, from Settings above.",
+              empty:
+                "Tier, opponent and result, once a war is open. Change them, and the champions the opponent banned, from Settings.",
               side: "bottom",
             },
             {
               target: '[data-tour="attack-time"]',
               title: "Time left in the attack",
               body: "Type the time the game shows, for example 1d 6:38. The countdown and the attack reminders follow it.",
+              empty:
+                "Once the attack has started, type here the time the game shows, for example 1d 6:38.",
               side: "bottom",
             },
             battlegroups,
@@ -157,54 +165,71 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
               target: '[data-slot="war-map"] button',
               title: "Fill the enemy map",
               body: "Tap a node to set the enemy defender, assign an attacker and write the fight plan.",
+              empty:
+                "On the map, tap a node to set the enemy defender, assign an attacker and write the fight plan.",
               side: "top",
             },
             {
               target: '[aria-label="Quick fill defenders"]',
               title: "Quick fill",
               body: "Faster for a whole battlegroup: type the enemy defenders node by node, in the order of the map.",
+              empty:
+                "Quick fill types the enemy defenders node by node, in the order of the map, for a whole battlegroup.",
               side: "bottom",
             },
             {
               target: '[data-tour="war-progress"]',
               title: "How far you are",
               body: "Defenders and attackers placed out of 50. A red count means a node breaks a route.",
+              empty:
+                "Here you see the defenders and attackers placed out of 50. A red count means a node breaks a route.",
               side: "bottom",
             },
             {
               target: '[data-tour="war-players"]',
               title: "Your players",
               body: "Each player with their nodes and path, and the champions they must bring. Tap a name to highlight their nodes, then Copy fights to send them as text.",
+              empty:
+                "Here each player appears with their nodes, path and the champions they must bring. Tap a name to highlight their nodes, then Copy fights.",
               side: "top",
             },
             {
               target: '[aria-label^="Edit the team of"]',
               title: "Who brings what",
               body: "Tap the pencil on a player to set the champions they bring to the war.",
+              empty: "On each player the pencil sets the champions they bring to the war.",
               side: "top",
             },
             {
               target: '[data-tour="war-free-nodes"]',
               title: "Nodes without a player",
               body: "Puts the focus on the map on the nodes nobody attacks yet, so you see what is left to assign.",
+              empty:
+                "This button shows up when some nodes have nobody to attack them, and puts the focus on them on the map.",
               side: "bottom",
             },
             {
               target: '[data-tour="war-deaths"]',
               title: "Deaths",
               body: "Deaths in this battlegroup, and how many count: only the first three on a node cost a bonus.",
+              empty:
+                "Here you see the deaths of the battlegroup and how many count: only the first three on a node cost a bonus.",
               side: "bottom",
             },
             {
               target: '[aria-labelledby="usable-title"]',
               title: "Rosters of the players",
               body: "The champions each player can bring, already without the ones on defense and the banned ones. Filter by class to find the right attacker.",
+              empty:
+                "Below the map you find the champions each player can bring, without the ones on defense and the banned ones.",
               side: "top",
             },
             {
               target: '[data-tour="war-export"]',
               title: "Share the plan",
               body: "Export the map, or the players and their assignments, as an image for the group chat.",
+              empty:
+                "Once something is placed you can export the map, or the players and their assignments, as an image.",
               side: "bottom",
             },
             notify("war"),
@@ -216,6 +241,7 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
               target: '[aria-label="Matchup"]',
               title: "The war at a glance",
               body: "Who we fight, the tier and the result.",
+              empty: "Once a war is open you see who we fight, the tier and the result here.",
               side: "bottom",
             },
             battlegroups,
@@ -223,30 +249,40 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
               target: '[data-slot="war-map"] button',
               title: "Find your fights",
               body: "Tap a node to see the defender, your attacker, the fight plan and the node effects.",
+              empty:
+                "On the map, tap a node to see the defender, your attacker, the fight plan and the node effects.",
               side: "top",
             },
             {
               target: '[data-tour="war-players"]',
               title: "Your fights and champions",
               body: "Tap your own name to see your path and your nodes, and the champions you must bring. Copy fights copies your nodes as text.",
+              empty:
+                "Here, tap your own name to see your path and your nodes, and the champions you must bring. Copy fights copies your nodes as text.",
               side: "top",
             },
             {
               target: '[data-tour="war-free-nodes"]',
               title: "Nodes without a player",
               body: "Puts the focus on the map on the nodes nobody attacks yet.",
+              empty:
+                "This button shows up when some nodes have nobody to attack them, and puts the focus on them on the map.",
               side: "bottom",
             },
             {
               target: '[data-tour="war-deaths"]',
               title: "Deaths",
               body: "Deaths in this battlegroup, and how many count: only the first three on a node cost a bonus.",
+              empty:
+                "Here you see the deaths of the battlegroup and how many count: only the first three on a node cost a bonus.",
               side: "bottom",
             },
             {
               target: '[data-tour="war-export"]',
               title: "Export",
               body: "You can export the map, or the players and their assignments, as an image too.",
+              empty:
+                "Once something is placed you can export the map, or the players and their assignments, as an image too.",
               side: "bottom",
             },
             help,
@@ -259,18 +295,24 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
               target: '[data-tour="defense-diversity"]',
               title: "Diversity",
               body: "Fifty different champions in a battlegroup earn the diversity points. A champion placed twice turns red, and the export asks before it goes out.",
+              empty:
+                "Fifty different champions in a battlegroup earn the diversity points. A champion placed twice turns red.",
               side: "bottom",
             },
             {
               target: '[data-slot="war-map"] button',
               title: "Place the defenders",
               body: "Tap a node and pick a champion from the players of the battlegroup. Each player can put up to five.",
+              empty:
+                "On the map, tap a node and pick a champion from the players of the battlegroup. Each player can put up to five.",
               side: "top",
             },
             {
               target: '[data-tour="defense-export"]',
               title: "Share the defense",
               body: "Export the map, or the players with their champions, as an image for the members.",
+              empty:
+                "Once the defenders are placed you can export the map, or the players with their champions, as an image for the members.",
               side: "bottom",
             },
             notify("defense"),
@@ -283,7 +325,15 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
               target: '[data-slot="war-map"] button',
               title: "Where you defend",
               body: "Your officers place the defenders. Tap a node to see who stands there and what the node does, in case you do not remember it.",
+              empty:
+                "Your officers place the defenders on the map. Tap a node to see who stands there and what the node does, in case you do not remember it.",
               side: "top",
+            },
+            {
+              target: '[data-tour="defense-export"]',
+              title: "Export",
+              body: "Once the defenders are placed you can export the map, or the players with their champions, as an image too.",
+              side: "bottom",
             },
             help,
           ];
