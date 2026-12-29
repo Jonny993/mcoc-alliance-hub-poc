@@ -1,0 +1,171 @@
+"use client";
+
+import { Badge } from "@mcoc/ui/badge";
+import { Button } from "@mcoc/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@mcoc/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@mcoc/ui/table";
+import { useState } from "react";
+
+import { DeviceIcon } from "./device-icon";
+import { deviceName, type Device } from "./device";
+import { sectionName } from "./sections";
+import { Span } from "./when";
+
+export interface LogRow {
+  id: number;
+  who: string;
+  kind: "visit" | "change";
+  device: Device | null;
+  section: string;
+  summary: string;
+  alliance: string | null;
+  createdAt: string;
+  lastAt: string;
+}
+
+const what = (row: LogRow) => (row.kind === "visit" ? "Opened" : row.summary);
+
+/** `visit` or `change`; always the same size, so the columns stay in line. */
+function KindBadge({ kind }: { kind: LogRow["kind"] }) {
+  return (
+    <Badge tone={kind === "visit" ? "neutral" : "accent"} className="w-16 justify-center">
+      {kind}
+    </Badge>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-overline text-fg-muted">{label}</dt>
+      <dd className="text-body break-words">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * The log: one line per entry, the same columns on every row (type, section, who, when, what).
+ * Tapping a row opens the whole entry in a dialog, so long summaries never push the columns apart.
+ */
+export function ActivityTable({
+  rows,
+  showAlliance,
+}: {
+  rows: LogRow[];
+  /** False when the log is already about one alliance: the tag would repeat on every row. */
+  showAlliance: boolean;
+}) {
+  const [open, setOpen] = useState<LogRow | null>(null);
+  return (
+    <>
+      <ul className="border-line bg-surface rounded-card border md:hidden">
+        {rows.map((row) => (
+          <li key={row.id} className="border-line border-b last:border-b-0">
+            <button
+              type="button"
+              onClick={() => setOpen(row)}
+              className="hover:bg-surface-2/60 flex w-full flex-col gap-1 px-3 py-2.5 text-left"
+            >
+              <span className="flex items-center gap-2">
+                <KindBadge kind={row.kind} />
+                <span className="text-body-strong flex min-w-0 flex-1 items-center gap-1.5">
+                  <DeviceIcon device={row.device} />
+                  <span className="truncate">{row.who}</span>
+                </span>
+                <span className="text-fg-muted shrink-0 text-[13px]">
+                  <Span from={row.createdAt} to={row.lastAt} />
+                </span>
+              </span>
+              <span className="text-fg-muted truncate text-[13px]">
+                {sectionName(row.section)}
+                {showAlliance && row.alliance ? ` · ${row.alliance}` : ""} · {what(row)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden md:block">
+        <Table className="table-fixed">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[88px]">Type</TableHead>
+              <TableHead className={showAlliance ? "w-[168px]" : "w-[124px]"}>Section</TableHead>
+              <TableHead className="w-[104px]">Who</TableHead>
+              <TableHead className="w-[172px]">When</TableHead>
+              <TableHead>What</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.id} className="cursor-pointer" onClick={() => setOpen(row)}>
+                <TableCell>
+                  <KindBadge kind={row.kind} />
+                </TableCell>
+                <TableCell className="truncate">
+                  {sectionName(row.section)}
+                  {showAlliance && row.alliance ? (
+                    <span className="text-fg-muted"> · {row.alliance}</span>
+                  ) : null}
+                </TableCell>
+                <TableCell>
+                  <span className="flex items-center gap-1.5">
+                    <DeviceIcon device={row.device} />
+                    <span className="truncate">{row.who}</span>
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <Span from={row.createdAt} to={row.lastAt} />
+                </TableCell>
+                <TableCell className="truncate">{what(row)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <Dialog open={open !== null} onOpenChange={(next) => !next && setOpen(null)}>
+        <DialogContent className="md:w-[min(92vw,480px)]">
+          {open && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{open.kind === "visit" ? "Visit" : "Change"}</DialogTitle>
+                <DialogDescription>
+                  {sectionName(open.section)}
+                  {open.alliance ? ` · ${open.alliance}` : ""}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogBody>
+                <dl className="flex flex-col gap-4">
+                  <Detail label="Who">
+                    <span className="flex items-center gap-2">
+                      <DeviceIcon device={open.device} />
+                      {open.who}
+                    </span>
+                  </Detail>
+                  {open.device && <Detail label="Device">{deviceName(open.device)}</Detail>}
+                  <Detail label="When">
+                    <Span from={open.createdAt} to={open.lastAt} />
+                  </Detail>
+                  <Detail label="What">{what(open)}</Detail>
+                </dl>
+              </DialogBody>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button>Close</Button>
+                </DialogClose>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

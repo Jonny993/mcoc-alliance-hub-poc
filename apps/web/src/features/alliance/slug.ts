@@ -22,6 +22,7 @@ export const allianceSections = [
 /** First path segments used by the app itself: no alliance can take them. */
 export const reservedSlugs: ReadonlySet<string> = new Set([
   ...allianceSections,
+  "activity",
   "api",
   "assets",
   "champions",

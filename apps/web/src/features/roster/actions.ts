@@ -6,6 +6,8 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
 import { getAscensionLimits } from "@/features/game/queries";
+import { championLabel, memberLabel } from "@/features/activity/names";
+import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
 import { getAccess } from "@/features/auth/access";
@@ -132,14 +134,20 @@ export async function removeRosterEntry(
   const parsed = rosterRemoveSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, message: "Nothing to remove." };
   if (!(await canEditRoster(parsed.data.memberId))) return READ_ONLY;
-  await db()
+  // The delete hands back what it removed, so the log can name it.
+  const [removed] = await db()
     .delete(rosterEntries)
     .where(
       and(
         eq(rosterEntries.id, parsed.data.entryId),
         eq(rosterEntries.memberId, parsed.data.memberId),
       ),
-    );
+    )
+    .returning({ championId: rosterEntries.championId, stars: rosterEntries.stars });
+  await recordChange(
+    "roster",
+    `Removed ${removed ? await championLabel(removed.championId, removed.stars) : "a champion"} from the roster of ${await memberLabel(parsed.data.memberId)}`,
+  );
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -154,6 +162,7 @@ export async function deleteMemberRoster(memberId: number): Promise<RosterAction
     return { ok: false, message: "Only officers can delete a roster." };
   }
   await deleteRoster(memberId);
+  await recordChange("roster", `Deleted the whole roster of ${await memberLabel(memberId)}`);
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -351,8 +360,8 @@ export async function verifyRosterEntries(
         and(eq(rosterEntries.memberId, input.memberId), inArray(rosterEntries.id, change.ids)),
       );
   }
-  revalidatePath("/", "layout");
   const count = new Set(changes.flatMap((change) => change.ids)).size;
+  revalidatePath("/", "layout");
   return {
     ok: true,
     message: count === 1 ? "1 champion updated." : `${count} champions updated.`,

@@ -14,6 +14,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { notifyAccepted } from "@/features/notifications/notify";
+import { allianceLabel, memberLabel } from "@/features/activity/names";
+import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
 import { archiveAlliance, unarchiveAlliance } from "./archive";
@@ -75,6 +77,7 @@ export async function createAlliance(
     if (isUniqueViolation(error)) return { ok: false, message: TAKEN };
     throw error;
   }
+  await recordChange("admin", `Created alliance ${parsed.data.tag}`);
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -100,6 +103,7 @@ export async function renameAlliance(
     if (isUniqueViolation(error)) return { ok: false, message: TAKEN };
     throw error;
   }
+  await recordChange("admin", `Renamed alliance to ${parsed.data.tag}`);
   revalidatePath("/", "layout");
   // A new tag changes the address of the alliance: go to the new one.
   if (current?.allianceId === id.data && current.slug !== slug) {
@@ -123,6 +127,7 @@ export async function deleteAlliance(
   if (!(await archiveAlliance(id.data, viewer.userId))) {
     return { ok: false, message: "This alliance was already deleted." };
   }
+  await recordChange("admin", `Deleted alliance ${await allianceLabel(id.data)}`);
   revalidatePath("/", "layout");
   // Its address is gone.
   redirect("/dashboard" as Route);
@@ -139,6 +144,7 @@ export async function restoreAlliance(
   if (!(await unarchiveAlliance(id.data))) {
     return { ok: false, message: "This alliance was already restored." };
   }
+  await recordChange("admin", `Restored alliance ${await allianceLabel(id.data)}`);
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -191,6 +197,7 @@ export async function addMember(_previous: ActionState, formData: FormData): Pro
   if (accountId) {
     notifyAccepted(Number(inserted.rows[0]!.id), (await getViewer()).userId);
   }
+  await recordChange("members", `Added ${inGameName} to BG${battlegroup} as ${role}`);
   revalidatePath("/", "layout");
   return { ok: true, message: `${inGameName} added.`, savedAt: Date.now() };
 }
@@ -220,6 +227,16 @@ export async function updateMember(
     else ${(await getViewer()).userId}::text end`;
 
   if (role === "officer") await revokeLinksOnPromotion(id.data);
+
+  const [before] = await db()
+    .select({
+      name: allianceMembers.inGameName,
+      battlegroup: allianceMembers.battlegroup,
+      role: allianceMembers.role,
+    })
+    .from(allianceMembers)
+    .where(eq(allianceMembers.id, id.data))
+    .limit(1);
 
   let updated;
   try {
@@ -270,6 +287,20 @@ export async function updateMember(
         : `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members), or this member no longer exists.`,
     };
   }
+  const changes: string[] = [];
+  if (before && before.name !== inGameName) changes.push(`renamed from ${before.name}`);
+  if (before && before.battlegroup !== battlegroup) {
+    changes.push(`moved from BG${before.battlegroup} to BG${battlegroup}`);
+  }
+  if (before && before.role !== role) {
+    changes.push(role === "officer" ? "promoted to officer" : "demoted to member");
+  }
+  await recordChange(
+    "members",
+    swap
+      ? `Swapped ${inGameName} into BG${battlegroup}`
+      : `${inGameName}: ${changes.length > 0 ? changes.join(", ") : "saved without changes"}`,
+  );
   revalidatePath("/", "layout");
   return { ok: true, message: `${inGameName} saved.`, savedAt: Date.now() };
 }
@@ -316,6 +347,7 @@ export async function removeMember(
   if (!(await canManageRow("member", id.data))) return READ_ONLY;
   if (!(await canDemote(id.data))) return PROTECTED;
   await disableMember(id.data, (await getViewer()).userId);
+  await recordChange("members", `Removed ${await memberLabel(id.data)} from the alliance`);
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -343,6 +375,7 @@ export async function restoreMember(
       message: `Could not re-enable: battlegroup ${battlegroup.data} is full or changed in the meantime. Reload and try again.`,
     };
   }
+  await recordChange("members", `Restored ${await memberLabel(id.data)}`);
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -370,6 +403,7 @@ export async function setMemberRole(
       updatedAt: sql`now()`,
     })
     .where(eq(allianceMembers.id, id.data));
+  await recordChange("members", `Made ${await memberLabel(id.data)} ${role.data}`);
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }
@@ -454,6 +488,7 @@ export async function importMembers(
   if (inserted.rows.length === 0) {
     return { ok: false, message: "The alliance changed in the meantime. Reload and try again." };
   }
+  await recordChange("members", "Imported members");
   revalidatePath("/", "layout");
   const count = inserted.rows.length;
   const message = `Imported ${count} ${count === 1 ? "member" : "members"}.`;
@@ -546,6 +581,7 @@ export async function copyPlayersToAlliance(
         "Nothing was copied: a place or a name changed in the meantime. Close the dialog and try again.",
     };
   }
+  await recordChange("members", "Copied players to another alliance");
   revalidatePath("/", "layout");
   return {
     ok: true,
