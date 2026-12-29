@@ -1,4 +1,5 @@
 import { PageTitle } from "@mcoc/ui/page-title";
+import { GuideHelp } from "@/features/guide/guide-help";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
@@ -31,7 +32,7 @@ export const dynamic = "force-dynamic";
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="page-container">
-      <PageTitle>War season</PageTitle>
+      <PageTitle help={<GuideHelp topic="season" />}>War season</PageTitle>
       {children}
     </div>
   );

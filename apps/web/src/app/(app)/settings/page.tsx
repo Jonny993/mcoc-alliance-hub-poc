@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 
 import { PageTitle } from "@mcoc/ui/page-title";
+import { GuideHelp } from "@/features/guide/guide-help";
 
 import { AccountSummary } from "@/features/auth/account-summary";
 import { SignInMethods } from "@/features/auth/sign-in-methods";
@@ -40,7 +41,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   });
   return (
     <div className="page-container">
-      <PageTitle>Settings</PageTitle>
+      <PageTitle help={<GuideHelp topic="settings" />}>Settings</PageTitle>
       {/* Phone and tablet: sign-out lives here; the desktop sidebar has it. */}
       <AccountSummary className="lg:hidden" />
       {accounts && (

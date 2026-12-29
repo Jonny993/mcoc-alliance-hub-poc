@@ -1,6 +1,7 @@
 import { BATTLEGROUPS, MAX_ALLIANCE_MEMBERS, MEMBERS_PER_BATTLEGROUP } from "@mcoc/db/schema";
 import { NavTabs } from "@mcoc/ui/nav-tabs";
 import { PageTitle } from "@mcoc/ui/page-title";
+import { GuideHelp } from "@/features/guide/guide-help";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -105,7 +106,7 @@ export default async function MembersPage({
   return (
     <div className="page-container">
       <div className="flex items-end justify-between gap-3">
-        <PageTitle>Members</PageTitle>
+        <PageTitle help={<GuideHelp topic="members" />}>Members</PageTitle>
         <p className="text-small text-fg-muted">
           <span className="text-body-strong text-fg">{members.length}</span> /{" "}
           {MAX_ALLIANCE_MEMBERS} members

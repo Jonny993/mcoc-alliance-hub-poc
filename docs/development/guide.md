@@ -2,9 +2,13 @@
 
 ## Guide
 
-`/guide` shows the first steps in the app, in two tabs: **Member** and **Officer** (officers and the hub admin start on the second). It is for people accepted in at least one alliance: everybody else is sent to the waiting page. On a phone it is under **More**.
+`/guide` is one list of topics, the same for everybody, and **what each role sees differs**: a member sees how to use the app; an officer also sees the officers' steps inside the topics (placing defenders, running a war, quick fill) and the topics Members and invites, War season and Game settings; the hub admin also sees Alliance settings and the admin-only steps. It is for people accepted in at least one alliance: everybody else is sent to the waiting page. On a phone it is under **More**.
 
-The Member tab also explains how to turn [notifications](notifications.md) on and holds the steps of the Battlegrounds Deck tutorial; the Officer tab holds the steps of the quick fill guide. They are the same steps, pictures included, as where they open by themselves.
+Every screen has a **?** beside its title that opens the guide at its topic (`guideHref(topic)`). The topic ids are stable because the tours link to them: `start`, `roster`, `notifications`, `defense`, `war`, `members`, `season`, `game-settings`, `alliance-settings`, `champions`, `relics`, `settings`.
+
+The roster topic holds both ways to add champions, the Battlegrounds Deck screenshots tutorial in the middle and adding by hand after it. The `war` topic holds the quick fill guide for officers. They are the same steps, pictures included, as where they open by themselves. The [notifications](notifications.md) topic explains how to turn push on.
+
+A topic or a step has a `from` role (`officer` or `admin`); leave it out for everybody. `guideFor(role)` in `content.ts` gives the topics a role sees.
 
 All the copy is in `apps/web/src/features/guide/content.ts`, apart from the components, so that a second language only needs a second file ([#164](https://github.com/Jonny993/mcoc-alliance-hub-poc/issues/164)). Update it when a screen it describes changes.
 

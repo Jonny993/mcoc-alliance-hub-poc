@@ -1,22 +1,51 @@
 import { describe, expect, it } from "vitest";
 
-import { guideTopics } from "./content";
-import { audienceFor, guideHref, type GuideTopicId } from "./topics";
+import { guideFor, guideTopics, hasTopic, type GuideRole } from "./content";
+import { guideHref, type GuideTopicId } from "./topics";
 
-const asked: GuideTopicId[] = ["roster", "defense", "war", "champions"];
+const asked: GuideTopicId[] = ["roster", "defense", "war", "champions", "relics", "settings"];
+const officerAsked: GuideTopicId[] = ["members", "season", "game-settings"];
+
+const roles: GuideRole[] = ["member", "officer", "admin"];
 
 describe("guide topics", () => {
-  it("has a topic for every screen that asks for one", () => {
-    for (const id of asked) {
-      expect(guideTopics.member.some((topic) => topic.id === id)).toBe(true);
-    }
+  it("has a topic for every screen a member can ask for", () => {
+    for (const id of asked) expect(hasTopic("member", id)).toBe(true);
   });
 
-  it("opens the member tab for the topics only members have", () => {
-    expect(audienceFor("roster", "officer")).toBe("member");
-    expect(audienceFor("champions", "officer")).toBe("member");
-    expect(audienceFor("war", "officer")).toBe("officer");
-    expect(audienceFor(undefined, "officer")).toBe("officer");
+  it("keeps the officer sections away from members", () => {
+    for (const id of officerAsked) {
+      expect(hasTopic("member", id)).toBe(false);
+      expect(hasTopic("officer", id)).toBe(true);
+    }
+    expect(hasTopic("officer", "alliance-settings")).toBe(false);
+    expect(hasTopic("admin", "alliance-settings")).toBe(true);
+  });
+
+  it("shows each role more than the one before", () => {
+    const steps = roles.map((role) =>
+      guideFor(role).reduce((total, topic) => total + topic.steps.length, 0),
+    );
+    expect(steps[0]).toBeLessThan(steps[1] ?? 0);
+    expect(steps[1]).toBeLessThan(steps[2] ?? 0);
+  });
+
+  it("keeps the war fights of members apart from the officer's tools", () => {
+    const war = (role: GuideRole) => guideFor(role).find((topic) => topic.id === "war");
+    expect(war("member")?.steps.some((step) => "tutorial" in step)).toBe(false);
+    expect(war("officer")?.steps.some((step) => "tutorial" in step)).toBe(true);
+  });
+
+  it("has the roster screenshots tutorial once, in the roster topic", () => {
+    const withTutorial = guideTopics.filter((topic) =>
+      topic.steps.some((step) => "tutorial" in step && step.tutorial === "battle-deck"),
+    );
+    expect(withTutorial.map((topic) => topic.id)).toEqual(["roster"]);
+  });
+
+  it("has unique ids", () => {
+    const ids = guideTopics.map((topic) => topic.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it("links to the guide with the topic", () => {

@@ -1,5 +1,6 @@
 import { Card } from "@mcoc/ui/card";
 import { PageTitle } from "@mcoc/ui/page-title";
+import { GuideHelp } from "@/features/guide/guide-help";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -42,7 +43,7 @@ export default async function AdminPage() {
   if (!(await isHubAdmin())) redirect("/dashboard");
   return (
     <div className="page-container">
-      <PageTitle>Alliance settings</PageTitle>
+      <PageTitle help={<GuideHelp topic="alliance-settings" />}>Alliance settings</PageTitle>
       {/* A card from the tablet up, like the other settings; plain on a phone. */}
       <Card className="max-md:gap-4 max-md:border-0 max-md:bg-transparent max-md:p-0">
         <AllianceHeader
