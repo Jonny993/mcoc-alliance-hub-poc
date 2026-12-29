@@ -228,6 +228,16 @@ export async function updateMember(
 
   if (role === "officer") await revokeLinksOnPromotion(id.data);
 
+  const [before] = await db()
+    .select({
+      name: allianceMembers.inGameName,
+      battlegroup: allianceMembers.battlegroup,
+      role: allianceMembers.role,
+    })
+    .from(allianceMembers)
+    .where(eq(allianceMembers.id, id.data))
+    .limit(1);
+
   let updated;
   try {
     updated = swap?.success
@@ -277,7 +287,20 @@ export async function updateMember(
         : `Battlegroup ${battlegroup} is full (${MEMBERS_PER_BATTLEGROUP} members), or this member no longer exists.`,
     };
   }
-  await recordChange("members", `Edited ${inGameName} (BG${battlegroup}, ${role})`);
+  const changes: string[] = [];
+  if (before && before.name !== inGameName) changes.push(`renamed from ${before.name}`);
+  if (before && before.battlegroup !== battlegroup) {
+    changes.push(`moved from BG${before.battlegroup} to BG${battlegroup}`);
+  }
+  if (before && before.role !== role) {
+    changes.push(role === "officer" ? "promoted to officer" : "demoted to member");
+  }
+  await recordChange(
+    "members",
+    swap
+      ? `Swapped ${inGameName} into BG${battlegroup}`
+      : `${inGameName}: ${changes.length > 0 ? changes.join(", ") : "saved without changes"}`,
+  );
   revalidatePath("/", "layout");
   return { ok: true, message: `${inGameName} saved.`, savedAt: Date.now() };
 }

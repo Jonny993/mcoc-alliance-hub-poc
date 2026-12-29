@@ -28,7 +28,6 @@ import {
   usualAttackEnd,
 } from "@/features/calendar/end-time";
 import { canPlanDefense } from "@/features/defense/permissions";
-import { championLabel, memberLabel } from "@/features/activity/names";
 import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
@@ -70,8 +69,8 @@ const firstIssue = (error: { issues: { message: string }[] }): DefenseActionStat
   message: error.issues[0]?.message ?? "Check the fields.",
 });
 
-async function refresh(summary: string) {
-  await recordChange("war", summary);
+async function refresh(summary?: string) {
+  if (summary) await recordChange("war", summary);
   revalidatePath("/", "layout");
 }
 
@@ -442,7 +441,7 @@ export async function saveWarTeam(
       : []),
   ]);
   await dropEmptyNodes(warId);
-  await refresh(`Saved the war team of ${await memberLabel(memberId)} in BG${battlegroup}`);
+  await refresh();
   return { ok: true, message: "Team saved." };
 }
 
@@ -624,19 +623,7 @@ export async function saveWarNode(
     }
   }
   await dropEmptyNodes(input.warId);
-  await refresh(
-    [
-      `BG${input.battlegroup} node ${input.node}:`,
-      input.defenderChampionId
-        ? `defender ${await championLabel(input.defenderChampionId)}`
-        : "no defender",
-      hasAttacker
-        ? `attacker ${await championLabel(attackerChampionId, attackerStars)} (${await memberLabel(attackerMemberId)})`
-        : "",
-    ]
-      .filter(Boolean)
-      .join(", "),
-  );
+  await refresh();
   return { ok: true, message: "Node saved." };
 }
 
@@ -661,7 +648,7 @@ export async function clearWarNode(
         eq(warNodes.node, parsed.data.node),
       ),
     );
-  await refresh(`Cleared BG${parsed.data.battlegroup} node ${parsed.data.node} of the war plan`);
+  await refresh();
   return { ok: true, message: "Node cleared." };
 }
 
@@ -701,7 +688,7 @@ export async function clearWarBattlegroup(
         ),
       ),
     );
-  await refresh(`Cleared BG${parsed.data.battlegroup} of the war plan`);
+  await refresh();
   return { ok: true, message: "Battlegroup cleared." };
 }
 
@@ -749,6 +736,6 @@ export async function saveWarDefenders(
       set: { defenderChampionId: sql`excluded.defender_champion_id` },
     });
   await dropEmptyNodes(warId);
-  await refresh(`Saved ${picks.length} defenders in BG${battlegroup}`);
+  await refresh();
   return { ok: true, message: "Defenders saved." };
 }

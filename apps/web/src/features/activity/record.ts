@@ -83,7 +83,11 @@ export async function recordVisit(pathname: string): Promise<void> {
  * Logs a change made by the signed-in person in the alliance of the address. Call it after the
  * change worked. Never throws: the log must not break the app.
  */
-export async function recordChange(section: string, summary: string): Promise<void> {
+export async function recordChange(
+  section: string,
+  summary: string,
+  allianceId?: number,
+): Promise<void> {
   try {
     const user = await getSessionUser();
     if (!user) return;
@@ -94,7 +98,7 @@ export async function recordChange(section: string, summary: string): Promise<vo
       .insert(activityLog)
       .values({
         userId: user.id,
-        allianceId: access?.allianceId ?? null,
+        allianceId: allianceId ?? access?.allianceId ?? null,
         kind: "change",
         device,
         section,

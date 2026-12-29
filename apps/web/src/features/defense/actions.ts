@@ -15,7 +15,6 @@ import { revalidatePath } from "next/cache";
 import { isHubAdmin } from "@/features/alliance/permissions";
 import { getAlliance } from "@/features/alliance/queries";
 import { getAccess } from "@/features/auth/access";
-import { championLabel, memberLabel } from "@/features/activity/names";
 import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
@@ -59,8 +58,8 @@ const CLOSED: DefenseActionState = {
   message: "This season is closed: its defense is read-only.",
 };
 
-async function refresh(summary: string) {
-  await recordChange("defense", summary);
+async function refresh(summary?: string) {
+  if (summary) await recordChange("defense", summary);
   revalidatePath("/", "layout");
 }
 
@@ -331,9 +330,7 @@ export async function placeDefender(
       message: `That member already has ${DEFENDERS_PER_MEMBER} defenders placed.`,
     };
   }
-  await refresh(
-    `BG${input.battlegroup} node ${input.node}: ${await championLabel(input.championId, input.stars)} (${await memberLabel(input.memberId)})`,
-  );
+  await refresh();
   return { ok: true, message: "Defender saved." };
 }
 
@@ -358,7 +355,7 @@ export async function removeDefender(
         eq(seasonDefenders.node, node),
       ),
     );
-  await refresh(`Removed the defender on BG${battlegroup} node ${node}`);
+  await refresh();
   return { ok: true, message: "Defender removed." };
 }
 
@@ -381,7 +378,7 @@ export async function clearBattlegroup(
         eq(seasonDefenders.battlegroup, parsed.data.battlegroup),
       ),
     );
-  await refresh(`Cleared the defense of BG${parsed.data.battlegroup}`);
+  await refresh();
   return { ok: true, message: "Battlegroup cleared." };
 }
 
@@ -427,7 +424,7 @@ export async function importDefense(
       .insert(seasonDefenders)
       .values(plan.accepted.map((candidate) => ({ ...candidate, seasonId })));
   }
-  await refresh(`Imported a defense (${scope === "all" ? "all battlegroups" : `BG${scope}`})`);
+  await refresh();
   const skipped = plan.skipped.length;
   return {
     ok: true,
@@ -486,7 +483,7 @@ export async function autoFillBattlegroup(
     .insert(seasonDefenders)
     .values(plan.map((placement) => ({ seasonId, battlegroup, ...placement })))
     .onConflictDoNothing();
-  await refresh(`Auto-filled the defense of BG${battlegroup}`);
+  await refresh();
   return {
     ok: true,
     message: `${plan.length} defender${plan.length === 1 ? "" : "s"} added at random.`,

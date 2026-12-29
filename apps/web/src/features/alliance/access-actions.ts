@@ -186,6 +186,10 @@ export async function acceptInvite(token: string): Promise<ActionState> {
   if (joined.length > 0 && invite.memberId === null) {
     notifyJoinRequest(invite.allianceId, user.id);
   }
+  if (joined.length > 0) {
+    const who = invite.memberId === null ? "an invite link" : await memberLabel(invite.memberId);
+    await recordChange("members", `Accepted an invite (${who})`, invite.allianceId);
+  }
   redirect("/dashboard");
 }
 
