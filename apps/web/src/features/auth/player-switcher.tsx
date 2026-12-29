@@ -1,9 +1,13 @@
 "use client";
 
+import { Loader } from "@mcoc/ui/loader";
 import { cn } from "@mcoc/ui/lib/cn";
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { createPortal } from "react-dom";
+
+import { appLoaderVariant } from "@/lib/brand";
 
 import { switchPlayer } from "./player-switch";
 import type { MyPlayer } from "./access";
@@ -65,6 +69,12 @@ export function PlayerSwitcher({
           </li>
         ))}
       </ul>
+      {/* The page is read again for the new player: the same loader as a link to a view. */}
+      {pending &&
+        createPortal(
+          <Loader variant={appLoaderVariant} size={120} fullscreen className="bg-bg/80" />,
+          document.body,
+        )}
       {failed && (
         <p role="alert" className="text-small text-danger px-1">
           Could not switch. Try again.
