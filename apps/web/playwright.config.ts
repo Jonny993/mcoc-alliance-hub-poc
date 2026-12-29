@@ -44,7 +44,12 @@ export default defineConfig({
     // starts by itself and its overlay would cover what the tests click.
     storageState: {
       cookies: [],
-      origins: [{ origin: baseURL, localStorage: [{ name: "mcoc-install-asked", value: "1" }, ...seenTours] }],
+      origins: [
+        {
+          origin: baseURL,
+          localStorage: [{ name: "mcoc-install-asked", value: "1" }, ...seenTours],
+        },
+      ],
     },
   },
   // Mobile first: phones are the primary targets, desktop is checked too.
