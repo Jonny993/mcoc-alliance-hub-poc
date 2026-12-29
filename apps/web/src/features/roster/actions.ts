@@ -6,7 +6,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
 import { getAscensionLimits } from "@/features/game/queries";
-import { memberLabel } from "@/features/activity/names";
+import { championLabel, memberLabel } from "@/features/activity/names";
 import { recordChange } from "@/features/activity/record";
 import { db } from "@/lib/db";
 
@@ -138,17 +138,19 @@ export async function removeRosterEntry(
   const parsed = rosterRemoveSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, message: "Nothing to remove." };
   if (!(await canEditRoster(parsed.data.memberId))) return READ_ONLY;
-  await db()
+  // The delete hands back what it removed, so the log can name it.
+  const [removed] = await db()
     .delete(rosterEntries)
     .where(
       and(
         eq(rosterEntries.id, parsed.data.entryId),
         eq(rosterEntries.memberId, parsed.data.memberId),
       ),
-    );
+    )
+    .returning({ championId: rosterEntries.championId, stars: rosterEntries.stars });
   await recordChange(
     "roster",
-    `Removed a champion from the roster of ${await memberLabel(parsed.data.memberId)}`,
+    `Removed ${removed ? await championLabel(removed.championId, removed.stars) : "a champion"} from the roster of ${await memberLabel(parsed.data.memberId)}`,
   );
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
