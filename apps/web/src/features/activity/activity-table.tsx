@@ -67,27 +67,27 @@ function CutText({ children, className }: { children: React.ReactNode; className
   );
 }
 
-/** Room the pager and the page padding need under the table. */
+/** Room the pager and the page padding need under the table (on a phone also the bottom menu). */
 const BELOW_TABLE = 128;
+const BELOW_LIST = 208;
 
 /**
  * Sets `--fit` to the height left between the top of the element and the bottom of the window,
  * so the table plus the pager fit on screen and only the rows scroll.
  */
-function useFitHeight() {
-  const ref = useRef<HTMLDivElement>(null);
+function useFitHeight<T extends HTMLElement>(below: number) {
+  const ref = useRef<T>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const fit = () => {
-      const room =
-        window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - BELOW_TABLE;
+      const room = window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - below;
       el.style.setProperty("--fit", `${Math.max(room, 240)}px`);
     };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, []);
+  }, [below]);
   return ref;
 }
 
@@ -103,7 +103,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 /**
  * The log: one line per entry, the same columns on every row (type, section, who, when, what).
  * The first four columns take what they need, so names are rarely cut; What gets the rest on one
- * line, with an eye when it is cut. Tapping a row opens the whole entry in a dialog. From the tablet up the table fills the window height left
+ * line, with an eye when it is cut. Tapping a row opens the whole entry in a dialog. The log fills the window height left
  * under it and scrolls inside itself when it has more rows, with the header kept in view.
  */
 export function ActivityTable({
@@ -115,10 +115,14 @@ export function ActivityTable({
   showAlliance: boolean;
 }) {
   const [open, setOpen] = useState<LogRow | null>(null);
-  const fitRef = useFitHeight();
+  const listRef = useFitHeight<HTMLUListElement>(BELOW_LIST);
+  const tableRef = useFitHeight<HTMLDivElement>(BELOW_TABLE);
   return (
     <>
-      <ul className="border-line bg-surface rounded-card border md:hidden">
+      <ul
+        ref={listRef}
+        className="border-line bg-surface rounded-card max-h-(--fit) overflow-y-auto border md:hidden"
+      >
         {rows.map((row) => (
           <li key={row.id} className="border-line border-b last:border-b-0">
             <button
@@ -144,7 +148,7 @@ export function ActivityTable({
           </li>
         ))}
       </ul>
-      <div ref={fitRef} className="hidden md:block">
+      <div ref={tableRef} className="hidden md:block">
         <Table containerClassName="max-h-(--fit)">
           <TableHeader>
             <TableRow>
