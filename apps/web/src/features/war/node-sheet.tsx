@@ -381,6 +381,7 @@ export function WarNodeSheet({
                   {canEdit && (
                     <Button
                       size="sm"
+                      className="mt-auto"
                       onClick={() => {
                         setDefenderId(undefined);
                         setDefenderQuery("");
@@ -421,19 +422,29 @@ export function WarNodeSheet({
                       )}
                     </span>
                   ) : (
-                    <span className="text-caption text-fg-muted min-h-8">
-                      {owner
-                        ? `${owner.member.name} · ${owner.entry.stars}★ ${championStats(owner.entry)}`
-                        : "No player yet"}
+                    // Two lines at most, each cut at the edge: the buttons of both sides stay level.
+                    <span className="text-caption text-fg-muted min-h-8 w-full min-w-0">
+                      {owner ? (
+                        <>
+                          <span className="block truncate">{owner.member.name}</span>
+                          <span className="block truncate">
+                            {owner.entry.stars}★ {championStats(owner.entry)}
+                          </span>
+                        </>
+                      ) : (
+                        "No player yet"
+                      )}
                     </span>
                   )}
                   {canEdit && (
-                    <div className="flex items-center gap-1.5">
+                    <div className="mt-auto flex items-center gap-1.5">
                       {selected && (
                         <ActionButton
                           size="sm"
                           action={memberId === undefined ? "add" : "edit"}
                           label={memberId === undefined ? "Pick player" : "Change player"}
+                          // Icon only at every width, as tall as Remove: next to Remove it would not fit the half card.
+                          className="size-8 px-0 max-md:size-8 [&>span]:sr-only"
                           onClick={() => {
                             setChangingPlayer(true);
                             setAttackerQuery(selected.entry.name);
