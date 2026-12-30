@@ -79,7 +79,8 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 /**
  * The log: one line per entry, the same columns on every row (type, section, who, when, what).
  * The first four columns take what they need, so names are rarely cut; What gets the rest on one
- * line, with an eye when it is cut. Tapping a row opens the whole entry in a dialog.
+ * line, with an eye when it is cut. Tapping a row opens the whole entry in a dialog. From the tablet up the table is as tall as 15 rows and
+ * scrolls inside itself when the page has more, with the header kept in view.
  */
 export function ActivityTable({
   rows,
@@ -119,7 +120,7 @@ export function ActivityTable({
         ))}
       </ul>
       <div className="hidden md:block">
-        <Table>
+        <Table containerClassName="max-h-[calc(2.5rem_+_15*(3rem_+_1px))]">
           <TableHeader>
             <TableRow>
               <TableHead>Type</TableHead>
