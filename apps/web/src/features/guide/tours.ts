@@ -365,6 +365,14 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
           side: "top",
         },
         {
+          target: '[data-tour="person-group"]',
+          title: "Players of one person",
+          body: "Somebody who plays more than one player has them together here, one under the other. In the menu of a player, Alt account of… adds another player to the same person. Up to 3.",
+          empty:
+            "Somebody who plays more than one player has them together under a colored bar. None here yet: in the menu of a player, Alt account of… adds another player to the same person. Up to 3.",
+          side: "top",
+        },
+        {
           target: '[aria-label="Waiting to be linked"]',
           title: "People waiting for you",
           body: "Somebody signed in with an invite link or a general one. Link them to their player here.",
@@ -446,6 +454,26 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
           body: "Connect more than one method (Google, Discord, Telegram, LINE) so you can still get in if one fails.",
           side: "bottom",
         },
+        {
+          target: '[aria-label="Playing as"]',
+          title: "Playing as",
+          body: "You play more than one player here. Tap one to switch: the app then opens as that player, and the notifications of all of them keep coming.",
+          empty:
+            "If you play more than one player in the alliance, a list here lets you switch between them, and the notifications of all of them keep coming. You play one.",
+          side: "bottom",
+        },
+        ...(role === "officer"
+          ? [
+              {
+                target: '[data-tour="test-as-player"]',
+                title: "Test as player",
+                body: "For the Admin: Test shows the app with only the rights of the player you play as, to see what a member sees. Back to Admin turns it off.",
+                empty:
+                  "The Admin has a Test as player switch here, to see the app with only the rights of a player. It is not for your account.",
+                side: "bottom",
+              } satisfies TourStep,
+            ]
+          : []),
         {
           target: "#notifications",
           title: "Notifications",

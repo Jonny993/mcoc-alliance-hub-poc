@@ -335,12 +335,20 @@ export const guideTopics: readonly GuideTopic[] = [
         body: "In the Invites tab, create an alliance (general) link. Whoever opens it signs in and then waits under Waiting to be linked until an officer lets them in by linking them to a player. A personal link is different: it is made for one player, and whoever opens it signs in and is in at once, as that player.",
       },
       {
+        title: "A person with more than one player",
+        body: "Somebody may play more than one game account in the same alliance. Link the first player as usual, then open the menu of the other player and choose Alt account of…, then pick the first one: one sign-in now plays both. Only officers and the Admin can do it, an account has up to 3 players in an alliance, and you cannot add a player to your own account. A player with no account is the only one that can be added: one that already has an account cannot be linked to a second one.",
+      },
+      {
+        title: "Players of one person",
+        body: "They sit together under a colored bar, one under the other, with One person and how many players are in this battlegroup. When the person has more players in another battlegroup, the link next to it opens them. A single row says Same person as and the name.",
+      },
+      {
         title: "Roles and battlegroups",
         body: "Open a player to change their battlegroup or make them an officer. Officers manage everything in the alliance except renaming or deleting it, and they cannot remove officers they did not appoint.",
       },
       {
         title: "Unlink or remove",
-        body: "Unlink account takes the account out of the alliance but keeps the player, who needs a new invite to come back. Removing a player keeps their name on past wars and nodes. Only the Admin sees the Disabled tab, where a player can be brought back.",
+        body: "Unlink account takes the account off that player: the player stays and the account goes back to Waiting to be linked. Remove account, in the Invites tab, takes the account out of the alliance and unlinks all its players, and it needs a new invite to come back. Removing a player keeps their name on past wars and nodes. Only the Admin sees the Disabled tab, where a player can be brought back.",
       },
       {
         title: "Copy players to another alliance",
@@ -480,6 +488,15 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         title: "Look and feel",
         body: "Pick a theme: Cosmic Arena, Command Center or Clean Ops, each light or dark.",
+      },
+      {
+        title: "Playing as",
+        body: "If your account plays more than one player in the alliance, Playing as lists them: tap one to switch. On a larger screen tap your name at the bottom of the menu. The notifications of every player keep coming, with the name of the player in the title, and tapping one opens the app as that player.",
+      },
+      {
+        title: "Test as player",
+        from: "admin",
+        body: "The Admin has a Test switch below the name: the app then shows only what the player you play as can do, to see what a member sees. Back to Admin turns it off.",
       },
       {
         title: "Install and notifications",
