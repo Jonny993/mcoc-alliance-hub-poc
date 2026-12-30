@@ -71,7 +71,9 @@ export const getViewer = cache(async (): Promise<Viewer> => {
       role: allianceMembers.role,
     })
     .from(allianceMembers)
-    .where(and(eq(allianceMembers.userId, user.id), isNull(allianceMembers.disabledAt)));
+    .where(and(eq(allianceMembers.userId, user.id), isNull(allianceMembers.disabledAt)))
+    // The player the account has had longest comes first.
+    .orderBy(asc(allianceMembers.linkedAt), asc(allianceMembers.id));
   // Only a real hub admin can ask for this, and it only takes rights away.
   const isAdmin = isHubAdminEmail(user, process.env.HUB_ADMIN_EMAILS);
   const testing =
@@ -229,6 +231,6 @@ export const getMyPlayers = cache(async (): Promise<MyPlayer[]> => {
         isNull(allianceMembers.disabledAt),
       ),
     )
-    .orderBy(asc(allianceMembers.id));
+    .orderBy(asc(allianceMembers.linkedAt), asc(allianceMembers.id));
   return rows.map((row) => ({ ...row, active: row.id === activeId }));
 });

@@ -586,7 +586,14 @@ export function AccountsPanel({
         <AccountItem
           key={account.id}
           account={account}
-          linked={members.find((member) => member.userId === account.userId)}
+          linked={
+            members
+              .filter((member) => member.userId === account.userId)
+              .sort(
+                (a, b) =>
+                  (a.linkedAt?.getTime() ?? 0) - (b.linkedAt?.getTime() ?? 0) || a.id - b.id,
+              )[0]
+          }
           locked={members.some(
             (member) => member.userId === account.userId && lockedIds.includes(member.id),
           )}

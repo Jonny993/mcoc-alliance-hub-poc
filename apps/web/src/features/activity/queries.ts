@@ -40,8 +40,13 @@ export interface Person {
   where: string | null;
 }
 
-/** The name people know: the in-game name when the account is linked to a player, else the account's. */
-const personName = sql<string>`coalesce(min(${allianceMembers.inGameName}), ${users.name})`;
+/**
+ * The name people know: the in-game name when the account is linked to a player, else the
+ * account's. An account with several players is named after the one it has had longest.
+ */
+const personName = sql<string>`coalesce((select o.in_game_name from ${allianceMembers} o
+  where o.user_id = ${users.id} and o.disabled_at is null
+  order by o.linked_at, o.id limit 1), min(${allianceMembers.inGameName}), ${users.name})`;
 
 /** Everybody with an account: who is online now and when each person was last seen. */
 export async function getPeople(): Promise<Person[]> {
@@ -81,7 +86,7 @@ export async function getActivity(
   const rowsQuery = db()
     .select({
       id: activityLog.id,
-      who: sql<string>`coalesce((select m.in_game_name from ${allianceMembers} m where m.id = ${activityLog.memberId}), (select min(${allianceMembers.inGameName}) from ${allianceMembers} where ${allianceMembers.userId} = ${users.id}), ${users.name})`,
+      who: sql<string>`coalesce((select m.in_game_name from ${allianceMembers} m where m.id = ${activityLog.memberId}), (select o.in_game_name from ${allianceMembers} o where o.user_id = ${users.id} order by (o.disabled_at is not null), o.linked_at, o.id limit 1), ${users.name})`,
       userId: users.id,
       kind: activityLog.kind,
       device: activityLog.device,

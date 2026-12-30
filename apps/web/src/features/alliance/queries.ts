@@ -163,10 +163,10 @@ export async function getDisabledMembers(allianceId: number): Promise<DisabledMe
       // People are known by their in-game name, the sign-in provider's only when there is none.
       disabledByName: sql<string | null>`coalesce((select o.in_game_name from ${allianceMembers} o
         where o.alliance_id = ${allianceId} and o.user_id = ${allianceMembers.disabledBy}
-        order by (o.role = 'officer') desc, o.id limit 1), ${remover.name})`,
+        order by o.linked_at, o.id limit 1), ${remover.name})`,
       accountName: sql<string | null>`coalesce((select o.in_game_name from ${allianceMembers} o
         where o.alliance_id = ${allianceMembers.allianceId} and o.user_id = ${allianceMembers.userId}
-          and o.disabled_at is null order by o.id limit 1), ${users.name})`,
+          and o.disabled_at is null order by o.linked_at, o.id limit 1), ${users.name})`,
       rosterSize: sql<number>`(select count(*)::int from ${rosterEntries}
         where ${rosterEntries.memberId} = ${allianceMembers.id})`,
     })

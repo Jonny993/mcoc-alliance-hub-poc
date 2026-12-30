@@ -288,6 +288,13 @@
       "when": 1798579284278,
       "tag": "0041_multi_player_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798642741302,
+      "tag": "0042_player_linked_at",
+      "breakpoints": true
     }
   ]
 }
