@@ -3,6 +3,7 @@ import "server-only";
 import {
   allianceInvites,
   allianceMembers,
+  MAX_PLAYERS_PER_ACCOUNT,
   MEMBERS_PER_BATTLEGROUP,
   seasonDefenders,
   seasons,
@@ -55,6 +56,10 @@ export async function reenableMember(input: {
   const hasRoom: SQL = sql`(select count(*) from ${allianceMembers} o
     where o.alliance_id = m.alliance_id and o.battlegroup = ${battlegroup}
       and o.disabled_at is null) < ${MEMBERS_PER_BATTLEGROUP}`;
+  // An account plays at most MAX_PLAYERS_PER_ACCOUNT players of an alliance, removed ones apart.
+  const accountHasRoom: SQL = sql`(m.user_id is null or (select count(*) from ${allianceMembers} a
+    where a.alliance_id = m.alliance_id and a.user_id = m.user_id and a.disabled_at is null)
+    < ${MAX_PLAYERS_PER_ACCOUNT})`;
   const result = await db().execute(sql`
     with target as (
       select id, alliance_id from ${allianceMembers}
@@ -71,7 +76,7 @@ export async function reenableMember(input: {
     set disabled_at = null, disabled_by = null, role = 'member', officer_appointed_by = null,
         battlegroup = ${battlegroup}::smallint, updated_at = now()
     from target t
-    where m.id = t.id
+    where m.id = t.id and ${accountHasRoom}
       and ${swapWith === null ? hasRoom : sql`exists (select 1 from gone)`}
     returning m.id
   `);

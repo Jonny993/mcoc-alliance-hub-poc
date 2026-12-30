@@ -13,7 +13,7 @@ import {
   wars,
   type ReminderHours,
 } from "@mcoc/db/schema";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { getAccess, getMyAlliances, getViewer, type Viewer } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
@@ -203,7 +203,8 @@ export async function getAlertAlliances(userId: string) {
         battlegroup: allianceMembers.battlegroup,
       })
       .from(allianceMembers)
-      .where(and(eq(allianceMembers.userId, userId), isNull(allianceMembers.disabledAt))),
+      .where(and(eq(allianceMembers.userId, userId), isNull(allianceMembers.disabledAt)))
+      .orderBy(asc(allianceMembers.linkedAt), asc(allianceMembers.id)),
     getMutedAlliances(userId),
   ]);
   return mine.map((alliance) => {
