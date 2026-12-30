@@ -280,9 +280,13 @@ export function NodeSheet({
                   );
                 }}
                 row={({ champion, owner }) => ({
-                  // The player's own name on the champion's portrait.
+                  // The player's name; the portrait is already on the header above.
                   champion: { ...owner.entry, name: owner.member.name },
-                  detail: `${owner.entry.stars}★ ${championStats(owner.entry)}`,
+                  hideAvatar: true,
+                  // A player who is full shows the name and the count only.
+                  detail: owner.full
+                    ? undefined
+                    : `${owner.entry.stars}★ ${championStats(owner.entry)}`,
                   trailing: `${counts.get(owner.member.id) ?? 0}/${DEFENDERS_PER_MEMBER} placed`,
                   danger: elsewhere.has(champion.championId),
                 })}

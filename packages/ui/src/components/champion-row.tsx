@@ -17,6 +17,8 @@ export interface ChampionRowContent {
   subdetail?: ReactNode;
   /** A last column of fixed width, so it lines up from row to row (for example "2/5 placed"). */
   trailing?: ReactNode;
+  /** No portrait: for rows under a header that already shows the champion. */
+  hideAvatar?: boolean;
 }
 
 /** Width of the `trailing` column, shared by rows and headers so they line up. */
@@ -31,6 +33,7 @@ export function ChampionRow({
   detail,
   subdetail,
   trailing,
+  hideAvatar = false,
   className,
   ...props
 }: ChampionRowContent & Omit<ComponentProps<"button">, "children">) {
@@ -44,12 +47,14 @@ export function ChampionRow({
       )}
       {...props}
     >
-      <GlobalAvatar
-        champion={champion}
-        globalIcon={globalIcon}
-        danger={danger}
-        className="size-9"
-      />
+      {!hideAvatar && (
+        <GlobalAvatar
+          champion={champion}
+          globalIcon={globalIcon}
+          danger={danger}
+          className="size-9"
+        />
+      )}
       <span className="min-w-0 flex-1">
         <span className="block truncate">{champion.name}</span>
         {note}
@@ -92,7 +97,7 @@ export function ChampionRowHeader({
         className="size-9"
       />
       <span className="min-w-0 flex-1">
-        <span className="text-body-strong block truncate">{champion.name}</span>
+        <span className="text-body-strong block break-words">{champion.name}</span>
         {note}
       </span>
       {detail !== undefined && (
