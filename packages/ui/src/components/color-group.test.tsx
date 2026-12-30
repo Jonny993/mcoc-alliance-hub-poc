@@ -23,4 +23,15 @@ describe("ColorGroup", () => {
     await userEvent.click(screen.getByRole("button", { name: /One person/ }));
     expect(screen.getByText("First")).toBeDefined();
   });
+
+  it("keeps a note, such as a link, beside the label", () => {
+    render(
+      <ul>
+        <ColorGroup color="red" label="One person" note={<a href="#x">+1 elsewhere</a>}>
+          <li>First</li>
+        </ColorGroup>
+      </ul>,
+    );
+    expect(screen.getByRole("link", { name: "+1 elsewhere" })).toBeDefined();
+  });
 });

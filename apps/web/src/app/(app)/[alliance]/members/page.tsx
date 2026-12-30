@@ -253,11 +253,27 @@ export default async function MembersPage({
                     : [];
                   if (together.length < 2) return rowFor(member);
                   together.forEach((other) => rendered.add(other.id));
+                  // The same person's other players, in another battlegroup: one link to the first.
+                  const elsewhere = playersOf(member.userId!).filter(
+                    (other) => other.battlegroup !== battlegroup,
+                  );
+                  const [first] = elsewhere;
+                  const groups = [...new Set(elsewhere.map((other) => `BG${other.battlegroup}`))];
                   return (
                     <ColorGroup
                       key={`person-${member.userId}`}
                       color={personColor(member.userId!)}
-                      label={`One person · ${together.length} players`}
+                      label={`One person · ${together.length} players here`}
+                      note={
+                        first && (
+                          <Link
+                            href={`${path}?bg=${first.battlegroup}#member-${first.id}` as Route}
+                            className="text-accent-ink font-medium whitespace-nowrap"
+                          >
+                            +{elsewhere.length} in {groups.join(", ")} ›
+                          </Link>
+                        )
+                      }
                     >
                       {together.map((other) => rowFor(other, true))}
                     </ColorGroup>

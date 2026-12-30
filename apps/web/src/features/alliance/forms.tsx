@@ -283,16 +283,16 @@ export function MemberRow({
             )}
           >
             {member.userId ? "Linked" : "Not linked"}
-            {siblings[0] && (
+            {siblings[0] && !inBlock && (
               <Link
                 href={
                   `${path ?? ""}?bg=${siblings[0].battlegroup}#member-${siblings[0].id}` as Route
                 }
                 className="text-fg-muted hover:text-accent-ink ml-2 font-normal"
               >
-                = {siblings[0].name}
-                {siblings.length > 1 ? ` +${siblings.length - 1}` : ""} · BG
-                {siblings[0].battlegroup} ›
+                Same person as {siblings[0].name}
+                {siblings.length > 1 ? ` +${siblings.length - 1}` : ""} (BG
+                {siblings[0].battlegroup}) ›
               </Link>
             )}
           </p>
