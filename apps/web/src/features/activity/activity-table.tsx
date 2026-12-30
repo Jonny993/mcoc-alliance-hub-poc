@@ -67,27 +67,34 @@ function CutText({ children, className }: { children: React.ReactNode; className
   );
 }
 
-/** Room the pager and the page padding need under the table (on a phone also the bottom menu). */
-const BELOW_TABLE = 128;
+/**
+ * Room the pager needs under the log: its height, the gap above it and the same 1rem from the
+ * bottom of the window as the account card in the side menu. On a phone there is the bottom menu
+ * and the page padding as well.
+ */
+const BELOW_TABLE = 98;
 const BELOW_LIST = 208;
+/** Never shorter than this: six rows of the phone list, a few rows of the table. */
+const MIN_LIST = 404;
+const MIN_TABLE = 240;
 
 /**
  * Sets `--fit` to the height left between the top of the element and the bottom of the window,
- * so the table plus the pager fit on screen and only the rows scroll.
+ * so the log plus the pager fit on screen and only the rows scroll.
  */
-function useFitHeight<T extends HTMLElement>(below: number) {
+function useFitHeight<T extends HTMLElement>(below: number, min: number) {
   const ref = useRef<T>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const fit = () => {
       const room = window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - below;
-      el.style.setProperty("--fit", `${Math.max(room, 240)}px`);
+      el.style.setProperty("--fit", `${Math.max(room, min)}px`);
     };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, [below]);
+  }, [below, min]);
   return ref;
 }
 
@@ -115,8 +122,8 @@ export function ActivityTable({
   showAlliance: boolean;
 }) {
   const [open, setOpen] = useState<LogRow | null>(null);
-  const listRef = useFitHeight<HTMLUListElement>(BELOW_LIST);
-  const tableRef = useFitHeight<HTMLDivElement>(BELOW_TABLE);
+  const listRef = useFitHeight<HTMLUListElement>(BELOW_LIST, MIN_LIST);
+  const tableRef = useFitHeight<HTMLDivElement>(BELOW_TABLE, MIN_TABLE);
   return (
     <>
       <ul
