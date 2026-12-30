@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { ChampionRowHeader } from "./champion-row";
 import { ChampionSearch } from "./champion-search";
 
 function Search({ onEnterText }: { onEnterText: (text: string) => boolean }) {
@@ -83,5 +84,52 @@ describe("ChampionSearch groups and disabled results", () => {
     expect(onPick).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("option", { name: /Ana/ }));
     expect(onPick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ChampionSearch with a tappable header", () => {
+  it("lists a group without rows and lets its header be chosen on its own", async () => {
+    const onHeader = vi.fn();
+    const onPick = vi.fn();
+    function Grouped() {
+      const [query, setQuery] = useState("");
+      const results = [
+        { champion: "Hulk", player: undefined },
+        { champion: "Storm", player: "Ana" },
+      ];
+      const champion = (name: string) => ({
+        name,
+        championClass: "tech" as const,
+        portraitUrl: "",
+        imageUrl: null,
+      });
+      return (
+        <ChampionSearch<(typeof results)[number]>
+          label="Search"
+          placeholder="Search"
+          listLabel="Results"
+          query={query}
+          onQueryChange={setQuery}
+          results={results}
+          resultKey={(r) => r.champion}
+          groupHeader={(r) => (
+            <ChampionRowHeader
+              champion={champion(r.champion)}
+              onClick={() => onHeader(r.champion)}
+            />
+          )}
+          row={(r) => (r.player ? { champion: champion(r.player) } : undefined)}
+          onPick={onPick}
+          empty="Nothing"
+        />
+      );
+    }
+    render(<Grouped />);
+    await userEvent.type(screen.getByRole("combobox"), "a");
+    // Only the player has a row; the champion nobody can bring has just its header.
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: /Hulk/ }));
+    expect(onHeader).toHaveBeenCalledWith("Hulk");
+    expect(onPick).not.toHaveBeenCalled();
   });
 });
