@@ -6,7 +6,8 @@ import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import { GlobalAvatar } from "@mcoc/ui/champion-avatar";
 import { ChampionSearch } from "@mcoc/ui/champion-search";
-import { NativeSelect } from "@mcoc/ui/input";
+import { ChampionRowHeader } from "@mcoc/ui/champion-row";
+import { DEFENDERS_PER_MEMBER } from "@mcoc/db/schema";
 import { Panel, PanelBody, PanelFooter, PanelHeader } from "@mcoc/ui/panel";
 import { Save, Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
@@ -33,6 +34,23 @@ import {
 interface Owner {
   member: DefenseMember;
   entry: OwnedChampion;
+  /** Already has five defenders (and not on this node): listed, never chosen. */
+  full: boolean;
+}
+
+/** One line of the search: a player who owns the champion, under the champion's group. */
+interface Result {
+  champion: OwnedChampion;
+  owner: Owner;
+  /** Players who own the champion, full ones included. */
+  total: number;
+}
+
+/** Champions listed at once in the search: each brings a line per owner. */
+const MAX_CHAMPIONS = 8;
+
+function outranks(a: OwnedChampion, b: OwnedChampion): boolean {
+  return a.stars > b.stars || (a.stars === b.stars && a.rank > b.rank);
 }
 
 /**
@@ -78,14 +96,15 @@ export function NodeSheet({
   const [pending, startTransition] = useTransition();
 
   /**
-   * Every champion any member of the battlegroup could take on this node, once each (at the best
-   * rarity anyone owns it), with the members who could play it. Members who already have five
-   * defenders (and do not hold this node) and champions a member already has elsewhere are left out.
+   * Every champion any member of the battlegroup owns, once each (at the best rarity anyone owns
+   * it), with all its owners: those with room first, then those who already have five defenders.
+   * Each owner is ordered by rank, then ascension. A champion a member already has elsewhere on
+   * defense is left out for that member.
    */
   const champions = useMemo(() => {
     const byChampion = new Map<number, { entry: OwnedChampion; owners: Owner[] }>();
     for (const m of members) {
-      if (memberIsFull(counts.get(m.id) ?? 0, current?.memberId === m.id)) continue;
+      const full = memberIsFull(counts.get(m.id) ?? 0, current?.memberId === m.id);
       const own = pickableChampions(
         m.roster,
         placedChampionIdsOf(defenders, m.id, node),
@@ -93,16 +112,23 @@ export function NodeSheet({
       );
       for (const entry of own) {
         const found = byChampion.get(entry.championId);
-        if (!found) byChampion.set(entry.championId, { entry, owners: [{ member: m, entry }] });
+        if (!found)
+          byChampion.set(entry.championId, { entry, owners: [{ member: m, entry, full }] });
         else {
-          found.owners.push({ member: m, entry });
-          if (
-            entry.stars > found.entry.stars ||
-            (entry.stars === found.entry.stars && entry.rank > found.entry.rank)
-          )
-            found.entry = entry;
+          found.owners.push({ member: m, entry, full });
+          if (outranks(entry, found.entry)) found.entry = entry;
         }
       }
+    }
+    for (const group of byChampion.values()) {
+      group.owners.sort(
+        (x, y) =>
+          Number(x.full) - Number(y.full) ||
+          y.entry.stars - x.entry.stars ||
+          y.entry.rank - x.entry.rank ||
+          y.entry.ascension - x.entry.ascension ||
+          x.member.name.localeCompare(y.member.name, "en"),
+      );
     }
     return [...byChampion.values()].sort(
       (x, y) =>
@@ -113,12 +139,20 @@ export function NodeSheet({
   }, [members, counts, defenders, node, current]);
   // The list only shows once a search is typed, plus the champion already chosen.
   const searching = query.trim() !== "";
-  const options = useMemo(
-    () => (searching ? searchByName(champions, query, ({ entry }) => entry.name) : []),
+  const options = useMemo<Result[]>(
+    () =>
+      searching
+        ? searchByName(champions, query, ({ entry }) => entry.name)
+            // A short query matches hundreds of champions: show the best few, one group each.
+            .slice(0, MAX_CHAMPIONS)
+            .flatMap(({ entry, owners }) =>
+              owners.map((owner) => ({ champion: entry, owner, total: owners.length })),
+            )
+        : [],
     [champions, query, searching],
   );
   const selected = champions.find(({ entry }) => entry.championId === championId);
-  const owner = selected?.owners.find((o) => o.member.id === memberId);
+  const owner = selected?.owners.find((o) => o.member.id === memberId && !o.full);
   const member = owner?.member;
   const choice = owner
     ? { championId: owner.entry.championId, stars: owner.entry.stars }
@@ -221,43 +255,46 @@ export function NodeSheet({
                 query={query}
                 onQueryChange={setQuery}
                 results={options}
-                resultKey={({ entry }) => entry.championId}
-                row={({ entry, owners }) => {
-                  const duplicateNode = elsewhere.get(entry.championId);
-                  const icon = iconFor(entry);
-                  return {
-                    champion: entry,
-                    globalIcon: icon,
-                    danger: duplicateNode !== undefined,
-                    note: (
-                      <>
-                        {icon !== undefined && (
-                          <span className="text-accent-ink text-caption flex items-center gap-1">
-                            <GlobalMark src={icon} className="size-4" /> Gets the global
-                          </span>
-                        )}
-                        {duplicateNode !== undefined && (
-                          <span className="text-danger text-caption block">
-                            Duplicate: on node {duplicateNode}
-                          </span>
-                        )}
-                      </>
-                    ),
-                    detail: `${entry.stars}★ ${championStats(entry)}`,
-                    subdetail: `${owners.length} ${owners.length === 1 ? "player" : "players"}`,
-                  };
-                }}
-                onPick={({ entry, owners }) => {
-                  setChampionId(entry.championId);
-                  // Auto-select only when one player can place it (or it is the node's own
-                  // champion); with several owners the player stays to be chosen.
-                  setMemberId(
-                    owners.length === 1
-                      ? owners[0]!.member.id
-                      : entry.championId === current?.championId
-                        ? current.memberId
-                        : undefined,
+                resultKey={({ champion, owner }) => `${champion.championId}:${owner.member.id}`}
+                isDisabled={({ owner }) => owner.full}
+                groupHeader={({ champion, total }, previous) => {
+                  if (previous?.champion.championId === champion.championId) return undefined;
+                  const duplicateNode = elsewhere.get(champion.championId);
+                  const icon = iconFor(champion);
+                  return (
+                    <ChampionRowHeader
+                      champion={champion}
+                      globalIcon={icon}
+                      danger={duplicateNode !== undefined}
+                      note={
+                        <>
+                          {icon !== undefined && (
+                            <span className="text-accent-ink text-caption flex items-center gap-1">
+                              <GlobalMark src={icon} className="size-4" /> Gets the global
+                            </span>
+                          )}
+                          {duplicateNode !== undefined && (
+                            <span className="text-danger text-caption block">
+                              Duplicate: on node {duplicateNode}
+                            </span>
+                          )}
+                        </>
+                      }
+                      trailing={`${total} ${total === 1 ? "player" : "players"}`}
+                    />
                   );
+                }}
+                row={({ champion, owner }) => ({
+                  // The player's name; the portrait is already on the header above.
+                  champion: { ...owner.entry, name: owner.member.name },
+                  hideAvatar: true,
+                  detail: `${owner.entry.stars}★ ${championStats(owner.entry)}`,
+                  trailing: `${counts.get(owner.member.id) ?? 0}/${DEFENDERS_PER_MEMBER} placed`,
+                  danger: elsewhere.has(champion.championId),
+                })}
+                onPick={({ champion, owner }) => {
+                  setChampionId(champion.championId);
+                  setMemberId(owner.member.id);
                 }}
                 empty={
                   champions.length === 0
@@ -268,31 +305,11 @@ export function NodeSheet({
                   selected && (
                     <p className="text-small text-fg-muted">
                       Selected: <span className="text-fg font-semibold">{selected.entry.name}</span>
+                      {member && <> · {member.name}</>}
                     </p>
                   )
                 }
               />
-
-              {selected && (
-                <label className="text-small text-fg-muted flex flex-col gap-1">
-                  Player for {selected.entry.name}
-                  <NativeSelect
-                    value={memberId ?? ""}
-                    onChange={(event) => setMemberId(Number(event.target.value))}
-                  >
-                    {memberId === undefined && (
-                      <option value="" disabled>
-                        Choose a player
-                      </option>
-                    )}
-                    {selected.owners.map(({ member: m, entry }) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name} · {entry.stars}★ {championStats(entry)} · {counts.get(m.id) ?? 0}/5
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </label>
-              )}
             </div>
           )}
 

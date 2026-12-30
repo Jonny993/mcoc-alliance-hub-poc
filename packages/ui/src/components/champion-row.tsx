@@ -15,7 +15,14 @@ export interface ChampionRowContent {
   detail?: ReactNode;
   /** Second line on the right, for example "3 players". */
   subdetail?: ReactNode;
+  /** A last column of fixed width, so it lines up from row to row (for example "2/5 placed"). */
+  trailing?: ReactNode;
+  /** No portrait: for rows under a header that already shows the champion. */
+  hideAvatar?: boolean;
 }
+
+/** Width of the `trailing` column, shared by rows and headers so they line up. */
+const TRAILING = "w-20 shrink-0 text-center";
 
 /** A champion you can tap in a list: portrait, name and its details. */
 export function ChampionRow({
@@ -25,6 +32,8 @@ export function ChampionRow({
   note,
   detail,
   subdetail,
+  trailing,
+  hideAvatar = false,
   className,
   ...props
 }: ChampionRowContent & Omit<ComponentProps<"button">, "children">) {
@@ -38,12 +47,14 @@ export function ChampionRow({
       )}
       {...props}
     >
-      <GlobalAvatar
-        champion={champion}
-        globalIcon={globalIcon}
-        danger={danger}
-        className="size-9"
-      />
+      {!hideAvatar && (
+        <GlobalAvatar
+          champion={champion}
+          globalIcon={globalIcon}
+          danger={danger}
+          className="size-9"
+        />
+      )}
       <span className="min-w-0 flex-1">
         <span className="block truncate">{champion.name}</span>
         {note}
@@ -54,6 +65,47 @@ export function ChampionRow({
           {subdetail !== undefined && <span className="block">{subdetail}</span>}
         </span>
       )}
+      {trailing !== undefined && (
+        <span className={cn(TRAILING, "text-caption text-fg-muted")}>{trailing}</span>
+      )}
     </button>
+  );
+}
+
+/**
+ * The champion line above its rows in a list (for example the players who own it): same columns as
+ * {@link ChampionRow}, but plain text, not tappable.
+ */
+export function ChampionRowHeader({
+  champion,
+  danger = false,
+  globalIcon,
+  note,
+  detail,
+  trailing,
+  className,
+}: Omit<ChampionRowContent, "subdetail"> & { className?: string }) {
+  return (
+    <div
+      data-slot="champion-row-header"
+      className={cn("text-body flex min-h-12 w-full items-center gap-3 px-2 py-1", className)}
+    >
+      <GlobalAvatar
+        champion={champion}
+        globalIcon={globalIcon}
+        danger={danger}
+        className="size-9"
+      />
+      <span className="min-w-0 flex-1">
+        <span className="text-body-strong block break-words">{champion.name}</span>
+        {note}
+      </span>
+      {detail !== undefined && (
+        <span className="text-caption text-fg-muted shrink-0 text-right">{detail}</span>
+      )}
+      {trailing !== undefined && (
+        <span className={cn(TRAILING, "text-caption text-fg-muted")}>{trailing}</span>
+      )}
+    </div>
   );
 }
