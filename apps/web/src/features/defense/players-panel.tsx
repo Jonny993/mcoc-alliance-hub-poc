@@ -47,6 +47,8 @@ export function PlayersPanel({
                 member={member}
                 ticked={new Set(placed.map((d) => d.championId))}
                 tickNote="On defense"
+                // Every rank at first: a placed champion may be of a lower rank than R5.
+                preselectRank={false}
                 counter={
                   <span
                     className={cn(
@@ -102,9 +104,10 @@ export function MemberCard({
   const [choice, setChoice] = useState<number | "all" | undefined>();
   /** Large rosters render a first page only: thousands of portraits at once freeze a phone. */
   const [limit, setLimit] = useState(CARD_PAGE);
-  // Only 7★ champions defend in practice, so the ranks below count them alone.
+  // Only 7★ champions of rank 4 and 5 defend in practice, so the ranks below count them alone;
+  // a champion already placed is always listed, whatever its rarity or rank.
   const strong = pickableChampions(member.roster, hidden).filter(
-    (e) => e.stars === 7 && e.rank >= 4,
+    (e) => (e.stars === 7 && e.rank >= 4) || ticked.has(e.championId),
   );
   const ofClass =
     onlyClass === undefined ? strong : strong.filter((e) => e.championClass === onlyClass);
