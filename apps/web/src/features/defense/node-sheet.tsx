@@ -46,6 +46,9 @@ interface Result {
   total: number;
 }
 
+/** Champions listed at once in the search: each brings a line per owner. */
+const MAX_CHAMPIONS = 8;
+
 function outranks(a: OwnedChampion, b: OwnedChampion): boolean {
   return a.stars > b.stars || (a.stars === b.stars && a.rank > b.rank);
 }
@@ -139,9 +142,12 @@ export function NodeSheet({
   const options = useMemo<Result[]>(
     () =>
       searching
-        ? searchByName(champions, query, ({ entry }) => entry.name).flatMap(({ entry, owners }) =>
-            owners.map((owner) => ({ champion: entry, owner, total: owners.length })),
-          )
+        ? searchByName(champions, query, ({ entry }) => entry.name)
+            // A short query matches hundreds of champions: show the best few, one group each.
+            .slice(0, MAX_CHAMPIONS)
+            .flatMap(({ entry, owners }) =>
+              owners.map((owner) => ({ champion: entry, owner, total: owners.length })),
+            )
         : [],
     [champions, query, searching],
   );
@@ -274,7 +280,6 @@ export function NodeSheet({
                           )}
                         </>
                       }
-                      detail={`${champion.stars}★ ${championStats(champion)}`}
                       trailing={`${total} ${total === 1 ? "player" : "players"}`}
                     />
                   );
@@ -283,10 +288,7 @@ export function NodeSheet({
                   // The player's name; the portrait is already on the header above.
                   champion: { ...owner.entry, name: owner.member.name },
                   hideAvatar: true,
-                  // A player who is full shows the name and the count only.
-                  detail: owner.full
-                    ? undefined
-                    : `${owner.entry.stars}★ ${championStats(owner.entry)}`,
+                  detail: `${owner.entry.stars}★ ${championStats(owner.entry)}`,
                   trailing: `${counts.get(owner.member.id) ?? 0}/${DEFENDERS_PER_MEMBER} placed`,
                   danger: elsewhere.has(champion.championId),
                 })}

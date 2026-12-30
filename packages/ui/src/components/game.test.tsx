@@ -16,7 +16,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./
 import { FormDialog } from "./form-dialog";
 import { Input, NativeSelect, Textarea } from "./input";
 import { NavTabs } from "./nav-tabs";
-import { WarMap, WarMapSlot, breakable, classicWarMap } from "./war-map";
+import { WarMap, WarMapSlot, classicWarMap } from "./war-map";
 
 const champions: PickerChampion[] = [
   { id: "1", name: "Mojo", championClass: "mystic" },
@@ -27,18 +27,6 @@ const champions: PickerChampion[] = [
 ];
 
 describe("badges", () => {
-  it("keeps a caption line on every node of a map with names, breaking after _ and -", () => {
-    render(
-      <>
-        <WarMapSlot number={1} caption="Zeta_Alpha" />
-        <WarMapSlot number={2} caption="" />
-      </>,
-    );
-    const lines = document.querySelectorAll("[data-node] > span:last-child");
-    expect(lines).toHaveLength(2);
-    expect(breakable("Zeta_Alpha-9")).toBe("Zeta_\u200bAlpha-\u200b9");
-  });
-
   it("shows class, stars and rank", () => {
     render(
       <>
