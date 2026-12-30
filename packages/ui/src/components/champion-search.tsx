@@ -19,7 +19,8 @@ export interface ChampionSearchProps<T> {
   /** What matches `query`, best first. The caller filters: rules differ from list to list. */
   results: readonly T[];
   resultKey: (result: T) => string | number;
-  row: (result: T) => ChampionRowContent;
+  /** The row of a result; `undefined` lists only its group header (a champion nobody can bring). */
+  row: (result: T) => ChampionRowContent | undefined;
   /**
    * Shown above a result when it starts a group (for example the champion over the players who own
    * it): return `undefined` for results that continue the previous group.
@@ -39,6 +40,8 @@ export interface ChampionSearchProps<T> {
   /** Shown under the field while nothing is typed, for example recent picks. */
   idle?: ReactNode;
   autoFocus?: boolean;
+  /** With `autoFocus`, select the text already in the field: typing replaces it. */
+  selectText?: boolean;
   /** Keep the field focused (and the phone keyboard open) after a pick, to choose one more. */
   keepFocus?: boolean;
   disabled?: boolean;
@@ -68,6 +71,7 @@ export function ChampionSearch<T>({
   empty,
   idle,
   autoFocus = false,
+  selectText = false,
   keepFocus = false,
   disabled = false,
   busy = false,
@@ -98,7 +102,10 @@ export function ChampionSearch<T>({
 
   // Not the `autoFocus` attribute: the browser's own focus makes iOS move the panel.
   useLayoutEffect(() => {
-    if (autoFocus && input.current) focusField(input.current);
+    if (autoFocus && input.current) {
+      focusField(input.current);
+      if (selectText) input.current.select();
+    }
     // Only when the search appears.
   }, []);
 
@@ -146,28 +153,31 @@ export function ChampionSearch<T>({
         <ul id={listId} role="listbox" aria-label={listLabel} className="flex flex-col">
           {shown.map((result, index) => {
             const header = groupHeader?.(result, shown[index - 1]);
+            const content = row(result);
             const unavailable = isDisabled?.(result) ?? false;
             return (
               <li key={resultKey(result)} role="presentation">
                 {header}
-                <ChampionRow
-                  {...row(result)}
-                  role="option"
-                  id={keys.optionId(index)}
-                  aria-selected={index === keys.active}
-                  aria-disabled={unavailable || undefined}
-                  tabIndex={-1}
-                  disabled={disabled || busy}
-                  // Clear of the field above when the arrow keys scroll back up.
-                  className={cn(
-                    "scroll-mt-14",
-                    unavailable &&
-                      "border-line cursor-default border border-dashed bg-transparent opacity-50 hover:bg-transparent",
-                  )}
-                  // The field keeps the focus while a result is tapped: no keyboard flicker.
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => pick(result)}
-                />
+                {content && (
+                  <ChampionRow
+                    {...content}
+                    role="option"
+                    id={keys.optionId(index)}
+                    aria-selected={index === keys.active}
+                    aria-disabled={unavailable || undefined}
+                    tabIndex={-1}
+                    disabled={disabled || busy}
+                    // Clear of the field above when the arrow keys scroll back up.
+                    className={cn(
+                      "scroll-mt-14",
+                      unavailable &&
+                        "border-line cursor-default border border-dashed bg-transparent opacity-50 hover:bg-transparent",
+                    )}
+                    // The field keeps the focus while a result is tapped: no keyboard flicker.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => pick(result)}
+                  />
+                )}
               </li>
             );
           })}

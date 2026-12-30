@@ -74,7 +74,8 @@ export function ChampionRow({
 
 /**
  * The champion line above its rows in a list (for example the players who own it): same columns as
- * {@link ChampionRow}, but plain text, not tappable.
+ * {@link ChampionRow}, plain text and not tappable, unless `onClick` is given (the champion can be
+ * chosen on its own, for example without a player).
  */
 export function ChampionRowHeader({
   champion,
@@ -83,13 +84,11 @@ export function ChampionRowHeader({
   note,
   detail,
   trailing,
+  onClick,
   className,
-}: Omit<ChampionRowContent, "subdetail"> & { className?: string }) {
-  return (
-    <div
-      data-slot="champion-row-header"
-      className={cn("text-body flex min-h-12 w-full items-center gap-3 px-2 py-1", className)}
-    >
+}: Omit<ChampionRowContent, "subdetail"> & { onClick?: () => void; className?: string }) {
+  const content = (
+    <>
       <GlobalAvatar
         champion={champion}
         globalIcon={globalIcon}
@@ -106,6 +105,30 @@ export function ChampionRowHeader({
       {trailing !== undefined && (
         <span className={cn(TRAILING, "text-caption text-fg-muted")}>{trailing}</span>
       )}
+    </>
+  );
+  const base = "text-body flex min-h-12 w-full items-center gap-3 px-2 py-1";
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        data-slot="champion-row-header"
+        className={cn(
+          base,
+          "border-line hover:bg-surface-2 cursor-pointer rounded-md border text-left",
+          className,
+        )}
+        // The search field keeps the focus while the header is tapped: no keyboard flicker.
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={onClick}
+      >
+        {content}
+      </button>
+    );
+  }
+  return (
+    <div data-slot="champion-row-header" className={cn(base, className)}>
+      {content}
     </div>
   );
 }
