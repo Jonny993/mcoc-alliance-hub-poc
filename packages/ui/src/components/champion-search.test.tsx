@@ -133,3 +133,27 @@ describe("ChampionSearch with a tappable header", () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 });
+
+describe("ChampionSearch selectText", () => {
+  it("selects the text it opens with, so typing replaces it", async () => {
+    render(
+      <ChampionSearch<string>
+        label="Search"
+        placeholder="Search"
+        listLabel="Results"
+        query="Silk"
+        onQueryChange={() => undefined}
+        results={[]}
+        resultKey={(name) => name}
+        row={() => undefined}
+        onPick={() => undefined}
+        empty="Nothing"
+        autoFocus
+        selectText
+      />,
+    );
+    const field = screen.getByRole("combobox") as HTMLInputElement;
+    expect(field).toHaveFocus();
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 4]);
+  });
+});

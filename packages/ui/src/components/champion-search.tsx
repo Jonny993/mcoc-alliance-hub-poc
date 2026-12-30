@@ -40,6 +40,8 @@ export interface ChampionSearchProps<T> {
   /** Shown under the field while nothing is typed, for example recent picks. */
   idle?: ReactNode;
   autoFocus?: boolean;
+  /** With `autoFocus`, select the text already in the field: typing replaces it. */
+  selectText?: boolean;
   /** Keep the field focused (and the phone keyboard open) after a pick, to choose one more. */
   keepFocus?: boolean;
   disabled?: boolean;
@@ -69,6 +71,7 @@ export function ChampionSearch<T>({
   empty,
   idle,
   autoFocus = false,
+  selectText = false,
   keepFocus = false,
   disabled = false,
   busy = false,
@@ -99,7 +102,10 @@ export function ChampionSearch<T>({
 
   // Not the `autoFocus` attribute: the browser's own focus makes iOS move the panel.
   useLayoutEffect(() => {
-    if (autoFocus && input.current) focusField(input.current);
+    if (autoFocus && input.current) {
+      focusField(input.current);
+      if (selectText) input.current.select();
+    }
     // Only when the search appears.
   }, []);
 

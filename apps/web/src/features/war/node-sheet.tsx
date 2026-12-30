@@ -541,6 +541,7 @@ export function WarNodeSheet({
                   placeholder="Search the champion to attack with"
                   listLabel="Attackers"
                   autoFocus={changingPlayer}
+                  selectText
                   query={attackerQuery}
                   onQueryChange={(value) => {
                     setAttackerQuery(value);
