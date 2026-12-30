@@ -45,3 +45,43 @@ describe("ChampionSearch and Enter", () => {
     expect(submit).not.toHaveBeenCalled();
   });
 });
+
+describe("ChampionSearch groups and disabled results", () => {
+  it("shows a header per group and does not pick a disabled result", async () => {
+    const onPick = vi.fn();
+    function Grouped() {
+      const [query, setQuery] = useState("");
+      const results = [
+        { champion: "Hulk", player: "Ana", full: false },
+        { champion: "Hulk", player: "Bob", full: true },
+      ];
+      return (
+        <ChampionSearch<(typeof results)[number]>
+          label="Search"
+          placeholder="Search"
+          listLabel="Results"
+          query={query}
+          onQueryChange={setQuery}
+          results={results}
+          resultKey={(r) => r.player}
+          groupHeader={(r, previous) =>
+            previous?.champion === r.champion ? undefined : <p>Group {r.champion}</p>
+          }
+          isDisabled={(r) => r.full}
+          row={(r) => ({
+            champion: { name: r.player, championClass: "tech", portraitUrl: "", imageUrl: null },
+          })}
+          onPick={onPick}
+          empty="Nothing"
+        />
+      );
+    }
+    render(<Grouped />);
+    await userEvent.type(screen.getByRole("combobox"), "hulk");
+    expect(screen.getAllByText("Group Hulk")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("option", { name: /Bob/ }));
+    expect(onPick).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("option", { name: /Ana/ }));
+    expect(onPick).toHaveBeenCalledTimes(1);
+  });
+});

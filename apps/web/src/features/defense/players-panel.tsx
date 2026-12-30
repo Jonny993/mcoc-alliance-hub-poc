@@ -112,7 +112,12 @@ export function MemberCard({
   const rank = choice === undefined ? (preselectRank && highest > 0 ? highest : "all") : choice;
   // R5 and R4 are always offered; a higher rank (R6...) appears as soon as a champion has it.
   const ranks = [...new Set([5, 4, ...strong.map((e) => e.rank)])].sort((a, b) => b - a);
-  const matching = rank === "all" ? ofClass : ofClass.filter((e) => e.rank === rank);
+  const inRank = rank === "all" ? ofClass : ofClass.filter((e) => e.rank === rank);
+  // The champions already placed come first, so what the player has on defense shows at once.
+  const matching = [
+    ...inRank.filter((e) => ticked.has(e.championId)),
+    ...inRank.filter((e) => !ticked.has(e.championId)),
+  ];
   const shown = matching.slice(0, limit);
 
   const rankButton = (value: number) => {

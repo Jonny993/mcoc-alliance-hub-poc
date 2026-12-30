@@ -116,6 +116,11 @@ export function WarMap({ renderNode, className }: WarMapProps) {
   );
 }
 
+/** A line break may follow "_" and "-": "Zeta_Alpha" wraps after the underscore. */
+export function breakable(text: string): string {
+  return text.replace(/([_-])/g, "$1\u200b");
+}
+
 export interface WarMapSlotProps {
   number: number;
   /** Accessible description of what the node holds, appended to "Node N". */
@@ -125,6 +130,11 @@ export interface WarMapSlotProps {
   /** The node is highlighted (for example the node open in a side panel). */
   selected?: boolean;
   onClick?: () => void;
+  /**
+   * A line of text under the number (for example the player). Pass `""` on nodes without one when
+   * the others have it: the space stays, so the nodes line up. Leave it out on maps without names.
+   */
+  caption?: string | undefined;
   /** What sits in the circle (a portrait, a mark). Empty nodes show a dashed circle. */
   children?: ReactNode;
 }
@@ -136,6 +146,7 @@ export function WarMapSlot({
   danger = false,
   selected = false,
   onClick,
+  caption,
   children,
 }: WarMapSlotProps) {
   return (
@@ -164,6 +175,15 @@ export function WarMapSlot({
       >
         {number}
       </span>
+      {caption !== undefined && (
+        <span
+          aria-hidden
+          // Two lines always, even when empty, so a node without a name does not shift the rest.
+          className="text-fg-muted -mt-0.5 line-clamp-2 h-[2.1em] w-full overflow-hidden text-center text-[9px] leading-[1.05] [overflow-wrap:anywhere] md:text-[11px]"
+        >
+          {breakable(caption)}
+        </span>
+      )}
     </button>
   );
 }

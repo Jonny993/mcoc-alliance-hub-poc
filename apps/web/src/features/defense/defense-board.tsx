@@ -43,7 +43,13 @@ import { GlobalMark } from "@mcoc/ui/global-mark";
 import { NodeSheet } from "./node-sheet";
 import { duplicateChampionIds, hasGlobal, uniqueCount } from "./rules";
 import { exportFileName, exportTitle } from "./export-names";
-import type { DefenderView, DefenseMember, GlobalView, SeasonView } from "./types";
+import {
+  exportName,
+  type DefenderView,
+  type DefenseMember,
+  type GlobalView,
+  type SeasonView,
+} from "./types";
 
 type ExportKind = "map" | "players";
 
@@ -137,6 +143,8 @@ export function DefenseBoard({
             : undefined
         }
         danger={duplicate}
+        // The player, as under the node of the exported map; an empty line keeps the nodes aligned.
+        caption={defender ? exportName(defender) : ""}
         onClick={() => setNode(number)}
       >
         {defender && (
