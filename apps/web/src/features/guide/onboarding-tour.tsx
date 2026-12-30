@@ -188,7 +188,14 @@ export function OnboardingTour({
     // After the first paint, so the elements are in place.
     // Marked at once so nothing else opens over it while it waits to start.
     document.documentElement.dataset.tour = "on";
-    const timer = window.setTimeout(() => {
+    // Not over a detail dialog (a champion or a relic opened by a link): it waits for the page itself
+    // and does not count as seen meanwhile. Two quiet checks in a row, so a dialog still mounting
+    // is not missed.
+    let quiet = 0;
+    const timer = window.setInterval(() => {
+      quiet = document.querySelector('[role="dialog"], [role="alertdialog"]') ? 0 : quiet + 1;
+      if (quiet < 2) return;
+      window.clearInterval(timer);
       // Once started it counts as seen: leaving halfway (to the guide, say) and coming back must
       // not restart it. The Guide has a button to see it again. The address loses ?tour for
       // the same reason.
@@ -199,9 +206,9 @@ export function OnboardingTour({
       if (request !== null) remember(askedKey, request);
       window.history.replaceState(window.history.state, "", url);
       tour.drive();
-    }, 400);
+    }, 250);
     return () => {
-      window.clearTimeout(timer);
+      window.clearInterval(timer);
       if (tour.isActive()) tour.destroy();
       delete document.documentElement.dataset.tour;
     };
