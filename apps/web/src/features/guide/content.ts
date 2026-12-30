@@ -268,7 +268,7 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         from: "officer",
         title: "Assign the fights",
-        body: "Tap a node and search the attacker: under its name you see the players who can bring it, those who already have it in their team first. Tap a player to choose champion and player at once, or tap the champion for no player yet; Pick player or Change player reopens the list later. Then write the fight strategy. A route that breaks the rules is shown red and counted at the top, but it is not blocked. Show nodes without player puts the focus on the map on the nodes that nobody has been assigned to yet.",
+        body: "Tap a node and search the attacker: under its name you see the players who can bring it, those who already have it in their team first. Tap a player to choose champion and player at once, or tap the champion for no player yet; the plus or pencil button under the attacker reopens the list later, with the champion already selected. Then write the fight strategy. A route that breaks the rules is shown red and counted at the top, but it is not blocked. Show nodes without player puts the focus on the map on the nodes that nobody has been assigned to yet.",
       },
       {
         from: "officer",
