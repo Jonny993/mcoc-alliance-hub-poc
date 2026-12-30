@@ -4,11 +4,13 @@ import {
   MAX_PLAYERS_PER_ACCOUNT,
   MEMBERS_PER_BATTLEGROUP,
 } from "@mcoc/db/schema";
+import { cn } from "@mcoc/ui/lib/cn";
 import { NavTabs } from "@mcoc/ui/nav-tabs";
 import { ColorGroup } from "@mcoc/ui/color-group";
 import { PageTitle } from "@mcoc/ui/page-title";
 import { GuideHelp } from "@/features/guide/guide-help";
 import type { Metadata, Route } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -129,7 +131,7 @@ export default async function MembersPage({
     });
   }
   const rendered = new Set<number>();
-  const rowFor = (member: (typeof members)[number], inBlock = false) => (
+  const rowFor = (member: (typeof members)[number], inBlock = false, cellClass?: string) => (
     <MemberRow
       key={member.id}
       member={member}
@@ -139,6 +141,7 @@ export default async function MembersPage({
       locked={!mayDemote(viewer, member)}
       copyDestinations={copyDestinations}
       inBlock={inBlock}
+      cellClass={cellClass}
       path={path}
       {...(member.userId
         ? {
@@ -245,40 +248,72 @@ export default async function MembersPage({
             {inGroup.length === 0 ? (
               <p className="text-small text-fg-muted px-4 py-3">No members yet.</p>
             ) : (
-              <ul className="min-[1800px]:grid min-[1800px]:grid-cols-2 [&>li:first-child]:border-t-0 min-[1800px]:[&>li:nth-child(2)]:border-t-0 min-[1800px]:[&>li:nth-child(odd)]:border-r">
-                {inGroup.map((member) => {
-                  if (rendered.has(member.id)) return null;
-                  const together = member.userId
-                    ? inGroup.filter((other) => other.userId === member.userId)
-                    : [];
-                  if (together.length < 2) return rowFor(member);
-                  together.forEach((other) => rendered.add(other.id));
-                  // The same person's other players, in another battlegroup: one link to the first.
-                  const elsewhere = playersOf(member.userId!).filter(
-                    (other) => other.battlegroup !== battlegroup,
-                  );
-                  const [first] = elsewhere;
-                  const groups = [...new Set(elsewhere.map((other) => `BG${other.battlegroup}`))];
-                  return (
-                    <ColorGroup
-                      key={`person-${member.userId}`}
-                      color={personColor(member.userId!)}
-                      label={`One person · ${together.length} players here`}
-                      note={
-                        first && (
-                          <Link
-                            href={`${path}?bg=${first.battlegroup}#member-${first.id}` as Route}
-                            className="text-accent-ink font-medium whitespace-nowrap"
-                          >
-                            +{elsewhere.length} in {groups.join(", ")} ›
-                          </Link>
-                        )
-                      }
-                    >
-                      {together.map((other) => rowFor(other, true))}
-                    </ColorGroup>
-                  );
-                })}
+              <ul className="min-[1800px]:grid min-[1800px]:grid-cols-2 [&>li:first-child]:border-t-0">
+                {(() => {
+                  // Players of one person who share this battlegroup come first, each as a block,
+                  // then everybody else. On a wide screen the rows are in two columns: a block
+                  // takes both, so the row beside it never stretches to its height.
+                  const blocks: ReactNode[] = [];
+                  const singles: (typeof members)[number][] = [];
+                  for (const member of inGroup) {
+                    if (rendered.has(member.id)) continue;
+                    const together = member.userId
+                      ? inGroup.filter((other) => other.userId === member.userId)
+                      : [];
+                    if (together.length < 2) {
+                      singles.push(member);
+                      continue;
+                    }
+                    together.forEach((other) => rendered.add(other.id));
+                    // The same person's other players, in another battlegroup: one link to the first.
+                    const elsewhere = playersOf(member.userId!).filter(
+                      (other) => other.battlegroup !== battlegroup,
+                    );
+                    const [first] = elsewhere;
+                    const groups = [...new Set(elsewhere.map((other) => `BG${other.battlegroup}`))];
+                    blocks.push(
+                      <ColorGroup
+                        key={`person-${member.userId}`}
+                        color={personColor(member.userId!)}
+                        label={`One person · ${together.length} players here`}
+                        className="min-[1800px]:col-span-2"
+                        listClassName="min-[1800px]:grid min-[1800px]:grid-cols-2"
+                        note={
+                          first && (
+                            <Link
+                              href={`${path}?bg=${first.battlegroup}#member-${first.id}` as Route}
+                              className="text-accent-ink font-medium whitespace-nowrap"
+                            >
+                              +{elsewhere.length} in {groups.join(", ")} ›
+                            </Link>
+                          )
+                        }
+                      >
+                        {together.map((other, index) =>
+                          rowFor(
+                            other,
+                            true,
+                            index % 2 === 0 ? "min-[1800px]:border-r" : undefined,
+                          ),
+                        )}
+                      </ColorGroup>,
+                    );
+                  }
+                  return [
+                    ...blocks,
+                    ...singles.map((member, index) =>
+                      rowFor(
+                        member,
+                        false,
+                        cn(
+                          index % 2 === 0 && "min-[1800px]:border-r",
+                          // The first row of the list has the border of the card above it.
+                          blocks.length === 0 && index === 1 && "min-[1800px]:border-t-0",
+                        ),
+                      ),
+                    ),
+                  ];
+                })()}
               </ul>
             )}
           </section>

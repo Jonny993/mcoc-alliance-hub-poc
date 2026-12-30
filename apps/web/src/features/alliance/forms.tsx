@@ -198,7 +198,10 @@ export function MemberRow({
   samePersonChoices = [],
   path,
   inBlock = false,
+  cellClass,
 }: {
+  /** Where the row sits in a grid of rows: its borders. */
+  cellClass?: string | undefined;
   /** The color of the person when they play several players, as in Settings. */
   color?: string | undefined;
   /** The other players of the same person in another battlegroup. */
@@ -254,7 +257,10 @@ export function MemberRow({
   return (
     <li
       id={`member-${member.id}`}
-      className="border-line relative flex min-h-16 items-center gap-x-3 border-t px-4 py-2"
+      className={cn(
+        "border-line relative flex min-h-16 items-center gap-x-3 border-t px-4 py-2",
+        cellClass,
+      )}
     >
       {canEdit && !member.userId && (
         <span aria-hidden className="bg-danger absolute inset-y-0 left-0 w-1" />
