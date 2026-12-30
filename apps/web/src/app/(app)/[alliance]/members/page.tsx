@@ -117,7 +117,11 @@ export default async function MembersPage({
     );
   const full = counts[battlegroup] >= MEMBERS_PER_BATTLEGROUP;
   // Accounts that play several players: one block when they share this battlegroup.
-  const playersOf = (userId: string) => members.filter((member) => member.userId === userId);
+  // The player an account has had longest comes first: the others were added to it later.
+  const playersOf = (userId: string) =>
+    members
+      .filter((member) => member.userId === userId)
+      .sort((a, b) => (a.linkedAt?.getTime() ?? 0) - (b.linkedAt?.getTime() ?? 0) || a.id - b.id);
   const accountChoices: SamePersonChoice[] = [];
   for (const userId of new Set(
     members.flatMap((member) => (member.userId ? [member.userId] : [])),
