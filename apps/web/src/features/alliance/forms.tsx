@@ -278,21 +278,24 @@ export function MemberRow({
         {canEdit && (
           <p
             className={cn(
-              "text-small truncate font-medium",
+              "text-small flex min-w-0 items-baseline font-medium",
               member.userId ? "text-success" : "text-danger",
             )}
           >
-            {member.userId ? "Linked" : "Not linked"}
+            <span className="shrink-0">{member.userId ? "Linked" : "Not linked"}</span>
             {siblings[0] && !inBlock && (
               <Link
                 href={
                   `${path ?? ""}?bg=${siblings[0].battlegroup}#member-${siblings[0].id}` as Route
                 }
-                className="text-fg-muted hover:text-accent-ink ml-2 font-normal"
+                className="text-fg-muted hover:text-accent-ink ml-2 flex min-w-0 font-normal"
               >
-                Same person as {siblings[0].name}
-                {siblings.length > 1 ? ` +${siblings.length - 1}` : ""} (BG
-                {siblings[0].battlegroup}) ›
+                {/* A long name is cut; where the other players are always stays visible. */}
+                <span className="truncate">Same person as {siblings[0].name}</span>
+                <span className="shrink-0 whitespace-pre">
+                  {siblings.length > 1 ? ` +${siblings.length - 1}` : ""} (BG
+                  {siblings[0].battlegroup}) ›
+                </span>
               </Link>
             )}
           </p>
