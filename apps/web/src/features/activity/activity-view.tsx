@@ -142,7 +142,7 @@ export function ActivityLog({
     ["Changes", "change"],
   ];
   return (
-    <section className="flex min-w-0 flex-col gap-3">
+    <section className="flex min-w-0 flex-col gap-3 md:-mb-4">
       <h2 className="text-overline text-fg-muted">Log</h2>
       <div className="flex gap-2 overflow-x-auto pb-1" data-tour="activity-kinds">
         {kinds.map(([label, kind]) => (

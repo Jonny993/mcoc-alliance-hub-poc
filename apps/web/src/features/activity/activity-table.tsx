@@ -13,7 +13,8 @@ import {
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@mcoc/ui/table";
-import { useState } from "react";
+import { Eye } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { DeviceIcon } from "./device-icon";
 import { deviceName, type Device } from "./device";
@@ -43,6 +44,60 @@ function KindBadge({ kind }: { kind: LogRow["kind"] }) {
   );
 }
 
+/** One line with "…"; an eye shows only when the text is cut, to say the full text is in the dialog. */
+function CutText({ children, className }: { children: React.ReactNode; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setCut(el.scrollWidth > el.clientWidth);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <span className={`flex items-center gap-2 ${className ?? ""}`}>
+      <span ref={ref} className="min-w-0 flex-1 truncate">
+        {children}
+      </span>
+      {cut && <Eye aria-label="Show the full text" className="text-fg-muted size-4 shrink-0" />}
+    </span>
+  );
+}
+
+/**
+ * Room the pager needs under the log: its height, the gap above it and the same 1rem from the
+ * bottom of the window as the account card in the side menu. On a phone there is the bottom menu
+ * and the page padding as well.
+ */
+const BELOW_TABLE = 98;
+const BELOW_LIST = 208;
+/** Never shorter than this: six rows of the phone list, a few rows of the table. */
+const MIN_LIST = 404;
+const MIN_TABLE = 240;
+
+/**
+ * Sets `--fit` to the height left between the top of the element and the bottom of the window,
+ * so the log plus the pager fit on screen and only the rows scroll.
+ */
+function useFitHeight<T extends HTMLElement>(below: number, min: number) {
+  const ref = useRef<T>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      const room = window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - below;
+      el.style.setProperty("--fit", `${Math.max(room, min)}px`);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [below, min]);
+  return ref;
+}
+
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
@@ -54,7 +109,9 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 
 /**
  * The log: one line per entry, the same columns on every row (type, section, who, when, what).
- * Tapping a row opens the whole entry in a dialog, so long summaries never push the columns apart.
+ * The first four columns take what they need, so names are rarely cut; What gets the rest on one
+ * line, with an eye when it is cut. Tapping a row opens the whole entry in a dialog. The log fills the window height left
+ * under it and scrolls inside itself when it has more rows, with the header kept in view.
  */
 export function ActivityTable({
   rows,
@@ -65,9 +122,14 @@ export function ActivityTable({
   showAlliance: boolean;
 }) {
   const [open, setOpen] = useState<LogRow | null>(null);
+  const listRef = useFitHeight<HTMLUListElement>(BELOW_LIST, MIN_LIST);
+  const tableRef = useFitHeight<HTMLDivElement>(BELOW_TABLE, MIN_TABLE);
   return (
     <>
-      <ul className="border-line bg-surface rounded-card border md:hidden">
+      <ul
+        ref={listRef}
+        className="border-line bg-surface rounded-card max-h-(--fit) overflow-y-auto border md:hidden"
+      >
         {rows.map((row) => (
           <li key={row.id} className="border-line border-b last:border-b-0">
             <button
@@ -85,23 +147,23 @@ export function ActivityTable({
                   <Span from={row.createdAt} to={row.lastAt} />
                 </span>
               </span>
-              <span className="text-fg-muted truncate text-[13px]">
+              <CutText className="text-fg-muted text-[13px]">
                 {sectionName(row.section)}
                 {showAlliance && row.alliance ? ` · ${row.alliance}` : ""} · {what(row)}
-              </span>
+              </CutText>
             </button>
           </li>
         ))}
       </ul>
-      <div className="hidden md:block">
-        <Table className="table-fixed">
+      <div ref={tableRef} className="hidden md:block">
+        <Table containerClassName="max-h-(--fit)">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[88px]">Type</TableHead>
-              <TableHead className={showAlliance ? "w-[168px]" : "w-[124px]"}>Section</TableHead>
-              <TableHead className="w-[104px]">Who</TableHead>
-              <TableHead className="w-[172px]">When</TableHead>
-              <TableHead>What</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Section</TableHead>
+              <TableHead>Who</TableHead>
+              <TableHead>When</TableHead>
+              <TableHead className="w-full">What</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -110,14 +172,14 @@ export function ActivityTable({
                 <TableCell>
                   <KindBadge kind={row.kind} />
                 </TableCell>
-                <TableCell className="truncate">
+                <TableCell>
                   {sectionName(row.section)}
                   {showAlliance && row.alliance ? (
                     <span className="text-fg-muted"> · {row.alliance}</span>
                   ) : null}
                 </TableCell>
                 <TableCell>
-                  <span className="flex items-center gap-1.5">
+                  <span className="flex max-w-56 items-center gap-1.5">
                     <DeviceIcon device={row.device} />
                     <span className="truncate">{row.who}</span>
                   </span>
@@ -125,7 +187,9 @@ export function ActivityTable({
                 <TableCell>
                   <Span from={row.createdAt} to={row.lastAt} />
                 </TableCell>
-                <TableCell className="truncate">{what(row)}</TableCell>
+                <TableCell className="max-w-0">
+                  <CutText>{what(row)}</CutText>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

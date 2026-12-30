@@ -2,12 +2,20 @@ import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
 
-/** Data table. Scrolls sideways inside its wrapper on a narrow screen instead of squeezing columns. */
-export function Table({ className, ...props }: ComponentProps<"table">) {
+/**
+ * Data table. Scrolls sideways inside its wrapper on a narrow screen instead of squeezing columns.
+ * Give `containerClassName` a max height (e.g. `max-h-96`) to make a long table scroll inside
+ * itself; the header row stays in view.
+ */
+export function Table({
+  className,
+  containerClassName,
+  ...props
+}: ComponentProps<"table"> & { containerClassName?: string }) {
   return (
     <div
       data-slot="table-container"
-      className="border-line rounded-card w-full overflow-x-auto border"
+      className={cn("border-line rounded-card w-full overflow-auto border", containerClassName)}
     >
       <table
         data-slot="table"
@@ -19,7 +27,13 @@ export function Table({ className, ...props }: ComponentProps<"table">) {
 }
 
 export function TableHeader({ className, ...props }: ComponentProps<"thead">) {
-  return <thead data-slot="table-header" className={cn("bg-surface-2", className)} {...props} />;
+  return (
+    <thead
+      data-slot="table-header"
+      className={cn("bg-surface-2 sticky top-0 z-10", className)}
+      {...props}
+    />
+  );
 }
 
 export function TableBody({ className, ...props }: ComponentProps<"tbody">) {
