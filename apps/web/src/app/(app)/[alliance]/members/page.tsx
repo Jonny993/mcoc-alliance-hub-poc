@@ -250,9 +250,10 @@ export default async function MembersPage({
             ) : (
               <ul className="min-[1800px]:grid min-[1800px]:grid-cols-2 [&>li:first-child]:border-t-0">
                 {(() => {
-                  // Players of one person who share this battlegroup come first, each as a block,
-                  // then everybody else. On a wide screen the rows are in two columns: a block
-                  // takes both, so the row beside it never stretches to its height.
+                  // Players of one person who share this battlegroup come first, each as a block with
+                  // its players one under the other, then everybody else. On a wide screen the rows
+                  // are in two columns: a block takes both, so the row beside it never stretches to
+                  // its height.
                   const blocks: ReactNode[] = [];
                   const singles: (typeof members)[number][] = [];
                   for (const member of inGroup) {
@@ -277,7 +278,6 @@ export default async function MembersPage({
                         color={personColor(member.userId!)}
                         label={`One person · ${together.length} players here`}
                         className="min-[1800px]:col-span-2"
-                        listClassName="min-[1800px]:grid min-[1800px]:grid-cols-2"
                         note={
                           first && (
                             <Link
@@ -289,13 +289,7 @@ export default async function MembersPage({
                           )
                         }
                       >
-                        {together.map((other, index) =>
-                          rowFor(
-                            other,
-                            true,
-                            index % 2 === 0 ? "min-[1800px]:border-r" : undefined,
-                          ),
-                        )}
+                        {together.map((other) => rowFor(other, true))}
                       </ColorGroup>,
                     );
                   }
