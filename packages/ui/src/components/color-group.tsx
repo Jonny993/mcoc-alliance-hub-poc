@@ -12,7 +12,7 @@ export function ColorGroup({
   label,
   note,
   className,
-  listClassName,
+  headerClassName,
   children,
 }: {
   /** Any CSS color: the bar on the left. */
@@ -22,8 +22,8 @@ export function ColorGroup({
   note?: ReactNode;
   /** For the list item, such as spanning the columns of a grid of rows. */
   className?: string;
-  /** For the list of rows, such as laying them out in columns. */
-  listClassName?: string;
+  /** For the header, such as the height of a row when the rows around it are in a grid. */
+  headerClassName?: string;
   children: ReactNode;
 }) {
   return (
@@ -31,12 +31,17 @@ export function ColorGroup({
       className={cn("border-line bg-surface-2 border-t", className)}
       style={{ borderLeft: `4px solid ${color}` }}
     >
-      <div className="text-caption text-fg-muted flex h-8 items-center gap-2 px-3">
+      <div
+        className={cn(
+          "text-caption text-fg-muted flex h-8 items-center gap-2 px-3",
+          headerClassName,
+        )}
+      >
         <Users aria-hidden className="size-4 shrink-0" />
         <span>{label}</span>
         {note}
       </div>
-      <ul className={listClassName}>{children}</ul>
+      <ul>{children}</ul>
     </li>
   );
 }
