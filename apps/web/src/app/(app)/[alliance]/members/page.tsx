@@ -294,6 +294,7 @@ export default async function MembersPage({
                         <ColorGroup
                           key={`person-${block.userId}`}
                           color={personColor(block.userId)}
+                          data-tour="person-group"
                           label={`One person · ${block.players.length} players here`}
                           className={cn(
                             block.players.length > 2

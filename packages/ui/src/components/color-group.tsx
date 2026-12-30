@@ -13,6 +13,7 @@ export function ColorGroup({
   note,
   className,
   headerClassName,
+  "data-tour": dataTour,
   children,
 }: {
   /** Any CSS color: the bar on the left. */
@@ -24,10 +25,13 @@ export function ColorGroup({
   className?: string;
   /** For the header, such as the height of a row when the rows around it are in a grid. */
   headerClassName?: string;
+  /** Marks the block for a tour. */
+  "data-tour"?: string;
   children: ReactNode;
 }) {
   return (
     <li
+      data-tour={dataTour}
       className={cn("border-line bg-surface-2 border-t", className)}
       style={{ borderLeft: `4px solid ${color}` }}
     >

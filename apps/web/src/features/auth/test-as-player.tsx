@@ -30,6 +30,7 @@ export function TestAsPlayer({
   const [pending, startTransition] = useTransition();
   return (
     <div
+      data-tour="test-as-player"
       className={cn("border-line bg-surface flex flex-col gap-2 rounded-md border p-2", className)}
     >
       <div className="min-w-0">
