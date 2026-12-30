@@ -196,7 +196,7 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         from: "officer",
         title: "Place the defenders",
-        body: "Tap a node to choose the player and the champion. Only champions the player owns are offered, and a champion with several stars shows its highest.",
+        body: "Tap a node and search the champion: under its name you see every player who owns it, with their stats and how many defenders they have placed. Tap a player to place it. Players who already have five are greyed, and a champion with several stars shows its highest.",
       },
       {
         from: "officer",
@@ -268,7 +268,7 @@ export const guideTopics: readonly GuideTopic[] = [
       {
         from: "officer",
         title: "Assign the fights",
-        body: "Tap a node to choose the attacker, the player and the fight strategy. A route that breaks the rules is shown red and counted at the top, but it is not blocked. Show nodes without player puts the focus on the map on the nodes that nobody has been assigned to yet.",
+        body: "Tap a node and search the attacker: under its name you see the players who can bring it, those who already have it in their team first. Tap a player to choose champion and player at once, or tap the champion for no player yet; the plus or pencil button under the attacker reopens the list later, with the champion already selected. Then write the fight strategy. A route that breaks the rules is shown red and counted at the top, but it is not blocked. Show nodes without player puts the focus on the map on the nodes that nobody has been assigned to yet.",
       },
       {
         from: "officer",

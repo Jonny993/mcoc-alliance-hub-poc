@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 
+import { cn } from "../lib/cn";
 import { focusField } from "../lib/focus-field";
 import { useResultKeys } from "../lib/use-result-keys";
 import { ChampionRow, type ChampionRowContent } from "./champion-row";
@@ -18,7 +19,15 @@ export interface ChampionSearchProps<T> {
   /** What matches `query`, best first. The caller filters: rules differ from list to list. */
   results: readonly T[];
   resultKey: (result: T) => string | number;
-  row: (result: T) => ChampionRowContent;
+  /** The row of a result; `undefined` lists only its group header (a champion nobody can bring). */
+  row: (result: T) => ChampionRowContent | undefined;
+  /**
+   * Shown above a result when it starts a group (for example the champion over the players who own
+   * it): return `undefined` for results that continue the previous group.
+   */
+  groupHeader?: (result: T, previous: T | undefined) => ReactNode;
+  /** A result that is listed but cannot be chosen (it is skipped when tapped or with Enter). */
+  isDisabled?: (result: T) => boolean;
   /** Called with the chosen result; the search is emptied, so the list closes. */
   onPick: (result: T) => void;
   /**
@@ -31,6 +40,8 @@ export interface ChampionSearchProps<T> {
   /** Shown under the field while nothing is typed, for example recent picks. */
   idle?: ReactNode;
   autoFocus?: boolean;
+  /** With `autoFocus`, select the text already in the field: typing replaces it. */
+  selectText?: boolean;
   /** Keep the field focused (and the phone keyboard open) after a pick, to choose one more. */
   keepFocus?: boolean;
   disabled?: boolean;
@@ -53,11 +64,14 @@ export function ChampionSearch<T>({
   results,
   resultKey,
   row,
+  groupHeader,
+  isDisabled,
   onPick,
   onEnterText,
   empty,
   idle,
   autoFocus = false,
+  selectText = false,
   keepFocus = false,
   disabled = false,
   busy = false,
@@ -71,7 +85,7 @@ export function ChampionSearch<T>({
   const shown = searching ? results : [];
 
   const pick = (result: T) => {
-    if (busy) return;
+    if (busy || isDisabled?.(result)) return;
     onQueryChange("");
     onPick(result);
     if (keepFocus) {
@@ -88,7 +102,10 @@ export function ChampionSearch<T>({
 
   // Not the `autoFocus` attribute: the browser's own focus makes iOS move the panel.
   useLayoutEffect(() => {
-    if (autoFocus && input.current) focusField(input.current);
+    if (autoFocus && input.current) {
+      focusField(input.current);
+      if (selectText) input.current.select();
+    }
     // Only when the search appears.
   }, []);
 
@@ -134,23 +151,36 @@ export function ChampionSearch<T>({
       </div>
       {shown.length > 0 && (
         <ul id={listId} role="listbox" aria-label={listLabel} className="flex flex-col">
-          {shown.map((result, index) => (
-            <li key={resultKey(result)} role="presentation">
-              <ChampionRow
-                {...row(result)}
-                role="option"
-                id={keys.optionId(index)}
-                aria-selected={index === keys.active}
-                tabIndex={-1}
-                disabled={disabled || busy}
-                // Clear of the field above when the arrow keys scroll back up.
-                className="scroll-mt-14"
-                // The field keeps the focus while a result is tapped: no keyboard flicker.
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => pick(result)}
-              />
-            </li>
-          ))}
+          {shown.map((result, index) => {
+            const header = groupHeader?.(result, shown[index - 1]);
+            const content = row(result);
+            const unavailable = isDisabled?.(result) ?? false;
+            return (
+              <li key={resultKey(result)} role="presentation">
+                {header}
+                {content && (
+                  <ChampionRow
+                    {...content}
+                    role="option"
+                    id={keys.optionId(index)}
+                    aria-selected={index === keys.active}
+                    aria-disabled={unavailable || undefined}
+                    tabIndex={-1}
+                    disabled={disabled || busy}
+                    // Clear of the field above when the arrow keys scroll back up.
+                    className={cn(
+                      "scroll-mt-14",
+                      unavailable &&
+                        "border-line cursor-default border border-dashed bg-transparent opacity-50 hover:bg-transparent",
+                    )}
+                    // The field keeps the focus while a result is tapped: no keyboard flicker.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => pick(result)}
+                  />
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
       {searching && shown.length === 0 && (

@@ -6,13 +6,14 @@ import { cn } from "@mcoc/ui/lib/cn";
 
 import { actionButtonClass } from "@/features/shared/action-link";
 import { ChampionAvatar, GlobalAvatar } from "@mcoc/ui/champion-avatar";
-import { ChampionRow } from "@mcoc/ui/champion-row";
+import { ChampionRow, ChampionRowHeader } from "@mcoc/ui/champion-row";
+import { ActionButton } from "@mcoc/ui/action-button";
 import { ChampionSearch } from "@mcoc/ui/champion-search";
 import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { championClassLabels } from "@mcoc/ui/champion-card";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import { GlobalMark } from "@mcoc/ui/global-mark";
-import { Input, NativeSelect, Textarea } from "@mcoc/ui/input";
+import { Input, Textarea } from "@mcoc/ui/input";
 import { Panel, PanelBody, PanelFooter, PanelHeader } from "@mcoc/ui/panel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@mcoc/ui/tabs";
 import { ExternalLink, Minus, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react";
@@ -48,6 +49,17 @@ interface Owner {
 }
 
 const MAX_RESULTS = 30;
+
+/** Champions listed at once in the attacker search: each brings a line per player. */
+const MAX_CHAMPIONS = 8;
+
+/** One line of the attacker search: a player who can bring the champion (none: the champion alone). */
+interface AttackerResult {
+  candidate: { entry: OwnedChampion; owners: Owner[] };
+  owner: (Owner & { inTeam: boolean; free: number }) | undefined;
+  /** Players who can bring the champion on this node. */
+  total: number;
+}
 
 /**
  * Side panel of one node: the opposing defender (search the catalog), the attacker we plan (search
@@ -113,6 +125,8 @@ export function WarNodeSheet({
     current?.attacker?.memberId ?? undefined,
   );
   const [attackerQuery, setAttackerQuery] = useState("");
+  /** Choosing the player of the champion already on the node: the search is on that champion. */
+  const [changingPlayer, setChangingPlayer] = useState(false);
   const [strategy, setStrategy] = useState(current?.strategy ?? "");
   const [videoUrl, setVideoUrl] = useState(current?.videoUrl ?? "");
   const [deaths, setDeaths] = useState<ReadonlyMap<number, number>>(
@@ -171,20 +185,41 @@ export function WarNodeSheet({
         x.entry.name.localeCompare(y.entry.name, "en"),
     );
   }, [members, onDefense, banned, immune, nodes, teams, node, limit, current]);
-  const attackerMatches = useMemo(
-    () =>
-      attackerQuery.trim() === ""
-        ? []
-        : searchByName(candidates, attackerQuery, ({ entry }) => entry.name),
-    [candidates, attackerQuery],
-  );
-  const selected = candidates.find(({ entry }) => entry.championId === championId);
-  const owner = selected?.owners.find((o) => o.member.id === memberId);
   /** Who can be picked for this node: not those whose other fights rule it out. */
   const reachable = (owners: readonly Owner[]) =>
     owners.filter(
       (o) => o.member.id === current?.attacker?.memberId || canReach(nodes, o.member.id, node),
     );
+  const attackerMatches = useMemo(() => {
+    const own = changingPlayer
+      ? candidates.find((c) => c.entry.championId === championId)
+      : undefined;
+    const matching =
+      own && attackerQuery === own.entry.name
+        ? [own]
+        : attackerQuery.trim() === ""
+          ? []
+          : searchByName(candidates, attackerQuery, ({ entry }) => entry.name, MAX_CHAMPIONS);
+    return matching.flatMap((candidate): AttackerResult[] => {
+      const owners = teamFirst(
+        reachable(candidate.owners),
+        nodes,
+        candidate.entry.championId,
+        node,
+        teams,
+      ).map((o) => ({
+        ...o,
+        free: limit - broughtChampionIds(nodes, o.member.id, node, teams).size,
+      }));
+      return owners.length === 0
+        ? [{ candidate, owner: undefined, total: 0 }]
+        : owners.map((owner) => ({ candidate, owner, total: owners.length }));
+    });
+    // `reachable` only reads `nodes`, `node` and `current`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [candidates, attackerQuery, changingPlayer, championId, nodes, node, teams, limit, current]);
+  const selected = candidates.find(({ entry }) => entry.championId === championId);
+  const owner = selected?.owners.find((o) => o.member.id === memberId);
   /** The counter as saved, for when nobody can bring it any more (it still has to be visible). */
   const saved = current?.attacker?.champion.id === championId ? current?.attacker : undefined;
   const shownChampion = selected?.entry ?? saved?.champion;
@@ -298,10 +333,11 @@ export function WarNodeSheet({
       () => onSaved?.(chosenPlayer),
     );
 
-  const chooseAttacker = (id: number) => {
+  const chooseAttacker = (id: number, player?: number) => {
     setChampionId(id);
-    setMemberId(undefined);
+    setMemberId(player);
     setAttackerQuery("");
+    setChangingPlayer(false);
   };
   /** The global's icon, for the champions the attack global applies to. */
   const iconFor = (champion: Parameters<typeof hasGlobal>[0]) =>
@@ -345,6 +381,7 @@ export function WarNodeSheet({
                   {canEdit && (
                     <Button
                       size="sm"
+                      className="mt-auto"
                       onClick={() => {
                         setDefenderId(undefined);
                         setDefenderQuery("");
@@ -385,23 +422,47 @@ export function WarNodeSheet({
                       )}
                     </span>
                   ) : (
-                    <span className="text-caption text-fg-muted min-h-8">
-                      {owner
-                        ? `${owner.member.name} · ${owner.entry.stars}★ ${championStats(owner.entry)}`
-                        : "No player yet"}
+                    // Two lines at most, each cut at the edge: the buttons of both sides stay level.
+                    <span className="text-caption text-fg-muted min-h-8 w-full min-w-0">
+                      {owner ? (
+                        <>
+                          <span className="block truncate">{owner.member.name}</span>
+                          <span className="block truncate">
+                            {owner.entry.stars}★ {championStats(owner.entry)}
+                          </span>
+                        </>
+                      ) : (
+                        "No player yet"
+                      )}
                     </span>
                   )}
                   {canEdit && (
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setChampionId(undefined);
-                        setMemberId(undefined);
-                        setAttackerQuery("");
-                      }}
-                    >
-                      <X aria-hidden /> Remove
-                    </Button>
+                    <div className="mt-auto flex items-center gap-1.5">
+                      {selected && (
+                        <ActionButton
+                          size="sm"
+                          action={memberId === undefined ? "add" : "edit"}
+                          label={memberId === undefined ? "Pick player" : "Change player"}
+                          // Icon only at every width, as tall as Remove: next to Remove it would not fit the half card.
+                          className="size-8 px-0 max-md:size-8 [&>span]:sr-only"
+                          onClick={() => {
+                            setChangingPlayer(true);
+                            setAttackerQuery(selected.entry.name);
+                          }}
+                        />
+                      )}
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setChampionId(undefined);
+                          setMemberId(undefined);
+                          setAttackerQuery("");
+                          setChangingPlayer(false);
+                        }}
+                      >
+                        <X aria-hidden /> Remove
+                      </Button>
+                    </div>
                   )}
                 </>
               ) : (
@@ -474,70 +535,60 @@ export function WarNodeSheet({
                 </section>
               )}
 
-              {canEdit && championId === undefined && (
+              {canEdit && (championId === undefined || changingPlayer) && (
                 <ChampionSearch
                   label="Search attacker"
                   placeholder="Search the champion to attack with"
                   listLabel="Attackers"
+                  autoFocus={changingPlayer}
+                  selectText
                   query={attackerQuery}
-                  onQueryChange={setAttackerQuery}
-                  results={attackerMatches}
-                  resultKey={({ entry }) => entry.championId}
-                  row={({ entry, owners }) => {
-                    const count = reachable(owners).length;
-                    return {
-                      champion: entry,
-                      globalIcon: iconFor(entry),
-                      detail: `${entry.stars}★ ${championStats(entry)}`,
-                      subdetail: `${count} ${count === 1 ? "player" : "players"}`,
-                    };
+                  onQueryChange={(value) => {
+                    setAttackerQuery(value);
+                    // Clearing the search while choosing a player is the way back.
+                    if (value === "") setChangingPlayer(false);
                   }}
-                  onPick={({ entry }) => chooseAttacker(entry.championId)}
+                  results={attackerMatches}
+                  resultKey={({ candidate, owner }) =>
+                    `${candidate.entry.championId}:${owner?.member.id ?? ""}`
+                  }
+                  groupHeader={({ candidate, total }, previous) => {
+                    if (previous?.candidate.entry.championId === candidate.entry.championId) {
+                      return undefined;
+                    }
+                    const { entry } = candidate;
+                    return (
+                      <ChampionRowHeader
+                        champion={entry}
+                        globalIcon={iconFor(entry)}
+                        note={
+                          <span className="text-accent-ink text-caption block">
+                            Tap for no player yet
+                          </span>
+                        }
+                        trailing={`${total} ${total === 1 ? "player" : "players"}`}
+                        onClick={() => chooseAttacker(entry.championId)}
+                      />
+                    );
+                  }}
+                  row={({ owner }) =>
+                    owner && {
+                      // The player's name; the portrait is already on the header above.
+                      champion: { ...owner.entry, name: owner.member.name },
+                      hideAvatar: true,
+                      detail: `${owner.entry.stars}★ ${championStats(owner.entry)}`,
+                      trailing: owner.inTeam ? "In team" : `${owner.free}/${limit} free`,
+                    }
+                  }
+                  onPick={({ candidate, owner }) =>
+                    chooseAttacker(candidate.entry.championId, owner?.member.id)
+                  }
                   empty={
                     candidates.length === 0
                       ? "No member of this battlegroup has a champion left to attack with."
                       : `Nobody can bring “${attackerQuery}”: not owned, on defense, banned or over the limit.`
                   }
                 />
-              )}
-
-              {canEdit && selected && (
-                <label className="text-small text-fg-muted flex flex-col gap-1">
-                  Player for {selected.entry.name} (optional)
-                  <NativeSelect
-                    value={memberId ?? ""}
-                    onChange={(event) =>
-                      setMemberId(
-                        event.target.value === "" ? undefined : Number(event.target.value),
-                      )
-                    }
-                  >
-                    <option value="">No player yet</option>
-                    {planned && (
-                      <option value={planned.id}>
-                        {planned.name}
-                        {planned.removed ? " · removed" : ""}
-                      </option>
-                    )}
-                    {teamFirst(
-                      reachable(selected.owners),
-                      nodes,
-                      selected.entry.championId,
-                      node,
-                      teams,
-                    ).map(({ member: m, entry, inTeam }) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name} · {entry.stars}★ {championStats(entry)}
-                        {inTeam ? " · in team" : ""}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                  {reachable(selected.owners).length < selected.owners.length && (
-                    <span className="text-caption">
-                      Players whose route cannot take this node are not listed.
-                    </span>
-                  )}
-                </label>
               )}
 
               <section aria-label="Fight strategy" className="flex flex-col gap-2">
