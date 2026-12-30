@@ -1,6 +1,6 @@
 import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
-import { alliances } from "./alliance";
+import { allianceMembers, alliances } from "./alliance";
 import { users } from "./auth";
 
 /** A visit opens a section; a change is something a person saved, added or removed. */
@@ -21,6 +21,8 @@ export const activityLog = pgTable(
     /** Null for pages that belong to no alliance (champions, settings). */
     allianceId: integer().references(() => alliances.id, { onDelete: "set null" }),
     kind: text().$type<ActivityKind>().notNull(),
+    /** The player they were playing as, when the account has several in the alliance. */
+    memberId: integer().references(() => allianceMembers.id, { onDelete: "set null" }),
     /** Section id as in the menu: "roster", "war", "champions"... */
     section: text().notNull(),
     /** The kind of device it was done on: phone, tablet or desktop. */

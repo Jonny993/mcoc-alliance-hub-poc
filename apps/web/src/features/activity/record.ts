@@ -69,9 +69,17 @@ export async function recordVisit(pathname: string): Promise<void> {
         .where(eq(activityLog.id, recent.id));
       return;
     }
+    const access = await getAccess().catch(() => null);
     await db()
       .insert(activityLog)
-      .values({ userId: user.id, allianceId, kind: "visit", section: page.section, device });
+      .values({
+        userId: user.id,
+        allianceId,
+        memberId: access && access.allianceId === allianceId ? access.memberId : null,
+        kind: "visit",
+        section: page.section,
+        device,
+      });
     // The log keeps itself tidy without a scheduled job: about one new visit in a hundred cleans up.
     if (Math.random() < 0.01) await pruneActivity();
   } catch (error) {
@@ -99,6 +107,10 @@ export async function recordChange(
       .values({
         userId: user.id,
         allianceId: allianceId ?? access?.allianceId ?? null,
+        memberId:
+          access && (allianceId ?? access.allianceId) === access.allianceId
+            ? access.memberId
+            : null,
         kind: "change",
         device,
         section,

@@ -7,6 +7,8 @@ import {
   mayEditRoster,
   mayManage,
   mayPlan,
+  pickMembership,
+  playerCookieName,
 } from "./access-rules";
 
 describe("isHubAdminEmail", () => {
@@ -71,5 +73,34 @@ describe("mayDeleteRoster", () => {
       mayDeleteRoster("member"),
       mayDeleteRoster(undefined),
     ]).toEqual([true, true, false, false]);
+  });
+});
+
+describe("pickMembership", () => {
+  const rows = [
+    { allianceId: 1, memberId: 10, role: "member" as const },
+    { allianceId: 1, memberId: 11, role: "officer" as const },
+    { allianceId: 2, memberId: 20, role: "member" as const },
+  ];
+
+  it("plays as the player remembered on this device", () => {
+    expect(pickMembership(rows, 1, 10)?.memberId).toBe(10);
+  });
+
+  it("falls back to the highest role when nothing is remembered", () => {
+    expect(pickMembership(rows, 1)?.memberId).toBe(11);
+  });
+
+  it("ignores a remembered player of another alliance or one that is gone", () => {
+    expect(pickMembership(rows, 2, 10)?.memberId).toBe(20);
+    expect(pickMembership(rows, 1, 99)?.memberId).toBe(11);
+  });
+
+  it("finds nobody where the account plays none", () => {
+    expect(pickMembership(rows, 3, 10)).toBeUndefined();
+  });
+
+  it("names one cookie per alliance", () => {
+    expect(playerCookieName(1)).not.toBe(playerCookieName(2));
   });
 });

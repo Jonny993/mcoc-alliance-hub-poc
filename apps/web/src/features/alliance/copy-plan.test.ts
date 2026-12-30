@@ -36,9 +36,33 @@ describe("classifyCopy", () => {
   });
 
   it("leaves out an account that is already active there", () => {
-    expect(classifyCopy(source(), [target({ userId: "u1" })])).toEqual({
+    expect(classifyCopy(source(), [target({ userId: "u1", inGameName: "alpha" })])).toEqual({
       kind: "skip",
       reason: "Already in this alliance",
+    });
+  });
+
+  it("copies another player of an account that already plays there", () => {
+    const main = target({ id: 1, userId: "u1", inGameName: "Main" });
+    expect(classifyCopy(source({ inGameName: "Alt" }), [main])).toEqual({ kind: "new" });
+  });
+
+  it("brings back the removed player with the same name among several of one account", () => {
+    const main = target({ id: 1, userId: "u1", inGameName: "Main" });
+    const removed = target({ id: 2, userId: "u1", inGameName: "Alt", disabled: true });
+    expect(classifyCopy(source({ inGameName: "Alt" }), [main, removed])).toEqual({
+      kind: "reactivate",
+      targetId: 2,
+    });
+  });
+
+  it("stops at the players an account may have there", () => {
+    const players = ["A", "B", "C"].map((name, i) =>
+      target({ id: i + 1, userId: "u1", inGameName: name }),
+    );
+    expect(classifyCopy(source({ inGameName: "D" }), players)).toEqual({
+      kind: "skip",
+      reason: "Its account already has 3 players there",
     });
   });
 

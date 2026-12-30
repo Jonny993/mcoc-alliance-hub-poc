@@ -29,7 +29,10 @@ import {
   Trash2,
   Unlink,
   UserCheck,
+  Users,
 } from "lucide-react";
+import Link from "next/link";
+import type { Route } from "next";
 import { startTransition, useActionState, useState } from "react";
 
 import {
@@ -41,7 +44,13 @@ import {
   type ActionState,
 } from "./actions";
 import { CopyPlayersDialog, type CopyDestination } from "./copy-dialog";
-import { PlayerClaimDialog, PlayerInviteDialog, PlayerUnlinkDialog } from "./access-panel";
+import {
+  PlayerClaimDialog,
+  PlayerInviteDialog,
+  PlayerSamePersonDialog,
+  PlayerUnlinkDialog,
+  type SamePersonChoice,
+} from "./access-panel";
 import { Field, MemberFields } from "./member-fields";
 import { roleLabels } from "./schema";
 
@@ -170,6 +179,13 @@ export function AddMemberDialog({
   );
 }
 
+/** Another player of the same person, when it is not in the same block. */
+export interface PersonSibling {
+  id: number;
+  name: string;
+  battlegroup: number;
+}
+
 export function MemberRow({
   member,
   members,
@@ -177,7 +193,25 @@ export function MemberRow({
   locked = false,
   canClaim = false,
   copyDestinations = [],
+  color,
+  siblings = [],
+  samePersonChoices = [],
+  path,
+  inBlock = false,
+  cellClass,
 }: {
+  /** Where the row sits in a grid of rows: its borders. */
+  cellClass?: string | undefined;
+  /** The color of the person when they play several players, as in Settings. */
+  color?: string | undefined;
+  /** The other players of the same person in another battlegroup. */
+  siblings?: PersonSibling[];
+  /** The accounts this player could be linked to, when it has none. */
+  samePersonChoices?: SamePersonChoice[];
+  /** Address of the Members page, for the link to a player in another battlegroup. */
+  path?: string | undefined;
+  /** Inside a `PersonGroup`: the block already shows the color and the link. */
+  inBlock?: boolean;
   member: AllianceMember;
   /** Their role, account and place in the alliance are not for this viewer to take away. */
   locked?: boolean;
@@ -207,7 +241,7 @@ export function MemberRow({
   );
   const saveShown = useFreshResult(saveState, editing, initial);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [account, setAccount] = useState<"claim" | "invite" | "unlink">();
+  const [account, setAccount] = useState<"claim" | "invite" | "unlink" | "same">();
   const closeAccount = (open: boolean) => !open && setAccount(undefined);
   const [removeState, remove, removing] = useActionState(
     async (previous: ActionState, formData: FormData) => {
@@ -221,9 +255,22 @@ export function MemberRow({
   const [roleState, changeRole, changingRole] = useActionState(setMemberRole, initial);
 
   return (
-    <li className="border-line relative flex min-h-14 items-center gap-x-3 border-t px-4 py-2">
+    <li
+      id={`member-${member.id}`}
+      className={cn(
+        "border-line relative flex min-h-16 items-center gap-x-3 border-t px-4 py-2",
+        cellClass,
+      )}
+    >
       {canEdit && !member.userId && (
         <span aria-hidden className="bg-danger absolute inset-y-0 left-0 w-1" />
+      )}
+      {color && siblings.length > 0 && !inBlock && (
+        <span
+          aria-hidden
+          className="absolute inset-y-0 left-0 w-1"
+          style={{ backgroundColor: color }}
+        />
       )}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
@@ -237,11 +284,26 @@ export function MemberRow({
         {canEdit && (
           <p
             className={cn(
-              "text-small truncate font-medium",
+              "text-small flex min-w-0 items-baseline font-medium",
               member.userId ? "text-success" : "text-danger",
             )}
           >
-            {member.userId ? "Linked" : "Not linked"}
+            <span className="shrink-0">{member.userId ? "Linked" : "Not linked"}</span>
+            {siblings[0] && !inBlock && (
+              <Link
+                href={
+                  `${path ?? ""}?bg=${siblings[0].battlegroup}#member-${siblings[0].id}` as Route
+                }
+                className="text-fg-muted hover:text-accent-ink ml-2 flex min-w-0 font-normal"
+              >
+                {/* A long name is cut; where the other players are always stays visible. */}
+                <span className="truncate">Same person as {siblings[0].name}</span>
+                <span className="shrink-0 whitespace-pre">
+                  {siblings.length > 1 ? ` +${siblings.length - 1}` : ""} (BG
+                  {siblings[0].battlegroup}) ›
+                </span>
+              </Link>
+            )}
           </p>
         )}
         <Feedback state={roleState} />
@@ -271,6 +333,16 @@ export function MemberRow({
                       menuLabel: "Invite",
                       icon: Link2,
                       onSelect: () => setAccount("invite"),
+                    },
+                  ]
+                : []),
+              ...(!member.userId && !locked && samePersonChoices.length > 0
+                ? [
+                    {
+                      label: `${member.inGameName} is an alt account of another player`,
+                      menuLabel: "Alt account of…",
+                      icon: Users,
+                      onSelect: () => setAccount("same"),
                     },
                   ]
                 : []),
@@ -349,6 +421,13 @@ export function MemberRow({
         memberId={member.id}
         name={member.inGameName}
         open={account === "invite"}
+        onOpenChange={closeAccount}
+      />
+      <PlayerSamePersonDialog
+        memberId={member.id}
+        name={member.inGameName}
+        choices={samePersonChoices}
+        open={account === "same"}
         onOpenChange={closeAccount}
       />
       <PlayerUnlinkDialog

@@ -84,7 +84,8 @@ export async function canDemote(memberId: number): Promise<boolean> {
  * without it they could not be recognised, nor come back on their own.
  */
 export async function canRemoveAccount(accountId: number): Promise<boolean> {
-  const [member] = await db()
+  // An account can play several players of the alliance: all of them must be the viewer's to touch.
+  const players = await db()
     .select({ id: allianceMembers.id, disabledAt: allianceMembers.disabledAt })
     .from(allianceAccounts)
     .innerJoin(
@@ -94,8 +95,9 @@ export async function canRemoveAccount(accountId: number): Promise<boolean> {
         eq(allianceMembers.userId, allianceAccounts.userId),
       ),
     )
-    .where(eq(allianceAccounts.id, accountId))
-    .limit(1);
-  if (member === undefined) return true;
-  return member.disabledAt === null && canDemote(member.id);
+    .where(eq(allianceAccounts.id, accountId));
+  for (const player of players) {
+    if (player.disabledAt !== null || !(await canDemote(player.id))) return false;
+  }
+  return true;
 }

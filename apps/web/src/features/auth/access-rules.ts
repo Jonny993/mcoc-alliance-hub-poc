@@ -7,6 +7,29 @@ export interface Membership {
   role: "officer" | "member";
 }
 
+/** The cookie with which the hub admin plays with the rights of the active player, to test them. */
+export const TEST_AS_PLAYER_COOKIE = "mcoc_test_as_player";
+
+/** The cookie that remembers, on this device, which player of an alliance is playing. */
+export const playerCookieName = (allianceId: number) => `mcoc_player_${allianceId}`;
+
+/**
+ * The player an account is playing as in an alliance: the one remembered on this device, else the
+ * highest role, else the first. Undefined when it plays none there.
+ */
+export function pickMembership(
+  memberships: readonly Membership[],
+  allianceId: number,
+  remembered?: number | undefined,
+): Membership | undefined {
+  const mine = memberships.filter((row) => row.allianceId === allianceId);
+  return (
+    mine.find((row) => row.memberId === remembered) ??
+    mine.find((row) => row.role === "officer") ??
+    mine[0]
+  );
+}
+
 /** Whether the verified email of an account is in the `HUB_ADMIN_EMAILS` list. */
 export function isHubAdminEmail(
   user: { email: string; emailVerified: boolean },
