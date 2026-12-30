@@ -37,6 +37,8 @@ export const notifications = pgTable(
     allianceId: integer()
       .notNull()
       .references(() => alliances.id, { onDelete: "cascade" }),
+    /** The player it is for, when the account has several in the alliance: a tap plays as them. */
+    memberId: integer().references(() => allianceMembers.id, { onDelete: "set null" }),
     kind: text().$type<NotificationKind>().notNull(),
     /** The thing it is about, such as "account:12": once handled, it is read for everybody. */
     subject: text().notNull(),

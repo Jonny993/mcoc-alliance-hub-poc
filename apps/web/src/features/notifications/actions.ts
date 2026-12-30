@@ -210,8 +210,9 @@ export async function sendPlan(input: z.infer<typeof planSchema>): Promise<SendR
     try {
       people += await notify(
         { allianceId, kind, subject, href },
-        recipients.map(({ userId, tasks }) => ({
+        recipients.map(({ userId, memberId, tasks }) => ({
           userId,
+          memberId,
           title,
           body: planBody({ kind, label, battlegroup, tasks }),
         })),

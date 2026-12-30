@@ -65,6 +65,7 @@ export async function setJoined(input: {
       where alliance_id = ${access.allianceId} and kind = 'attack-reminder' and read_at is null
         and split_part(subject, ':', 2) = ${String(warId)}
         and user_id = (select m.user_id from ${allianceMembers} m where m.id = ${memberId})
+        and (member_id is null or member_id = ${memberId})
     `);
   }
   revalidatePath("/", "layout");

@@ -27,6 +27,7 @@ export const planSubject = (kind: PlanKind, id: number, battlegroup: number) =>
   `${kind}:${id}:${battlegroup}`;
 
 interface PlanPlayer {
+  memberId: number;
   userId: string | null;
   battlegroup: number;
   /** Chose not to receive this kind, or anything of this alliance. */
@@ -44,14 +45,14 @@ async function getPlayers(allianceId: number, kind: PlanKind, id: number): Promi
   const query =
     kind === "war-plan"
       ? sql`
-        select m.user_id, p.battlegroup, ${off} as off,
+        select m.id as member_id, m.user_id, p.battlegroup, ${off} as off,
           (select count(*)::int from ${warNodes} n where n.war_id = p.war_id
             and n.battlegroup = p.battlegroup and n.attacker_member_id = m.id) as tasks
         from ${warPlayers} p join ${allianceMembers} m on m.id = p.member_id
         where p.war_id = ${id} and m.alliance_id = ${allianceId} and m.disabled_at is null`
       : // While a war is in progress the defense follows its battlegroups, as on the page.
         sql`
-        select m.user_id, coalesce(p.battlegroup, m.battlegroup) as battlegroup, ${off} as off,
+        select m.id as member_id, m.user_id, coalesce(p.battlegroup, m.battlegroup) as battlegroup, ${off} as off,
           (select count(*)::int from ${seasonDefenders} d
             where d.season_id = ${id} and d.member_id = m.id) as tasks
         from ${allianceMembers} m left join ${warPlayers} p on p.member_id = m.id
@@ -59,12 +60,17 @@ async function getPlayers(allianceId: number, kind: PlanKind, id: number): Promi
             order by w.number desc limit 1)
         where m.alliance_id = ${allianceId} and m.disabled_at is null`;
   const { rows } = await db().execute<{
+    member_id: number;
     user_id: string | null;
     battlegroup: number;
     off: boolean;
     tasks: number;
   }>(query);
-  return rows.map(({ user_id, ...row }) => ({ userId: user_id, ...row }));
+  return rows.map(({ user_id, member_id, ...row }) => ({
+    userId: user_id,
+    memberId: member_id,
+    ...row,
+  }));
 }
 
 /** Nodes with an attacker, or defenders placed, in each battlegroup. */
@@ -83,7 +89,7 @@ export interface PlanGroup {
   battlegroup: number;
   filled: number;
   /** Who receives it if it is sent now. */
-  recipients: { userId: string; tasks: number }[];
+  recipients: { userId: string; memberId: number; tasks: number }[];
   /** Players nobody can reach: they have no linked account. */
   withoutAccount: number;
   /** Players who chose not to receive this kind. */
@@ -105,7 +111,8 @@ export async function getPlanGroups(
         subject: notificationSends.subject,
         at: notificationSends.sentAt,
         by: sql<string | null>`coalesce((select m.in_game_name from ${allianceMembers} m
-          where m.alliance_id = ${allianceId} and m.user_id = ${notificationSends.sentBy}), ${users.name})`,
+          where m.alliance_id = ${allianceId} and m.user_id = ${notificationSends.sentBy}
+          order by (m.role = 'officer') desc, m.id limit 1), ${users.name})`,
       })
       .from(notificationSends)
       .leftJoin(users, eq(users.id, notificationSends.sentBy))
@@ -125,8 +132,8 @@ export async function getPlanGroups(
     return {
       battlegroup,
       filled: filled.get(battlegroup) ?? 0,
-      recipients: group.flatMap(({ userId, off, tasks }) =>
-        userId && !off ? [{ userId, tasks }] : [],
+      recipients: group.flatMap(({ userId, memberId, off, tasks }) =>
+        userId && !off ? [{ userId, memberId, tasks }] : [],
       ),
       withoutAccount: group.filter((player) => !player.userId).length,
       off: group.filter((player) => player.userId && player.off).length,

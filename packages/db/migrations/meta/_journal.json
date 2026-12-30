@@ -281,6 +281,13 @@
       "when": 1798546435193,
       "tag": "0040_activity_device",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798579284278,
+      "tag": "0041_multi_player_accounts",
+      "breakpoints": true
     }
   ]
 }

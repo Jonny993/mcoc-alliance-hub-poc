@@ -1,6 +1,11 @@
 "use server";
 
-import { allianceAccounts, allianceInvites, allianceMembers } from "@mcoc/db/schema";
+import {
+  allianceAccounts,
+  allianceInvites,
+  allianceMembers,
+  MAX_PLAYERS_PER_ACCOUNT,
+} from "@mcoc/db/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -43,6 +48,10 @@ const PROTECTED: ActionState = {
 const OFFICER_ROW: ActionState = {
   ok: false,
   message: "Only the Admin or whoever appointed this officer can give the role to an account.",
+};
+const OWN_ACCOUNT: ActionState = {
+  ok: false,
+  message: "You cannot add a player to your own account. Ask another officer or the Admin.",
 };
 const FORM_ERROR: ActionState = { ok: false, message: "Check the fields and try again." };
 
@@ -218,6 +227,56 @@ export async function linkAccount(
   }
   notifyAccepted(memberId.data, (await getViewer()).userId);
   await recordChange("members", `Linked an account to ${await memberLabel(memberId.data)}`);
+  revalidatePath("/", "layout");
+  return { ok: true, savedAt: Date.now() };
+}
+
+/**
+ * Says that a player belongs to the same person as another one who has an account: the account
+ * then plays both. Only an officer or the Admin does it, never for their own account, and an
+ * account has at most `MAX_PLAYERS_PER_ACCOUNT` players in an alliance.
+ */
+export async function linkAltAccount(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const memberId = memberIdSchema.safeParse(formData.get("memberId"));
+  const otherId = memberIdSchema.safeParse(formData.get("otherId"));
+  if (!memberId.success || !otherId.success || memberId.data === otherId.data) return FORM_ERROR;
+  if (!(await canManageRow("member", memberId.data))) return DENIED;
+  // An officer row gives its rights to the account: same rule as any other way of linking it.
+  if (!(await canDemote(memberId.data))) return OFFICER_ROW;
+  const [other] = await db()
+    .select({ userId: allianceMembers.userId })
+    .from(allianceMembers)
+    .where(eq(allianceMembers.id, otherId.data))
+    .limit(1);
+  if (!other?.userId) return FORM_ERROR;
+  const viewer = await getViewer();
+  if (!viewer.hubAdmin && viewer.userId === other.userId) return OWN_ACCOUNT;
+  // Same alliance, both active, the first one free and room for one more: checked in the statement.
+  const linked = await db().execute(sql`
+    update ${allianceMembers} as m set user_id = o.user_id, updated_at = now()
+    from ${allianceMembers} as o
+    where m.id = ${memberId.data} and o.id = ${otherId.data} and o.user_id is not null
+      and o.alliance_id = m.alliance_id and m.user_id is null
+      and m.disabled_at is null and o.disabled_at is null
+      and (select count(*) from ${allianceMembers} x
+           where x.alliance_id = m.alliance_id and x.user_id = o.user_id
+             and x.disabled_at is null) < ${MAX_PLAYERS_PER_ACCOUNT}
+    returning m.id
+  `);
+  if (linked.rows.length === 0) {
+    return {
+      ok: false,
+      message: `Could not link: an account has at most ${MAX_PLAYERS_PER_ACCOUNT} players per alliance, and this player must have no account yet.`,
+    };
+  }
+  notifyAccepted(memberId.data, viewer.userId);
+  await recordChange(
+    "members",
+    `Linked ${await memberLabel(memberId.data)} to the account of ${await memberLabel(otherId.data)}`,
+  );
   revalidatePath("/", "layout");
   return { ok: true, savedAt: Date.now() };
 }

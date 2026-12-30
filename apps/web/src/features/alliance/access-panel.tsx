@@ -1,6 +1,6 @@
 "use client";
 
-import type { AllianceMember } from "@mcoc/db/schema";
+import { MAX_PLAYERS_PER_ACCOUNT, type AllianceMember } from "@mcoc/db/schema";
 import { useFreshResult } from "@mcoc/ui/lib/use-fresh-result";
 import { Badge } from "@mcoc/ui/badge";
 import { ActionButton } from "@mcoc/ui/action-button";
@@ -26,6 +26,7 @@ import {
   claimPlayer,
   createInvite,
   linkAccount,
+  linkAltAccount,
   removeAccount,
   revokeInvite,
   unlinkMember,
@@ -273,6 +274,69 @@ export function PlayerClaimDialog({ memberId, name, open, onOpenChange }: Player
       state={shown}
       fields={{ memberId }}
     />
+  );
+}
+
+/** An account that already plays in the alliance, named by its players. */
+export interface SamePersonChoice {
+  /** One of its players: the account is linked through them. */
+  otherId: number;
+  label: string;
+}
+
+/** Says that a player is the same person as one who has an account: that account plays both. */
+export function PlayerSamePersonDialog({
+  memberId,
+  name,
+  choices,
+  open,
+  onOpenChange,
+}: PlayerDialogProps & { choices: SamePersonChoice[] }) {
+  const [state, action, pending] = useActionState(
+    async (previous: ActionState, formData: FormData) => {
+      const result = await linkAltAccount(previous, formData);
+      if (result.ok) onOpenChange(false);
+      return result;
+    },
+    initial,
+  );
+  const shown = useFreshResult(state, open, initial);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent keepFocusOnDialog className="md:w-[min(92vw,480px)]">
+        <DialogForm action={action}>
+          <DialogHeader>
+            <DialogTitle>{name} is an alt account of…</DialogTitle>
+            <DialogDescription>
+              Whoever signs in with that account will also be able to play as {name}, with its own
+              role and roster. An account has at most {MAX_PLAYERS_PER_ACCOUNT} players per
+              alliance. You can undo it with Unlink account.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <input type="hidden" name="memberId" value={memberId} />
+            <select name="otherId" required defaultValue="" className={inputClass}>
+              <option value="" disabled>
+                Choose a player…
+              </option>
+              {choices.map((choice) => (
+                <option key={choice.otherId} value={choice.otherId}>
+                  {choice.label}
+                </option>
+              ))}
+            </select>
+          </DialogBody>
+          <DialogFooter message={<Feedback state={shown} />}>
+            <Button type="submit" variant="primary" loading={pending}>
+              Link
+            </Button>
+            <DialogClose asChild>
+              <Button>Cancel</Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogForm>
+      </DialogContent>
+    </Dialog>
   );
 }
 

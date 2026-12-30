@@ -48,6 +48,16 @@ A second method made with the same verified email (Google and Discord) opens the
 - A profile that is already a double and belongs to no alliance (and is not a removed player) can be deleted from the welcome page ("Delete this profile"), then its method connected to the real one.
 - The profile keeps the email it was created with: the hub admin must have signed up with Google or Discord.
 
+## Several players for one account
+
+A person may play more than one game account, even in the same alliance and battlegroup (Kabam allows it, as long as nobody else plays them). One sign-in is then linked to several players (`alliance_members.user_id`, no longer unique per alliance), at most `MAX_PLAYERS_PER_ACCOUNT` (3) per alliance.
+
+- **Who links.** Only officers and the hub admin, from a player's menu in Members: **Alt account of…** picks an account that already plays in the alliance (`linkAltAccount`). Members cannot ask for it. An officer cannot add a player to their own account; another officer or the hub admin does. Linking an officer row keeps the rule of any other link (whoever appointed it, or the hub admin). **Unlink account** takes one player back to "no account"; **Remove account** in Invites unlinks all of them. Demoting, removing and unlinking follow `mayDemote`, unchanged.
+- **Who is playing.** The player in use is remembered per alliance in the cookie `mcoc_player_<alliance id>` (`pickMembership`: the remembered one, else an officer, else the first). Roles, roster, war and defense are those of that player. The hub admin flag belongs to the sign-in. **Settings** shows **Playing as** when the account has two or more players in the alliance; on tablet and desktop the signed-in card at the bottom of the sidebar opens it upward (`AccountMenu`).
+- **Test as player.** A hub admin who also plays can switch on **Test as player** in Settings (on desktop, in the sidebar menu): `getViewer` then drops the admin rights and the app works with those of the active player only (cookie `mcoc_test_as_player`, 30 days, only read for a real hub admin, and it can only take rights away). **Back to Admin** in the same place turns it off.
+- **Members.** Players of one person that share a battlegroup are grouped under a colored bar (`ColorGroup`); in another battlegroup each row has the same color bar and a chip with the other player. Rows keep one height.
+- **Notifications and the log** carry the player (`notifications.member_id`, `activity_log.member_id`). With two or more players in the alliance the title ends with the in-game name, and a tap on a push opens the page as that player.
+
 ## Invites
 
 - An officer or the hub admin creates an **invite link** in **Members & invites** (Invites tab) and sends it by hand, for example on Telegram. The link is `…/invite/<token>`, shown once, valid for 1, 7 or 30 days and revocable.
