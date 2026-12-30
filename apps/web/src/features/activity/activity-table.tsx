@@ -67,6 +67,30 @@ function CutText({ children, className }: { children: React.ReactNode; className
   );
 }
 
+/** Room the pager and the page padding need under the table. */
+const BELOW_TABLE = 128;
+
+/**
+ * Sets `--fit` to the height left between the top of the element and the bottom of the window,
+ * so the table plus the pager fit on screen and only the rows scroll.
+ */
+function useFitHeight() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      const room =
+        window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - BELOW_TABLE;
+      el.style.setProperty("--fit", `${Math.max(room, 240)}px`);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  return ref;
+}
+
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
@@ -79,8 +103,8 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 /**
  * The log: one line per entry, the same columns on every row (type, section, who, when, what).
  * The first four columns take what they need, so names are rarely cut; What gets the rest on one
- * line, with an eye when it is cut. Tapping a row opens the whole entry in a dialog. From the tablet up the table is as tall as 15 rows and
- * scrolls inside itself when the page has more, with the header kept in view.
+ * line, with an eye when it is cut. Tapping a row opens the whole entry in a dialog. From the tablet up the table fills the window height left
+ * under it and scrolls inside itself when it has more rows, with the header kept in view.
  */
 export function ActivityTable({
   rows,
@@ -91,6 +115,7 @@ export function ActivityTable({
   showAlliance: boolean;
 }) {
   const [open, setOpen] = useState<LogRow | null>(null);
+  const fitRef = useFitHeight();
   return (
     <>
       <ul className="border-line bg-surface rounded-card border md:hidden">
@@ -119,8 +144,8 @@ export function ActivityTable({
           </li>
         ))}
       </ul>
-      <div className="hidden md:block">
-        <Table containerClassName="max-h-[calc(2.5rem_+_15*(3rem_+_1px))]">
+      <div ref={fitRef} className="hidden md:block">
+        <Table containerClassName="max-h-(--fit)">
           <TableHeader>
             <TableRow>
               <TableHead>Type</TableHead>
