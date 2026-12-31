@@ -54,6 +54,11 @@ export function nextNode(node: number, filled: (n: number) => boolean): number {
   return stepNode(node, 1);
 }
 
+/** The first empty node in the walking order, or the first node when every one is filled. */
+export function firstEmptyNode(filled: (n: number) => boolean): number {
+  return NODE_ORDER.find((n) => !filled(n)) ?? NODE_ORDER[0]!;
+}
+
 /** Only what changed against the saved defenders: the picks that differ. */
 export function changedPicks(
   picks: Picks,

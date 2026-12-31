@@ -20,6 +20,7 @@ import {
   nextNode,
   recentIds,
   NODE_ORDER,
+  firstEmptyNode,
   stepNode,
   type Picks,
 } from "./quick-fill-rules";
@@ -84,7 +85,9 @@ export function QuickFill({
   const [draft] = useState(() => readDraft(draftKey));
   const [picks, setPicks] = useState<Picks>(draft.picks);
   const [order, setOrder] = useState<number[]>(draft.order);
-  const [node, setNode] = useState(1);
+  const [node, setNode] = useState(() =>
+    firstEmptyNode((n) => (n in draft.picks ? draft.picks[n] : saved[n]) != null),
+  );
   const [query, setQuery] = useState("");
   const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState<string | undefined>();
