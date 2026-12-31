@@ -1,15 +1,10 @@
-# Weekly refresh of the champion catalog and the portrait Blob store.
-# Scheduled runs always start from the default branch (develop), so each job checks out the
-# branch of its own environment. Production stays off until main is in use: set the repository
+# Weekly refresh of the champion catalog and the portrait Blob store. cron-job.org starts it every
+# Thursday (see docs/process/scheduled-jobs.md), so it has no schedule of its own. Each job checks
+# out the branch of its own environment. Production stays off until main is in use: set the repository
 # variable WEEKLY_REFRESH_PRODUCTION to "true" to turn it on.
 name: Weekly champion refresh
 
 on:
-  schedule:
-    # Off the hour: GitHub drops or delays scheduled runs at 06:00 (see issue 168).
-    - cron: "17 5 * * 4" # Thursday 05:17 UTC = 06:17 in Rome in winter, 07:17 in summer
-    # Backup run. Like every run, it does nothing if a run already succeeded today.
-    - cron: "47 9 * * 4" # Thursday 09:47 UTC
   workflow_dispatch:
     inputs:
       force:

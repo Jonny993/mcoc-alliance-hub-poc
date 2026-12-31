@@ -1,12 +1,9 @@
-# Reads Kabam's Alliance War announcements into the game calendar every day. It opens
-# nothing: that is the workflow "Open wars" and the app itself. See docs/development/war-calendar.md.
+# Reads Kabam's Alliance War announcements into the game calendar. cron-job.org starts it twice a day
+# (see docs/process/scheduled-jobs.md), so it has no schedule of its own. It opens nothing: that is
+# the app itself and the workflow "Open wars". See docs/development/war-calendar.md.
 name: War calendar
 
 on:
-  schedule:
-    # 13:23 and 19:23 Pacific time in winter; announcements are published around 10:00.
-    - cron: "23 21 * * *"
-    - cron: "23 3 * * *"
   workflow_dispatch:
 
 permissions: {}
