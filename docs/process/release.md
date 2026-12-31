@@ -31,7 +31,7 @@ feature/* ──PR──▶ develop ──(merge)──▶ CI + deploy to test
 3. **e2e** – Playwright on mobile and desktop projects against a production build and a [throwaway Postgres](../development/testing.md#the-database-of-a-test-run) inside the job, never Neon; `/api/health` must report `ok`. The HTML report is uploaded when tests fail.
 4. **deployment** – waits for Vercel; on `main` it then reads production's `/api/health` and sign-in page, without writing anything.
 
-`.github/workflows/neon-usage.yml` checks production's Neon allowance every day and fails, so that GitHub sends an e-mail, at 60% of the monthly transfer or compute hours.
+`.github/workflows/neon-usage.yml` checks production's Neon allowance (started every day by [cron-job.org](scheduled-jobs.md)) and fails, so that GitHub sends an e-mail, at 60% of the monthly transfer or compute hours.
 
 Runs for the same branch are queued, never cancelled, so migrations are not interrupted.
 

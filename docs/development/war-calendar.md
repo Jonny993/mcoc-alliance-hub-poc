@@ -28,7 +28,7 @@ An off season is stored with the number of the season it follows and shown as Ka
 
 ## Where the dates come from
 
-The workflow `calendar.yml` runs `pnpm --filter @mcoc/game-data import:calendar` twice a day (`--dry-run` prints without writing). It reads the "Alliance War Season N" posts of playcontestofchampions.com through its WordPress API.
+The workflow `calendar.yml`, started twice a day by cron-job.org ([Scheduled jobs](../process/scheduled-jobs.md)), runs `pnpm --filter @mcoc/game-data import:calendar` (`--dry-run` prints without writing). It reads the "Alliance War Season N" posts of playcontestofchampions.com through its WordPress API.
 
 - A date typed by the hub admin (`manual`) is never overwritten.
 - While an announcement is missing, periods are filled 45 days ahead at the usual lengths (`estimated`).
@@ -37,7 +37,7 @@ The workflow `calendar.yml` runs `pnpm --filter @mcoc/game-data import:calendar`
 
 ## Opening
 
-The workflow `open-wars.yml` calls `POST /api/calendar/open` on war days at matchmaking time (13:00 Pacific), with the secret of the attack reminder (`REMINDER_SECRET`); it runs for production only, once the repository variable `ATTACK_REMINDER_PRODUCTION` is `true`. GitHub can delay a scheduled run, and develop has none, so the first visit to the war, defense or season page after matchmaking starts does the same (`apps/web/src/features/calendar/sync.ts`):
+cron-job.org calls `POST /api/calendar/open` on war days at 13:05 Pacific, just after matchmaking time, with the secret of the attack reminder (`REMINDER_SECRET`); it calls production only. The workflow `open-wars.yml` makes the same call by hand. A call can still be late, and develop has none, so the first visit to the war, defense or season page after matchmaking starts does the same (`apps/web/src/features/calendar/sync.ts`):
 
 1. A period that began closes the alliance's season and opens the next one, with the defense copied.
 2. If the alliance plays that kind of war (**War season → Wars we play**), the war of the current matchmaking time is added, with the tier of the previous one. Its number is its place in the period, or the one after the latest war of the season when that is higher. The "Open war" button and the empty war page use the same rule (`warNumber` in `features/calendar/numbering.ts`): the button proposes the number of the war on now, and the page says when the next one opens by itself.
