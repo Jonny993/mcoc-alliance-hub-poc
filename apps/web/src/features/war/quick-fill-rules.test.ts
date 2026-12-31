@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   changedPicks,
   duplicateIds,
+  firstEmptyNode,
   NODE_ORDER,
   nextNode,
   recentIds,
@@ -27,6 +28,15 @@ describe("NODE_ORDER", () => {
     expect(NODE_ORDER.slice(-6)).toEqual([45, 46, 48, 47, 49, 50]);
     expect(NODE_ORDER).toHaveLength(50);
     expect(new Set(NODE_ORDER).size).toBe(50);
+  });
+});
+
+describe("firstEmptyNode", () => {
+  it("opens at the first empty node in walking order", () => {
+    expect(firstEmptyNode(() => false)).toBe(1);
+    expect(firstEmptyNode((n) => n <= 3)).toBe(4);
+    expect(firstEmptyNode((n) => n <= 9)).toBe(18);
+    expect(firstEmptyNode(() => true)).toBe(1);
   });
 });
 
