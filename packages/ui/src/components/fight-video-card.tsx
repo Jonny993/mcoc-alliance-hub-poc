@@ -35,7 +35,7 @@ export interface FightVideoCardProps {
 function Portrait({ champion }: { champion: FightVideoChampion }) {
   return (
     <span
-      className="rounded-card bg-surface-2 relative aspect-square h-[62%] overflow-hidden border-2 shadow-lg"
+      className="rounded-card bg-surface-2 relative aspect-square h-[68%] overflow-hidden border-2 shadow-lg"
       style={{ borderColor: `var(--class-${champion.championClass})` }}
     >
       {(champion.imageUrl ?? champion.fallbackImageUrl) && (
@@ -89,34 +89,37 @@ export function FightVideoCard({
           aria-label={`Play ${counter.name} vs ${defender.name}`}
           className="relative block aspect-video w-full cursor-pointer overflow-hidden bg-[radial-gradient(circle_at_50%_0%,var(--surface-2),var(--bg))]"
         >
-          <span className="absolute inset-0 flex items-center justify-center gap-5 pb-3">
+          <span className="absolute inset-0 flex items-center justify-between px-5">
             <Portrait champion={counter} />
-            <span aria-hidden className="heading text-fg-muted text-[13px]">
-              vs
-            </span>
             <Portrait champion={defender} />
           </span>
-          <span className="absolute bottom-2 left-2 grid size-9 place-items-center rounded-full bg-white/90 text-black">
-            <Play aria-hidden className="ml-0.5 size-4 fill-current" />
+          <span className="absolute inset-0 grid place-items-center">
+            <span className="grid size-14 place-items-center rounded-full bg-white/90 text-black shadow-lg">
+              <Play aria-hidden className="ml-0.5 size-6 fill-current" />
+            </span>
           </span>
         </button>
       )}
       <div className="flex min-w-0 flex-col gap-1.5 p-3">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="text-[15px] font-semibold">{counter.name}</h3>
-          <a
-            href={watchHref}
-            target="_blank"
-            rel="noreferrer noopener"
-            aria-label="Open on YouTube"
-            className="text-fg-muted hover:text-fg inline-flex size-6 shrink-0 items-center justify-center"
-          >
-            <ExternalLink aria-hidden className="size-4" />
-          </a>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="min-w-0 truncate text-[15px] font-semibold">
+            {counter.name} <span className="text-fg-muted font-normal">vs</span> {defender.name}
+          </h3>
+          <div className="flex shrink-0 items-center gap-2">
+            {actions}
+            <a
+              href={watchHref}
+              target="_blank"
+              rel="noreferrer noopener"
+              aria-label="Open on YouTube"
+              className="text-fg-muted hover:text-fg inline-flex size-6 shrink-0 items-center justify-center"
+            >
+              <ExternalLink aria-hidden className="size-4" />
+            </a>
+          </div>
         </div>
         {note && <p className="text-fg-muted text-[13px] whitespace-pre-line">{note}</p>}
         {meta && <div className="flex flex-wrap items-center gap-1.5">{meta}</div>}
-        {actions && <div className="flex justify-end gap-2">{actions}</div>}
       </div>
     </article>
   );

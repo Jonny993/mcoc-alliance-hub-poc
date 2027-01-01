@@ -15,7 +15,8 @@ import { NativeSelect, SearchField } from "@mcoc/ui/input";
 import { SlidersHorizontal } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
 
 import { sectionHref } from "@/features/alliance/slug";
 import { Field } from "@/features/defense/season-forms";
@@ -25,13 +26,33 @@ import type { VideoView } from "./types";
 
 const classes = Object.keys(championClassLabels) as ChampionClass[];
 
+/**
+ * A piece of state kept in the address (`?q=strange`), so the search and the filters survive
+ * opening a defender and coming back. Written with `replaceState`: no navigation, no history entry.
+ */
+function useUrlState(key: string) {
+  const params = useSearchParams();
+  const [value, setValue] = useState(params.get(key) ?? "");
+  const update = useCallback(
+    (next: string) => {
+      setValue(next);
+      const url = new URL(window.location.href);
+      if (next) url.searchParams.set(key, next);
+      else url.searchParams.delete(key);
+      window.history.replaceState(window.history.state, "", url);
+    },
+    [key],
+  );
+  return [value, update] as const;
+}
+
 /** The defenders that have videos, with a search ("strange hulkling node 3") and a Filters button. */
 export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string | undefined }) {
-  const [query, setQuery] = useState("");
-  const [season, setSeason] = useState("");
-  const [tier, setTier] = useState("");
-  const [node, setNode] = useState("");
-  const [championClass, setChampionClass] = useState("");
+  const [query, setQuery] = useUrlState("q");
+  const [season, setSeason] = useUrlState("season");
+  const [tier, setTier] = useUrlState("tier");
+  const [node, setNode] = useUrlState("node");
+  const [championClass, setChampionClass] = useUrlState("class");
   const [filtering, setFiltering] = useState(false);
 
   const seasons = useMemo(
@@ -89,7 +110,7 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
             : "No video matches."}
         </p>
       ) : (
-        <ul className="grid list-none grid-cols-3 gap-2.5 p-0 md:grid-cols-5 xl:grid-cols-7">
+        <ul className="grid list-none grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-3 p-0 md:grid-cols-[repeat(auto-fill,minmax(128px,1fr))]">
           {groups.map(({ defender, videos: list }) => (
             <li key={defender.id} className="min-w-0">
               <Link
