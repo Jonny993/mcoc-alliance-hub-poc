@@ -109,7 +109,7 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
           <SlidersHorizontal aria-hidden />
           <span className="max-md:hidden">Filters</span>
           {active > 0 && (
-            <span className="bg-accent text-on-accent absolute -top-1 -right-1 grid size-5 place-items-center rounded-full text-[11px] font-bold md:static md:size-auto md:px-1.5">
+            <span className="bg-accent text-on-accent text-tag absolute -top-1 -right-1 grid size-5 place-items-center rounded-full font-bold md:static md:size-auto md:px-1.5">
               {active}
             </span>
           )}

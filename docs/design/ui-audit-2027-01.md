@@ -31,6 +31,10 @@ Scope: `apps/web` and `packages/ui` on `develop` (e803736). Method: searches of 
 3. **Lookalike chips.** `Chip` has a `size`: `md`, `sm` (card headers, used by the rank chips of the players panel) and `icon` (class buttons of the war board). The selected rank is now the common selected chip (soft accent) instead of a filled one.
 4. **Link-buttons.** "Or add one by hand", "How do I take the screenshots?" (roster) and "Show more" (players panel) are `Button`s.
 
+## Fight videos section (after PRs 321 and 323 merged)
+
+Checked list, champion page and the add dialog at phone width and the champion page on desktop. Hand-written sizes (20, 15, 13, 12, 11px) moved to tokens and the drop shadow on the portrait tiles removed (the design has no shadows). Not changed, for the maintainer to judge: the card title keeps room for two lines, which leaves a gap above "Notes" when the title has one; the small "open on YouTube" badge sits over the corner of the counter portrait; the play button uses a white disc over the picture, like a media player.
+
 ## Still open
 
-- Fight videos (#323) and the bottom menu spinner (#321) are not on `develop` yet: audit them after they merge.
+- Themed 404 and error pages (there are none: a wrong address shows the white default page), validation bubbles in the alliance forms and the button order rule, in a follow-up pull request.
