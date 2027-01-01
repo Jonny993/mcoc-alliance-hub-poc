@@ -18,7 +18,7 @@ describe("tours", () => {
   });
 
   it("tells officers and members different things where they do different things", () => {
-    for (const id of ["roster", "war", "defense", "settings"] as const) {
+    for (const id of ["roster", "war", "defense", "settings", "videos-defender"] as const) {
       expect(tourSteps(id, "officer")).not.toEqual(tourSteps(id, "member"));
     }
   });

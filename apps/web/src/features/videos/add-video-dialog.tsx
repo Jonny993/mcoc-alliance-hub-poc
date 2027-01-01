@@ -256,6 +256,7 @@ export function AddVideo({
         action="add"
         label={label}
         variant="primary"
+        data-tour="videos-add"
         onClick={() => {
           setOpen(true);
         }}

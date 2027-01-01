@@ -2,6 +2,9 @@ import { PageTitle } from "@mcoc/ui/page-title";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { GuideHelp } from "@/features/guide/guide-help";
+import { SectionTour } from "@/features/guide/section-tour";
+import { tourRole } from "@/features/guide/tour-role";
 import { getChampionOptions } from "@/features/roster/queries";
 import { AddVideo } from "@/features/videos/add-video-dialog";
 import { DefenderVideos } from "@/features/videos/defender-videos";
@@ -25,7 +28,8 @@ export default async function Page({
   if (!defender) notFound();
   return (
     <div className="page-container">
-      <PageTitle>Fight videos</PageTitle>
+      <SectionTour tour="videos-defender" role={await tourRole()} />
+      <PageTitle help={<GuideHelp topic="videos" />}>Fight videos</PageTitle>
       <DefenderVideos
         defender={defender}
         videos={videos}

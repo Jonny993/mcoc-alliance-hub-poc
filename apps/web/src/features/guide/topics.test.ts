@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { guideFor, guideTopics, hasTopic, type GuideRole } from "./content";
 import { guideHref, tourForTopic, type GuideTopicId } from "./topics";
 
-const asked: GuideTopicId[] = ["roster", "defense", "war", "champions", "relics", "settings"];
+const asked: GuideTopicId[] = [
+  "roster",
+  "defense",
+  "war",
+  "champions",
+  "relics",
+  "settings",
+  "videos",
+];
 const officerAsked: GuideTopicId[] = ["members", "season", "game-settings"];
 
 const roles: GuideRole[] = ["member", "officer", "admin"];
