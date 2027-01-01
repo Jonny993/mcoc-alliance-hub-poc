@@ -284,12 +284,8 @@
           "name": "alliance_accounts_alliance_id_alliances_id_fk",
           "tableFrom": "alliance_accounts",
           "tableTo": "alliances",
-          "columnsFrom": [
-            "alliance_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["alliance_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -297,12 +293,8 @@
           "name": "alliance_accounts_user_id_users_id_fk",
           "tableFrom": "alliance_accounts",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -310,12 +302,8 @@
           "name": "alliance_accounts_invite_id_alliance_invites_id_fk",
           "tableFrom": "alliance_accounts",
           "tableTo": "alliance_invites",
-          "columnsFrom": [
-            "invite_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["invite_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -413,12 +401,8 @@
           "name": "alliance_invites_alliance_id_alliances_id_fk",
           "tableFrom": "alliance_invites",
           "tableTo": "alliances",
-          "columnsFrom": [
-            "alliance_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["alliance_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -426,12 +410,8 @@
           "name": "alliance_invites_member_id_alliance_members_id_fk",
           "tableFrom": "alliance_invites",
           "tableTo": "alliance_members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -439,12 +419,8 @@
           "name": "alliance_invites_created_by_user_id_users_id_fk",
           "tableFrom": "alliance_invites",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -454,9 +430,7 @@
         "alliance_invites_tokenHash_unique": {
           "name": "alliance_invites_tokenHash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
+          "columns": ["token_hash"]
         }
       },
       "policies": {},
@@ -631,12 +605,8 @@
           "name": "alliance_members_alliance_id_alliances_id_fk",
           "tableFrom": "alliance_members",
           "tableTo": "alliances",
-          "columnsFrom": [
-            "alliance_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["alliance_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -644,12 +614,8 @@
           "name": "alliance_members_user_id_users_id_fk",
           "tableFrom": "alliance_members",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -657,12 +623,8 @@
           "name": "alliance_members_officer_appointed_by_users_id_fk",
           "tableFrom": "alliance_members",
           "tableTo": "users",
-          "columnsFrom": [
-            "officer_appointed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["officer_appointed_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -670,12 +632,8 @@
           "name": "alliance_members_disabled_by_users_id_fk",
           "tableFrom": "alliance_members",
           "tableTo": "users",
-          "columnsFrom": [
-            "disabled_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["disabled_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -800,12 +758,8 @@
           "name": "alliances_archived_by_users_id_fk",
           "tableFrom": "alliances",
           "tableTo": "users",
-          "columnsFrom": [
-            "archived_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["archived_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -815,9 +769,7 @@
         "alliances_slug_unique": {
           "name": "alliances_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
+          "columns": ["slug"]
         }
       },
       "policies": {},
@@ -943,12 +895,8 @@
           "name": "accounts_user_id_users_id_fk",
           "tableFrom": "accounts",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1036,12 +984,8 @@
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1051,9 +995,7 @@
         "sessions_token_unique": {
           "name": "sessions_token_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
+          "columns": ["token"]
         }
       },
       "policies": {},
@@ -1163,9 +1105,7 @@
         "users_email_unique": {
           "name": "users_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -1376,12 +1316,8 @@
           "name": "roster_entries_member_id_alliance_members_id_fk",
           "tableFrom": "roster_entries",
           "tableTo": "alliance_members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1389,12 +1325,8 @@
           "name": "roster_entries_champion_id_champions_id_fk",
           "tableFrom": "roster_entries",
           "tableTo": "champions",
-          "columnsFrom": [
-            "champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["champion_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1542,12 +1474,8 @@
           "name": "season_defenders_season_id_seasons_id_fk",
           "tableFrom": "season_defenders",
           "tableTo": "seasons",
-          "columnsFrom": [
-            "season_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["season_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1555,12 +1483,8 @@
           "name": "season_defenders_member_id_alliance_members_id_fk",
           "tableFrom": "season_defenders",
           "tableTo": "alliance_members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1568,12 +1492,8 @@
           "name": "season_defenders_champion_id_champions_id_fk",
           "tableFrom": "season_defenders",
           "tableTo": "champions",
-          "columnsFrom": [
-            "champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["champion_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1683,12 +1603,8 @@
           "name": "season_globals_season_id_seasons_id_fk",
           "tableFrom": "season_globals",
           "tableTo": "seasons",
-          "columnsFrom": [
-            "season_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["season_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1775,12 +1691,8 @@
           "name": "season_tier_settings_season_id_seasons_id_fk",
           "tableFrom": "season_tier_settings",
           "tableTo": "seasons",
-          "columnsFrom": [
-            "season_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["season_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1955,12 +1867,8 @@
           "name": "seasons_alliance_id_alliances_id_fk",
           "tableFrom": "seasons",
           "tableTo": "alliances",
-          "columnsFrom": [
-            "alliance_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["alliance_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2013,12 +1921,8 @@
           "name": "war_node_deaths_war_node_id_war_nodes_id_fk",
           "tableFrom": "war_node_deaths",
           "tableTo": "war_nodes",
-          "columnsFrom": [
-            "war_node_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["war_node_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2026,12 +1930,8 @@
           "name": "war_node_deaths_champion_id_champions_id_fk",
           "tableFrom": "war_node_deaths",
           "tableTo": "champions",
-          "columnsFrom": [
-            "champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["champion_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2039,10 +1939,7 @@
       "compositePrimaryKeys": {
         "war_node_deaths_war_node_id_champion_id_pk": {
           "name": "war_node_deaths_war_node_id_champion_id_pk",
-          "columns": [
-            "war_node_id",
-            "champion_id"
-          ]
+          "columns": ["war_node_id", "champion_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2201,12 +2098,8 @@
           "name": "war_nodes_war_id_wars_id_fk",
           "tableFrom": "war_nodes",
           "tableTo": "wars",
-          "columnsFrom": [
-            "war_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["war_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2214,12 +2107,8 @@
           "name": "war_nodes_defender_champion_id_champions_id_fk",
           "tableFrom": "war_nodes",
           "tableTo": "champions",
-          "columnsFrom": [
-            "defender_champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["defender_champion_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2227,12 +2116,8 @@
           "name": "war_nodes_attacker_member_id_alliance_members_id_fk",
           "tableFrom": "war_nodes",
           "tableTo": "alliance_members",
-          "columnsFrom": [
-            "attacker_member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["attacker_member_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2240,12 +2125,8 @@
           "name": "war_nodes_attacker_champion_id_champions_id_fk",
           "tableFrom": "war_nodes",
           "tableTo": "champions",
-          "columnsFrom": [
-            "attacker_champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["attacker_champion_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2294,12 +2175,8 @@
           "name": "war_players_war_id_wars_id_fk",
           "tableFrom": "war_players",
           "tableTo": "wars",
-          "columnsFrom": [
-            "war_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["war_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2307,12 +2184,8 @@
           "name": "war_players_member_id_alliance_members_id_fk",
           "tableFrom": "war_players",
           "tableTo": "alliance_members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2320,10 +2193,7 @@
       "compositePrimaryKeys": {
         "war_players_war_id_member_id_pk": {
           "name": "war_players_war_id_member_id_pk",
-          "columns": [
-            "war_id",
-            "member_id"
-          ]
+          "columns": ["war_id", "member_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2365,12 +2235,8 @@
           "name": "war_team_champions_war_id_wars_id_fk",
           "tableFrom": "war_team_champions",
           "tableTo": "wars",
-          "columnsFrom": [
-            "war_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["war_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2378,12 +2244,8 @@
           "name": "war_team_champions_member_id_alliance_members_id_fk",
           "tableFrom": "war_team_champions",
           "tableTo": "alliance_members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2391,12 +2253,8 @@
           "name": "war_team_champions_champion_id_champions_id_fk",
           "tableFrom": "war_team_champions",
           "tableTo": "champions",
-          "columnsFrom": [
-            "champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["champion_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2404,11 +2262,7 @@
       "compositePrimaryKeys": {
         "war_team_champions_war_id_member_id_champion_id_pk": {
           "name": "war_team_champions_war_id_member_id_champion_id_pk",
-          "columns": [
-            "war_id",
-            "member_id",
-            "champion_id"
-          ]
+          "columns": ["war_id", "member_id", "champion_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2549,12 +2403,8 @@
           "name": "wars_season_id_seasons_id_fk",
           "tableFrom": "wars",
           "tableTo": "seasons",
-          "columnsFrom": [
-            "season_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["season_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2608,12 +2458,8 @@
           "name": "user_flags_user_id_users_id_fk",
           "tableFrom": "user_flags",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2621,10 +2467,7 @@
       "compositePrimaryKeys": {
         "user_flags_user_id_flag_pk": {
           "name": "user_flags_user_id_flag_pk",
-          "columns": [
-            "user_id",
-            "flag"
-          ]
+          "columns": ["user_id", "flag"]
         }
       },
       "uniqueConstraints": {},
@@ -2668,12 +2511,8 @@
           "name": "champion_relics_champion_id_champions_id_fk",
           "tableFrom": "champion_relics",
           "tableTo": "champions",
-          "columnsFrom": [
-            "champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["champion_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2681,12 +2520,8 @@
           "name": "champion_relics_relic_id_relics_id_fk",
           "tableFrom": "champion_relics",
           "tableTo": "relics",
-          "columnsFrom": [
-            "relic_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["relic_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2694,10 +2529,7 @@
       "compositePrimaryKeys": {
         "champion_relics_champion_id_relic_id_pk": {
           "name": "champion_relics_champion_id_relic_id_pk",
-          "columns": [
-            "champion_id",
-            "relic_id"
-          ]
+          "columns": ["champion_id", "relic_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2828,12 +2660,8 @@
           "name": "champion_stats_champion_id_champions_id_fk",
           "tableFrom": "champion_stats",
           "tableTo": "champions",
-          "columnsFrom": [
-            "champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["champion_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2892,12 +2720,8 @@
           "name": "champion_synergies_champion_id_champions_id_fk",
           "tableFrom": "champion_synergies",
           "tableTo": "champions",
-          "columnsFrom": [
-            "champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["champion_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2905,11 +2729,7 @@
       "compositePrimaryKeys": {
         "champion_synergies_champion_id_source_id_position_pk": {
           "name": "champion_synergies_champion_id_source_id_position_pk",
-          "columns": [
-            "champion_id",
-            "source_id",
-            "position"
-          ]
+          "columns": ["champion_id", "source_id", "position"]
         }
       },
       "uniqueConstraints": {},
@@ -2951,10 +2771,7 @@
       "compositePrimaryKeys": {
         "game_effects_kind_name_pk": {
           "name": "game_effects_kind_name_pk",
-          "columns": [
-            "kind",
-            "name"
-          ]
+          "columns": ["kind", "name"]
         }
       },
       "uniqueConstraints": {},
@@ -3188,12 +3005,8 @@
           "name": "champion_prestige_champion_id_champions_id_fk",
           "tableFrom": "champion_prestige",
           "tableTo": "champions",
-          "columnsFrom": [
-            "champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["champion_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3277,12 +3090,8 @@
           "name": "attack_checks_war_id_wars_id_fk",
           "tableFrom": "attack_checks",
           "tableTo": "wars",
-          "columnsFrom": [
-            "war_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["war_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3290,12 +3099,8 @@
           "name": "attack_checks_member_id_alliance_members_id_fk",
           "tableFrom": "attack_checks",
           "tableTo": "alliance_members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3303,10 +3108,7 @@
       "compositePrimaryKeys": {
         "attack_checks_war_id_member_id_pk": {
           "name": "attack_checks_war_id_member_id_pk",
-          "columns": [
-            "war_id",
-            "member_id"
-          ]
+          "columns": ["war_id", "member_id"]
         }
       },
       "uniqueConstraints": {},
@@ -3337,12 +3139,8 @@
           "name": "notification_muted_alliances_user_id_users_id_fk",
           "tableFrom": "notification_muted_alliances",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3350,12 +3148,8 @@
           "name": "notification_muted_alliances_alliance_id_alliances_id_fk",
           "tableFrom": "notification_muted_alliances",
           "tableTo": "alliances",
-          "columnsFrom": [
-            "alliance_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["alliance_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3363,10 +3157,7 @@
       "compositePrimaryKeys": {
         "notification_muted_alliances_user_id_alliance_id_pk": {
           "name": "notification_muted_alliances_user_id_alliance_id_pk",
-          "columns": [
-            "user_id",
-            "alliance_id"
-          ]
+          "columns": ["user_id", "alliance_id"]
         }
       },
       "uniqueConstraints": {},
@@ -3397,12 +3188,8 @@
           "name": "notification_opt_outs_user_id_users_id_fk",
           "tableFrom": "notification_opt_outs",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3410,10 +3197,7 @@
       "compositePrimaryKeys": {
         "notification_opt_outs_user_id_kind_pk": {
           "name": "notification_opt_outs_user_id_kind_pk",
-          "columns": [
-            "user_id",
-            "kind"
-          ]
+          "columns": ["user_id", "kind"]
         }
       },
       "uniqueConstraints": {},
@@ -3464,12 +3248,8 @@
           "name": "notification_sends_alliance_id_alliances_id_fk",
           "tableFrom": "notification_sends",
           "tableTo": "alliances",
-          "columnsFrom": [
-            "alliance_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["alliance_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3477,12 +3257,8 @@
           "name": "notification_sends_sent_by_users_id_fk",
           "tableFrom": "notification_sends",
           "tableTo": "users",
-          "columnsFrom": [
-            "sent_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sent_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3490,10 +3266,7 @@
       "compositePrimaryKeys": {
         "notification_sends_alliance_id_subject_pk": {
           "name": "notification_sends_alliance_id_subject_pk",
-          "columns": [
-            "alliance_id",
-            "subject"
-          ]
+          "columns": ["alliance_id", "subject"]
         }
       },
       "uniqueConstraints": {},
@@ -3649,12 +3422,8 @@
           "name": "notifications_user_id_users_id_fk",
           "tableFrom": "notifications",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3662,12 +3431,8 @@
           "name": "notifications_alliance_id_alliances_id_fk",
           "tableFrom": "notifications",
           "tableTo": "alliances",
-          "columnsFrom": [
-            "alliance_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["alliance_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3675,12 +3440,8 @@
           "name": "notifications_member_id_alliance_members_id_fk",
           "tableFrom": "notifications",
           "tableTo": "alliance_members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3802,12 +3563,8 @@
           "name": "push_subscriptions_user_id_users_id_fk",
           "tableFrom": "push_subscriptions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3815,12 +3572,8 @@
           "name": "push_subscriptions_session_id_sessions_id_fk",
           "tableFrom": "push_subscriptions",
           "tableTo": "sessions",
-          "columnsFrom": [
-            "session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["session_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3861,12 +3614,8 @@
           "name": "reminder_preferences_user_id_users_id_fk",
           "tableFrom": "reminder_preferences",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3972,12 +3721,8 @@
           "name": "game_globals_period_id_game_periods_id_fk",
           "tableFrom": "game_globals",
           "tableTo": "game_periods",
-          "columnsFrom": [
-            "period_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["period_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4168,12 +3913,8 @@
           "name": "game_tier_settings_period_id_game_periods_id_fk",
           "tableFrom": "game_tier_settings",
           "tableTo": "game_periods",
-          "columnsFrom": [
-            "period_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["period_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4344,12 +4085,8 @@
           "name": "activity_log_user_id_users_id_fk",
           "tableFrom": "activity_log",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4357,12 +4094,8 @@
           "name": "activity_log_alliance_id_alliances_id_fk",
           "tableFrom": "activity_log",
           "tableTo": "alliances",
-          "columnsFrom": [
-            "alliance_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["alliance_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4370,12 +4103,8 @@
           "name": "activity_log_member_id_alliance_members_id_fk",
           "tableFrom": "activity_log",
           "tableTo": "alliance_members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4518,12 +4247,8 @@
           "name": "fight_videos_alliance_id_alliances_id_fk",
           "tableFrom": "fight_videos",
           "tableTo": "alliances",
-          "columnsFrom": [
-            "alliance_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["alliance_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4531,12 +4256,8 @@
           "name": "fight_videos_defender_champion_id_champions_id_fk",
           "tableFrom": "fight_videos",
           "tableTo": "champions",
-          "columnsFrom": [
-            "defender_champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["defender_champion_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4544,12 +4265,8 @@
           "name": "fight_videos_attacker_champion_id_champions_id_fk",
           "tableFrom": "fight_videos",
           "tableTo": "champions",
-          "columnsFrom": [
-            "attacker_champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["attacker_champion_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4557,12 +4274,8 @@
           "name": "fight_videos_war_id_wars_id_fk",
           "tableFrom": "fight_videos",
           "tableTo": "wars",
-          "columnsFrom": [
-            "war_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["war_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4570,12 +4283,8 @@
           "name": "fight_videos_added_by_user_id_users_id_fk",
           "tableFrom": "fight_videos",
           "tableTo": "users",
-          "columnsFrom": [
-            "added_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["added_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4600,47 +4309,27 @@
     "public.champion_class": {
       "name": "champion_class",
       "schema": "public",
-      "values": [
-        "cosmic",
-        "tech",
-        "mutant",
-        "skill",
-        "science",
-        "mystic"
-      ]
+      "values": ["cosmic", "tech", "mutant", "skill", "science", "mystic"]
     },
     "public.member_role": {
       "name": "member_role",
       "schema": "public",
-      "values": [
-        "officer",
-        "member"
-      ]
+      "values": ["officer", "member"]
     },
     "public.global_side": {
       "name": "global_side",
       "schema": "public",
-      "values": [
-        "attack",
-        "defense"
-      ]
+      "values": ["attack", "defense"]
     },
     "public.season_kind": {
       "name": "season_kind",
       "schema": "public",
-      "values": [
-        "season",
-        "off_season"
-      ]
+      "values": ["season", "off_season"]
     },
     "public.period_source": {
       "name": "period_source",
       "schema": "public",
-      "values": [
-        "kabam",
-        "estimated",
-        "manual"
-      ]
+      "values": ["kabam", "estimated", "manual"]
     }
   },
   "schemas": {},
