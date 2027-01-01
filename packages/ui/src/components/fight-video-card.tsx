@@ -14,6 +14,8 @@ export interface FightVideoChampion {
   imageUrl?: string | null | undefined;
   /** Tried when `imageUrl` fails to load (the wiki picture). */
   fallbackImageUrl?: string | null | undefined;
+  /** Stars, rank and ascension when the video says them, for example "7★ R5 A2". */
+  version?: string | undefined;
 }
 
 export interface FightVideoCardProps {
@@ -31,6 +33,18 @@ export interface FightVideoCardProps {
   /** Actions on the video, such as remove. */
   actions?: ReactNode;
   className?: string;
+}
+
+/** A champion's name, with its version next to it in a quieter colour when it is known. */
+function Side({ champion }: { champion: FightVideoChampion }) {
+  return (
+    <>
+      {champion.name}
+      {champion.version && (
+        <span className="text-fg-muted text-[12px] font-normal"> {champion.version}</span>
+      )}
+    </>
+  );
 }
 
 function Portrait({ champion }: { champion: FightVideoChampion }) {
@@ -275,11 +289,14 @@ export function FightVideoCard({
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-1.5 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="min-w-0 line-clamp-2 text-[15px] font-semibold">
-            {counter.name} <span className="text-fg-muted font-normal">vs</span> {defender.name}
-          </h3>
-          <div className="flex shrink-0 items-center gap-2">
+        <h3 className="text-[15px] font-semibold">
+          <Side champion={counter} /> <span className="text-fg-muted font-normal">vs</span>{" "}
+          <Side champion={defender} />
+        </h3>
+        {note && <p className="text-fg-muted text-[13px] whitespace-pre-line">{note}</p>}
+        <div className="flex items-end justify-between gap-2">
+          {meta && <div className="flex min-w-0 flex-wrap items-center gap-1.5">{meta}</div>}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             {actions}
             <Button asChild variant="secondary" size="icon" title="Open on YouTube">
               <a
@@ -293,8 +310,6 @@ export function FightVideoCard({
             </Button>
           </div>
         </div>
-        {note && <p className="text-fg-muted text-[13px] whitespace-pre-line">{note}</p>}
-        {meta && <div className="flex flex-wrap items-center gap-1.5">{meta}</div>}
       </div>
     </article>
   );

@@ -107,8 +107,11 @@ export function DefenderVideos({
           return (
             <FightVideoCard
               key={video.id}
-              counter={champion(video.counter)}
-              defender={champion(video.defender)}
+              counter={{ ...champion(video.counter), version: versionLabel(video.counterVersion) }}
+              defender={{
+                ...champion(video.defender),
+                version: versionLabel(video.defenderVersion),
+              }}
               embedSrc={embedUrl(ref)}
               watchHref={watchUrl(ref)}
               note={video.description}
@@ -118,12 +121,6 @@ export function DefenderVideos({
                     Node {video.node} · S{video.seasonNumber}
                   </Badge>
                   {video.tier && <Badge>T{video.tier}</Badge>}
-                  {(versionLabel(video.counterVersion) || versionLabel(video.defenderVersion)) && (
-                    <span className="text-fg-muted text-[12px]">
-                      {versionLabel(video.counterVersion) || video.counter.name} vs{" "}
-                      {versionLabel(video.defenderVersion) || video.defender.name}
-                    </span>
-                  )}
                   <span className="text-fg-muted text-[12px]">
                     {[video.addedByName, ago(video.createdAt)].filter(Boolean).join(" · ")}
                   </span>
