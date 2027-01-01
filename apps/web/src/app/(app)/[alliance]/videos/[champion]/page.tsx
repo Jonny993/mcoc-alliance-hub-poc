@@ -10,8 +10,13 @@ import { getFightVideos } from "@/features/videos/queries";
 export const metadata: Metadata = { title: "Fight videos" };
 export const dynamic = "force-dynamic";
 
-export default async function Page({ params }: PageProps<"/[alliance]/videos/[champion]">) {
+export default async function Page({
+  params,
+  searchParams,
+}: PageProps<"/[alliance]/videos/[champion]">) {
   const { champion } = await params;
+  const { node } = await searchParams;
+  const initialNode = Number(Array.isArray(node) ? node[0] : node);
   const defenderId = Number(champion);
   if (!Number.isInteger(defenderId)) notFound();
   const [all, champions] = await Promise.all([getFightVideos(), getChampionOptions()]);
@@ -25,6 +30,7 @@ export default async function Page({ params }: PageProps<"/[alliance]/videos/[ch
         defender={defender}
         videos={videos}
         champions={champions}
+        initialNode={Number.isInteger(initialNode) ? initialNode : null}
         addButton={<AddVideo champions={champions} prefill={{ defenderId }} />}
       />
     </div>

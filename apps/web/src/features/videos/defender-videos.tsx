@@ -28,15 +28,20 @@ export function DefenderVideos({
   videos,
   addButton,
   champions,
+  initialNode = null,
 }: {
   defender: VideoChampion;
   videos: VideoView[];
   /** The add dialog, with this defender filled in. */
   addButton: React.ReactNode;
   champions: readonly ChampionPick[];
+  /** The node to start on, from a search for one node. */
+  initialNode?: number | null;
 }) {
   const [editing, setEditing] = useState<VideoView | null>(null);
-  const [node, setNode] = useState<number | null>(null);
+  const [node, setNode] = useState<number | null>(
+    initialNode !== null && videos.some((video) => video.node === initialNode) ? initialNode : null,
+  );
   const [removing, setRemoving] = useState<VideoView | null>(null);
   const [, remove, pending] = useActionState(async (previous: VideoActionState, data: FormData) => {
     const result = await removeFightVideo(previous, data);
@@ -45,7 +50,9 @@ export function DefenderVideos({
   }, initial);
 
   const nodes = [...new Set(videos.map((video) => video.node))].sort((a, b) => a - b);
-  const shown = node === null ? videos : videos.filter((video) => video.node === node);
+  const shown = (node === null ? videos : videos.filter((video) => video.node === node)).toSorted(
+    (a, b) => a.node - b.node,
+  );
 
   return (
     <div className="flex flex-col gap-3">

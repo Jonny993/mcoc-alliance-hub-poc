@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupByDefender, searchVideos } from "./rules";
+import { groupByDefender, searchedNode, searchVideos } from "./rules";
 import type { VideoChampion, VideoView } from "./types";
 
 const champion = (id: number, name: string): VideoChampion => ({
@@ -63,5 +63,18 @@ describe("groupByDefender", () => {
     const groups = groupByDefender(videos);
     expect(groups.map((g) => g.defender.name)).toEqual(["Doctor Strange", "Red Hulk"]);
     expect(groups[0]?.nodes).toEqual([3, 41]);
+  });
+});
+
+describe("searchedNode", () => {
+  it("finds the one node a search asks for", () => {
+    expect(searchedNode("node 46", "")).toBe(46);
+    expect(searchedNode("strange", "46")).toBe(46);
+    expect(searchedNode("46", "46")).toBe(46);
+  });
+  it("gives nothing when there is no node or two of them", () => {
+    expect(searchedNode("strange", "")).toBeNull();
+    expect(searchedNode("3 41", "")).toBeNull();
+    expect(searchedNode("3", "41")).toBeNull();
   });
 });

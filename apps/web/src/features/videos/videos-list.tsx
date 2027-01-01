@@ -21,7 +21,7 @@ import { useCallback, useMemo, useState } from "react";
 import { sectionHref } from "@/features/alliance/slug";
 import { Field } from "@/features/defense/season-forms";
 
-import { groupByDefender, searchVideos } from "./rules";
+import { groupByDefender, searchedNode, searchVideos } from "./rules";
 import type { VideoView } from "./types";
 
 const classes = Object.keys(championClassLabels) as ChampionClass[];
@@ -76,6 +76,7 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
     setNode("");
     setChampionClass("");
   };
+  const searched = searchedNode(query, node);
   const groups = useMemo(
     () =>
       groupByDefender(
@@ -136,7 +137,12 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
             <li key={defender.id} className="min-w-0">
               <Link
                 data-back
-                href={sectionHref(slug, `/videos/${defender.id}`) as Route}
+                href={
+                  sectionHref(
+                    slug,
+                    `/videos/${defender.id}${searched ? `?node=${searched}` : ""}`,
+                  ) as Route
+                }
                 className="rounded-card focus-visible:outline-accent-ink block focus-visible:outline-2"
               >
                 <ChampionCard

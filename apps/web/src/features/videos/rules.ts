@@ -31,6 +31,13 @@ export function searchVideos(videos: readonly VideoView[], query: string): Video
   });
 }
 
+/** The one node a search asks for, with the node filter or a number in the text, else null. */
+export function searchedNode(query: string, nodeFilter: string): number | null {
+  const numbers = query.split(/[\s,]+/).filter((word) => /^\d+$/.test(word));
+  const nodes = new Set([...(nodeFilter ? [nodeFilter] : []), ...numbers].map(Number));
+  return nodes.size === 1 ? [...nodes][0]! : null;
+}
+
 /** Groups videos by defender, the defender with the most videos first, then by name. */
 export function groupByDefender(videos: readonly VideoView[]): DefenderGroup[] {
   const groups = new Map<number, DefenderGroup>();
