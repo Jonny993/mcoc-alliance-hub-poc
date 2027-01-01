@@ -139,12 +139,12 @@ export function RosterBoard({
               <ImagePlus aria-hidden /> Upload your roster
             </Button>
             <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
-              <Button asChild variant="ghost" size="sm">
+              <Button asChild size="sm">
                 <Link data-back href="/guide?topic=roster">
                   How do I take the screenshots?
                 </Link>
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setEditing({ kind: "add" })}>
+              <Button size="sm" onClick={() => setEditing({ kind: "add" })}>
                 Or add one by hand
               </Button>
             </div>

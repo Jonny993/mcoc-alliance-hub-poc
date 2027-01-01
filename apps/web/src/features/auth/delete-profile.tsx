@@ -44,7 +44,7 @@ export function DeleteProfile() {
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+      <Button size="sm" onClick={() => setOpen(true)}>
         <Trash2 aria-hidden /> Delete this profile
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

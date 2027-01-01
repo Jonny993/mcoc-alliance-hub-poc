@@ -118,7 +118,7 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
 
       {(query !== "" || active > 0) && (
         <div className="flex">
-          <Button variant="ghost" size="sm" onClick={reset}>
+          <Button size="sm" onClick={reset}>
             <X aria-hidden />
             Reset search and filters
           </Button>
