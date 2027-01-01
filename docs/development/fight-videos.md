@@ -39,3 +39,10 @@ twice changes nothing, and it refuses to run on a host in `MOCK_PROTECTED_HOSTS`
 name; rows with an unknown champion or no node are listed and skipped. Options: `--dry-run`,
 `--alliance <slug>`, `--file <path>`. Season and tier stay empty. It is a command, not a migration, so
 it never runs on develop or production by itself.
+
+## Guide and tours
+
+The guide has a "Fight videos" topic (`features/guide/content.ts`). Two tours: `videos` on the list
+and `videos-defender` on a defender's page (`features/guide/tours.ts`); the second is role-aware
+(officers edit every video, members their own). Their popups follow the common rule: never over the
+bottom menu, checked at 390x844 and 320x568.
