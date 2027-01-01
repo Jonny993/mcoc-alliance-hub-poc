@@ -47,6 +47,7 @@ export function NodeVideos({
                 ...(counterId === undefined ? {} : { counterId }),
                 node,
                 warId,
+                lock: ["defender", "node"],
               }}
             />
           }

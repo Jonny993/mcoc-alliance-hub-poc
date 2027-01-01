@@ -43,12 +43,15 @@ function ChampionField({
   champions,
   value,
   onChange,
+  locked = false,
 }: {
   name: string;
   label: string;
   champions: readonly ChampionPick[];
   value: number | undefined;
   onChange: (id: number | undefined) => void;
+  /** The champion is fixed by where the dialog was opened: no way to change it. */
+  locked?: boolean;
 }) {
   const [query, setQuery] = useState("");
   // After "Change" the search opens with the keyboard; on first open it stays quiet.
@@ -63,20 +66,23 @@ function ChampionField({
           <ChampionRow
             champion={chosen}
             detail={classDetail(chosen.championClass)}
-            className="flex-1"
+            className="min-w-0 flex-1"
           />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setQuery("");
-              setSearching(true);
-              onChange(undefined);
-            }}
-          >
-            Change
-          </Button>
+          {!locked && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="shrink-0"
+              onClick={() => {
+                setQuery("");
+                setSearching(true);
+                onChange(undefined);
+              }}
+            >
+              Change
+            </Button>
+          )}
         </div>
       ) : (
         <ChampionSearch
@@ -113,9 +119,11 @@ interface VideoDefaults {
 function VideoFields({
   champions,
   defaults,
+  lock = [],
 }: {
   champions: readonly ChampionPick[];
   defaults: VideoDefaults;
+  lock?: readonly ("defender" | "node")[] | undefined;
 }) {
   const [defenderId, setDefenderId] = useState(defaults.defenderId);
   const [counterId, setCounterId] = useState(defaults.counterId);
@@ -127,6 +135,7 @@ function VideoFields({
         champions={champions}
         value={defenderId}
         onChange={setDefenderId}
+        locked={lock.includes("defender") && defenderId !== undefined}
       />
       <ChampionField
         name="counterId"
@@ -154,6 +163,8 @@ function VideoFields({
             min={1}
             max={50}
             required
+            className="read-only:opacity-60"
+            readOnly={lock.includes("node") && defaults.node !== undefined}
             defaultValue={defaults.node}
           />
         </Field>
@@ -284,6 +295,7 @@ export function AddVideo({
         </Field>
         <VideoFields
           champions={champions}
+          lock={prefill.lock}
           defaults={{
             defenderId: prefill.defenderId,
             counterId: prefill.counterId,

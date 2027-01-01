@@ -35,7 +35,7 @@ export default async function Page({
         videos={videos}
         champions={champions}
         initialNode={Number.isInteger(initialNode) ? initialNode : null}
-        addButton={<AddVideo champions={champions} prefill={{ defenderId }} />}
+        addButton={<AddVideo champions={champions} prefill={{ defenderId, lock: ["defender"] }} />}
       />
     </div>
   );
