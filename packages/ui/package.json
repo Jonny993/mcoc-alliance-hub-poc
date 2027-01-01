@@ -57,6 +57,7 @@
     "./help-button": "./src/components/help-button.tsx",
     "./page-title": "./src/components/page-title.tsx",
     "./champion-card": "./src/components/champion-card.tsx",
+    "./fight-video-card": "./src/components/fight-video-card.tsx",
     "./champion-details": "./src/components/champion-details.tsx",
     "./summary-bar": "./src/components/summary-bar.tsx",
     "./champion-portrait": "./src/components/champion-portrait.tsx",

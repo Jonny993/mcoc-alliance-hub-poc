@@ -10,3 +10,4 @@ export * from "./prestige";
 export * from "./notifications";
 export * from "./calendar";
 export * from "./activity";
+export * from "./videos";

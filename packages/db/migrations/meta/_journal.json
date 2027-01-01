@@ -295,6 +295,13 @@
       "when": 1798642741302,
       "tag": "0042_player_linked_at",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798763407304,
+      "tag": "0043_fight_videos",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,24 @@
+# Fight videos
+
+Issue #322, roadmap M7, [ADR 0016](../adr/0016-fight-videos-on-youtube-without-a-telegram-bot.md). Members film their fights and upload them to YouTube; the app keeps only the link and plays it inside the app.
+
+## Data
+
+`fight_videos` (migration `0043`): the YouTube id and the start second, the defender, the counter (attacker), the node, the season number, an optional tier (1 to 3), an optional short description, the war it was added from, and the author. The season is kept as a number so a video outlives its season row. The migration copies the YouTube links that war nodes held (`war_nodes.video_url`) when the node had both a defender and an attacker; the column stays but is no longer read or written.
+
+## Pages
+
+- `/[alliance]/videos`: the defenders that have videos, as champion cards with the number of videos. One search ("strange hulkling node 3": every word must match the defender or the counter, a number is the node) and one **Filters** button (season, tier, defender class). A card opens the defender's page.
+- `/[alliance]/videos/[champion]`: the defender's videos as `FightVideoCard`s, with a chip per node. Tapping a card plays it in place; there is no separate video page and no modal player. The shell's back arrow appears because the cards link with `data-back`.
+- War node panel: a "Fight videos" section with the videos of the node's defender (this node's first) and an **Add video** button with the defender, the attacker and the node filled in.
+- **Add video** is a `FormDialog`: link, defender, counter, node, tier, short description. The season is the open one (or the latest).
+
+## Player
+
+`FightVideoCard` (`@mcoc/ui/fight-video-card`) shows a poster first and loads nothing from YouTube until it is tapped. It then loads a `youtube-nocookie.com` iframe (`rel=0`, `autoplay=1`, `playsinline=0`, so iPhone opens it full screen). No library: the free ones wrap the same YouTube player. `apps/web/src/features/videos/youtube.ts` reads youtu.be, watch, shorts, live and embed links and nothing else.
+
+## Rules
+
+- Any member of the alliance can add a video; the author or an officer can remove it (a removed video stays on YouTube).
+- At save, YouTube's oEmbed answers whether the video is public and embeddable; a clear 401/403/404 refuses the link, an unreachable YouTube does not.
+- A video removed from YouTube later still shows its card; the player and the "Open on YouTube" link then show YouTube's own message.
