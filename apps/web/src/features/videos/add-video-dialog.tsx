@@ -119,38 +119,41 @@ function VersionFields({ prefix, value }: { prefix: string; value?: VideoVersion
   const text = (number: number | null | undefined) =>
     number === null || number === undefined ? "" : String(number);
   return (
-    <div className="grid grid-cols-3 gap-3">
-      <Field label="Stars">
-        <NativeSelect name={`${prefix}Stars`} defaultValue={text(value?.stars)}>
-          <option value="">—</option>
-          {STARS.map((n) => (
-            <option key={n} value={n}>
-              {n}★
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
-      <Field label="Rank">
-        <NativeSelect name={`${prefix}Rank`} defaultValue={text(value?.rank)}>
-          <option value="">—</option>
-          {RANKS.map((n) => (
-            <option key={n} value={n}>
-              R{n}
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
-      <Field label="Ascension">
-        <NativeSelect name={`${prefix}Ascension`} defaultValue={text(value?.ascension)}>
-          <option value="">—</option>
-          <option value="0">None</option>
-          {ASCENSIONS.map((n) => (
-            <option key={n} value={n}>
-              A{n}
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
+    <div className="flex flex-col gap-1">
+      <span className="text-small text-fg-muted">Version (optional)</span>
+      <div className="grid grid-cols-3 gap-3">
+        <Field label="Stars">
+          <NativeSelect name={`${prefix}Stars`} defaultValue={text(value?.stars)}>
+            <option value="">—</option>
+            {STARS.map((n) => (
+              <option key={n} value={n}>
+                {n}★
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field label="Rank">
+          <NativeSelect name={`${prefix}Rank`} defaultValue={text(value?.rank)}>
+            <option value="">—</option>
+            {RANKS.map((n) => (
+              <option key={n} value={n}>
+                R{n}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field label="Ascension">
+          <NativeSelect name={`${prefix}Ascension`} defaultValue={text(value?.ascension)}>
+            <option value="">—</option>
+            <option value="0">None</option>
+            {ASCENSIONS.map((n) => (
+              <option key={n} value={n}>
+                A{n}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+      </div>
     </div>
   );
 }

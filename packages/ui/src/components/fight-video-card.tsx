@@ -4,6 +4,7 @@ import { ExternalLink, MonitorPlay, Play } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
+import { Button } from "./button";
 import { type ChampionClass } from "./champion-card";
 import { ChampionPortrait } from "./champion-portrait";
 
@@ -275,20 +276,21 @@ export function FightVideoCard({
       </div>
       <div className="flex min-w-0 flex-col gap-1.5 p-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="min-w-0 truncate text-[15px] font-semibold">
+          <h3 className="min-w-0 line-clamp-2 text-[15px] font-semibold">
             {counter.name} <span className="text-fg-muted font-normal">vs</span> {defender.name}
           </h3>
           <div className="flex shrink-0 items-center gap-2">
             {actions}
-            <a
-              href={watchHref}
-              target="_blank"
-              rel="noreferrer noopener"
-              aria-label="Open on YouTube"
-              className="text-fg-muted hover:text-fg inline-flex size-6 shrink-0 items-center justify-center"
-            >
-              <ExternalLink aria-hidden className="size-4" />
-            </a>
+            <Button asChild variant="secondary" size="icon" title="Open on YouTube">
+              <a
+                href={watchHref}
+                target="_blank"
+                rel="noreferrer noopener"
+                aria-label="Open on YouTube"
+              >
+                <ExternalLink aria-hidden className="size-4" />
+              </a>
+            </Button>
           </div>
         </div>
         {note && <p className="text-fg-muted text-[13px] whitespace-pre-line">{note}</p>}

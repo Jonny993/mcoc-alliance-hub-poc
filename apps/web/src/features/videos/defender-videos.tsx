@@ -120,8 +120,8 @@ export function DefenderVideos({
                   {video.tier && <Badge>T{video.tier}</Badge>}
                   {(versionLabel(video.counterVersion) || versionLabel(video.defenderVersion)) && (
                     <span className="text-fg-muted text-[12px]">
-                      {versionLabel(video.counterVersion) || "?"} vs{" "}
-                      {versionLabel(video.defenderVersion) || "?"}
+                      {versionLabel(video.counterVersion) || video.counter.name} vs{" "}
+                      {versionLabel(video.defenderVersion) || video.defender.name}
                     </span>
                   )}
                   <span className="text-fg-muted text-[12px]">
