@@ -281,7 +281,7 @@ export function FightVideoCard({
           </div>
         )}
       </div>
-      <div className="flex min-w-0 flex-col gap-1.5 p-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3">
         <h3 className="line-clamp-2 min-h-10 text-[15px] leading-5 font-semibold">
           <Side champion={counter} /> <span className="text-fg-muted font-normal">vs</span>{" "}
           <Side champion={defender} />
@@ -293,9 +293,9 @@ export function FightVideoCard({
             {note.trim()}
           </p>
         )}
-        <div className="flex items-end justify-between gap-2">
+        <div className="flex items-end justify-between gap-2 md:mt-auto md:flex-col md:items-start md:justify-start md:gap-3">
           {meta && <div className="flex min-w-0 flex-col items-start gap-1.5">{meta}</div>}
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
             {actions}
             <Button asChild variant="secondary" size="icon" title="Open on YouTube">
               <a
