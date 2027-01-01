@@ -36,8 +36,8 @@ export const fightVideos = pgTable(
     attackerRank: smallint(),
     attackerAscension: smallint(),
     node: smallint().notNull(),
-    /** Season number (72), kept as a number so the video outlives the season row. */
-    seasonNumber: integer().notNull(),
+    /** Season number (72), kept as a number so the video outlives the season row. Optional: most videos never say it. */
+    seasonNumber: integer(),
     /** Tier the fight was played in (1 to 3); optional. */
     tier: smallint(),
     /** A few words on how the fight goes; optional. */

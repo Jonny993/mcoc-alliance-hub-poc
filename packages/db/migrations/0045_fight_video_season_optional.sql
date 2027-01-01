@@ -1,0 +1,1 @@
+ALTER TABLE "fight_videos" ALTER COLUMN "season_number" DROP NOT NULL;

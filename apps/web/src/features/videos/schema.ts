@@ -20,7 +20,7 @@ export const addVideoSchema = z.object({
   counterStars: optional(1, 7),
   counterRank: optional(1, 6),
   counterAscension: optional(0, 9),
-  season: z.coerce.number().int().min(1, "Say the season").max(999),
+  season: optional(1, 999),
   node: z.coerce.number().int().min(1).max(WAR_NODE_COUNT),
   /** Empty: the tier is not said. */
   tier: z

@@ -25,7 +25,6 @@ export function NodeVideos({
   counterId,
   node,
   warId,
-  season,
 }: {
   videos: readonly VideoView[];
   champions: readonly ChampionPick[];
@@ -33,8 +32,6 @@ export function NodeVideos({
   counterId: number | undefined;
   node: number;
   warId: number;
-  /** The season of the war, filled in the add form. */
-  season: number;
 }) {
   const mine = videos
     .filter((video) => video.defender.id === defenderId)
@@ -47,7 +44,6 @@ export function NodeVideos({
         </h3>
         <AddVideo
           champions={champions}
-          defaultSeason={season}
           prefill={{
             defenderId,
             ...(counterId === undefined ? {} : { counterId }),

@@ -56,7 +56,12 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
   const [filtering, setFiltering] = useState(false);
 
   const seasons = useMemo(
-    () => [...new Set(videos.map((video) => video.seasonNumber))].sort((a, b) => b - a),
+    () =>
+      [
+        ...new Set(
+          videos.flatMap((video) => (video.seasonNumber === null ? [] : [video.seasonNumber])),
+        ),
+      ].sort((a, b) => b - a),
     [videos],
   );
   const nodes = useMemo(

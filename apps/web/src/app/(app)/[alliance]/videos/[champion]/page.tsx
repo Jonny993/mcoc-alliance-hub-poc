@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { getChampionOptions } from "@/features/roster/queries";
 import { AddVideo } from "@/features/videos/add-video-dialog";
 import { DefenderVideos } from "@/features/videos/defender-videos";
-import { getCurrentSeasonNumber, getFightVideos } from "@/features/videos/queries";
+import { getFightVideos } from "@/features/videos/queries";
 
 export const metadata: Metadata = { title: "Fight videos" };
 export const dynamic = "force-dynamic";
@@ -14,11 +14,7 @@ export default async function Page({ params }: PageProps<"/[alliance]/videos/[ch
   const { champion } = await params;
   const defenderId = Number(champion);
   if (!Number.isInteger(defenderId)) notFound();
-  const [all, champions, season] = await Promise.all([
-    getFightVideos(),
-    getChampionOptions(),
-    getCurrentSeasonNumber(),
-  ]);
+  const [all, champions] = await Promise.all([getFightVideos(), getChampionOptions()]);
   const videos = all.filter((video) => video.defender.id === defenderId);
   const defender = videos[0]?.defender;
   if (!defender) notFound();
@@ -29,9 +25,7 @@ export default async function Page({ params }: PageProps<"/[alliance]/videos/[ch
         defender={defender}
         videos={videos}
         champions={champions}
-        addButton={
-          <AddVideo champions={champions} defaultSeason={season} prefill={{ defenderId }} />
-        }
+        addButton={<AddVideo champions={champions} prefill={{ defenderId }} />}
       />
     </div>
   );

@@ -188,14 +188,13 @@ function VideoFields({
       />
       <VersionFields prefix="counter" value={defaults.counterVersion} />
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Season">
+        <Field label="Season (optional)">
           <Input
             name="season"
             type="number"
             inputMode="numeric"
             min={1}
             max={999}
-            required
             defaultValue={defaults.season}
           />
         </Field>
@@ -273,7 +272,7 @@ export function EditVideo({
               counterId: video.counter.id,
               defenderVersion: video.defenderVersion,
               counterVersion: video.counterVersion,
-              season: video.seasonNumber,
+              season: video.seasonNumber ?? undefined,
               node: video.node,
               tier: video.tier,
               description: video.description,
@@ -290,13 +289,10 @@ export function AddVideo({
   champions,
   prefill = {},
   label = "Add video",
-  defaultSeason,
 }: {
   champions: readonly ChampionPick[];
   prefill?: VideoPrefill;
   label?: string;
-  /** The season in progress, filled in the form. */
-  defaultSeason?: number | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(
@@ -322,7 +318,7 @@ export function AddVideo({
         open={open}
         onClose={() => setOpen(false)}
         title="Add a fight video"
-        description="Paste a public YouTube link, then say which defender it was filmed against and which counter won. The season is the one in progress: change it if the fight is from another."
+        description="Paste a public YouTube link, then say which defender it was filmed against and which counter won. The season is optional."
         submitLabel="Add video"
         pending={pending}
         feedback={!shown.ok && <Feedback state={shown} />}
@@ -344,7 +340,6 @@ export function AddVideo({
           defaults={{
             defenderId: prefill.defenderId,
             counterId: prefill.counterId,
-            season: defaultSeason,
             node: prefill.node,
           }}
         />

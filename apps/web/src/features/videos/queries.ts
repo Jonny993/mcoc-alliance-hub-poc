@@ -9,8 +9,6 @@ import { mayPlan } from "@/features/auth/access-rules";
 import { championPortraitUrl } from "@/lib/assets";
 import { db } from "@/lib/db";
 
-import { currentSeasonNumber } from "./season";
-
 import type { VideoChampion, VideoView } from "./types";
 
 const attackers = alias(champions, "attackers");
@@ -81,10 +79,4 @@ export async function getFightVideos(): Promise<VideoView[]> {
     warId: video.warId,
     canRemove: officer || (viewer.userId !== null && video.addedByUserId === viewer.userId),
   }));
-}
-
-/** The season the alliance plays now, to fill in the season of a new video. */
-export async function getCurrentSeasonNumber(): Promise<number | undefined> {
-  const access = await getAccess();
-  return access ? currentSeasonNumber(access.allianceId) : undefined;
 }

@@ -19,7 +19,8 @@ export function VideoMeta({ video }: { video: VideoView }) {
     <>
       <span className="flex flex-wrap items-center gap-1.5">
         <Badge tone="accent">
-          Node {video.node} · S{video.seasonNumber}
+          Node {video.node}
+          {video.seasonNumber !== null && ` · S${video.seasonNumber}`}
         </Badge>
         {video.tier && <Badge>T{video.tier}</Badge>}
       </span>

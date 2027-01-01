@@ -430,7 +430,6 @@ export default async function WarPage({
             members={members}
             champions={champions}
             videos={videos}
-            videoSeason={season.number}
             onDefense={onDefense}
             fixedBanIds={tier?.fixedBanIds ?? []}
             warBanIds={war.bannedIds}

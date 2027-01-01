@@ -26,7 +26,8 @@ export interface VideoView {
   defenderVersion: VideoVersion;
   counterVersion: VideoVersion;
   node: number;
-  seasonNumber: number;
+  /** Not said for most videos. */
+  seasonNumber: number | null;
   tier: number | null;
   description: string;
   addedByName: string;

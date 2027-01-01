@@ -289,7 +289,7 @@ export function FightVideoCard({
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-1.5 p-3">
-        <h3 className="text-[15px] font-semibold">
+        <h3 className="line-clamp-2 min-h-10 text-[15px] leading-5 font-semibold">
           <Side champion={counter} /> <span className="text-fg-muted font-normal">vs</span>{" "}
           <Side champion={defender} />
         </h3>

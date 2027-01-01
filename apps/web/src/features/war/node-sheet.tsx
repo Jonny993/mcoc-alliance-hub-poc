@@ -89,7 +89,6 @@ export function WarNodeSheet({
   onSaving,
   onSaved,
   videos,
-  videoSeason,
 }: {
   warId: number;
   battlegroup: number;
@@ -120,7 +119,6 @@ export function WarNodeSheet({
   onSaved?: (memberId: number | undefined) => void;
   /** The fight videos of the alliance. */
   videos: readonly VideoView[];
-  videoSeason: number;
 }) {
   const current = nodes.find((n) => n.node === node);
   const [defenderId, setDefenderId] = useState<number | undefined>(current?.defender?.id);
@@ -615,7 +613,6 @@ export function WarNodeSheet({
               {defenderId !== undefined && (
                 <NodeVideos
                   videos={videos}
-                  season={videoSeason}
                   champions={champions}
                   defenderId={defenderId}
                   counterId={championId}
