@@ -2,9 +2,9 @@
 
 import { ActionButton } from "@mcoc/ui/action-button";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
-import { Chip, ChipCount } from "@mcoc/ui/chip";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import { FightVideoCard } from "@mcoc/ui/fight-video-card";
+import { NativeSelect } from "@mcoc/ui/input";
 import { useActionState, useState, startTransition } from "react";
 
 import { removeFightVideo, type VideoActionState } from "./actions";
@@ -77,17 +77,20 @@ export function DefenderVideos({
         {addButton}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Chip aria-pressed={node === null} onClick={() => setNode(null)}>
-          All nodes
-        </Chip>
+      <NativeSelect
+        aria-label="Node"
+        value={node === null ? "" : String(node)}
+        onChange={(event) => setNode(event.target.value === "" ? null : Number(event.target.value))}
+      >
+        <option value="">
+          All nodes ({videos.length} {videos.length === 1 ? "video" : "videos"})
+        </option>
         {nodes.map((value) => (
-          <Chip key={value} aria-pressed={node === value} onClick={() => setNode(value)}>
-            Node {value}
-            <ChipCount>{videos.filter((video) => video.node === value).length}</ChipCount>
-          </Chip>
+          <option key={value} value={value}>
+            Node {value} ({videos.filter((video) => video.node === value).length})
+          </option>
         ))}
-      </div>
+      </NativeSelect>
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {shown.map((video) => {
