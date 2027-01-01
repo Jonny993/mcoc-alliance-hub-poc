@@ -210,11 +210,11 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
             </Field>
           </DialogBody>
           <DialogFooter>
-            <Button variant="secondary" onClick={reset}>
-              Reset
-            </Button>
             <Button variant="primary" onClick={() => setFiltering(false)}>
               Done
+            </Button>
+            <Button variant="secondary" onClick={reset}>
+              Reset
             </Button>
           </DialogFooter>
         </DialogContent>
