@@ -55,6 +55,9 @@ const number = (text: string | undefined): number | null => {
   const value = Number((text ?? "").replace(/[^0-9]/g, ""));
   return text && Number.isFinite(value) && /[0-9]/.test(text) ? value : null;
 };
+/** "A2" is 2; a bare "Ascended" is A1 (Jonathan's rule). */
+const ascension = (text: string | undefined) =>
+  /^ascended$/i.test((text ?? "").trim()) ? 1 : number(text);
 const youtubeId = (link: string) =>
   /[?&]v=([\w-]{11})/.exec(link)?.[1] ?? /youtu\.be\/([\w-]{11})/.exec(link)?.[1];
 
@@ -125,8 +128,8 @@ for (const row of rows) {
       attacker_stars, attacker_rank, attacker_ascension, node, added_by_name
     ) values (
       ${alliance.id}, ${id}, ${defender}, ${attacker},
-      ${number(row.def_stars)}, ${number(row.def_rank)}, ${number(row.def_asc)},
-      ${number(row.att_stars)}, ${number(row.att_rank)}, ${number(row.att_asc)}, ${node}, 'Imported'
+      ${number(row.def_stars)}, ${number(row.def_rank)}, ${ascension(row.def_asc)},
+      ${number(row.att_stars)}, ${number(row.att_rank)}, ${ascension(row.att_asc)}, ${node}, 'Imported'
     )`;
 }
 console.warn(
