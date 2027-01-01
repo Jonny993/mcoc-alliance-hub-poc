@@ -316,7 +316,7 @@ export default async function WarPage({
                   {war.result ? warResultLabels[war.result] : "No result yet"}
                 </span>
               </div>
-              <p className="heading text-[18px] leading-6 font-bold">
+              <p className="heading text-card-heading leading-6 font-bold">
                 {/* Tags only on a phone, tag and name from the tablet up. */}
                 <span>{allianceTag ? `[${allianceTag}]` : allianceName}</span>
                 {allianceTag && <span className="max-md:hidden"> {allianceName}</span>}

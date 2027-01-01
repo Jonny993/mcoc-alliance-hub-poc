@@ -60,7 +60,17 @@ export function ChipCount({
   );
 }
 
+/** md is the default chip; sm is a compact one for a card header; icon is a square holding one icon. */
+const chipSizeClassNames = {
+  md: "",
+  // The pseudo-element makes the tap area taller than the chip.
+  sm: "relative h-7 px-2.5 text-caption tabular-nums after:absolute after:inset-x-0 after:-inset-y-1.5",
+  icon: "size-10 justify-center rounded-md px-0",
+} as const;
+
 export interface ChipProps extends ComponentProps<"button"> {
+  /** Size of the chip. */
+  size?: keyof typeof chipSizeClassNames;
   /** Toggle state (sets aria-pressed). Ignored with asChild: mark the child with aria-current instead. */
   selected?: boolean;
   /**
@@ -71,12 +81,19 @@ export interface ChipProps extends ComponentProps<"button"> {
 }
 
 /** Filter toggle in a row of chips. Selected: accent-soft fill, accent-ink border and label. */
-export function Chip({ selected = false, asChild = false, className, type, ...props }: ChipProps) {
+export function Chip({
+  selected = false,
+  asChild = false,
+  size = "md",
+  className,
+  type,
+  ...props
+}: ChipProps) {
   if (asChild)
     return (
       <Slot.Root
         data-slot="chip"
-        className={cn(chipClassName, chipPendingClassName, className)}
+        className={cn(chipClassName, chipSizeClassNames[size], chipPendingClassName, className)}
         {...props}
       />
     );
@@ -85,7 +102,13 @@ export function Chip({ selected = false, asChild = false, className, type, ...pr
       type={type ?? "button"}
       data-slot="chip"
       aria-pressed={selected}
-      className={cn(chipClassName, chipPendingClassName, className)}
+      className={cn(
+        chipClassName,
+        chipSizeClassNames[size],
+        chipPendingClassName,
+        "disabled:cursor-default disabled:opacity-45",
+        className,
+      )}
       {...props}
     />
   );

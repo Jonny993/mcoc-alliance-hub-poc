@@ -24,10 +24,13 @@ Scope: `apps/web` and `packages/ui` on `develop` (e803736). Method: searches of 
 - About 65 hand-written sizes replaced by tokens (`small`, `body`, `control`, `caption`, `title`, `card-heading`, `tag`) in 36 files. Small text that had no weight now takes the token's weight (500), as the other small text already does.
 - Screens checked at 390, 834 and 1440 px in the Cosmic Arena dark theme, signed in as hub admin with mock data: roster, war plan, members, season, activities, settings, dashboard, login, defense, champions. No horizontal overflow, no wrapped titles.
 
-## Proposals (they would change how a screen looks)
+## Also done in the same pull request (approved by the maintainer)
 
-1. **Heading sizes.** Headings still use seven sizes: 15, 17, 18, 20, 22, 24 and 26px (dialog 22, sheet 20, dashboard 20 and 26, war panels 18, cards 15 or 17). Proposal: one scale of three, `title` 24, `card-heading` 17, `heading-sm` 15, used by dialogs, sheets and pages.
-2. **Page title position.** The title sits at a different height per section (Settings and Activities at the top, Roster lower, because it is centred against the member select and the Preview button). Proposal: top-align the title row everywhere, or move member select and Preview below the title.
-3. **Hand-made chips and links.** The rank chips in the defense players panel and the class icon buttons in the war board are lookalikes of `Chip`. "Or add one by hand" in the roster and the "show more" pill in the players panel are underlined text or hand-made pills, where the rules ask for real buttons. Proposal: extend `Chip` (compact size, icon-only) and use `Button` variant ghost.
-4. The other raw `<button>` elements are rows, nodes and cards that act as one big target, which is correct.
-5. Fight videos (#323) and the bottom menu spinner (#321) are not yet on `develop`: audit them after they merge.
+1. **Heading scale.** Headings now use three tokens: `title` 24 (was 26 on the dashboard), `section-title` 20 (dialog title was 22, sheet and alliance names 20) and `card-heading` 17 (was 17 and 18). Smaller headings use `body`. Left as they are on purpose: the toast (14), the search input (16, stops iOS zoom), the page title on tablet and up (32), two badge labels (10, 11).
+2. **Page title position.** On tablet and desktop the Roster title is top-aligned with the member select, like the other sections.
+3. **Lookalike chips.** `Chip` has a `size`: `md`, `sm` (card headers, used by the rank chips of the players panel) and `icon` (class buttons of the war board). The selected rank is now the common selected chip (soft accent) instead of a filled one.
+4. **Link-buttons.** "Or add one by hand", "How do I take the screenshots?" (roster) and "Show more" (players panel) are `Button`s.
+
+## Still open
+
+- Fight videos (#323) and the bottom menu spinner (#321) are not on `develop` yet: audit them after they merge.

@@ -152,7 +152,7 @@ function ReviewRowView({
         >
           {champion && (
             <>
-              <span aria-hidden className="heading text-[18px] text-[var(--cls)] normal-case">
+              <span aria-hidden className="heading text-card-heading text-[var(--cls)] normal-case">
                 {championInitials(champion.name)}
               </span>
               <ChampionPortrait

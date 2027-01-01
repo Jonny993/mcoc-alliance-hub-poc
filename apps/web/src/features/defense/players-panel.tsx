@@ -1,6 +1,8 @@
 "use client";
 
 import { DEFENDERS_PER_MEMBER, type ChampionClass } from "@mcoc/db/schema";
+import { Button } from "@mcoc/ui/button";
+import { Chip } from "@mcoc/ui/chip";
 import { cn } from "@mcoc/ui/lib/cn";
 import { Check } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -126,24 +128,17 @@ export function MemberCard({
   const rankButton = (value: number) => {
     const count = ofClass.filter((e) => e.rank === value).length;
     return (
-      <button
+      <Chip
         key={value}
-        type="button"
-        aria-pressed={rank === value}
+        size="sm"
+        selected={rank === value}
         disabled={count === 0 && rank !== value}
         onClick={() => {
           setChoice(rank === value ? "all" : value);
         }}
-        className={cn(
-          // The pseudo-element makes the tap area taller than the chip.
-          "rounded-pill relative border px-2 py-0.5 tabular-nums after:absolute after:inset-x-0 after:-inset-y-2",
-          rank === value
-            ? "border-accent bg-accent text-on-accent font-semibold"
-            : "border-line text-fg-muted hover:text-fg hover:border-accent-ink cursor-pointer disabled:cursor-default disabled:opacity-45",
-        )}
       >
         R{value} {count}
-      </button>
+      </Chip>
     );
   };
   return (
@@ -204,15 +199,14 @@ export function MemberCard({
           })}
           {matching.length > shown.length && (
             <li className="col-span-5 self-center">
-              <button
-                type="button"
+              <Button
+                size="sm"
                 onClick={() => {
                   setLimit((n) => n + CARD_PAGE);
                 }}
-                className="rounded-pill border-line text-caption text-fg-muted hover:text-fg cursor-pointer border px-3 py-1"
               >
                 Show more ({matching.length - shown.length})
-              </button>
+              </Button>
             </li>
           )}
         </ul>

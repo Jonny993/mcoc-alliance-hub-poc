@@ -139,20 +139,14 @@ export function RosterBoard({
               <ImagePlus aria-hidden /> Upload your roster
             </Button>
             <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
-              <Link
-                data-back
-                href="/guide?topic=roster"
-                className="text-small text-accent-ink underline"
-              >
-                How do I take the screenshots?
-              </Link>
-              <button
-                type="button"
-                className="text-small text-accent-ink cursor-pointer underline"
-                onClick={() => setEditing({ kind: "add" })}
-              >
+              <Button asChild variant="ghost" size="sm">
+                <Link data-back href="/guide?topic=roster">
+                  How do I take the screenshots?
+                </Link>
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setEditing({ kind: "add" })}>
                 Or add one by hand
-              </button>
+              </Button>
             </div>
           </div>
         ) : (

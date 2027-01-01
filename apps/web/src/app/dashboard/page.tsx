@@ -74,7 +74,7 @@ export default async function DashboardPage() {
       </div>
       <div className="border-line flex flex-wrap items-end justify-between gap-3 border-b pb-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="heading text-fg text-[26px] font-bold">
+          <h1 className="heading text-fg text-title font-bold">
             {greeting ? `Hi ${greeting}` : "My alliances"}
           </h1>
           <p className="text-body text-fg-muted">Choose the alliance to enter.</p>
@@ -108,7 +108,7 @@ export default async function DashboardPage() {
                       {alliance.tag}
                     </span>
                   )}
-                  <h2 className="heading text-fg min-w-0 flex-1 truncate text-[20px] font-bold">
+                  <h2 className="heading text-fg text-section-title min-w-0 flex-1 truncate font-bold">
                     {alliance.name}
                   </h2>
                 </div>

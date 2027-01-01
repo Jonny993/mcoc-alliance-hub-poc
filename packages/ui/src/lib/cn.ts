@@ -13,6 +13,7 @@ const twMerge = extendTailwindMerge({
             "initials",
             "section-label",
             "title",
+            "section-title",
             "card-heading",
             "body",
             "body-strong",

@@ -146,7 +146,7 @@ export default async function RosterPage({
   return (
     <div className="page-container">
       <SectionTour tour="roster" role={await tourRole()} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 md:items-start">
         <PageTitle help={<GuideHelp topic="roster" />}>Roster</PageTitle>
         {ownOnly ? null : playerView ? (
           <ButtonLink

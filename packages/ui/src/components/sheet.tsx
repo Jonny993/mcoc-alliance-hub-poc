@@ -77,7 +77,7 @@ export function SheetTitle({ className, ...props }: ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot="sheet-title"
-      className={cn("heading text-fg pr-12 text-[20px] leading-6 font-bold", className)}
+      className={cn("heading text-fg text-section-title pr-12 leading-6 font-bold", className)}
       {...props}
     />
   );
