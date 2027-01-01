@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Play } from "lucide-react";
+import { ExternalLink, MonitorPlay, Play } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
@@ -32,19 +32,22 @@ export interface FightVideoCardProps {
   className?: string;
 }
 
-function Portrait({ champion }: { champion: FightVideoChampion }) {
+function Half({ champion }: { champion: FightVideoChampion }) {
+  const src = champion.imageUrl ?? champion.fallbackImageUrl;
   return (
-    <span
-      className="rounded-card bg-surface-2 relative aspect-square h-[68%] overflow-hidden border-2 shadow-lg"
-      style={{ borderColor: `var(--class-${champion.championClass})` }}
-    >
-      {(champion.imageUrl ?? champion.fallbackImageUrl) && (
+    <span className="bg-surface-2 relative block h-full overflow-hidden">
+      {src && (
         <ChampionPortrait
-          src={champion.imageUrl ?? champion.fallbackImageUrl ?? ""}
+          src={src}
           fallbackSrc={champion.fallbackImageUrl}
-          className="size-full object-cover"
+          className="absolute inset-0 size-full object-cover object-[50%_15%]"
         />
       )}
+      <span
+        aria-hidden
+        className="absolute inset-x-0 bottom-0 h-1"
+        style={{ background: `var(--class-${champion.championClass})` }}
+      />
     </span>
   );
 }
@@ -64,7 +67,7 @@ export function FightVideoCard({
   actions,
   className,
 }: FightVideoCardProps) {
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState<"full" | "page" | null>(null);
   return (
     <article
       data-slot="fight-video-card"
@@ -76,29 +79,39 @@ export function FightVideoCard({
       {playing ? (
         <iframe
           title={`${counter.name} vs ${defender.name}`}
-          src={embedSrc}
+          src={playing === "page" ? embedSrc.replace("playsinline=0", "playsinline=1") : embedSrc}
           className="aspect-video w-full bg-black"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
         />
       ) : (
-        <button
-          type="button"
-          onClick={() => setPlaying(true)}
-          aria-label={`Play ${counter.name} vs ${defender.name}`}
-          className="relative block aspect-video w-full cursor-pointer overflow-hidden bg-[radial-gradient(circle_at_50%_0%,var(--surface-2),var(--bg))]"
-        >
-          <span className="absolute inset-0 flex items-center justify-between px-5">
-            <Portrait champion={counter} />
-            <Portrait champion={defender} />
-          </span>
-          <span className="absolute inset-0 grid place-items-center">
-            <span className="grid size-14 place-items-center rounded-full bg-white/90 text-black shadow-lg">
-              <Play aria-hidden className="ml-0.5 size-6 fill-current" />
+        <div className="relative aspect-video w-full overflow-hidden bg-[radial-gradient(circle_at_50%_0%,var(--surface-2),var(--bg))]">
+          <button
+            type="button"
+            onClick={() => setPlaying("full")}
+            aria-label={`Play ${counter.name} vs ${defender.name}`}
+            className="absolute inset-0 cursor-pointer"
+          >
+            <span className="absolute inset-0 grid grid-cols-2">
+              <Half champion={counter} />
+              <Half champion={defender} />
             </span>
-          </span>
-        </button>
+            <span className="absolute inset-0 grid place-items-center">
+              <span className="grid size-14 place-items-center rounded-full bg-white/90 text-black shadow-lg">
+                <Play aria-hidden className="ml-0.5 size-6 fill-current" />
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPlaying("page")}
+            aria-label="Play here, not full screen"
+            className="absolute right-2 bottom-3 grid size-9 cursor-pointer place-items-center rounded-full bg-black/60 text-white"
+          >
+            <MonitorPlay aria-hidden className="size-4" />
+          </button>
+        </div>
       )}
       <div className="flex min-w-0 flex-col gap-1.5 p-3">
         <div className="flex items-center justify-between gap-2">
