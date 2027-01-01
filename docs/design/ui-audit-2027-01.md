@@ -33,7 +33,7 @@ Scope: `apps/web` and `packages/ui` on `develop` (e803736). Method: searches of 
 
 ## Fight videos section (after PRs 321 and 323 merged)
 
-Checked list, champion page and the add dialog at phone width and the champion page on desktop. Hand-written sizes (20, 15, 13, 12, 11px) moved to tokens and the drop shadow on the portrait tiles removed (the design has no shadows). Not changed, for the maintainer to judge: the card title keeps room for two lines, which leaves a gap above "Notes" when the title has one; the small "open on YouTube" badge sits over the corner of the counter portrait; the play button uses a white disc over the picture, like a media player.
+Checked list, champion page and the add dialog at phone width and the champion page on desktop. Hand-written sizes (20, 15, 13, 12, 11px) moved to tokens and the drop shadow on the portrait tiles removed (the design has no shadows). The card title no longer reserves two lines, which left a gap above "Notes". Left as they are: the small "play here" button over the corner of the counter portrait and the white play disc over the picture (media-player style), both choices of the videos thread.
 
 ## Still open
 
