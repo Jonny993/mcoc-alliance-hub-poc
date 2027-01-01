@@ -8,7 +8,7 @@ Issue #322, roadmap M7, [ADR 0016](../adr/0016-fight-videos-on-youtube-without-a
 
 ## Pages
 
-- `/[alliance]/videos`: the defenders that have videos, as champion cards with the number of videos. One search ("strange hulkling node 3": every word must match the defender or the counter, a number is the node) and one **Filters** button (season, tier, defender class). A card opens the defender's page.
+- `/[alliance]/videos`: the defenders that have videos, as champion cards with the number of videos. One search ("strange hulkling node 3": every word must match the defender or the counter, a number is the node) and one **Filters** button (season, tier, node, defender class). A card opens the defender's page.
 - `/[alliance]/videos/[champion]`: the defender's videos as `FightVideoCard`s, with a chip per node. Tapping a card plays it in place; there is no separate video page and no modal player. The shell's back arrow appears because the cards link with `data-back`.
 - War node panel: a "Fight videos" section with the videos of the node's defender (this node's first) and an **Add video** button with the defender, the attacker and the node filled in.
 - **Add video** is a `FormDialog`: link, defender, counter, node, tier, short description. The season is the open one (or the latest).

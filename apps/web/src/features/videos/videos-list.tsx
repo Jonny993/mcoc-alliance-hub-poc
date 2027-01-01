@@ -30,6 +30,7 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
   const [query, setQuery] = useState("");
   const [season, setSeason] = useState("");
   const [tier, setTier] = useState("");
+  const [node, setNode] = useState("");
   const [championClass, setChampionClass] = useState("");
   const [filtering, setFiltering] = useState(false);
 
@@ -37,7 +38,11 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
     () => [...new Set(videos.map((video) => video.seasonNumber))].sort((a, b) => b - a),
     [videos],
   );
-  const active = [season, tier, championClass].filter(Boolean).length;
+  const nodes = useMemo(
+    () => [...new Set(videos.map((video) => video.node))].sort((a, b) => a - b),
+    [videos],
+  );
+  const active = [season, tier, node, championClass].filter(Boolean).length;
   const groups = useMemo(
     () =>
       groupByDefender(
@@ -45,10 +50,11 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
           (video) =>
             (season === "" || video.seasonNumber === Number(season)) &&
             (tier === "" || video.tier === Number(tier)) &&
+            (node === "" || video.node === Number(node)) &&
             (championClass === "" || video.defender.championClass === championClass),
         ),
       ),
-    [videos, query, season, tier, championClass],
+    [videos, query, season, tier, node, championClass],
   );
 
   return (
@@ -132,6 +138,16 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
                 ))}
               </NativeSelect>
             </Field>
+            <Field label="Node">
+              <NativeSelect value={node} onChange={(event) => setNode(event.target.value)}>
+                <option value="">Any node</option>
+                {nodes.map((value) => (
+                  <option key={value} value={value}>
+                    Node {value}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
             <Field label="Defender class">
               <NativeSelect
                 value={championClass}
@@ -152,6 +168,7 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
               onClick={() => {
                 setSeason("");
                 setTier("");
+                setNode("");
                 setChampionClass("");
               }}
             >
