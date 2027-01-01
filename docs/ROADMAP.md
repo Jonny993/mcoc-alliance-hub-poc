@@ -143,7 +143,7 @@ Order of work: M4 and M5 come before M6. The war planner needs the alliance memb
 
 - Alliance counters per defender and node, entered by hand
 - Counter suggestion algorithm (later), feeding suggested counters into the same screen
-- Fight videos: members keep them on YouTube, the app stores only the link with the node and the fight and shows the video in the app (no video storage on our side; no Telegram bot, see [ADR 0016](adr/0016-fight-videos-on-youtube-without-a-telegram-bot.md)). Player or embed to be decided
+- Fight videos: members keep them on YouTube, the app stores only the link with the node and the fight and shows the video in the app with the plain YouTube player, no library (no video storage on our side; no Telegram bot, see [ADR 0016](adr/0016-fight-videos-on-youtube-without-a-telegram-bot.md)). Built: [Fight videos](development/fight-videos.md)
 
 ## M8 – Beyond the reference app
 

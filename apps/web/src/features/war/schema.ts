@@ -66,15 +66,6 @@ export const tierSettingsSchema = z.object({
   immuneIds: idList,
 });
 
-/** An empty field means "none"; otherwise an http(s) address. */
-const videoUrl = z
-  .string()
-  .trim()
-  .max(500)
-  .refine((value) => value === "" || /^https?:\/\/\S+$/i.test(value), {
-    error: "The video link must start with http:// or https://",
-  });
-
 /**
  * Deaths on a node as JSON, `[{ "championId": 12, "deaths": 2 }]`. Absent: the recorded deaths are
  * left as they are.
@@ -114,7 +105,6 @@ export const saveWarNodeSchema = z.object({
   attackerChampionId: z.coerce.number().int().positive().optional().catch(undefined),
   attackerStars: z.coerce.number().int().min(MIN_STARS).max(MAX_STARS).optional().catch(undefined),
   strategy: z.string().trim().max(2000),
-  videoUrl,
   deaths,
 });
 

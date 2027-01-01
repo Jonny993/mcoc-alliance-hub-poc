@@ -15,6 +15,7 @@
     "db:migrate": "node scripts/migrate.ts",
     "db:check": "drizzle-kit check",
     "db:backup": "node scripts/backup-production.ts",
+    "db:videos:import": "node scripts/import-videos.ts",
     "db:mock:seed": "node scripts/mock-alliance.ts seed",
     "db:mock:snapshot": "node scripts/mock-alliance.ts snapshot",
     "db:mock:clear": "node scripts/mock-alliance.ts clear",

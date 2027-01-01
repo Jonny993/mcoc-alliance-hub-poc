@@ -49,6 +49,7 @@ function OpenFormDialog({
 }: FormDialogProps) {
   const [dirty, setDirty] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [missing, setMissing] = useState<string | null>(null);
 
   const requestClose = () => (dirty ? setAsking(true) : onClose());
 
@@ -56,13 +57,46 @@ function OpenFormDialog({
     <>
       <Dialog open onOpenChange={(next) => !next && requestClose()}>
         <DialogContent className="md:w-[min(92vw,520px)]">
-          <DialogForm onChange={() => setDirty(true)} onSubmit={onSubmit}>
+          <DialogForm
+            noValidate
+            onChange={(event) => {
+              setDirty(true);
+              const field = event.target as HTMLElement;
+              if (field.getAttribute("aria-invalid")) {
+                field.removeAttribute("aria-invalid");
+                setMissing(null);
+              }
+            }}
+            onSubmit={(event) => {
+              const invalid = firstInvalid(event.currentTarget);
+              if (!invalid) {
+                setMissing(null);
+                onSubmit(event);
+                return;
+              }
+              // Our own message instead of the browser's bubble.
+              event.preventDefault();
+              invalid.setAttribute("aria-invalid", "true");
+              setMissing(fieldName(invalid));
+              invalid.focus();
+            }}
+          >
             <DialogHeader>
               <DialogTitle>{title}</DialogTitle>
               <DialogDescription>{description}</DialogDescription>
             </DialogHeader>
             <DialogBody>{children}</DialogBody>
-            <DialogFooter message={feedback}>
+            <DialogFooter
+              message={
+                missing !== null ? (
+                  <p role="alert" className="text-small text-danger">
+                    {missing ? `Fill in “${missing}”.` : "Fill in the highlighted field."}
+                  </p>
+                ) : (
+                  feedback
+                )
+              }
+            >
               <Button type="submit" variant="primary" loading={pending}>
                 {submitLabel}
               </Button>
@@ -85,4 +119,30 @@ function OpenFormDialog({
       />
     </>
   );
+}
+
+/** The first field the browser would refuse, so the dialog can say so in its own style. */
+function firstInvalid(form: HTMLFormElement): HTMLElement | null {
+  for (const element of Array.from(form.elements)) {
+    if (
+      (element instanceof HTMLInputElement ||
+        element instanceof HTMLSelectElement ||
+        element instanceof HTMLTextAreaElement) &&
+      !element.checkValidity()
+    ) {
+      return element;
+    }
+  }
+  return null;
+}
+
+/** The label of a field: its own `aria-label`, or the caption of the label around it. */
+function fieldName(field: HTMLElement): string {
+  const own = field.getAttribute("aria-label");
+  if (own) return own;
+  const text = Array.from(field.closest("label")?.childNodes ?? [])
+    .filter((node) => node.nodeType === Node.TEXT_NODE)
+    .map((node) => node.textContent)
+    .join("");
+  return text.replace(/\(optional\)/i, "").trim();
 }

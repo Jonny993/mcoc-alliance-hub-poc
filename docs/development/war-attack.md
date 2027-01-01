@@ -38,7 +38,7 @@ The players panel lists each member with their **path** (the paths of their firs
 
 ## Node panel
 
-Opposing defender (search the catalog), attacker (search a champion, then choose which member that owns it brings it; the list holds only champions someone can bring: not on their defense, not banned, not over the champions-per-member limit), the **fight strategy** text and a **YouTube link**, and the node effects of the war's tier plus the global of the defender or attacker. One attacker per node. Closing the panel with unsaved input asks before discarding it. It is the shared [working panel](ui.md#working-panels), like quick fill, the player team and the defense node: the save button stays in sight, an empty node opens on the search and a filled one does not open the phone keyboard.
+Opposing defender (search the catalog), attacker (search a champion, then choose which member that owns it brings it; the list holds only champions someone can bring: not on their defense, not banned, not over the champions-per-member limit), the **fight strategy** text and the node's **fight videos** (see [Fight videos](fight-videos.md)), and the node effects of the war's tier plus the global of the defender or attacker. One attacker per node. Closing the panel with unsaved input asks before discarding it. It is the shared [working panel](ui.md#working-panels), like quick fill, the player team and the defense node: the save button stays in sight, an empty node opens on the search and a filled one does not open the phone keyboard.
 
 The top of the page shows the result of the selected war (won, lost, drawn or not set yet).
 
@@ -54,13 +54,13 @@ The "Quick fill" button on the attack map (icon only on phones) opens a full-scr
 
 - A strip of the 50 nodes in the order the map is filled in (1 to 9, back from 18 to 10, 19 to 27, back from 36 to 28, the islands (left 40 to 42, right 37 to 39, centre 43 to 45), then 46, 48, 47, 49 for the diamond and the boss 50 last), filled, empty or duplicated, to jump to any node, the current node with its champion, and one search field that keeps the keyboard open. The search is the shared champion search (see `champion-match` in the UI docs). While something is typed the node strip is hidden and the node card shrinks to one line, so more room is left for the list above the keyboard. Arrow up and down move through the results and Enter picks the highlighted one (the first by default).
 - Choosing a champion moves to the next empty node in that order. The last picks are offered as shortcuts. A champion picked on two nodes of the battlegroup is red, but saving is not blocked.
-- Nothing is written until **Save**: the server action `saveWarDefenders` receives only the nodes that changed and writes `defender_champion_id`, never the attacker, strategy, video or deaths. Nodes left alone keep their saved defender; "Clear node" is explicit. The page behind the sheet is frozen while it is open (so it cannot scroll under the iPhone keyboard). The draft is kept in the browser (`localStorage`) until saved or discarded, and closing with unsaved changes asks first.
+- Nothing is written until **Save**: the server action `saveWarDefenders` receives only the nodes that changed and writes `defender_champion_id`, never the attacker, strategy or deaths. Nodes left alone keep their saved defender; "Clear node" is explicit. The page behind the sheet is frozen while it is open (so it cannot scroll under the iPhone keyboard). The draft is kept in the browser (`localStorage`) until saved or discarded, and closing with unsaved changes asks first.
 
 ## Data
 
 - `wars`: season, number, tier, opponent, `banned_ids`.
 - `war_players`: the battlegroup of every member in a war. `wars.reopened_at`: set while an earlier war is open again.
-- `war_nodes`: one row per war, battlegroup and node with the defender champion, the attacker (member, champion, stars), strategy and video link. The `deaths` and `bonuses_lost` columns are unused.
+- `war_nodes`: one row per war, battlegroup and node with the defender champion, the attacker (member, champion, stars), strategy. The `deaths`, `bonuses_lost` and `video_url` columns are unused: videos live in `fight_videos`.
 - `war_node_deaths`: deaths per node and champion; a champion without deaths has no row.
 - `war_team_champions`: champions added to a member's team in a war.
 - `wars.result`: `won`, `lost`, `drawn` or empty.

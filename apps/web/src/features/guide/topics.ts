@@ -12,6 +12,7 @@ export type GuideTopicId =
   | "game-settings"
   | "alliance-settings"
   | "activity"
+  | "videos"
   | "settings";
 
 export function guideHref(topic: GuideTopicId): string {
