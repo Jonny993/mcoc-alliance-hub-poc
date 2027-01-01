@@ -17,14 +17,15 @@ describe("withPendingIcon", () => {
     const Icon = withPendingIcon(Home);
     const html = renderToStaticMarkup(createElement(Icon, { className: "size-[22px]" }));
     expect(html).toContain("<svg");
-    expect(html).not.toContain('data-slot="spinner"');
+    expect(html).not.toContain("nav-blink");
   });
 
-  it("shows a spinner of the same size in place of the icon while the page loads", () => {
+  it("blinks the same icon, at the same size, while the page loads", () => {
     status.pending = true;
     const Icon = withPendingIcon(Home);
     const html = renderToStaticMarkup(createElement(Icon, { className: "size-[22px]" }));
-    expect(html).toContain('data-slot="spinner"');
+    expect(html).toContain("<svg");
+    expect(html).toContain("nav-blink");
     expect(html).toContain("size-[22px]");
   });
 
