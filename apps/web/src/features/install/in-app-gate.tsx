@@ -49,7 +49,7 @@ export function InAppGate({ children }: { children: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-5 p-6 text-center">
       <Logo variant={appLogoVariant} size={56} className="self-center" />
-      <h1 className="heading text-fg text-[24px] font-bold">Open in your browser</h1>
+      <h1 className="heading text-fg text-title font-bold">Open in your browser</h1>
       <p className="text-body text-fg-muted">
         You are inside {inApp === "line" ? "LINE" : inApp === "telegram" ? "Telegram" : "an app"}
         &apos;s browser, which makes you sign in again and again and cannot install the app.

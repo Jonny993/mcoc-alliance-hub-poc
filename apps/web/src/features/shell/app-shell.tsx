@@ -25,7 +25,7 @@ function RailSettingsLink({ active }: { active: boolean }) {
     <NavLink
       href="/settings"
       aria-current={active ? "page" : undefined}
-      className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex min-h-[58px] w-full flex-col items-center justify-center gap-1 rounded-md text-[11px] font-medium"
+      className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink text-tag flex min-h-[58px] w-full flex-col items-center justify-center gap-1 rounded-md font-medium"
     >
       <Settings aria-hidden className="size-[22px]" />
       Settings
@@ -37,7 +37,7 @@ function Brand() {
   return (
     <Link href="/" className="flex items-center gap-2.5 px-2.5 pb-2">
       <Logo variant={appLogoVariant} size={32} />
-      <span className="heading text-fg text-[13px] font-bold">MCOC Alliance HUB</span>
+      <span className="heading text-fg text-small font-bold">MCOC Alliance HUB</span>
     </Link>
   );
 }
@@ -128,7 +128,7 @@ export function AppShell({
             <NavLink
               href="/settings"
               aria-current={current === "settings" ? "page" : undefined}
-              className="text-fg hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px]"
+              className="text-fg hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink text-small flex h-9 items-center gap-2.5 rounded-md px-2.5"
             >
               <Settings aria-hidden className="text-fg-muted size-[18px]" />
               Settings

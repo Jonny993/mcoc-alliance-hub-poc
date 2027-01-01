@@ -84,7 +84,7 @@ export function RelicCard({
           )}
           <div className="flex items-center justify-between gap-2 @max-[130px]:gap-1">
             {prestige ? (
-              <span className="text-body-strong text-accent-ink whitespace-nowrap tabular-nums @max-[130px]:text-[13px]">
+              <span className="text-body-strong text-accent-ink @max-[130px]:text-small whitespace-nowrap tabular-nums">
                 PI {prestige}
               </span>
             ) : (

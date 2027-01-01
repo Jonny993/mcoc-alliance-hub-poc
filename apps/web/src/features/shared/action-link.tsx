@@ -10,7 +10,7 @@ import { LinkPending } from "@/features/shared/link-pending";
  * icon. The chips are filled pills, so an action is never taken for a filter.
  */
 export const actionButtonClass =
-  "border-accent-ink text-accent-ink hover:bg-accent-soft h-9 rounded-lg bg-transparent px-3 text-[14px] font-semibold";
+  "border-accent-ink text-accent-ink hover:bg-accent-soft h-9 rounded-lg bg-transparent px-3 text-control font-semibold";
 
 /** An action that changes the current list in place (reset the order, clear the filters). */
 export function ActionLink({

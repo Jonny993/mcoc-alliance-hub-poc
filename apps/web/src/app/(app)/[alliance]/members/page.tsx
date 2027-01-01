@@ -345,7 +345,7 @@ export default async function MembersPage({
             className="rounded-card border-line bg-surface overflow-hidden border"
           >
             <div className="flex items-center justify-between gap-2 px-4 py-3">
-              <h2 className="heading text-fg text-[17px] font-bold">Waiting to be linked</h2>
+              <h2 className="heading text-fg text-card-heading font-bold">Waiting to be linked</h2>
               <RefreshButton label="Refresh the waiting list" />
             </div>
             <AccountsPanel
@@ -360,7 +360,7 @@ export default async function MembersPage({
             aria-label="Invite links"
             className="rounded-card border-line bg-surface flex flex-col gap-3 overflow-hidden border pt-3"
           >
-            <h2 className="heading text-fg px-4 text-[17px] font-bold">Invite links</h2>
+            <h2 className="heading text-fg text-card-heading px-4 font-bold">Invite links</h2>
             <InvitesPanel invites={access.invites} />
           </section>
         </>

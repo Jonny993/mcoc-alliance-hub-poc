@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { cn } from "../lib/cn";
 
 const nodeVariants = cva(
-  "inline-flex cursor-pointer items-center justify-center rounded-md border text-[13px] leading-none font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink",
+  "inline-flex cursor-pointer items-center justify-center rounded-md border text-small leading-none font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink",
   {
     variants: {
       variant: {
@@ -12,7 +12,7 @@ const nodeVariants = cva(
         mine: "size-10 border-accent bg-accent text-on-accent",
         boss: "h-10 w-[88px] border-line bg-surface-2 text-fg hover:border-accent-ink",
         fight:
-          "h-12 min-w-[72px] flex-col gap-[3px] border-accent-ink bg-transparent px-3 text-[15px] text-accent-ink",
+          "h-12 min-w-[72px] flex-col gap-[3px] border-accent-ink bg-transparent px-3 text-body text-accent-ink",
       },
     },
     defaultVariants: { variant: "default" },
@@ -48,7 +48,7 @@ export function MapNode({
     >
       {variant === "fight" ? `N${number}` : number}
       {variant === "fight" && defender && (
-        <small className="text-fg text-[11px] leading-none font-medium">{defender}</small>
+        <small className="text-fg text-tag leading-none font-medium">{defender}</small>
       )}
     </button>
   );

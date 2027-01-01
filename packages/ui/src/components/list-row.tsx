@@ -45,13 +45,13 @@ export function ListRow({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="text-body-strong truncate">{title}</div>
         {meta != null && (
-          <div className="text-fg-muted flex flex-wrap items-center gap-1.5 text-[13px] leading-[18px]">
+          <div className="text-fg-muted text-small flex flex-wrap items-center gap-1.5 leading-[18px]">
             {meta}
           </div>
         )}
       </div>
       {trailing != null && (
-        <div className="text-fg-muted flex shrink-0 items-center gap-2 text-[13px]">{trailing}</div>
+        <div className="text-fg-muted text-small flex shrink-0 items-center gap-2">{trailing}</div>
       )}
     </>
   );

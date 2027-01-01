@@ -153,6 +153,10 @@
   --text-section-label--line-height: 18px;
   --text-section-label--font-weight: 700;
   --text-section-label--letter-spacing: 0.06em;
+  --text-title: 24px;
+  --text-title--font-weight: 700;
+  --text-card-heading: 17px;
+  --text-card-heading--font-weight: 700;
   --text-body: 15px;
   --text-body--line-height: 22px;
   --text-body--font-weight: 400;
@@ -168,6 +172,8 @@
   --text-caption: 12px;
   --text-caption--line-height: 16px;
   --text-caption--font-weight: 500;
+  --text-tag: 11px;
+  --text-tag--font-weight: 600;
   --text-overline: 11px;
   --text-overline--line-height: 14px;
   --text-overline--font-weight: 700;

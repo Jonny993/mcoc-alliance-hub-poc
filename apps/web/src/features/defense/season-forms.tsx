@@ -472,7 +472,7 @@ export function GlobalEditor({
       className="rounded-card border-line bg-surface flex flex-col gap-2 border p-4"
     >
       <div className="flex items-center gap-2">
-        <h3 className="heading flex items-center gap-2 text-[15px] font-bold">
+        <h3 className="heading text-body flex items-center gap-2 font-bold">
           <Globe aria-hidden className="size-4" /> {title}
         </h3>
         {canEdit && (

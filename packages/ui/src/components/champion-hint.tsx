@@ -55,7 +55,7 @@ export function ChampionHint({
               className="size-14"
             />
             <div className="flex min-w-0 flex-col gap-1">
-              <p className="heading truncate text-[15px] leading-5 font-bold">{name}</p>
+              <p className="heading text-body truncate leading-5 font-bold">{name}</p>
               <p className="text-caption text-fg-muted">{championClassLabels[championClass]}</p>
             </div>
           </div>
@@ -65,7 +65,7 @@ export function ChampionHint({
               <RankBadge rank={rank as 1 | 2 | 3 | 4 | 5 | 6} />
             )}
             {signature !== null && (
-              <span className="bg-surface text-fg inline-flex h-5 items-center rounded-sm px-[7px] text-[11px] font-semibold">
+              <span className="bg-surface text-fg text-tag inline-flex h-5 items-center rounded-sm px-[7px] font-semibold">
                 Sig {signature}
               </span>
             )}

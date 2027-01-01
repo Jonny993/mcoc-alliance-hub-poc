@@ -51,7 +51,7 @@ export function ChipCount({
   return (
     <span
       className={cn(
-        "text-fg-muted text-[13px] [[aria-current=true]_&]:text-inherit [[aria-pressed=true]_&]:text-inherit",
+        "text-fg-muted text-small [[aria-current=true]_&]:text-inherit [[aria-pressed=true]_&]:text-inherit",
         hideOnPhone && "max-md:hidden",
       )}
     >

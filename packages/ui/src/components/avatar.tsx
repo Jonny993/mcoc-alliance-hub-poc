@@ -24,7 +24,7 @@ export function Avatar({ name, round = false, className, ...props }: AvatarProps
       data-slot="avatar"
       aria-hidden
       className={cn(
-        "border-line bg-surface-2 text-fg inline-flex size-10 shrink-0 items-center justify-center border text-[13px] font-semibold",
+        "border-line bg-surface-2 text-fg text-small inline-flex size-10 shrink-0 items-center justify-center border font-semibold",
         round ? "rounded-pill" : "rounded-md",
         className,
       )}

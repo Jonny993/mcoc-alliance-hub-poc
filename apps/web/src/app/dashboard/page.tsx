@@ -62,7 +62,7 @@ export default async function DashboardPage() {
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Logo variant={appLogoVariant} size={36} />
-          <span className="heading text-fg text-[13px] font-bold">MCOC Alliance HUB</span>
+          <span className="heading text-fg text-small font-bold">MCOC Alliance HUB</span>
         </div>
         <div className="flex min-w-0 items-center gap-2">
           {authEnabled() && <UserMenu playerName={playerName} greeted />}
@@ -86,7 +86,7 @@ export default async function DashboardPage() {
         <GameCard className="md:w-[calc(50%-0.5rem)]" />
       )}
       <section aria-label="Active alliances" className="flex flex-col gap-2">
-        <h2 className="heading text-fg text-[17px] font-bold">Active alliances</h2>
+        <h2 className="heading text-fg text-card-heading font-bold">Active alliances</h2>
         {failed ? (
           <p role="alert" className="rounded-card border-line bg-surface text-fg-muted border p-4">
             The alliances are not available right now. Try again in a moment.
@@ -104,7 +104,7 @@ export default async function DashboardPage() {
               >
                 <div className="flex items-center gap-3">
                   {alliance.tag && (
-                    <span className="border-line bg-surface-2 text-fg flex h-12 min-w-12 items-center justify-center rounded-md border px-2 text-[14px] font-bold">
+                    <span className="border-line bg-surface-2 text-fg text-control flex h-12 min-w-12 items-center justify-center rounded-md border px-2 font-bold">
                       {alliance.tag}
                     </span>
                   )}
