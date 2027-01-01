@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink, MonitorPlay, Play } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
 import { type ChampionClass } from "./champion-card";
@@ -32,23 +32,138 @@ export interface FightVideoCardProps {
   className?: string;
 }
 
-function Half({ champion }: { champion: FightVideoChampion }) {
-  const src = champion.imageUrl ?? champion.fallbackImageUrl;
+function Portrait({ champion }: { champion: FightVideoChampion }) {
   return (
-    <span className="bg-surface-2 relative block h-full overflow-hidden">
-      {src && (
+    <span
+      className="rounded-card bg-surface-2 relative aspect-square h-[68%] overflow-hidden border-2 shadow-lg"
+      style={{ borderColor: `var(--class-${champion.championClass})` }}
+    >
+      {(champion.imageUrl ?? champion.fallbackImageUrl) && (
         <ChampionPortrait
-          src={src}
+          src={champion.imageUrl ?? champion.fallbackImageUrl ?? ""}
           fallbackSrc={champion.fallbackImageUrl}
-          className="absolute inset-0 size-full object-cover object-[50%_15%]"
+          className="size-full object-cover"
         />
       )}
-      <span
-        aria-hidden
-        className="absolute inset-x-0 bottom-0 h-1"
-        style={{ background: `var(--class-${champion.championClass})` }}
-      />
     </span>
+  );
+}
+
+interface YouTubePlayer {
+  playVideo: () => void;
+}
+interface YouTubeApi {
+  Player: new (
+    element: HTMLIFrameElement,
+    options: { events: { onReady: (event: { target: YouTubePlayer }) => void } },
+  ) => unknown;
+}
+type YouTubeWindow = Window & {
+  YT?: YouTubeApi;
+  onYouTubeIframeAPIReady?: () => void;
+};
+
+let apiPromise: Promise<YouTubeApi> | null = null;
+/** Loads YouTube's player script once (only ever called on the iPhone, for a card near the screen). */
+function loadYouTubeApi(): Promise<YouTubeApi> {
+  const win = window as YouTubeWindow;
+  if (win.YT?.Player) return Promise.resolve(win.YT);
+  apiPromise ??= new Promise((resolve, reject) => {
+    const previous = win.onYouTubeIframeAPIReady;
+    win.onYouTubeIframeAPIReady = () => {
+      previous?.();
+      if (win.YT) resolve(win.YT);
+    };
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.onerror = () => {
+      apiPromise = null;
+      reject(new Error("YouTube player script failed to load"));
+    };
+    document.head.append(script);
+  });
+  return apiPromise;
+}
+
+function isMobileSafari(): boolean {
+  const { userAgent, vendor, platform, maxTouchPoints } = navigator;
+  return (
+    vendor.includes("Apple") &&
+    !/CriOS|FxiOS|EdgiOS/.test(userAgent) &&
+    (/^iP/.test(platform) || (platform === "MacIntel" && maxTouchPoints > 1))
+  );
+}
+
+function withParams(src: string, params: Record<string, string>): string {
+  const url = new URL(src);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  if (params.enablejsapi) url.searchParams.set("origin", window.location.origin);
+  return url.toString();
+}
+
+/**
+ * The player, drawn at 1280x720 and scaled down to the card: YouTube picks the starting quality
+ * from the size of the player, so this starts in HD instead of the smallest size (an experiment:
+ * YouTube does not let a page choose the quality).
+ */
+function ScaledFrame({
+  src,
+  title,
+  prepared,
+  onPlayer,
+}: {
+  src: string;
+  title: string;
+  prepared: boolean;
+  onPlayer: (player: YouTubePlayer) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [scale, setScale] = useState(0.3);
+
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const update = () => setScale(node.clientWidth / 1280);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const element = frame.current;
+    if (!prepared || !element) return;
+    let cancelled = false;
+    loadYouTubeApi()
+      .then((api) => {
+        if (cancelled) return;
+        new api.Player(element, { events: { onReady: (event) => onPlayer(event.target) } });
+      })
+      .catch(() => {
+        // Without the script the tap simply loads the player as usual.
+      });
+    return () => {
+      cancelled = true;
+    };
+    // `onPlayer` only stores the player; it must not restart the setup.
+  }, [prepared]);
+
+  return (
+    <div ref={box} className="absolute inset-0 overflow-hidden">
+      <iframe
+        ref={frame}
+        title={title}
+        src={src}
+        width={1280}
+        height={720}
+        className="absolute top-0 left-0 origin-top-left border-0 bg-black"
+        style={{ transform: `scale(${scale})` }}
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
+    </div>
   );
 }
 
@@ -68,51 +183,96 @@ export function FightVideoCard({
   className,
 }: FightVideoCardProps) {
   const [playing, setPlaying] = useState<"full" | "page" | null>(null);
+  const [near, setNear] = useState(false);
+  const [ready, setReady] = useState(false);
+  const article = useRef<HTMLElement>(null);
+  const player = useRef<YouTubePlayer | null>(null);
+  const [mobileSafari, setMobileSafari] = useState(false);
+
+  useEffect(() => {
+    setMobileSafari(isMobileSafari());
+  }, []);
+  // iPhone Safari only lets a video start inside the tap itself. So on the iPhone the player is
+  // prepared (paused, hidden under the poster) once the card is close to the screen, and the tap
+  // just tells it to play: one tap instead of two.
+  useEffect(() => {
+    const node = article.current;
+    if (!mobileSafari || !node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setNear(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [mobileSafari]);
+
+  const prepare = mobileSafari && near;
+  const preparedSrc = prepare ? withParams(embedSrc, { autoplay: "0", enablejsapi: "1" }) : null;
+  let frameSrc: string | null = null;
+  if (playing === "page") frameSrc = withParams(embedSrc, { playsinline: "1" });
+  else if (playing === "full") frameSrc = ready ? preparedSrc : embedSrc;
+  else frameSrc = preparedSrc;
+
+  function play(mode: "full" | "page") {
+    if (mode === "full" && ready && player.current) player.current.playVideo();
+    setPlaying(mode);
+  }
+
   return (
     <article
+      ref={article}
       data-slot="fight-video-card"
       className={cn(
         "border-line bg-surface rounded-card flex flex-col overflow-hidden border",
         className,
       )}
     >
-      {playing ? (
-        <iframe
-          title={`${counter.name} vs ${defender.name}`}
-          src={playing === "page" ? embedSrc.replace("playsinline=0", "playsinline=1") : embedSrc}
-          className="aspect-video w-full bg-black"
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
-      ) : (
-        <div className="relative aspect-video w-full overflow-hidden bg-[radial-gradient(circle_at_50%_0%,var(--surface-2),var(--bg))]">
-          <button
-            type="button"
-            onClick={() => setPlaying("full")}
-            aria-label={`Play ${counter.name} vs ${defender.name}`}
-            className="absolute inset-0 cursor-pointer"
-          >
-            <span className="absolute inset-0 grid grid-cols-2">
-              <Half champion={counter} />
-              <Half champion={defender} />
-            </span>
-            <span className="absolute inset-0 grid place-items-center">
-              <span className="grid size-14 place-items-center rounded-full bg-white/90 text-black shadow-lg">
-                <Play aria-hidden className="ml-0.5 size-6 fill-current" />
+      <div className="relative aspect-video w-full overflow-hidden bg-black">
+        {frameSrc && (
+          <ScaledFrame
+            src={frameSrc}
+            title={`${counter.name} vs ${defender.name}`}
+            prepared={frameSrc === preparedSrc}
+            onPlayer={(value) => {
+              player.current = value;
+              setReady(true);
+            }}
+          />
+        )}
+        {!playing && (
+          <div className="absolute inset-0 z-10 bg-[radial-gradient(circle_at_50%_0%,var(--surface-2),var(--bg))]">
+            <button
+              type="button"
+              onClick={() => play("full")}
+              aria-label={`Play ${counter.name} vs ${defender.name}`}
+              className="absolute inset-0 cursor-pointer"
+            >
+              <span className="absolute inset-0 flex items-center justify-between px-5">
+                <Portrait champion={counter} />
+                <Portrait champion={defender} />
               </span>
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setPlaying("page")}
-            aria-label="Play here, not full screen"
-            className="absolute right-2 bottom-3 grid size-9 cursor-pointer place-items-center rounded-full bg-black/60 text-white"
-          >
-            <MonitorPlay aria-hidden className="size-4" />
-          </button>
-        </div>
-      )}
+              <span className="absolute inset-0 grid place-items-center">
+                <span className="grid size-14 place-items-center rounded-full bg-white/90 text-black shadow-lg">
+                  <Play aria-hidden className="ml-0.5 size-6 fill-current" />
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => play("page")}
+              aria-label="Play here, not full screen"
+              className="absolute right-2 bottom-3 grid size-9 cursor-pointer place-items-center rounded-full bg-black/60 text-white"
+            >
+              <MonitorPlay aria-hidden className="size-4" />
+            </button>
+          </div>
+        )}
+      </div>
       <div className="flex min-w-0 flex-col gap-1.5 p-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="min-w-0 truncate text-[15px] font-semibold">

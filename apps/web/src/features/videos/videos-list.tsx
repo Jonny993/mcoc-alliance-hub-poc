@@ -119,7 +119,6 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
                 className="rounded-card focus-visible:outline-accent-ink block focus-visible:outline-2"
               >
                 <ChampionCard
-                  wide
                   name={defender.name}
                   championClass={defender.championClass}
                   imageUrl={defender.portraitUrl}
