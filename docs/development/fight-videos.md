@@ -22,3 +22,11 @@ Issue #322, roadmap M7, [ADR 0016](../adr/0016-fight-videos-on-youtube-without-a
 - Any member of the alliance can add a video; the author or an officer can remove it (a removed video stays on YouTube).
 - At save, YouTube's oEmbed answers whether the video is public and embeddable; a clear 401/403/404 refuses the link, an unreachable YouTube does not.
 - A video removed from YouTube later still shows its card; the player and the "Open on YouTube" link then show YouTube's own message.
+
+## Versions and editing
+
+Each video can carry the version of both champions (stars, rank, ascension), all optional: `fight_videos` has `defender_*` and `attacker_*` columns (migration 0044). The pencil on a video (author and officers, like remove) opens the same form as "Add video" without the link; the link, season and war do not change. Titles of the alliance's own YouTube channel follow "stars rank [Ascended] counter VS stars rank defender node #n", which a later import can read.
+
+## Player
+
+On iPhone Safari the player is prepared (paused) when a card is close to the screen and the tap calls `playVideo()`, so one tap is enough; elsewhere the tap loads the player with autoplay. The player is drawn at 960x540 and scaled to the card so YouTube starts in a higher quality (YouTube offers no way to force one). The small button on the poster plays inside the page instead of full screen.

@@ -302,6 +302,13 @@
       "when": 1798763407304,
       "tag": "0043_fight_videos",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798840157831,
+      "tag": "0044_fight_video_versions",
+      "breakpoints": true
     }
   ]
 }

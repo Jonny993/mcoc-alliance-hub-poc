@@ -60,6 +60,16 @@ export async function getFightVideos(): Promise<VideoView[]> {
     startSeconds: video.startSeconds,
     defender: toChampion(defender),
     counter: toChampion(counter),
+    defenderVersion: {
+      stars: video.defenderStars,
+      rank: video.defenderRank,
+      ascension: video.defenderAscension,
+    },
+    counterVersion: {
+      stars: video.attackerStars,
+      rank: video.attackerRank,
+      ascension: video.attackerAscension,
+    },
     node: video.node,
     seasonNumber: video.seasonNumber,
     tier: video.tier,

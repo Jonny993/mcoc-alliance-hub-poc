@@ -9,7 +9,8 @@ import { FightVideoCard } from "@mcoc/ui/fight-video-card";
 import { useActionState, useState, startTransition } from "react";
 
 import { removeFightVideo, type VideoActionState } from "./actions";
-import type { VideoChampion, VideoView } from "./types";
+import { EditVideo, type ChampionPick } from "./add-video-dialog";
+import type { VideoChampion, VideoVersion, VideoView } from "./types";
 import { embedUrl, watchUrl } from "./youtube";
 
 const initial: VideoActionState = { ok: false, message: "" };
@@ -20,6 +21,17 @@ const champion = (value: VideoChampion) => ({
   imageUrl: value.portraitUrl,
   fallbackImageUrl: value.imageUrl,
 });
+
+/** "7★ R4 A2", or nothing when the video does not say. */
+function versionLabel(version: VideoVersion): string {
+  return [
+    version.stars ? `${version.stars}★` : "",
+    version.rank ? `R${version.rank}` : "",
+    version.ascension ? `A${version.ascension}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 function ago(iso: string): string {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -34,12 +46,15 @@ export function DefenderVideos({
   defender,
   videos,
   addButton,
+  champions,
 }: {
   defender: VideoChampion;
   videos: VideoView[];
   /** The add dialog, with this defender filled in. */
   addButton: React.ReactNode;
+  champions: readonly ChampionPick[];
 }) {
+  const [editing, setEditing] = useState<VideoView | null>(null);
   const [node, setNode] = useState<number | null>(null);
   const [removing, setRemoving] = useState<VideoView | null>(null);
   const [, remove, pending] = useActionState(async (previous: VideoActionState, data: FormData) => {
@@ -103,6 +118,12 @@ export function DefenderVideos({
                     Node {video.node} · S{video.seasonNumber}
                   </Badge>
                   {video.tier && <Badge>T{video.tier}</Badge>}
+                  {(versionLabel(video.counterVersion) || versionLabel(video.defenderVersion)) && (
+                    <span className="text-fg-muted text-[12px]">
+                      {versionLabel(video.counterVersion) || "?"} vs{" "}
+                      {versionLabel(video.defenderVersion) || "?"}
+                    </span>
+                  )}
                   <span className="text-fg-muted text-[12px]">
                     {[video.addedByName, ago(video.createdAt)].filter(Boolean).join(" · ")}
                   </span>
@@ -110,13 +131,22 @@ export function DefenderVideos({
               }
               actions={
                 video.canRemove ? (
-                  <ActionButton action="remove" label="Remove" onClick={() => setRemoving(video)} />
+                  <>
+                    <ActionButton action="edit" label="Edit" onClick={() => setEditing(video)} />
+                    <ActionButton
+                      action="remove"
+                      label="Remove"
+                      onClick={() => setRemoving(video)}
+                    />
+                  </>
                 ) : undefined
               }
             />
           );
         })}
       </div>
+
+      <EditVideo video={editing} champions={champions} onClose={() => setEditing(null)} />
 
       <ConfirmDialog
         open={removing !== null}

@@ -2,7 +2,8 @@
 
 import { ActionButton } from "@mcoc/ui/action-button";
 import { Button } from "@mcoc/ui/button";
-import { championClassLabels } from "@mcoc/ui/champion-card";
+import { championClassLabels, type ChampionClass } from "@mcoc/ui/champion-card";
+import { ClassIcon } from "@mcoc/ui/class-icon";
 import { ChampionRow } from "@mcoc/ui/champion-row";
 import { ChampionSearch } from "@mcoc/ui/champion-search";
 import { FormDialog } from "@mcoc/ui/form-dialog";
@@ -20,12 +21,22 @@ export type ChampionPick = Pick<
   "id" | "name" | "championClass" | "portraitUrl" | "imageUrl"
 >;
 
-import { addFightVideo, type VideoActionState } from "./actions";
-import type { VideoPrefill } from "./types";
+import { addFightVideo, editFightVideo, type VideoActionState } from "./actions";
+import type { VideoVersion, VideoView, VideoPrefill } from "./types";
 
 const initial: VideoActionState = { ok: false, message: "" };
 
 /** A champion chosen from a search: shows it with a way to change it, and sends its id. */
+/** The class icon and name, as the roster shows a class. */
+function classDetail(championClass: ChampionClass) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <ClassIcon championClass={championClass} size={12} className="rounded-[3px]" />
+      {championClassLabels[championClass]}
+    </span>
+  );
+}
+
 function ChampionField({
   name,
   label,
@@ -40,6 +51,8 @@ function ChampionField({
   onChange: (id: number | undefined) => void;
 }) {
   const [query, setQuery] = useState("");
+  // After "Change" the search opens with the keyboard; on first open it stays quiet.
+  const [searching, setSearching] = useState(false);
   const chosen = champions.find((champion) => champion.id === value);
   return (
     <div className="flex flex-col gap-1">
@@ -49,15 +62,25 @@ function ChampionField({
         <div className="border-line flex items-center justify-between gap-2 rounded-md border p-1">
           <ChampionRow
             champion={chosen}
-            detail={championClassLabels[chosen.championClass]}
+            detail={classDetail(chosen.championClass)}
             className="flex-1"
           />
-          <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setQuery("");
+              setSearching(true);
+              onChange(undefined);
+            }}
+          >
             Change
           </Button>
         </div>
       ) : (
         <ChampionSearch
+          autoFocus={searching}
           label={`Search ${label.toLowerCase()}`}
           placeholder={`Search the ${label.toLowerCase()}`}
           listLabel={label}
@@ -67,13 +90,182 @@ function ChampionField({
           resultKey={(champion) => champion.id}
           row={(champion) => ({
             champion,
-            detail: championClassLabels[champion.championClass],
+            detail: classDetail(champion.championClass),
           })}
           onPick={(champion) => onChange(champion.id)}
           empty={`No champion matches “${query}”.`}
         />
       )}
     </div>
+  );
+}
+
+interface VideoDefaults {
+  defenderId?: number | undefined;
+  counterId?: number | undefined;
+  defenderVersion?: VideoVersion | undefined;
+  counterVersion?: VideoVersion | undefined;
+  node?: number | undefined;
+  tier?: number | null | undefined;
+  description?: string | undefined;
+}
+
+const STARS = [4, 5, 6, 7];
+const RANKS = [1, 2, 3, 4, 5, 6];
+const ASCENSIONS = [1, 2, 3, 4];
+
+/** Stars, rank and ascension of one champion: all optional, for a video that does not say. */
+function VersionFields({ prefix, value }: { prefix: string; value?: VideoVersion | undefined }) {
+  const text = (number: number | null | undefined) =>
+    number === null || number === undefined ? "" : String(number);
+  return (
+    <div className="grid grid-cols-3 gap-3">
+      <Field label="Stars">
+        <NativeSelect name={`${prefix}Stars`} defaultValue={text(value?.stars)}>
+          <option value="">—</option>
+          {STARS.map((n) => (
+            <option key={n} value={n}>
+              {n}★
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
+      <Field label="Rank">
+        <NativeSelect name={`${prefix}Rank`} defaultValue={text(value?.rank)}>
+          <option value="">—</option>
+          {RANKS.map((n) => (
+            <option key={n} value={n}>
+              R{n}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
+      <Field label="Ascension">
+        <NativeSelect name={`${prefix}Ascension`} defaultValue={text(value?.ascension)}>
+          <option value="">—</option>
+          <option value="0">None</option>
+          {ASCENSIONS.map((n) => (
+            <option key={n} value={n}>
+              A{n}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
+    </div>
+  );
+}
+
+/** Everything about a video but its link; shared by the add and the edit dialogs. */
+function VideoFields({
+  champions,
+  defaults,
+}: {
+  champions: readonly ChampionPick[];
+  defaults: VideoDefaults;
+}) {
+  const [defenderId, setDefenderId] = useState(defaults.defenderId);
+  const [counterId, setCounterId] = useState(defaults.counterId);
+  return (
+    <>
+      <ChampionField
+        name="defenderId"
+        label="Defender"
+        champions={champions}
+        value={defenderId}
+        onChange={setDefenderId}
+      />
+      <VersionFields prefix="defender" value={defaults.defenderVersion} />
+      <ChampionField
+        name="counterId"
+        label="Counter"
+        champions={champions}
+        value={counterId}
+        onChange={setCounterId}
+      />
+      <VersionFields prefix="counter" value={defaults.counterVersion} />
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Node">
+          <Input
+            name="node"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={50}
+            required
+            defaultValue={defaults.node}
+          />
+        </Field>
+        <Field label="Tier (optional)">
+          <NativeSelect name="tier" defaultValue={defaults.tier ? String(defaults.tier) : ""}>
+            <option value="">Not said</option>
+            <option value="1">Tier 1</option>
+            <option value="2">Tier 2</option>
+            <option value="3">Tier 3</option>
+          </NativeSelect>
+        </Field>
+      </div>
+      <Field label="How it went (optional)">
+        <Textarea
+          name="description"
+          rows={3}
+          maxLength={400}
+          defaultValue={defaults.description}
+          placeholder="A few words: what to dodge, when to special…"
+        />
+      </Field>
+    </>
+  );
+}
+
+/** The dialog that edits a fight video; the link, season and war stay as they were. */
+export function EditVideo({
+  video,
+  champions,
+  onClose,
+}: {
+  video: VideoView | null;
+  champions: readonly ChampionPick[];
+  onClose: () => void;
+}) {
+  const [state, action, pending] = useActionState(
+    async (previous: VideoActionState, data: FormData) => {
+      const result = await editFightVideo(previous, data);
+      if (result.ok) onClose();
+      return result;
+    },
+    initial,
+  );
+  const shown = useFreshResult(state, video !== null, initial);
+  return (
+    <FormDialog
+      open={video !== null}
+      onClose={onClose}
+      title="Edit fight video"
+      description="Change the champions, node or notes. The link and the season stay as they were."
+      submitLabel="Save"
+      pending={pending}
+      feedback={!shown.ok && <Feedback state={shown} />}
+      onSubmit={(event) => submit(event, action)}
+    >
+      {video && (
+        <>
+          <input type="hidden" name="videoId" value={video.id} />
+          <VideoFields
+            key={video.id}
+            champions={champions}
+            defaults={{
+              defenderId: video.defender.id,
+              counterId: video.counter.id,
+              defenderVersion: video.defenderVersion,
+              counterVersion: video.counterVersion,
+              node: video.node,
+              tier: video.tier,
+              description: video.description,
+            }}
+          />
+        </>
+      )}
+    </FormDialog>
   );
 }
 
@@ -88,8 +280,6 @@ export function AddVideo({
   label?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [defenderId, setDefenderId] = useState(prefill.defenderId);
-  const [counterId, setCounterId] = useState(prefill.counterId);
   const [state, action, pending] = useActionState(
     async (previous: VideoActionState, data: FormData) => {
       const result = await addFightVideo(previous, data);
@@ -106,8 +296,6 @@ export function AddVideo({
         label={label}
         variant="primary"
         onClick={() => {
-          setDefenderId(prefill.defenderId);
-          setCounterId(prefill.counterId);
           setOpen(true);
         }}
       />
@@ -132,49 +320,14 @@ export function AddVideo({
             placeholder="https://youtu.be/…"
           />
         </Field>
-        <ChampionField
-          name="defenderId"
-          label="Defender"
+        <VideoFields
           champions={champions}
-          value={defenderId}
-          onChange={setDefenderId}
+          defaults={{
+            defenderId: prefill.defenderId,
+            counterId: prefill.counterId,
+            node: prefill.node,
+          }}
         />
-        <ChampionField
-          name="counterId"
-          label="Counter"
-          champions={champions}
-          value={counterId}
-          onChange={setCounterId}
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Node">
-            <Input
-              name="node"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={50}
-              required
-              defaultValue={prefill.node}
-            />
-          </Field>
-          <Field label="Tier (optional)">
-            <NativeSelect name="tier" defaultValue="">
-              <option value="">Not said</option>
-              <option value="1">Tier 1</option>
-              <option value="2">Tier 2</option>
-              <option value="3">Tier 3</option>
-            </NativeSelect>
-          </Field>
-        </div>
-        <Field label="How it went (optional)">
-          <Textarea
-            name="description"
-            rows={3}
-            maxLength={400}
-            placeholder="A few words: what to dodge, when to special…"
-          />
-        </Field>
       </FormDialog>
     </>
   );

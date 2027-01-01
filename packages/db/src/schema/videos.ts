@@ -28,6 +28,13 @@ export const fightVideos = pgTable(
     attackerChampionId: integer()
       .notNull()
       .references(() => champions.id, { onDelete: "cascade" }),
+    /** The version of each champion in the fight, when known (all optional: the video may not say). */
+    defenderStars: smallint(),
+    defenderRank: smallint(),
+    defenderAscension: smallint(),
+    attackerStars: smallint(),
+    attackerRank: smallint(),
+    attackerAscension: smallint(),
     node: smallint().notNull(),
     /** Season number (72), kept as a number so the video outlives the season row. */
     seasonNumber: integer().notNull(),

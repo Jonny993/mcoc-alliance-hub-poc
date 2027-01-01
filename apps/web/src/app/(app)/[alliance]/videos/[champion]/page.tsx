@@ -24,6 +24,7 @@ export default async function Page({ params }: PageProps<"/[alliance]/videos/[ch
       <DefenderVideos
         defender={defender}
         videos={videos}
+        champions={champions}
         addButton={<AddVideo champions={champions} prefill={{ defenderId }} />}
       />
     </div>

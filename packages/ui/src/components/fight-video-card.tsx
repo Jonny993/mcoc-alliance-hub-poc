@@ -102,7 +102,7 @@ function withParams(src: string, params: Record<string, string>): string {
 }
 
 /**
- * The player, drawn at 1280x720 and scaled down to the card: YouTube picks the starting quality
+ * The player, drawn at 960x540 and scaled down to the card: YouTube picks the starting quality
  * from the size of the player, so this starts in HD instead of the smallest size (an experiment:
  * YouTube does not let a page choose the quality).
  */
@@ -124,7 +124,7 @@ function ScaledFrame({
   useLayoutEffect(() => {
     const node = box.current;
     if (!node) return;
-    const update = () => setScale(node.clientWidth / 1280);
+    const update = () => setScale(node.clientWidth / 960);
     update();
     const observer = new ResizeObserver(update);
     observer.observe(node);
@@ -155,8 +155,8 @@ function ScaledFrame({
         ref={frame}
         title={title}
         src={src}
-        width={1280}
-        height={720}
+        width={960}
+        height={540}
         className="absolute top-0 left-0 origin-top-left border-0 bg-black"
         style={{ transform: `scale(${scale})` }}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"

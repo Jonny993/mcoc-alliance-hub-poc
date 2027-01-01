@@ -9,7 +9,7 @@ import { getAccess, getViewer } from "@/features/auth/access";
 import { mayPlan } from "@/features/auth/access-rules";
 import { db } from "@/lib/db";
 
-import { addVideoSchema, removeVideoSchema } from "./schema";
+import { addVideoSchema, editVideoSchema, removeVideoSchema } from "./schema";
 import { parseYouTube, watchUrl } from "./youtube";
 
 export interface VideoActionState {
@@ -82,6 +82,12 @@ export async function addFightVideo(
       startSeconds: ref.startSeconds,
       defenderChampionId: input.defenderId,
       attackerChampionId: input.counterId,
+      defenderStars: input.defenderStars,
+      defenderRank: input.defenderRank,
+      defenderAscension: input.defenderAscension,
+      attackerStars: input.counterStars,
+      attackerRank: input.counterRank,
+      attackerAscension: input.counterAscension,
       node: input.node,
       seasonNumber,
       tier: input.tier,
@@ -121,4 +127,48 @@ export async function removeFightVideo(
   await recordChange("videos", "removed a fight video", access.allianceId);
   revalidatePath("/", "layout");
   return { ok: true, message: "Video removed." };
+}
+
+/** The author of a video and the officers can edit it (not the link, season or war). */
+export async function editFightVideo(
+  _previous: VideoActionState,
+  formData: FormData,
+): Promise<VideoActionState> {
+  const parsed = editVideoSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? BAD_INPUT.message };
+  }
+  const access = await getAccess();
+  if (!access) return { ok: false, message: "Sign in to edit a video." };
+  const input = parsed.data;
+  const [video] = await db()
+    .select({ addedByUserId: fightVideos.addedByUserId })
+    .from(fightVideos)
+    .where(and(eq(fightVideos.id, input.videoId), eq(fightVideos.allianceId, access.allianceId)))
+    .limit(1);
+  if (!video) return { ok: false, message: "That video no longer exists." };
+  const viewer = await getViewer();
+  const mine = viewer.userId !== null && video.addedByUserId === viewer.userId;
+  if (!mine && !mayPlan(access.role)) {
+    return { ok: false, message: "Only the author or an officer can edit a video." };
+  }
+  await db()
+    .update(fightVideos)
+    .set({
+      defenderChampionId: input.defenderId,
+      attackerChampionId: input.counterId,
+      defenderStars: input.defenderStars,
+      defenderRank: input.defenderRank,
+      defenderAscension: input.defenderAscension,
+      attackerStars: input.counterStars,
+      attackerRank: input.counterRank,
+      attackerAscension: input.counterAscension,
+      node: input.node,
+      tier: input.tier,
+      description: input.description,
+    })
+    .where(eq(fightVideos.id, input.videoId));
+  await recordChange("videos", `edited a fight video for node ${input.node}`, access.allianceId);
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Video saved." };
 }

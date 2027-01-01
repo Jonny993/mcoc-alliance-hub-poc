@@ -9,12 +9,22 @@ export interface VideoChampion {
   imageUrl: string | null;
 }
 
+/** The version of a champion in a fight, when the video says it. */
+export interface VideoVersion {
+  stars: number | null;
+  rank: number | null;
+  /** 0 is "no ascension". */
+  ascension: number | null;
+}
+
 export interface VideoView {
   id: number;
   youtubeId: string;
   startSeconds: number;
   defender: VideoChampion;
   counter: VideoChampion;
+  defenderVersion: VideoVersion;
+  counterVersion: VideoVersion;
   node: number;
   seasonNumber: number;
   tier: number | null;
@@ -23,7 +33,7 @@ export interface VideoView {
   /** ISO time. */
   createdAt: string;
   warId: number | null;
-  /** The author and the officers can remove it. */
+  /** The author and the officers can edit or remove it. */
   canRemove: boolean;
 }
 

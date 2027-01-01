@@ -21,6 +21,8 @@ const video = (
   startSeconds: 0,
   defender,
   counter,
+  defenderVersion: { stars: null, rank: null, ascension: null },
+  counterVersion: { stars: null, rank: null, ascension: null },
   node,
   seasonNumber: 72,
   tier: null,
