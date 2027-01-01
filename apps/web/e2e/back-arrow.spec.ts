@@ -18,6 +18,8 @@ test("the arrow leads back to the champion card after following its relic", asyn
   const top = await body.evaluate((element) => element.scrollTop);
   await page.getByRole("link", { name: "Relic details" }).click();
   await expect(page).toHaveURL(/\/commons\/relics\?relic=/);
+  // The card can still be closing (mobile-safari): it covers the arrow until it is gone.
+  await expect(card).toBeHidden();
 
   await back.click();
   await expect(page).toHaveURL(/champion=hulk/);
