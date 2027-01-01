@@ -1,6 +1,6 @@
 # UI consistency audit, January 2027
 
-Scope: `apps/web` and `packages/ui` on `develop` (e803736). Method: searches of the source for values that bypass the design system. No screenshots were compared yet.
+Scope: `apps/web` and `packages/ui` on `develop` (e803736). Method: searches of the source for values that bypass the design system. Screens were then checked in a browser (see the last sections).
 
 ## Already consistent
 
