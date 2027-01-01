@@ -107,10 +107,16 @@ export function DefenderVideos({
               actions={
                 video.canRemove ? (
                   <>
-                    <ActionButton action="edit" label="Edit" onClick={() => setEditing(video)} />
+                    <ActionButton
+                      action="edit"
+                      label="Edit"
+                      iconOnly
+                      onClick={() => setEditing(video)}
+                    />
                     <ActionButton
                       action="remove"
                       label="Remove"
+                      iconOnly
                       onClick={() => setRemoving(video)}
                     />
                   </>
