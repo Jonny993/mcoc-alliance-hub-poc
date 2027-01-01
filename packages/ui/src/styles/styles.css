@@ -21,6 +21,13 @@
 @source not "../**/*.test.tsx";
 
 /* Logo loaders (components/logo.tsx). Motion is off for people who ask for reduced motion. */
+/* A menu entry that was tapped and waits for its page. */
+@keyframes nav-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 @keyframes logo-node-pulse {
   0%,
   100% {

@@ -5,6 +5,7 @@
  * Usage:
  *   pnpm db:videos:import                  reads data/fight-videos.csv (in the repo)
  *   pnpm db:videos:import --alliance <slug>  the alliance to add to (default: the first one)
+ *   pnpm db:videos:import --all            every active (not archived) alliance
  *   pnpm db:videos:import --dry-run        shows what it would add, writes nothing
  *   pnpm db:videos:import --file <path>
  *
@@ -88,50 +89,56 @@ const sql = neon(url);
 console.warn(`${dryRun ? "Dry run" : "Importing"} ${rows.length} rows on ${host} ...`);
 
 const slug = option("--alliance");
-const [alliance] = slug
-  ? await sql`select id, name from alliances where slug = ${slug}`
-  : await sql`select id, name from alliances order by id limit 1`;
-if (!alliance) {
+const every = args.includes("--all");
+// One alliance (by slug), every active one (--all), or the first.
+const targets = every
+  ? await sql`select id, name from alliances where archived_at is null order by id`
+  : slug
+    ? await sql`select id, name from alliances where slug = ${slug}`
+    : await sql`select id, name from alliances order by id limit 1`;
+if (targets.length === 0) {
   console.error("Alliance not found.");
   process.exit(1);
 }
 const champions = await sql`select id, name from champions`;
 const byName = new Map(champions.map((row) => [key(String(row.name)), Number(row.id)]));
-const known = new Set(
-  (await sql`select youtube_id from fight_videos where alliance_id = ${alliance.id}`).map((row) =>
-    String(row.youtube_id),
-  ),
-);
 
-let added = 0;
-const skipped: string[] = [];
-for (const row of rows) {
-  const id = youtubeId(row.video_url ?? "");
-  const attacker = byName.get(key(row.attacker ?? ""));
-  const defender = byName.get(key(row.defender ?? ""));
-  const node = number(row.node);
-  if (!id || !attacker || !defender || !node || node < 1 || node > 50) {
-    skipped.push(
-      `${row.video_url}: ${!id ? "no link" : !attacker ? `unknown counter "${row.attacker}"` : !defender ? `unknown defender "${row.defender}"` : "no node"}`,
-    );
-    continue;
+for (const alliance of targets) {
+  const known = new Set(
+    (await sql`select youtube_id from fight_videos where alliance_id = ${alliance.id}`).map((row) =>
+      String(row.youtube_id),
+    ),
+  );
+  let added = 0;
+  const skipped: string[] = [];
+  for (const row of rows) {
+    const id = youtubeId(row.video_url ?? "");
+    const attacker = byName.get(key(row.attacker ?? ""));
+    const defender = byName.get(key(row.defender ?? ""));
+    const node = number(row.node);
+    if (!id || !attacker || !defender || !node || node < 1 || node > 50) {
+      skipped.push(
+        `${row.video_url}: ${!id ? "no link" : !attacker ? `unknown counter "${row.attacker}"` : !defender ? `unknown defender "${row.defender}"` : "no node"}`,
+      );
+      continue;
+    }
+    if (known.has(id)) continue;
+    known.add(id);
+    added += 1;
+    if (dryRun) continue;
+    await sql`
+      insert into fight_videos (
+        alliance_id, youtube_id, defender_champion_id, attacker_champion_id,
+        defender_stars, defender_rank, defender_ascension,
+        attacker_stars, attacker_rank, attacker_ascension, node, added_by_name
+      ) values (
+        ${alliance.id}, ${id}, ${defender}, ${attacker},
+        ${number(row.def_stars)}, ${number(row.def_rank)}, ${ascension(row.def_asc)},
+        ${number(row.att_stars)}, ${number(row.att_rank)}, ${ascension(row.att_asc)}, ${node}, 'Imported'
+      )`;
   }
-  if (known.has(id)) continue;
-  known.add(id);
-  added += 1;
-  if (dryRun) continue;
-  await sql`
-    insert into fight_videos (
-      alliance_id, youtube_id, defender_champion_id, attacker_champion_id,
-      defender_stars, defender_rank, defender_ascension,
-      attacker_stars, attacker_rank, attacker_ascension, node, added_by_name
-    ) values (
-      ${alliance.id}, ${id}, ${defender}, ${attacker},
-      ${number(row.def_stars)}, ${number(row.def_rank)}, ${ascension(row.def_asc)},
-      ${number(row.att_stars)}, ${number(row.att_rank)}, ${ascension(row.att_asc)}, ${node}, 'Imported'
-    )`;
+  console.warn(
+    `${dryRun ? "Would add" : "Added"} ${added} videos to "${alliance.name}" (${rows.length - added - skipped.length} already there).`,
+  );
+  if (skipped.length) console.warn(`Skipped ${skipped.length}:\n- ${skipped.join("\n- ")}`);
 }
-console.warn(
-  `${dryRun ? "Would add" : "Added"} ${added} videos to "${alliance.name}" (${rows.length - added - skipped.length} already there).`,
-);
-if (skipped.length) console.warn(`Skipped ${skipped.length}:\n- ${skipped.join("\n- ")}`);

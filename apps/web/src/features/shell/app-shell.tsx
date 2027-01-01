@@ -15,6 +15,7 @@ import { appLogoVariant } from "@/lib/brand";
 
 import { BackArrow, TrackBack } from "./back-navigation";
 import { NavLink } from "./nav-link";
+import { withPendingIcon } from "./pending-icon";
 import { slugInPath, type ShellAlliance } from "./open-alliance";
 import { bottomItems, isShown, moreIds, navGroups, sectionIdForPath } from "./navigation";
 import { sectionHref } from "@/features/alliance/slug";
@@ -88,6 +89,8 @@ export function AppShell({
   // With somebody waiting, Members opens on them.
   const inAlliance = (entry: NavItem) => ({
     ...entry,
+    // The tapped entry shows a spinner at once in place of its icon.
+    icon: withPendingIcon(entry.icon),
     href:
       // Activities opens on the alliance the header shows, which the server cannot always tell.
       entry.id === "activity" && allianceSlug
