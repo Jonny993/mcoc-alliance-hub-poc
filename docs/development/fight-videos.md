@@ -30,3 +30,12 @@ Each video can carry the version of both champions (stars, rank, ascension), all
 ## Player
 
 On iPhone Safari the player is prepared (paused) when a card is close to the screen and the tap calls `playVideo()`, so one tap is enough; elsewhere the tap loads the player with autoplay. The player is drawn at 960x540 and scaled to the card so YouTube starts in a higher quality (YouTube offers no way to force one). The small button on the poster plays inside the page instead of full screen.
+
+## Importing videos from a file
+
+`pnpm db:videos:import` adds the videos listed in `.data/fight-videos-import.csv` (git-ignored, never
+committed) to an alliance. It only adds: a YouTube id already in the alliance is skipped, so running it
+twice changes nothing, and it refuses to run on a host in `MOCK_PROTECTED_HOSTS`. Champions are found by
+name; rows with an unknown champion or no node are listed and skipped. Options: `--dry-run`,
+`--alliance <slug>`, `--file <path>`. Season and tier stay empty. It is a command, not a migration, so
+it never runs on develop or production by itself.
