@@ -5,11 +5,14 @@ import { useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
 import { type ChampionClass } from "./champion-card";
+import { ChampionPortrait } from "./champion-portrait";
 
 export interface FightVideoChampion {
   name: string;
   championClass: ChampionClass;
   imageUrl?: string | null | undefined;
+  /** Tried when `imageUrl` fails to load (the wiki picture). */
+  fallbackImageUrl?: string | null | undefined;
 }
 
 export interface FightVideoCardProps {
@@ -32,11 +35,15 @@ export interface FightVideoCardProps {
 function Portrait({ champion }: { champion: FightVideoChampion }) {
   return (
     <span
-      className="rounded-card bg-surface-2 aspect-square h-[62%] overflow-hidden border-2 shadow-lg"
+      className="rounded-card bg-surface-2 relative aspect-square h-[62%] overflow-hidden border-2 shadow-lg"
       style={{ borderColor: `var(--class-${champion.championClass})` }}
     >
-      {champion.imageUrl && (
-        <img alt="" src={champion.imageUrl} className="size-full object-cover" />
+      {(champion.imageUrl ?? champion.fallbackImageUrl) && (
+        <ChampionPortrait
+          src={champion.imageUrl ?? champion.fallbackImageUrl ?? ""}
+          fallbackSrc={champion.fallbackImageUrl}
+          className="size-full object-cover"
+        />
       )}
     </span>
   );

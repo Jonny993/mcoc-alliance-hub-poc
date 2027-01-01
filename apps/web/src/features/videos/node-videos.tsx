@@ -11,6 +11,7 @@ const lite = (value: VideoChampion) => ({
   name: value.name,
   championClass: value.championClass,
   imageUrl: value.portraitUrl,
+  fallbackImageUrl: value.imageUrl,
 });
 
 /**
