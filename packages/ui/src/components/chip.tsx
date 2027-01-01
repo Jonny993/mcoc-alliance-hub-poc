@@ -60,12 +60,12 @@ export function ChipCount({
   );
 }
 
-/** md is the default chip; sm is a compact one for a card header; icon is a square holding one icon. */
+/** md is the default chip; sm is a compact one for a card header; icon is a round chip holding one icon. */
 const chipSizeClassNames = {
   md: "",
   // The pseudo-element makes the tap area taller than the chip.
   sm: "relative h-7 px-2.5 text-caption tabular-nums after:absolute after:inset-x-0 after:-inset-y-1.5",
-  icon: "size-10 justify-center rounded-md px-0",
+  icon: "size-10 justify-center px-0",
 } as const;
 
 export interface ChipProps extends ComponentProps<"button"> {
