@@ -80,6 +80,7 @@ export function WarBoard({
   members,
   champions,
   videos,
+  videoSeason,
   onDefense,
   fixedBanIds,
   warBanIds,
@@ -111,6 +112,8 @@ export function WarBoard({
   champions: readonly ChampionLite[];
   /** The fight videos of the alliance. */
   videos: readonly VideoView[];
+  /** The season of the war being looked at, for a new fight video. */
+  videoSeason: number;
   onDefense: Readonly<Record<number, readonly number[]>>;
   fixedBanIds: readonly number[];
   warBanIds: readonly number[];
@@ -654,6 +657,7 @@ export function WarBoard({
           attackGlobal={attackGlobal}
           globalIcon={globalIcon}
           videos={videos}
+          videoSeason={videoSeason}
           onClose={() => setNode(undefined)}
           onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
           // With a player in focus, the focus follows the player given the node, not the old one.

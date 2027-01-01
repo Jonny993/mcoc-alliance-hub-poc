@@ -1,7 +1,6 @@
 "use client";
 
 import { ActionButton } from "@mcoc/ui/action-button";
-import { Badge } from "@mcoc/ui/badge";
 import { ChampionPortrait } from "@mcoc/ui/champion-portrait";
 import { Chip, ChipCount } from "@mcoc/ui/chip";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
@@ -11,6 +10,7 @@ import { useActionState, useState, startTransition } from "react";
 import { removeFightVideo, type VideoActionState } from "./actions";
 import { EditVideo, type ChampionPick } from "./add-video-dialog";
 import type { VideoChampion, VideoVersion, VideoView } from "./types";
+import { VideoMeta } from "./video-meta";
 import { embedUrl, watchUrl } from "./youtube";
 
 const initial: VideoActionState = { ok: false, message: "" };
@@ -31,14 +31,6 @@ function versionLabel(version: VideoVersion): string {
   ]
     .filter(Boolean)
     .join(" ");
-}
-
-function ago(iso: string): string {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (days < 1) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 30) return `${days} days ago`;
-  return `${Math.floor(days / 30)} mo ago`;
 }
 
 /** The videos filmed against one defender, with a chip for each node it stood on. */
@@ -115,17 +107,7 @@ export function DefenderVideos({
               embedSrc={embedUrl(ref)}
               watchHref={watchUrl(ref)}
               note={video.description}
-              meta={
-                <>
-                  <Badge tone="accent">
-                    Node {video.node} · S{video.seasonNumber}
-                  </Badge>
-                  {video.tier && <Badge>T{video.tier}</Badge>}
-                  <span className="text-fg-muted text-[12px]">
-                    {[video.addedByName, ago(video.createdAt)].filter(Boolean).join(" · ")}
-                  </span>
-                </>
-              }
+              meta={<VideoMeta video={video} />}
               actions={
                 video.canRemove ? (
                   <>

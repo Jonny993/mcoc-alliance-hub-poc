@@ -1,7 +1,7 @@
 "use server";
 
-import { fightVideos, seasons } from "@mcoc/db/schema";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { fightVideos } from "@mcoc/db/schema";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { recordChange } from "@/features/activity/record";
@@ -35,23 +35,6 @@ async function checkEmbeddable(link: string): Promise<boolean> {
   }
 }
 
-/** The season the alliance plays now: the open one, or the latest one. */
-async function currentSeasonNumber(allianceId: number): Promise<number | undefined> {
-  const [open] = await db()
-    .select({ number: seasons.number })
-    .from(seasons)
-    .where(and(eq(seasons.allianceId, allianceId), isNull(seasons.closedAt)))
-    .limit(1);
-  if (open) return open.number;
-  const [latest] = await db()
-    .select({ number: seasons.number })
-    .from(seasons)
-    .where(eq(seasons.allianceId, allianceId))
-    .orderBy(desc(seasons.createdAt))
-    .limit(1);
-  return latest?.number;
-}
-
 /** Any member of the alliance can add a video. */
 export async function addFightVideo(
   _previous: VideoActionState,
@@ -69,10 +52,6 @@ export async function addFightVideo(
   if (!(await checkEmbeddable(watchUrl(ref)))) {
     return { ok: false, message: "YouTube says this video is private or cannot be shown here." };
   }
-  const seasonNumber = await currentSeasonNumber(access.allianceId);
-  if (seasonNumber === undefined) {
-    return { ok: false, message: "Start a war season first: videos belong to a season." };
-  }
   const viewer = await getViewer();
   await db()
     .insert(fightVideos)
@@ -89,7 +68,7 @@ export async function addFightVideo(
       attackerRank: input.counterRank,
       attackerAscension: input.counterAscension,
       node: input.node,
-      seasonNumber,
+      seasonNumber: input.season,
       tier: input.tier,
       description: input.description,
       warId: input.warId,
@@ -164,6 +143,7 @@ export async function editFightVideo(
       attackerRank: input.counterRank,
       attackerAscension: input.counterAscension,
       node: input.node,
+      seasonNumber: input.season,
       tier: input.tier,
       description: input.description,
     })

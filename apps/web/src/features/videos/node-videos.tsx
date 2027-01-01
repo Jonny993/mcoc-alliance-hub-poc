@@ -1,10 +1,10 @@
 "use client";
 
-import { Badge } from "@mcoc/ui/badge";
 import { FightVideoCard } from "@mcoc/ui/fight-video-card";
 
 import { AddVideo, type ChampionPick } from "./add-video-dialog";
 import type { VideoChampion, VideoView } from "./types";
+import { VideoMeta } from "./video-meta";
 import { embedUrl, watchUrl } from "./youtube";
 
 const lite = (value: VideoChampion) => ({
@@ -25,6 +25,7 @@ export function NodeVideos({
   counterId,
   node,
   warId,
+  season,
 }: {
   videos: readonly VideoView[];
   champions: readonly ChampionPick[];
@@ -32,6 +33,8 @@ export function NodeVideos({
   counterId: number | undefined;
   node: number;
   warId: number;
+  /** The season of the war, filled in the add form. */
+  season: number;
 }) {
   const mine = videos
     .filter((video) => video.defender.id === defenderId)
@@ -44,6 +47,7 @@ export function NodeVideos({
         </h3>
         <AddVideo
           champions={champions}
+          defaultSeason={season}
           prefill={{
             defenderId,
             ...(counterId === undefined ? {} : { counterId }),
@@ -62,14 +66,7 @@ export function NodeVideos({
             embedSrc={embedUrl(ref)}
             watchHref={watchUrl(ref)}
             note={video.description}
-            meta={
-              <>
-                <Badge tone="accent">
-                  Node {video.node} · S{video.seasonNumber}
-                </Badge>
-                {video.tier && <Badge>T{video.tier}</Badge>}
-              </>
-            }
+            meta={<VideoMeta video={video} />}
           />
         );
       })}

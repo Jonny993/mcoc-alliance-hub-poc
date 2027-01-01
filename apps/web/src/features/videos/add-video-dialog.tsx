@@ -105,6 +105,7 @@ interface VideoDefaults {
   counterId?: number | undefined;
   defenderVersion?: VideoVersion | undefined;
   counterVersion?: VideoVersion | undefined;
+  season?: number | undefined;
   node?: number | undefined;
   tier?: number | null | undefined;
   description?: string | undefined;
@@ -187,6 +188,17 @@ function VideoFields({
       />
       <VersionFields prefix="counter" value={defaults.counterVersion} />
       <div className="grid grid-cols-2 gap-3">
+        <Field label="Season">
+          <Input
+            name="season"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={999}
+            required
+            defaultValue={defaults.season}
+          />
+        </Field>
         <Field label="Node">
           <Input
             name="node"
@@ -198,15 +210,15 @@ function VideoFields({
             defaultValue={defaults.node}
           />
         </Field>
-        <Field label="Tier (optional)">
-          <NativeSelect name="tier" defaultValue={defaults.tier ? String(defaults.tier) : ""}>
-            <option value="">Not said</option>
-            <option value="1">Tier 1</option>
-            <option value="2">Tier 2</option>
-            <option value="3">Tier 3</option>
-          </NativeSelect>
-        </Field>
       </div>
+      <Field label="Tier (optional)">
+        <NativeSelect name="tier" defaultValue={defaults.tier ? String(defaults.tier) : ""}>
+          <option value="">Not said</option>
+          <option value="1">Tier 1</option>
+          <option value="2">Tier 2</option>
+          <option value="3">Tier 3</option>
+        </NativeSelect>
+      </Field>
       <Field label="How it went (optional)">
         <Textarea
           name="description"
@@ -220,7 +232,7 @@ function VideoFields({
   );
 }
 
-/** The dialog that edits a fight video; the link, season and war stay as they were. */
+/** The dialog that edits a fight video; the link and the war stay as they were. */
 export function EditVideo({
   video,
   champions,
@@ -244,7 +256,7 @@ export function EditVideo({
       open={video !== null}
       onClose={onClose}
       title="Edit fight video"
-      description="Change the champions, node or notes. The link and the season stay as they were."
+      description="Change the champions, node or notes. The link stays as it was."
       submitLabel="Save"
       pending={pending}
       feedback={!shown.ok && <Feedback state={shown} />}
@@ -261,6 +273,7 @@ export function EditVideo({
               counterId: video.counter.id,
               defenderVersion: video.defenderVersion,
               counterVersion: video.counterVersion,
+              season: video.seasonNumber,
               node: video.node,
               tier: video.tier,
               description: video.description,
@@ -277,10 +290,13 @@ export function AddVideo({
   champions,
   prefill = {},
   label = "Add video",
+  defaultSeason,
 }: {
   champions: readonly ChampionPick[];
   prefill?: VideoPrefill;
   label?: string;
+  /** The season in progress, filled in the form. */
+  defaultSeason?: number | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(
@@ -306,7 +322,7 @@ export function AddVideo({
         open={open}
         onClose={() => setOpen(false)}
         title="Add a fight video"
-        description="Paste a public YouTube link, then say which defender it was filmed against and which counter won. It is added to the season in progress."
+        description="Paste a public YouTube link, then say which defender it was filmed against and which counter won. The season is the one in progress: change it if the fight is from another."
         submitLabel="Add video"
         pending={pending}
         feedback={!shown.ok && <Feedback state={shown} />}
@@ -328,6 +344,7 @@ export function AddVideo({
           defaults={{
             defenderId: prefill.defenderId,
             counterId: prefill.counterId,
+            season: defaultSeason,
             node: prefill.node,
           }}
         />

@@ -295,7 +295,7 @@ export function FightVideoCard({
         </h3>
         {note && <p className="text-fg-muted text-[13px] whitespace-pre-line">{note}</p>}
         <div className="flex items-end justify-between gap-2">
-          {meta && <div className="flex min-w-0 flex-wrap items-center gap-1.5">{meta}</div>}
+          {meta && <div className="flex min-w-0 flex-col items-start gap-1.5">{meta}</div>}
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {actions}
             <Button asChild variant="secondary" size="icon" title="Open on YouTube">

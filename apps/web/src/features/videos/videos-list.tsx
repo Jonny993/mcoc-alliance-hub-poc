@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@mcoc/ui/dialog";
 import { NativeSelect, SearchField } from "@mcoc/ui/input";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -64,6 +64,13 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
     [videos],
   );
   const active = [season, tier, node, championClass].filter(Boolean).length;
+  const reset = () => {
+    setQuery("");
+    setSeason("");
+    setTier("");
+    setNode("");
+    setChampionClass("");
+  };
   const groups = useMemo(
     () =>
       groupByDefender(
@@ -102,6 +109,15 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
           )}
         </Button>
       </div>
+
+      {(query !== "" || active > 0) && (
+        <div className="flex">
+          <Button variant="ghost" size="sm" onClick={reset}>
+            <X aria-hidden />
+            Reset search and filters
+          </Button>
+        </div>
+      )}
 
       {groups.length === 0 ? (
         <p className="rounded-card border-line bg-surface text-body text-fg-muted border p-4">
@@ -183,16 +199,8 @@ export function VideosList({ videos, slug }: { videos: VideoView[]; slug: string
             </Field>
           </DialogBody>
           <DialogFooter>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setSeason("");
-                setTier("");
-                setNode("");
-                setChampionClass("");
-              }}
-            >
-              Clear
+            <Button variant="secondary" onClick={reset}>
+              Reset
             </Button>
             <Button variant="primary" onClick={() => setFiltering(false)}>
               Done
