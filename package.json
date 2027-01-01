@@ -22,6 +22,7 @@
     "build-storybook": "turbo run build-storybook",
     "import:check": "pnpm --filter @mcoc/roster-import check:cases",
     "db:mock:add": "pnpm --filter @mcoc/db db:mock:add",
+    "db:videos:import": "pnpm --filter @mcoc/db db:videos:import",
     "db:mock:refill": "pnpm --filter @mcoc/db db:mock:refill",
     "db:mock:reset": "pnpm --filter @mcoc/db db:mock:reset",
     "db:mock:snapshot": "pnpm --filter @mcoc/db db:mock:snapshot",

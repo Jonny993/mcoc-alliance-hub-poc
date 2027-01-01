@@ -2,9 +2,7 @@
 
 import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
-import { cn } from "@mcoc/ui/lib/cn";
 
-import { actionButtonClass } from "@/features/shared/action-link";
 import { ChampionAvatar, GlobalAvatar } from "@mcoc/ui/champion-avatar";
 import { ChampionRow, ChampionRowHeader } from "@mcoc/ui/champion-row";
 import { ActionButton } from "@mcoc/ui/action-button";
@@ -13,15 +11,17 @@ import { searchByName } from "@mcoc/ui/lib/champion-match";
 import { championClassLabels } from "@mcoc/ui/champion-card";
 import { ConfirmDialog } from "@mcoc/ui/confirm-dialog";
 import { GlobalMark } from "@mcoc/ui/global-mark";
-import { Input, Textarea } from "@mcoc/ui/input";
+import { Textarea } from "@mcoc/ui/input";
 import { Panel, PanelBody, PanelFooter, PanelHeader } from "@mcoc/ui/panel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@mcoc/ui/tabs";
-import { ExternalLink, Minus, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react";
+import { Minus, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 import type { DefenseActionState } from "@/features/defense/actions";
 import { hasGlobal } from "@/features/defense/rules";
 import { NodeEffects } from "@/features/shared/node-effects";
+import { NodeVideos } from "@/features/videos/node-videos";
+import type { VideoView } from "@/features/videos/types";
 import {
   championStats,
   type DefenseMember,
@@ -88,6 +88,7 @@ export function WarNodeSheet({
   onClose,
   onSaving,
   onSaved,
+  videos,
 }: {
   warId: number;
   battlegroup: number;
@@ -116,6 +117,8 @@ export function WarNodeSheet({
   onSaving?: (saving: boolean) => void;
   /** Called after a save, with the player now attacking the node (undefined: nobody chosen). */
   onSaved?: (memberId: number | undefined) => void;
+  /** The fight videos of the alliance. */
+  videos: readonly VideoView[];
 }) {
   const current = nodes.find((n) => n.node === node);
   const [defenderId, setDefenderId] = useState<number | undefined>(current?.defender?.id);
@@ -128,7 +131,6 @@ export function WarNodeSheet({
   /** Choosing the player of the champion already on the node: the search is on that champion. */
   const [changingPlayer, setChangingPlayer] = useState(false);
   const [strategy, setStrategy] = useState(current?.strategy ?? "");
-  const [videoUrl, setVideoUrl] = useState(current?.videoUrl ?? "");
   const [deaths, setDeaths] = useState<ReadonlyMap<number, number>>(
     () => new Map(current?.deaths.map((entry) => [entry.championId, entry.deaths])),
   );
@@ -290,8 +292,7 @@ export function WarNodeSheet({
     defenderId !== current?.defender?.id ||
     attackerChanged ||
     deathsChanged ||
-    strategy !== (current?.strategy ?? "") ||
-    videoUrl !== (current?.videoUrl ?? "");
+    strategy !== (current?.strategy ?? "");
 
   const run = (
     action: (previous: DefenseActionState, formData: FormData) => Promise<DefenseActionState>,
@@ -327,7 +328,6 @@ export function WarNodeSheet({
         attackerChampionId: championId,
         attackerStars,
         strategy,
-        videoUrl,
         deaths: deathsChanged ? JSON.stringify(deathList) : undefined,
       },
       () => onSaved?.(chosenPlayer),
@@ -608,31 +608,18 @@ export function WarNodeSheet({
                   value={strategy}
                   onChange={(event) => setStrategy(event.target.value)}
                 />
-                <label className="text-small text-fg-muted flex flex-col gap-1">
-                  YouTube link
-                  <Input
-                    type="url"
-                    inputMode="url"
-                    maxLength={500}
-                    disabled={!canEdit}
-                    placeholder="https://youtu.be/…"
-                    value={videoUrl}
-                    onChange={(event) => setVideoUrl(event.target.value)}
-                  />
-                </label>
-                {/^https?:\/\/\S+$/i.test(videoUrl.trim()) && (
-                  <Button
-                    asChild
-                    variant="ghost"
-                    size="sm"
-                    className={cn(actionButtonClass, "self-start")}
-                  >
-                    <a href={videoUrl.trim()} target="_blank" rel="noreferrer noopener">
-                      Watch the fight <ExternalLink aria-hidden className="size-3.5" />
-                    </a>
-                  </Button>
-                )}
               </section>
+
+              {defenderId !== undefined && (
+                <NodeVideos
+                  videos={videos}
+                  champions={champions}
+                  defenderId={defenderId}
+                  counterId={championId}
+                  node={node}
+                  warId={warId}
+                />
+              )}
 
               <NodeEffects
                 node={node}

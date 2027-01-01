@@ -11,6 +11,8 @@ export interface ActionButtonProps extends Omit<ButtonProps, "asChild" | "childr
   /** What it does, for example "Edit" or "Start a season". Always its accessible name. */
   label: string;
   size?: "sm" | "md";
+  /** The icon alone at every size, for a place too narrow for the label. */
+  iconOnly?: boolean;
   /** After the label, for example the chevron of a menu. */
   children?: ReactNode;
 }
@@ -23,6 +25,7 @@ export function ActionButton({
   action,
   label,
   size = "md",
+  iconOnly = false,
   variant = action === "remove" ? "danger" : "secondary",
   loading = false,
   title = label,
@@ -42,12 +45,14 @@ export function ActionButton({
         "max-md:gap-1",
         !children && "max-md:w-10 max-md:px-0",
         !children && size === "sm" && "max-md:h-10",
+        !children && iconOnly && "w-10 gap-1 px-0",
+        !children && iconOnly && size === "sm" && "h-10",
         className,
       )}
       {...props}
     >
       {!loading && <Icon aria-hidden />}
-      <span className="max-md:sr-only">{label}</span>
+      <span className={iconOnly ? "sr-only" : "max-md:sr-only"}>{label}</span>
       {children}
     </Button>
   );

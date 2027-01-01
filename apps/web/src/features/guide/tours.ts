@@ -13,6 +13,8 @@ export const tourIds = [
   "alliance-settings",
   "game-settings",
   "activity",
+  "videos",
+  "videos-defender",
 ] as const;
 export type TourId = (typeof tourIds)[number];
 
@@ -44,6 +46,9 @@ const paths: Record<TourId, string> = {
   "alliance-settings": "admin",
   "game-settings": "/commons/game-settings",
   activity: "/activity",
+  videos: "videos",
+  // The replay opens the list; the tour itself starts on a defender's page.
+  "videos-defender": "videos",
 };
 
 export function tourPath(id: TourId, slug: string): string {
@@ -62,6 +67,11 @@ export function tourFlag(id: TourId, role: TourRole = "member"): string {
   if (id === "roster" && role === "member") return ONBOARDING_TOUR;
   return role === "officer" && !officerOnly.includes(id) ? `tour-${id}-officer` : `tour-${id}`;
 }
+
+/** Tours that start again when the Guide shows this one: the other screens of the same subject. */
+export const linkedTours: Readonly<Partial<Record<TourId, readonly TourId[]>>> = {
+  videos: ["videos-defender"],
+};
 
 export function isTourId(value: string): value is TourId {
   return (tourIds as readonly string[]).includes(value);
@@ -427,6 +437,73 @@ export function tourSteps(id: TourId, role: TourRole): TourStep[] {
           title: "Open the details",
           body: "Tap a champion for abilities, synergies, immunities and how to play it. From there you can jump to its recommended relic, and the arrow at the top brings you back.",
           side: "top",
+        },
+        help,
+      ];
+    case "videos":
+      return [
+        {
+          target: '[data-slot="search-field"]',
+          title: "Search the videos",
+          body: "Type a champion and a node, like strange hulkling node 3. The words can be in any order.",
+          side: "bottom",
+        },
+        {
+          target: '[aria-label="Filters"]',
+          title: "Filter",
+          body: "Narrow the list by season, tier, node or the class of the defender. Reset clears everything.",
+          side: "bottom",
+        },
+        {
+          target: '[data-slot="champion-card"]',
+          title: "Pick a defender",
+          body: "Tap one to see the videos filmed against it. If you searched for a node, it opens on that node.",
+          empty:
+            "Each defender that has videos appears here. Tap one to see the videos filmed against it. There are no videos yet.",
+          side: "top",
+        },
+        {
+          target: '[data-tour="videos-add"]',
+          title: "Add a video",
+          body: "Paste a YouTube link, say the defender and the counter and the node. Everybody in the alliance can add one.",
+          side: "bottom",
+        },
+        help,
+      ];
+    case "videos-defender":
+      return [
+        {
+          target: 'select[aria-label="Node"]',
+          title: "Pick a node",
+          body: "The same defender stands on different nodes. Choose one to see only its videos, or all of them.",
+          side: "bottom",
+        },
+        {
+          target: '[data-slot="fight-video-card"]',
+          title: "Watch the fight",
+          body: "Tap the play button. On an iPhone it opens full screen; the small button on the picture plays it in the page. Notes, when there are any, are under the names.",
+          empty:
+            "Each fight has a card here: tap the play button to watch it. There are no videos yet.",
+          side: "top",
+        },
+        {
+          target: '[data-slot="fight-video-card"] [title="Edit"]',
+          title: role === "officer" ? "Edit or remove" : "Your videos",
+          body:
+            role === "officer"
+              ? "As an officer you can change or remove any video. The last button opens it on YouTube."
+              : "You can change or remove the videos you added. The last button opens the video on YouTube.",
+          empty:
+            role === "officer"
+              ? "As an officer you can change or remove any video here."
+              : "You can change or remove the videos you added, and only those.",
+          side: "top",
+        },
+        {
+          target: '[data-tour="videos-add"]',
+          title: "Add another",
+          body: "Adds a video for this defender: you only choose the counter and the node.",
+          side: "bottom",
         },
         help,
       ];

@@ -47,6 +47,8 @@ import { exportName } from "@/features/defense/types";
 import { clearWarBattlegroup } from "./actions";
 import { DeathMarks } from "./death-marks";
 import { renderAttackMapImage, renderAttackPlayersImage } from "./export-image";
+import type { VideoView } from "@/features/videos/types";
+
 import { WarNodeSheet } from "./node-sheet";
 import { PlayerSheet } from "./player-sheet";
 import { markQuickFillGuideSeen } from "@/features/guide/actions";
@@ -78,6 +80,7 @@ export function WarBoard({
   teams,
   members,
   champions,
+  videos,
   onDefense,
   fixedBanIds,
   warBanIds,
@@ -107,6 +110,8 @@ export function WarBoard({
   teams: WarTeams;
   members: readonly DefenseMember[];
   champions: readonly ChampionLite[];
+  /** The fight videos of the alliance. */
+  videos: readonly VideoView[];
   onDefense: Readonly<Record<number, readonly number[]>>;
   fixedBanIds: readonly number[];
   warBanIds: readonly number[];
@@ -645,6 +650,7 @@ export function WarBoard({
           defenseGlobal={defenseGlobal}
           attackGlobal={attackGlobal}
           globalIcon={globalIcon}
+          videos={videos}
           onClose={() => setNode(undefined)}
           onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
           // With a player in focus, the focus follows the player given the node, not the old one.

@@ -18,6 +18,7 @@ import { LinkPending } from "@/features/shared/link-pending";
 
 import { canPlanDefense } from "@/features/defense/permissions";
 import { seasonLabel } from "@/features/defense/types";
+import { getFightVideos } from "@/features/videos/queries";
 import { loadWarPage } from "@/features/war/queries";
 import {
   exportTitle,
@@ -193,6 +194,7 @@ export default async function WarPage({
     nodeEffects,
   } = data;
   const planner = await canPlanDefense();
+  const videos = await getFightVideos();
   const canPlanSeason = planner && !season.closed;
   const canEdit = canPlanSeason && !closed;
   const quickFillGuideSeen = canEdit && (await hasSeen(QUICK_FILL_GUIDE));
@@ -427,6 +429,7 @@ export default async function WarPage({
             teams={teams}
             members={members}
             champions={champions}
+            videos={videos}
             onDefense={onDefense}
             fixedBanIds={tier?.fixedBanIds ?? []}
             warBanIds={war.bannedIds}

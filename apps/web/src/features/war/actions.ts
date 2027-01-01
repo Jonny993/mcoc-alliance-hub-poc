@@ -604,7 +604,6 @@ export async function saveWarNode(
     attackerChampionId: hasAttacker ? attackerChampionId : null,
     attackerStars: hasAttacker ? attackerStars : null,
     strategy: input.strategy,
-    videoUrl: input.videoUrl,
   };
   const [saved] = await db()
     .insert(warNodes)
