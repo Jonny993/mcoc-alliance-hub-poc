@@ -68,6 +68,11 @@ export function tourFlag(id: TourId, role: TourRole = "member"): string {
   return role === "officer" && !officerOnly.includes(id) ? `tour-${id}-officer` : `tour-${id}`;
 }
 
+/** Tours that start again when the Guide shows this one: the other screens of the same subject. */
+export const linkedTours: Readonly<Partial<Record<TourId, readonly TourId[]>>> = {
+  videos: ["videos-defender"],
+};
+
 export function isTourId(value: string): value is TourId {
   return (tourIds as readonly string[]).includes(value);
 }

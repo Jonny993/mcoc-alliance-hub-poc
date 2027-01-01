@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isTourId, tourFlag, tourHref, tourIds, tourPath, tourSteps } from "./tours";
+import { isTourId, linkedTours, tourFlag, tourHref, tourIds, tourPath, tourSteps } from "./tours";
 
 describe("tours", () => {
   it("has steps for every screen and role, each with a title and a text", () => {
@@ -42,5 +42,9 @@ describe("tours", () => {
     expect(tourPath("alliance-settings", "mock")).toBe("/mock/admin");
     expect(tourPath("activity", "mock")).toBe("/activity");
     expect(tourHref("mock", "defense")).toMatch(/^\/mock\/defense\?tour=\d+$/);
+  });
+
+  it("starts the fight page tour again when the Guide shows the list one", () => {
+    expect(linkedTours.videos).toEqual(["videos-defender"]);
   });
 });
