@@ -12,7 +12,7 @@ on:
         options: [develop, production]
         default: develop
       alliance:
-        description: "Alliance slug (empty: the first alliance)"
+        description: "Alliance slug, or all (every active alliance); empty: the first one"
         type: string
         default: ""
       dry_run:
@@ -54,6 +54,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           args=()
-          if [ -n "$ALLIANCE" ]; then args+=(--alliance "$ALLIANCE"); fi
+          if [ "$ALLIANCE" = "all" ]; then args+=(--all);
+          elif [ -n "$ALLIANCE" ]; then args+=(--alliance "$ALLIANCE"); fi
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           pnpm --filter @mcoc/db db:videos:import "${args[@]}"
