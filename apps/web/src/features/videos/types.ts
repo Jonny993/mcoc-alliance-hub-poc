@@ -44,4 +44,6 @@ export interface VideoPrefill {
   counterId?: number;
   node?: number;
   warId?: number;
+  /** What the place the dialog was opened from fixes: it cannot be changed there. */
+  lock?: readonly ("defender" | "node")[];
 }
