@@ -286,7 +286,13 @@ export function FightVideoCard({
           <Side champion={counter} /> <span className="text-fg-muted font-normal">vs</span>{" "}
           <Side champion={defender} />
         </h3>
-        {note && <p className="text-fg-muted text-[13px] whitespace-pre-line">{note}</p>}
+        {note?.trim() && (
+          <p className="text-fg-muted text-[13px] whitespace-pre-line">
+            <span className="text-fg font-semibold">Notes</span>
+            {"\n"}
+            {note.trim()}
+          </p>
+        )}
         <div className="flex items-end justify-between gap-2">
           {meta && <div className="flex min-w-0 flex-col items-start gap-1.5">{meta}</div>}
           <div className="ml-auto flex shrink-0 items-center gap-2">

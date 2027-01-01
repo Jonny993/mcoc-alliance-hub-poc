@@ -166,7 +166,7 @@ function VideoFields({
           <option value="3">Tier 3</option>
         </NativeSelect>
       </Field>
-      <Field label="How it went (optional)">
+      <Field label="Notes (optional)">
         <Textarea
           name="description"
           rows={3}
@@ -264,7 +264,7 @@ export function AddVideo({
         open={open}
         onClose={() => setOpen(false)}
         title="Add a fight video"
-        description="Paste a public YouTube link, then say which defender it was filmed against and which counter won. The season is optional."
+        description="Paste a public YouTube link, then say which defender it was filmed against and which counter won. The season and the tier are optional."
         submitLabel="Add video"
         pending={pending}
         feedback={!shown.ok && <Feedback state={shown} />}
