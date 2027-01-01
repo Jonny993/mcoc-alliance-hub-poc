@@ -38,6 +38,16 @@ export const addVideoSchema = z.object({
 export const removeVideoSchema = z.object({ videoId: id });
 
 /** Editing keeps the link and the war: the rest can change. */
-export const editVideoSchema = addVideoSchema.omit({ link: true, warId: true }).extend({
-  videoId: id,
-});
+/** Editing never touches the versions (stars, rank, ascension): the form does not show them. */
+export const editVideoSchema = addVideoSchema
+  .omit({
+    link: true,
+    warId: true,
+    defenderStars: true,
+    defenderRank: true,
+    defenderAscension: true,
+    counterStars: true,
+    counterRank: true,
+    counterAscension: true,
+  })
+  .extend({ videoId: id });

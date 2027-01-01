@@ -9,7 +9,7 @@ import { useActionState, useState, startTransition } from "react";
 
 import { removeFightVideo, type VideoActionState } from "./actions";
 import { EditVideo, type ChampionPick } from "./add-video-dialog";
-import type { VideoChampion, VideoVersion, VideoView } from "./types";
+import type { VideoChampion, VideoView } from "./types";
 import { VideoMeta } from "./video-meta";
 import { embedUrl, watchUrl } from "./youtube";
 
@@ -21,17 +21,6 @@ const champion = (value: VideoChampion) => ({
   imageUrl: value.portraitUrl,
   fallbackImageUrl: value.imageUrl,
 });
-
-/** "7★ R4 A2", or nothing when the video does not say. */
-function versionLabel(version: VideoVersion): string {
-  return [
-    version.stars ? `${version.stars}★` : "",
-    version.rank ? `R${version.rank}` : "",
-    version.ascension ? `A${version.ascension}` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
 
 /** The videos filmed against one defender, with a chip for each node it stood on. */
 export function DefenderVideos({
@@ -99,11 +88,8 @@ export function DefenderVideos({
           return (
             <FightVideoCard
               key={video.id}
-              counter={{ ...champion(video.counter), version: versionLabel(video.counterVersion) }}
-              defender={{
-                ...champion(video.defender),
-                version: versionLabel(video.defenderVersion),
-              }}
+              counter={champion(video.counter)}
+              defender={champion(video.defender)}
               embedSrc={embedUrl(ref)}
               watchHref={watchUrl(ref)}
               note={video.description}

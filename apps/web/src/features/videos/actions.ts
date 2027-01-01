@@ -136,12 +136,6 @@ export async function editFightVideo(
     .set({
       defenderChampionId: input.defenderId,
       attackerChampionId: input.counterId,
-      defenderStars: input.defenderStars,
-      defenderRank: input.defenderRank,
-      defenderAscension: input.defenderAscension,
-      attackerStars: input.counterStars,
-      attackerRank: input.counterRank,
-      attackerAscension: input.counterAscension,
       node: input.node,
       seasonNumber: input.season,
       tier: input.tier,

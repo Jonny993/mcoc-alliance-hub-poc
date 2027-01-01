@@ -37,14 +37,7 @@ export interface FightVideoCardProps {
 
 /** A champion's name, with its version next to it in a quieter colour when it is known. */
 function Side({ champion }: { champion: FightVideoChampion }) {
-  return (
-    <span className="flex min-w-0 items-baseline gap-1.5">
-      <span className="truncate">{champion.name}</span>
-      {champion.version && (
-        <span className="text-fg-muted shrink-0 text-[12px] font-normal">{champion.version}</span>
-      )}
-    </span>
-  );
+  return <>{champion.name}</>;
 }
 
 function Portrait({ champion }: { champion: FightVideoChampion }) {
@@ -289,12 +282,9 @@ export function FightVideoCard({
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-1.5 p-3">
-        <h3 className="flex flex-col text-[15px] leading-5 font-semibold">
-          <Side champion={counter} />
-          <span className="flex min-w-0 items-baseline gap-1.5">
-            <span className="text-fg-muted shrink-0 text-[12px] font-normal">vs</span>
-            <Side champion={defender} />
-          </span>
+        <h3 className="line-clamp-2 min-h-10 text-[15px] leading-5 font-semibold">
+          <Side champion={counter} /> <span className="text-fg-muted font-normal">vs</span>{" "}
+          <Side champion={defender} />
         </h3>
         {note && <p className="text-fg-muted text-[13px] whitespace-pre-line">{note}</p>}
         <div className="flex items-end justify-between gap-2">

@@ -22,7 +22,7 @@ export type ChampionPick = Pick<
 >;
 
 import { addFightVideo, editFightVideo, type VideoActionState } from "./actions";
-import type { VideoVersion, VideoView, VideoPrefill } from "./types";
+import type { VideoView, VideoPrefill } from "./types";
 
 const initial: VideoActionState = { ok: false, message: "" };
 
@@ -103,60 +103,10 @@ function ChampionField({
 interface VideoDefaults {
   defenderId?: number | undefined;
   counterId?: number | undefined;
-  defenderVersion?: VideoVersion | undefined;
-  counterVersion?: VideoVersion | undefined;
   season?: number | undefined;
   node?: number | undefined;
   tier?: number | null | undefined;
   description?: string | undefined;
-}
-
-const STARS = [4, 5, 6, 7];
-const RANKS = [1, 2, 3, 4, 5, 6];
-const ASCENSIONS = [1, 2, 3, 4];
-
-/** Stars, rank and ascension of one champion: all optional, for a video that does not say. */
-function VersionFields({ prefix, value }: { prefix: string; value?: VideoVersion | undefined }) {
-  const text = (number: number | null | undefined) =>
-    number === null || number === undefined ? "" : String(number);
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-small text-fg-muted">Version (optional)</span>
-      <div className="grid grid-cols-3 gap-3">
-        <Field label="Stars">
-          <NativeSelect name={`${prefix}Stars`} defaultValue={text(value?.stars)}>
-            <option value="">—</option>
-            {STARS.map((n) => (
-              <option key={n} value={n}>
-                {n}★
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
-        <Field label="Rank">
-          <NativeSelect name={`${prefix}Rank`} defaultValue={text(value?.rank)}>
-            <option value="">—</option>
-            {RANKS.map((n) => (
-              <option key={n} value={n}>
-                R{n}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
-        <Field label="Ascension">
-          <NativeSelect name={`${prefix}Ascension`} defaultValue={text(value?.ascension)}>
-            <option value="">—</option>
-            <option value="0">None</option>
-            {ASCENSIONS.map((n) => (
-              <option key={n} value={n}>
-                A{n}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
-      </div>
-    </div>
-  );
 }
 
 /** Everything about a video but its link; shared by the add and the edit dialogs. */
@@ -178,7 +128,6 @@ function VideoFields({
         value={defenderId}
         onChange={setDefenderId}
       />
-      <VersionFields prefix="defender" value={defaults.defenderVersion} />
       <ChampionField
         name="counterId"
         label="Counter"
@@ -186,7 +135,6 @@ function VideoFields({
         value={counterId}
         onChange={setCounterId}
       />
-      <VersionFields prefix="counter" value={defaults.counterVersion} />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Season (optional)">
           <Input
@@ -270,8 +218,6 @@ export function EditVideo({
             defaults={{
               defenderId: video.defender.id,
               counterId: video.counter.id,
-              defenderVersion: video.defenderVersion,
-              counterVersion: video.counterVersion,
               season: video.seasonNumber ?? undefined,
               node: video.node,
               tier: video.tier,
