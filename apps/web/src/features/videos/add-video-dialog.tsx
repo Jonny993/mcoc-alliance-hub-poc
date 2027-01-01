@@ -264,7 +264,7 @@ export function AddVideo({
         open={open}
         onClose={() => setOpen(false)}
         title="Add a fight video"
-        description="Paste a public YouTube link, then say which defender it was filmed against and which counter won. The season and the tier are optional."
+        description="Paste a public YouTube link, then say which defender it was filmed against and which counter won. The season, the tier and the notes are optional."
         submitLabel="Add video"
         pending={pending}
         feedback={!shown.ok && <Feedback state={shown} />}
