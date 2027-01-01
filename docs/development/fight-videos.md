@@ -33,8 +33,9 @@ On iPhone Safari the player is prepared (paused) when a card is close to the scr
 
 ## Importing videos from a file
 
-`pnpm db:videos:import` adds the videos listed in `.data/fight-videos-import.csv` (git-ignored, never
-committed) to an alliance. It only adds: a YouTube id already in the alliance is skipped, so running it
+`pnpm db:videos:import` adds the videos listed in `data/fight-videos.csv` (links and champion names
+of public videos) to an alliance. On develop and production the GitHub workflow "Import fight
+videos" does it (by hand: choose the database, start with Dry run). It only adds: a YouTube id already in the alliance is skipped, so running it
 twice changes nothing, and it refuses to run on a host in `MOCK_PROTECTED_HOSTS`. Champions are found by
 name; rows with an unknown champion or no node are listed and skipped. Options: `--dry-run`,
 `--alliance <slug>`, `--file <path>`. Season and tier stay empty. It is a command, not a migration, so

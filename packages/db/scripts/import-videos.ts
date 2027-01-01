@@ -3,7 +3,7 @@
  * a video, and running it twice adds nothing (a YouTube id already in the alliance is skipped).
  *
  * Usage:
- *   pnpm db:videos:import                  reads .data/fight-videos-import.csv (git-ignored)
+ *   pnpm db:videos:import                  reads data/fight-videos.csv (in the repo)
  *   pnpm db:videos:import --alliance <slug>  the alliance to add to (default: the first one)
  *   pnpm db:videos:import --dry-run        shows what it would add, writes nothing
  *   pnpm db:videos:import --file <path>
@@ -32,8 +32,7 @@ const option = (name: string) => {
 };
 const dryRun = args.includes("--dry-run");
 const file =
-  option("--file") ??
-  fileURLToPath(new URL("../../../.data/fight-videos-import.csv", import.meta.url));
+  option("--file") ?? fileURLToPath(new URL("../../../data/fight-videos.csv", import.meta.url));
 
 const url = process.env.DATABASE_URL;
 if (!url) {
