@@ -187,6 +187,11 @@ export function isWarClosed(
   return seasonClosed || (!war.reopened && seasonWars.some((other) => other.number > war.number));
 }
 
+/** Whether a war's attack phase is over: from then on, a change of battlegroup shows. */
+export function attackEnded(war: { attackEndsAt: Date | null }, now: Date = new Date()): boolean {
+  return war.attackEndsAt !== null && war.attackEndsAt <= now;
+}
+
 /**
  * The members as they were placed in a war or season: in the battlegroup recorded for it, or their
  * current one when nothing was recorded.

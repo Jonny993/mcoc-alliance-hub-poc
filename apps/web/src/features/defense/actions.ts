@@ -255,7 +255,7 @@ export async function placeDefender(
     return { ok: false, message: "That season or member no longer exists." };
   }
   if (season.closedAt) return CLOSED;
-  // While a war is in progress its battlegroups count, not the ones of today.
+  // While the attack of a war is on, its battlegroups count, not the ones of today.
   if (inGroups([member], await getSeasonGroups(season.id))[0]?.battlegroup !== input.battlegroup) {
     return { ok: false, message: `That member is not in battlegroup ${input.battlegroup}.` };
   }
