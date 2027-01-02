@@ -13,7 +13,7 @@
 
 Opening a war records who is in which battlegroup ([ADR 0013](../adr/0013-battlegroups-recorded-per-war.md)). In that war a member can be assigned in that group only, whatever happens in Members: as in the game, a move counts from the next war. A member removed and brought back during the war continues in their earlier group; a newcomer goes into the group they are placed in.
 
-The defense follows the war in progress. Opening the next war takes the defenders of whoever changed group off the old map (they are not placed again), and the war and defense pages ask to assign their new defense until they have five.
+The defense follows the war in progress only in a season war while its attack is on; after the attack ends, and always in an off season, it follows today's battlegroups (an exception to the rule above, listed in [ADR 0013](../adr/0013-battlegroups-recorded-per-war.md#exceptions)). Opening the next war takes the defenders of whoever changed group off the old map (they are not placed again), and the war and defense pages ask to assign their new defense until they have five.
 
 ## Bans
 
