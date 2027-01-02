@@ -8,12 +8,17 @@ const entry = (items: WhatsNewEntry["items"]): WhatsNewEntry[] => [
 ];
 
 describe("what's new", () => {
+  it("names the day of an entry whether its id is a day or a moment", () => {
+    expect(entryDate("2027-01-02")).toBe("2 Jan 2027");
+    expect(entryDate("2027-01-02T17:15")).toBe("2 Jan 2027");
+  });
+
   it("has entries that are newest first, unique and not empty", () => {
     const ids = releases.map((release) => release.id);
     expect(ids).toEqual([...ids].sort().reverse());
     expect(new Set(ids).size).toBe(ids.length);
     for (const release of releases) {
-      expect(release.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(release.id).toMatch(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/);
       expect(release.items.length).toBeGreaterThan(0);
     }
   });

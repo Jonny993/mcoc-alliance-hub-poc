@@ -17,3 +17,14 @@ A member has one battlegroup in `alliance_members`, and the war pages read it. A
 
 - A move never changes what an existing war shows.
 - The triggers are written by hand in the migration; Drizzle's schema does not describe them.
+
+## Exceptions
+
+The rule "a move counts from the next war" is the game's. The app deliberately bends it in one place, the **defense** (the war pages never change), so that an officer can plan without waiting (2027-01-02, issue 348):
+
+- The defense follows the recorded battlegroups only in a **season** war and only **while its attack is on**. Once the attack end time has passed, or in an **off season** (where changes are frequent and the war does not count for the rating), it follows the members' current battlegroups.
+- The war itself stays frozen in every case: its fights, paths and names are those of the group it was opened with.
+- Opening the next war still removes the defenders of players who changed group from the old map; defenders placed early in the new group stay.
+- The code is in `groupsFrozen` (`features/war/rules.ts`), used by `getSeasonGroups` and `getGroupChange`.
+
+Add any further exception here, so that this list stays the one place that says where the app differs from the game.

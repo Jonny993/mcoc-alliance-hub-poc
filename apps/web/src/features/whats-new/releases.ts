@@ -15,13 +15,29 @@ export interface WhatsNewItem {
 }
 
 export interface WhatsNewEntry {
-  /** A day, `YYYY-MM-DD`: names the entry, and the flag that remembers it was seen. */
+  /**
+   * A UTC moment, `YYYY-MM-DDTHH:mm`: names the entry, and the flag that remembers it was seen.
+   * Several releases can go out on one day, each with its own moment. Older entries keep a bare
+   * day, `YYYY-MM-DD`, which sorts before any moment of that day.
+   */
   id: string;
   intro: string;
   items: WhatsNewItem[];
 }
 
 export const releases: readonly WhatsNewEntry[] = [
+  {
+    id: "2027-01-02T17:15",
+    intro: "A fix for officers planning the defense.",
+    items: [
+      {
+        icon: "plan",
+        title: "Moved players show in the defense",
+        text: "When a player changes battlegroup, the defense shows them in the new one as soon as the attack ends, and always in an off season.",
+        officers: true,
+      },
+    ],
+  },
   {
     id: "2027-01-02",
     intro: "A few things you can use today.",

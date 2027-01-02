@@ -303,7 +303,7 @@ export async function loadDefensePage(
       all.find((s) => s.id === requestedSeason) ?? all.find((s) => !s.closed) ?? all[0];
     if (!season) return { kind: "no-season" };
     const memberId = (await getAccess())?.memberId ?? null;
-    // While a war is in progress the defense follows its battlegroups.
+    // While the attack of a war is on the defense follows its battlegroups; after it, today's.
     const placed = inGroups(overview.members, await getSeasonGroups(season.id));
     const battlegroup = pickBattlegroup({
       requested: requestedBattlegroup,
