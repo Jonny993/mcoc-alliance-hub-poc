@@ -2,6 +2,8 @@ import { Loader } from "@mcoc/ui/loader";
 
 import { appLoaderVariant } from "@/lib/brand";
 
+import { LoadingSignal } from "./loading-signal";
+
 /**
  * The loader of a section change, from the moment a section is opened until its page is ready.
  * Every section has a `loading.tsx` that returns this, so a new section shows it at once.
@@ -10,11 +12,14 @@ import { appLoaderVariant } from "@/lib/brand";
  */
 export function RouteLoading() {
   return (
-    <Loader
-      fullscreen
-      variant={appLoaderVariant}
-      size={120}
-      className="pointer-events-none bg-transparent"
-    />
+    <>
+      <Loader
+        fullscreen
+        variant={appLoaderVariant}
+        size={120}
+        className="pointer-events-none bg-transparent"
+      />
+      <LoadingSignal />
+    </>
   );
 }

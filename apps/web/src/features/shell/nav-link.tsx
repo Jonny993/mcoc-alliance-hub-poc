@@ -7,10 +7,17 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 import { cn } from "@mcoc/ui/lib/cn";
 
+import { isRouteLoading, subscribeRouteLoading } from "@/features/shared/route-loading-state";
+
 import { reopensPage } from "./reopen";
 
-/** How long the icon of a tapped entry blinks: long enough to be seen, a few blinks at most. */
+/**
+ * How long the icon of a tapped entry blinks when the loader of the section never shows (the page
+ * is already there, or it is the page already open): long enough to be seen, a few blinks at most.
+ */
 export const TAP_BLINK_MS = 900;
+/** The most it blinks, in case the loader does not go away. */
+const TAP_BLINK_MAX_MS = 20_000;
 
 /**
  * The icon blinks while the entry is marked as tapped (reduced motion: it only dims). It is the
@@ -24,8 +31,9 @@ const tappedIcon =
  * Tapping the page already open goes to its top and reloads the data instead of navigating to it
  * again: in `next dev` that navigation sends two requests, and a few quick taps make the Next
  * router log a use() error (#174).
- * A tap is answered at once: the icon blinks for a moment, whatever the navigation does. The link
- * status of Next is no help here, as it ends as soon as the loading screen of the section is
+ * A tap is answered at once: the icon blinks whatever the navigation does, and stops when the
+ * loader of the section goes away (the page is there), or after a moment if no loader showed. The
+ * link status of Next is no help here, as it ends as soon as the loading screen of the section is
  * shown, which in production is after a few milliseconds.
  */
 export function NavLink({
@@ -35,8 +43,32 @@ export function NavLink({
 }: Omit<ComponentProps<typeof Link>, "href" | "onClick"> & { href: string }) {
   const router = useRouter();
   const [tapped, setTapped] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const stop = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => stop.current?.(), []);
+
+  const startBlink = () => {
+    stop.current?.();
+    setTapped(true);
+    let sawLoader = isRouteLoading();
+    const end = () => {
+      clearTimeout(timer);
+      unsubscribe();
+      stop.current = undefined;
+      setTapped(false);
+    };
+    // No loader in sight: the page is already there, so a short blink is enough.
+    let timer = setTimeout(end, sawLoader ? TAP_BLINK_MAX_MS : TAP_BLINK_MS);
+    const unsubscribe = subscribeRouteLoading(() => {
+      if (isRouteLoading()) {
+        sawLoader = true;
+        clearTimeout(timer);
+        timer = setTimeout(end, TAP_BLINK_MAX_MS);
+      } else if (sawLoader) {
+        end();
+      }
+    });
+    stop.current = end;
+  };
   return (
     <Link
       {...props}
@@ -44,9 +76,7 @@ export function NavLink({
       className={cn(className, tappedIcon)}
       data-tapped={tapped ? "" : undefined}
       onClick={(event) => {
-        clearTimeout(timer.current);
-        setTapped(true);
-        timer.current = setTimeout(() => setTapped(false), TAP_BLINK_MS);
+        startBlink();
         if (!reopensPage(event, href, window.location)) return;
         event.preventDefault();
         window.scrollTo({ top: 0 });
