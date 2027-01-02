@@ -29,6 +29,7 @@ Index of the project documentation. Keep this page in sync when a document is ad
 - [Guide and tutorials](development/guide.md) – `/guide`, the Battle Deck tutorial, its pictures and the per-account flag (#163)
 - [War defense](development/war-defense.md) – seasons, `/defense` per battlegroup, globals, image export (#93)
 - [Fight videos](development/fight-videos.md) – YouTube videos per defender, node, season and counter, played in the app (#322)
+- [What's new](development/whats-new.md) – the sheet with what a release brought, one entry per release (#338)
 - [War attack](development/war-attack.md) – wars with tier, bans, `/war` per battlegroup, attacker assignments (#102)
 - [Testing](development/testing.md) – Vitest unit tests, Playwright end-to-end tests
 - [Coding standards](development/coding-standards.md) – ESLint, Prettier, TypeScript rules and conventions

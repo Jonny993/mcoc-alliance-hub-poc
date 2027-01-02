@@ -19,6 +19,8 @@ import { NoticeCountsProvider } from "@/features/notifications/notice-counts";
 import { getNoticeCounts } from "@/features/notifications/queries";
 import { AppShell } from "@/features/shell/app-shell";
 import { RememberPage } from "@/features/shell/remember-page";
+import { getWhatsNew } from "@/features/whats-new/queries";
+import { WhatsNewPrompt } from "@/features/whats-new/whats-new-prompt";
 import { classIconUrls } from "@/lib/assets";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +36,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   // The notifications, the settings and the catalog need no alliance: only its own pages do.
   if (access === null && inAddress && !viewer.hubAdmin) redirect("/dashboard");
   const menu = await getMenuAccess().catch(() => undefined);
+  const whatsNew = await getWhatsNew().catch(() => null);
   const [mine, allianceName, counts, push] = await Promise.all([
     getMyAlliances().catch(() => []),
     getAllianceName(),
@@ -65,6 +68,14 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           {children}
           {/* Only for people who are in: past the invite and the waiting page. */}
           {(access || viewer.memberships.length > 0) && <InstallPrompt />}
+          {whatsNew && (
+            <WhatsNewPrompt
+              id={whatsNew.id}
+              intro={whatsNew.intro}
+              items={whatsNew.items}
+              due={whatsNew.due}
+            />
+          )}
           {viewer.userId && <KeepTimeZone userId={viewer.userId} />}
           {push?.publicKey && <KeepPush {...push} />}
         </AppShell>

@@ -30,3 +30,14 @@ export async function hasSeen(flag: string): Promise<boolean> {
     return false;
   }
 }
+
+/** Remembers that the viewer has seen it: on the account, or in a cookie of the device without one. */
+export async function markFlagSeen(flag: string): Promise<void> {
+  const viewer = await getViewer();
+  if (!viewer.signedIn) return;
+  if (!viewer.userId) {
+    (await cookies()).set(flag, "1", { maxAge: 60 * 60 * 24 * 365 });
+    return;
+  }
+  await db().insert(userFlags).values({ userId: viewer.userId, flag }).onConflictDoNothing();
+}

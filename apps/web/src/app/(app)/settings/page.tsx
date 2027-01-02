@@ -13,6 +13,8 @@ import { NotificationSettings } from "@/features/notifications/notification-sett
 import { Credits } from "@/features/settings/credits";
 import { formatBuildInfo } from "@/features/settings/build-info";
 import { ThemePicker } from "@/features/settings/theme-picker";
+import { getWhatsNew } from "@/features/whats-new/queries";
+import { VersionRow } from "@/features/whats-new/version-row";
 import { auth, authEnabled, enabledProviders } from "@/lib/auth";
 import { serverEnv } from "@/lib/env";
 
@@ -41,6 +43,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
     // Written into the bundle by next.config.ts.
     builtAt: process.env.BUILD_TIME,
   });
+  const whatsNew = await getWhatsNew().catch(() => null);
   return (
     <div className="page-container">
       <SectionTour tour="settings" role={await tourRole()} quiet={pushGuide === "1"} />
@@ -58,7 +61,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       <InstallCard />
       <ThemePicker />
       <p className="text-small text-fg-muted">The theme is saved on this device.</p>
-      <p className="text-small text-fg-muted">Build: {build}</p>
+      {whatsNew ? (
+        <VersionRow id={whatsNew.id} intro={whatsNew.intro} items={whatsNew.items} build={build} />
+      ) : (
+        <p className="text-small text-fg-muted">Build: {build}</p>
+      )}
       <Credits />
     </div>
   );
