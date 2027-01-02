@@ -5,7 +5,7 @@ import { cn } from "../lib/cn";
 
 /** One or two words beside a name: role (outline), battlegroup (neutral), planner (accent), a problem such as "Disabled" (danger). Never a button. */
 export const badgeVariants = cva(
-  "inline-flex h-5 items-center rounded-sm px-[7px] text-[11px] leading-none font-semibold whitespace-nowrap",
+  "inline-flex h-5 items-center rounded-sm px-[7px] text-tag leading-none font-semibold whitespace-nowrap",
   {
     variants: {
       tone: {
@@ -60,7 +60,7 @@ export function CountBadge({ count, label, className, ...props }: CountBadgeProp
     <span
       data-slot="count-badge"
       className={cn(
-        "rounded-pill bg-accent text-on-accent inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center px-1 text-[11px] leading-none font-bold tabular-nums",
+        "rounded-pill bg-accent text-on-accent text-tag inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center px-1 leading-none font-bold tabular-nums",
         className,
       )}
       {...props}

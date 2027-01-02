@@ -5,7 +5,7 @@ import { championClassLabels, type ChampionClass } from "./champion-card";
 import { ClassIcon } from "./class-icon";
 
 const badgeClassName =
-  "inline-flex h-5 items-center gap-1 rounded-sm bg-surface-2 px-[7px] text-[11px] leading-none font-semibold whitespace-nowrap text-fg";
+  "inline-flex h-5 items-center gap-1 rounded-sm bg-surface-2 px-[7px] text-tag leading-none font-semibold whitespace-nowrap text-fg";
 
 /** The class of a champion: its colour swatch and name. */
 export function ClassBadge({

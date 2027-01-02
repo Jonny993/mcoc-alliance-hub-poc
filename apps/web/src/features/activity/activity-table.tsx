@@ -143,11 +143,11 @@ export function ActivityTable({
                   <DeviceIcon device={row.device} />
                   <span className="truncate">{row.who}</span>
                 </span>
-                <span className="text-fg-muted shrink-0 text-[13px]">
+                <span className="text-fg-muted text-small shrink-0">
                   <Span from={row.createdAt} to={row.lastAt} />
                 </span>
               </span>
-              <CutText className="text-fg-muted text-[13px]">
+              <CutText className="text-fg-muted text-small">
                 {sectionName(row.section)}
                 {showAlliance && row.alliance ? ` · ${row.alliance}` : ""} · {what(row)}
               </CutText>

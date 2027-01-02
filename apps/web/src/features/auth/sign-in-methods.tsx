@@ -73,7 +73,7 @@ export function SignInMethods({
       className="rounded-card border-line bg-surface overflow-hidden border"
     >
       <div className="flex flex-col gap-1 px-4 py-3">
-        <h2 className="heading text-fg text-[17px] font-bold">Sign-in methods</h2>
+        <h2 className="heading text-fg text-card-heading font-bold">Sign-in methods</h2>
         <p className="text-small text-fg-muted">
           Connect the others you use: each of them then opens this same profile.
         </p>

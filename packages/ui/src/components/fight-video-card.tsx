@@ -43,7 +43,7 @@ function Side({ champion }: { champion: FightVideoChampion }) {
 function Portrait({ champion }: { champion: FightVideoChampion }) {
   return (
     <span
-      className="rounded-card bg-surface-2 relative aspect-square h-[68%] overflow-hidden border-2 shadow-lg"
+      className="rounded-card bg-surface-2 relative aspect-square h-[68%] overflow-hidden border-2"
       style={{ borderColor: `var(--class-${champion.championClass})` }}
     >
       {(champion.imageUrl ?? champion.fallbackImageUrl) && (
@@ -282,12 +282,12 @@ export function FightVideoCard({
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-1.5 p-3">
-        <h3 className="line-clamp-2 min-h-10 text-[15px] leading-5 font-semibold">
+        <h3 className="text-body line-clamp-2 leading-5 font-semibold">
           <Side champion={counter} /> <span className="text-fg-muted font-normal">vs</span>{" "}
           <Side champion={defender} />
         </h3>
         {note?.trim() && (
-          <p className="text-fg-muted text-[13px] whitespace-pre-line">
+          <p className="text-fg-muted text-small whitespace-pre-line">
             <span className="text-fg font-semibold">Notes</span>
             {"\n"}
             {note.trim()}

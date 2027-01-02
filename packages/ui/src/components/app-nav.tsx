@@ -126,7 +126,7 @@ export function NavRail({
             current={current}
             linkAs={linkAs}
             short
-            className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink relative flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-md text-[11px] font-medium"
+            className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink text-tag relative flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-md font-medium"
           />
         )),
       )}
@@ -166,7 +166,7 @@ export function Sidebar({
                 current={current}
                 linkAs={linkAs}
                 row
-                className="text-fg hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink [&_svg]:text-fg-muted aria-[current=page]:[&_svg]:text-accent-ink flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] aria-[current=page]:font-semibold [&_svg]:size-[18px]"
+                className="text-fg hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink [&_svg]:text-fg-muted aria-[current=page]:[&_svg]:text-accent-ink text-small flex h-9 items-center gap-2.5 rounded-md px-2.5 aria-[current=page]:font-semibold [&_svg]:size-[18px]"
               />
             ))}
           </div>

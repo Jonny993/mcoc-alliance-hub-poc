@@ -24,7 +24,7 @@ export function VideoMeta({ video }: { video: VideoView }) {
         </Badge>
         {video.tier && <Badge>T{video.tier}</Badge>}
       </span>
-      <span className="text-fg-muted text-[12px]">Uploaded {ago(video.createdAt)}</span>
+      <span className="text-fg-muted text-caption">Uploaded {ago(video.createdAt)}</span>
     </>
   );
 }

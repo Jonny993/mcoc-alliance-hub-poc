@@ -132,10 +132,10 @@ export function ChampionCard({
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-2.5 pt-2 pb-2.5">
         <h3
           className={cn(
-            "line-clamp-2 min-h-9 text-[14px] leading-[18px] font-semibold break-words",
+            "text-control line-clamp-2 min-h-9 leading-[18px] font-semibold break-words",
             // Three cards in a row on a phone: long names need one more line.
             wide &&
-              "@max-[130px]:line-clamp-3 @max-[130px]:min-h-[51px] @max-[130px]:text-[13px] @max-[130px]:leading-[17px]",
+              "@max-[130px]:text-small @max-[130px]:line-clamp-3 @max-[130px]:min-h-[51px] @max-[130px]:leading-[17px]",
           )}
           title={name}
         >

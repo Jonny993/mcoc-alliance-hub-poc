@@ -68,8 +68,8 @@ export function DefenderVideos({
           />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="heading text-[20px] leading-6 font-bold">{defender.name}</h2>
-          <p className="text-fg-muted text-[13px]">
+          <h2 className="heading text-section-title leading-6 font-bold">{defender.name}</h2>
+          <p className="text-fg-muted text-small">
             {nodes.length} {nodes.length === 1 ? "node" : "nodes"} · {videos.length}{" "}
             {videos.length === 1 ? "video" : "videos"}
           </p>

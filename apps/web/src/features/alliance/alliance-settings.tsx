@@ -50,7 +50,7 @@ export function AllianceHeader({
 
   return (
     <div className="flex items-center gap-2">
-      <h2 className="heading text-fg min-w-0 flex-1 truncate text-[20px] font-bold">
+      <h2 className="heading text-fg text-section-title min-w-0 flex-1 truncate font-bold">
         {tag ? `[${tag}] ` : ""}
         {name}
       </h2>

@@ -26,7 +26,7 @@ function RailSettingsLink({ active }: { active: boolean }) {
     <NavLink
       href="/settings"
       aria-current={active ? "page" : undefined}
-      className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex min-h-[58px] w-full flex-col items-center justify-center gap-1 rounded-md text-[11px] font-medium"
+      className="text-fg-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink text-tag flex min-h-[58px] w-full flex-col items-center justify-center gap-1 rounded-md font-medium"
     >
       <Settings aria-hidden className="size-[22px]" />
       Settings
@@ -38,7 +38,7 @@ function Brand() {
   return (
     <Link href="/" className="flex items-center gap-2.5 px-2.5 pb-2">
       <Logo variant={appLogoVariant} size={32} />
-      <span className="heading text-fg text-[13px] font-bold">MCOC Alliance HUB</span>
+      <span className="heading text-fg text-small font-bold">MCOC Alliance HUB</span>
     </Link>
   );
 }
@@ -131,7 +131,7 @@ export function AppShell({
             <NavLink
               href="/settings"
               aria-current={current === "settings" ? "page" : undefined}
-              className="text-fg hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px]"
+              className="text-fg hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-ink text-small flex h-9 items-center gap-2.5 rounded-md px-2.5"
             >
               <Settings aria-hidden className="text-fg-muted size-[18px]" />
               Settings
@@ -143,7 +143,7 @@ export function AppShell({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="border-line flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-2.5 md:border-b md:px-6 md:pt-3.5 lg:px-8">
+        <header className="border-line flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+2.25rem)] pb-1 md:border-b md:px-6 md:pt-3.5 md:pb-2.5 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <TrackBack />
             {/* The arrow takes the place of the logo; from desktop up the sidebar has the logo. */}
@@ -172,7 +172,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="flex flex-1 flex-col px-4 pt-2 pb-[calc(var(--spacing-nav-bottom)+env(safe-area-inset-bottom)/2+1.5rem)] md:px-6 md:pt-6 md:pb-8 lg:px-8">
+        <main className="flex flex-1 flex-col px-4 pt-1 pb-[calc(var(--spacing-nav-bottom)+env(safe-area-inset-bottom)/2+1.5rem)] md:px-6 md:pt-6 md:pb-8 lg:px-8">
           {children}
         </main>
       </div>

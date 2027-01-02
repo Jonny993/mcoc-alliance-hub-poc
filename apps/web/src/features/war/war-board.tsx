@@ -2,6 +2,7 @@
 
 import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
+import { Chip } from "@mcoc/ui/chip";
 import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { ClassIcon } from "@mcoc/ui/class-icon";
@@ -582,22 +583,18 @@ export function WarBoard({
             </h2>
             <div role="group" aria-label="Class" className="flex gap-1.5">
               {championClasses.map((value) => (
-                <button
+                <Chip
                   key={value}
-                  type="button"
+                  size="icon"
                   aria-label={value}
-                  aria-pressed={onlyClass === value}
+                  selected={onlyClass === value}
                   onClick={() => setOnlyClass(onlyClass === value ? undefined : value)}
-                  className={cn(
-                    "flex size-10 cursor-pointer items-center justify-center rounded-md border",
-                    onlyClass === value
-                      ? "border-accent-ink bg-accent-soft"
-                      : "border-line hover:border-accent-ink",
-                    onlyClass !== undefined && onlyClass !== value && "opacity-50",
-                  )}
+                  className={
+                    onlyClass !== undefined && onlyClass !== value ? "opacity-50" : undefined
+                  }
                 >
                   <ClassIcon championClass={value} size={22} />
-                </button>
+                </Chip>
               ))}
             </div>
           </div>

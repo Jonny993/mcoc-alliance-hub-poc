@@ -43,11 +43,11 @@ function PersonRow({ person, params, now }: { person: Person; params: Params; no
             <DeviceIcon device={person.device} />
             <span className="truncate">{person.name}</span>
           </span>
-          <span className="text-fg-muted truncate text-[13px]">
+          <span className="text-fg-muted text-small truncate">
             {person.where ? sectionName(person.where) : "No visit yet"}
           </span>
         </span>
-        <span className="text-fg-muted shrink-0 text-[13px]">
+        <span className="text-fg-muted text-small shrink-0">
           {person.online ? (
             "online"
           ) : person.lastSeenAt ? (
@@ -82,7 +82,7 @@ export function PresenceList({
         <h2 className="text-overline text-fg-muted">Online now · {online.length}</h2>
         <ul className="border-line bg-surface rounded-card border">
           {online.length === 0 ? (
-            <li className="text-fg-muted px-3 py-3 text-[13px]">Nobody right now.</li>
+            <li className="text-fg-muted text-small px-3 py-3">Nobody right now.</li>
           ) : (
             online.map((person) => (
               <PersonRow key={person.userId} person={person} params={params} now={now} />
@@ -100,7 +100,7 @@ export function PresenceList({
         {others.length > 5 && (
           <Link
             href={href(params, { people: showAll ? undefined : "all" })}
-            className="text-accent-ink text-center text-[13px] font-semibold"
+            className="text-accent-ink text-small text-center font-semibold"
           >
             {showAll ? "Show fewer" : `Show all ${others.length}`}
           </Link>

@@ -79,7 +79,7 @@ export function Pagination({
         className,
       )}
     >
-      <div className="text-fg-muted flex items-center justify-between gap-3 text-[13px] md:justify-start">
+      <div className="text-fg-muted text-small flex items-center justify-between gap-3 md:justify-start">
         {pageSizes && onPageSizeChange && (
           <label className="flex items-center gap-2">
             <span className="whitespace-nowrap max-md:sr-only md:@max-3xl:sr-only">

@@ -71,7 +71,6 @@ function ChampionField({
           {!locked && (
             <Button
               type="button"
-              variant="ghost"
               size="sm"
               className="shrink-0"
               onClick={() => {

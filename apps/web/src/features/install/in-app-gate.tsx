@@ -49,15 +49,13 @@ export function InAppGate({ children }: { children: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-5 p-6 text-center">
       <Logo variant={appLogoVariant} size={56} className="self-center" />
-      <h1 className="heading text-fg text-[24px] font-bold">Open in your browser</h1>
+      <h1 className="heading text-fg text-title font-bold">Open in your browser</h1>
       <p className="text-body text-fg-muted">
         You are inside {inApp === "line" ? "LINE" : inApp === "telegram" ? "Telegram" : "an app"}
         &apos;s browser, which makes you sign in again and again and cannot install the app.
       </p>
       <OpenInBrowser platform={state.platform} />
-      <Button variant="ghost" onClick={() => setStay(true)}>
-        Continue here anyway
-      </Button>
+      <Button onClick={() => setStay(true)}>Continue here anyway</Button>
     </main>
   );
 }
@@ -72,11 +70,7 @@ function CopyLinkHint() {
       <span className="text-small text-fg-muted">
         Opened this from a chat app? Use your browser.
       </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={async () => setCopied(await copyText(window.location.href))}
-      >
+      <Button size="sm" onClick={async () => setCopied(await copyText(window.location.href))}>
         {copied ? "Link copied" : "Copy link"}
       </Button>
     </aside>

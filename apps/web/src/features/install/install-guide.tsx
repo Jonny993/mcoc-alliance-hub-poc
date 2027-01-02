@@ -91,9 +91,7 @@ export function InstallGuide({ state, onDone }: { state: InstallState; onDone: (
       ) : (
         <StepGuide steps={manualSteps[state.platform]} />
       )}
-      <Button variant="ghost" onClick={onDone}>
-        Remind me later
-      </Button>
+      <Button onClick={onDone}>Remind me later</Button>
     </div>
   );
 }
