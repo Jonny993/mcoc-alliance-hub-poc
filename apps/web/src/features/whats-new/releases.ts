@@ -4,7 +4,7 @@
  * opens once per person on the first start after it. The GitHub release notes are for developers
  * and are not used here.
  */
-export type WhatsNewIcon = "video" | "tap" | "menu" | "polish" | "plan";
+export type WhatsNewIcon = "news" | "video" | "tap" | "menu" | "polish" | "plan";
 
 export interface WhatsNewItem {
   icon: WhatsNewIcon;
@@ -26,6 +26,11 @@ export const releases: readonly WhatsNewEntry[] = [
     id: "2027-01-02",
     intro: "A few things you can use today.",
     items: [
+      {
+        icon: "news",
+        title: "What's new",
+        text: "This sheet opens after every update. You can read it again anytime from Settings.",
+      },
       {
         icon: "video",
         title: "Fight videos",

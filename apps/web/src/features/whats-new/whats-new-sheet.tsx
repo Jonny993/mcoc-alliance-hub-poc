@@ -4,6 +4,7 @@ import { Button } from "@mcoc/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@mcoc/ui/sheet";
 import {
   Clapperboard,
+  Megaphone,
   MousePointerClick,
   Navigation,
   ShieldCheck,
@@ -14,6 +15,7 @@ import {
 import type { WhatsNewIcon, WhatsNewItem } from "./releases";
 
 const icons: Record<WhatsNewIcon, LucideIcon> = {
+  news: Megaphone,
   video: Clapperboard,
   tap: MousePointerClick,
   menu: Navigation,

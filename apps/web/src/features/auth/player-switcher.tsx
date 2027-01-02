@@ -3,12 +3,14 @@
 import { Loader } from "@mcoc/ui/loader";
 import { cn } from "@mcoc/ui/lib/cn";
 import { Check } from "lucide-react";
-import { useRouter } from "next/navigation";
+import type { Route } from "next";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 
 import { appLoaderVariant } from "@/lib/brand";
 
+import { pageAfterRightsChange } from "./after-rights-change";
 import { switchPlayer } from "./player-switch";
 import type { MyPlayer } from "./access";
 
@@ -30,6 +32,7 @@ export function PlayerSwitcher({
   onDone?: (() => void) | undefined;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
   return (
@@ -50,7 +53,9 @@ export function PlayerSwitcher({
               onClick={() =>
                 startTransition(async () => {
                   setFailed(!(await switchPlayer(player.id)));
-                  router.refresh();
+                  const leave = pageAfterRightsChange(pathname);
+                  if (leave) router.replace(leave as Route);
+                  else router.refresh();
                   onDone?.();
                 })
               }

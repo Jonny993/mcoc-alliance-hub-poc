@@ -54,7 +54,7 @@ export default async function MembersPage({
 }: PageProps<"/[alliance]/members">) {
   const { alliance: slug } = await params;
   const query = await searchParams;
-  await requirePlanner(slug);
+  await requirePlanner();
   let canEdit = false;
   const viewer = await getViewer();
 

@@ -6,6 +6,6 @@ import { SectionPlaceholder } from "@/features/shell/section-placeholder";
 export const metadata: Metadata = { title: "Alliance stats" };
 
 export default async function Page({ params }: PageProps<"/[alliance]/stats">) {
-  await requirePlanner((await params).alliance);
+  await requirePlanner();
   return <SectionPlaceholder id="stats" />;
 }

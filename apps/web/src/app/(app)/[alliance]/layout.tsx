@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { getAccess } from "@/features/auth/access";
@@ -7,6 +7,6 @@ import { getAccess } from "@/features/auth/access";
 export default async function AllianceLayout({ children }: Readonly<{ children: ReactNode }>) {
   // A database outage is left to the pages, which say what is unavailable.
   const access = await getAccess().catch(() => undefined);
-  if (access === null) redirect("/dashboard");
+  if (access === null) notFound();
   return children;
 }
