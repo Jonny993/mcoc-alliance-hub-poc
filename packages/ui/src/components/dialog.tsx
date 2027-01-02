@@ -6,7 +6,7 @@ import { createContext, useContext, useState } from "react";
 import type { ComponentProps, CSSProperties } from "react";
 
 import { cn } from "../lib/cn";
-import { fieldName, firstInvalid, missingMessage } from "../lib/form-validation";
+import { firstInvalid, missingMessage } from "../lib/form-validation";
 import { focusOnOpen, focusTappedField, isTouch } from "../lib/focus-field";
 import { useKeepFieldInView, useVisibleArea } from "../lib/use-panel-viewport";
 import { ActionBar } from "./action-bar";
@@ -184,7 +184,7 @@ export function DialogForm({ className, onChange, onSubmit, ...props }: Componen
           // Stops the form action too.
           event.preventDefault();
           invalid.setAttribute("aria-invalid", "true");
-          setMissing(missingMessage(fieldName(invalid)));
+          setMissing(missingMessage());
           invalid.focus();
         }}
         {...props}
