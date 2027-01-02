@@ -13,12 +13,12 @@ export function latestFor(
   return items.length > 0 ? { id: entry.id, intro: entry.intro, items } : null;
 }
 
-/** "2 Jan 2027" for the entry's day. */
+/** "2 Jan 2027" for the entry's day, whether its id is a day or a moment. */
 export function entryDate(id: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(`${id}T00:00:00Z`));
+  }).format(new Date(id.includes("T") ? `${id}:00Z` : `${id}T00:00:00Z`));
 }
