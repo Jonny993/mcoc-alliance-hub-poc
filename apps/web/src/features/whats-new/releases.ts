@@ -23,6 +23,18 @@ export interface WhatsNewEntry {
 
 export const releases: readonly WhatsNewEntry[] = [
   {
+    id: "2027-01-03",
+    intro: "A fix for officers planning the defense.",
+    items: [
+      {
+        icon: "plan",
+        title: "Moved players show in the defense",
+        text: "When a player changes battlegroup, the defense shows them in the new one as soon as the attack ends, and always in an off season.",
+        officers: true,
+      },
+    ],
+  },
+  {
     id: "2027-01-02",
     intro: "A few things you can use today.",
     items: [
