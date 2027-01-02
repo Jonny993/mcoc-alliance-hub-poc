@@ -13,9 +13,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col items-center justify-center gap-4 p-6 text-center">
       <Logo variant={appLogoVariant} size={56} />
       <h1 className="heading text-fg text-title font-bold break-words">Something went wrong</h1>
-      <p className="text-body text-fg-muted">
-        The page could not be shown. Try again or go back to the Home.
-      </p>
+      <p className="text-body text-fg-muted">The page could not be shown. Try again.</p>
       <div className="flex gap-2">
         <Button variant="primary" onClick={reset}>
           <RefreshCw aria-hidden />

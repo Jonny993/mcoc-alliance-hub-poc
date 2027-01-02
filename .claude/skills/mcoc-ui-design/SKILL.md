@@ -27,7 +27,7 @@ Read [`AGENTS.md`](../../../AGENTS.md) (UI components section) first. This skill
 - **Loading.** The one shared section loader; a spinner wherever a call happens. Nothing may appear late and shift the layout.
 - **No spinner on the bottom menu.** The tapped menu icon blinks until the page is ready (`nav-blink`); a spinner is fine in other sections. The full-page section loader is not touched.
 - **Cut text keeps its top.** `truncate` and `line-clamp-*` get a little vertical room from the global rule in `theme.css`, so accents, rings and brackets ("[ZA]", "Å") are not cut. Do not add `overflow-hidden` with a tight line height to a name by hand; use `truncate`. Test names with accents and symbols.
-- **Copy.** English, sentence case, short, in the game's words. Error messages are soft and general ("The page could not be found. Go back to the Home."), never technical and never a list of instructions. No emoji, no exclamation marks.
+- **Copy.** English, sentence case, short, in the game's words. Error messages are soft and general ("The page could not be found."), never technical and never a list of instructions. No emoji, no exclamation marks.
 
 ## Mobile first, checked for real
 
