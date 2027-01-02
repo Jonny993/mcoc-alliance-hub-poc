@@ -111,6 +111,7 @@ const aliases: Record<string, string> = {
   Negasonic: "Negasonic Teenage Warhead",
   "Spider Woman": "Spider-Woman (Jessica Drew)",
   "Weapon X": "Wolverine (Weapon X)",
+  "Wolverine X": "Wolverine (Weapon X)",
   "Storm X": "Storm (Pyramid X)",
   Elsa: "Elsa Bloodstone",
   Werewolf: "Werewolf By Night",
