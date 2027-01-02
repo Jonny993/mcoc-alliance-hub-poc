@@ -23,11 +23,10 @@ export function VersionRow({
   const [open, setOpen] = useState(false);
   return (
     <div className="flex items-center justify-between gap-3">
-      <p className="text-small text-fg-muted min-w-0">
-        <span className="text-fg font-semibold">Updated {entryDate(id)}</span>
-        <br />
-        Build: {build}
-      </p>
+      <div className="text-small text-fg-muted min-w-0">
+        <p className="text-fg font-semibold">Updated {entryDate(id)}</p>
+        <p>Build: {build}</p>
+      </div>
       <Button size="sm" className="shrink-0" onClick={() => setOpen(true)}>
         <Sparkles aria-hidden /> What&apos;s new
       </Button>
