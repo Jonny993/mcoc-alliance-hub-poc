@@ -22,8 +22,10 @@ Read [`AGENTS.md`](../../../AGENTS.md) (UI components section) first. This skill
 - **One accent.** `accent` marks the single most important thing on screen (primary action, selected state, active nav). Problems are red through the danger tokens, never a white or undefined border.
 - **Spacing** on the 4px grid, phone gutter 16, tablet 24, desktop 32. Pages use the shared `page-container`. Padding is even; nothing touches a border.
 - **Actions.** Add, edit and remove are `ActionButton` (icon only on phone). Dialog and panel footers use the shared footer components so the save buttons stay in sight. Actions are real buttons, not underlined links. Deletes ask to confirm; closing with unsaved data asks to confirm.
+- **Buttons look like buttons.** A button with a text label is bordered (`secondary`, or `primary` for the main action). `ghost` is only for icon-only buttons (close, help, menu). Never a bare accent-coloured word for an action; underlined text is for links inside a sentence only. Order in footers and panels: the confirming button on the left, then Reset, Clear or Cancel.
 - **Forms and dialogs.** Edit dialogs never open the keyboard or a select by themselves. Only champion searches with an empty slot, and "add" forms, take focus.
 - **Loading.** The one shared section loader; a spinner wherever a call happens. Nothing may appear late and shift the layout.
+- **Cut text keeps its top.** `truncate` and `line-clamp-*` get a little vertical room from the global rule in `theme.css`, so accents, rings and brackets ("[ZA]", "Å") are not cut. Do not add `overflow-hidden` with a tight line height to a name by hand; use `truncate`. Test names with accents and symbols.
 - **Copy.** English, sentence case, short, in the game's words. No emoji, no exclamation marks.
 
 ## Mobile first, checked for real
