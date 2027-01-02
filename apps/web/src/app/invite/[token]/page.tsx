@@ -56,7 +56,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   if (invite && user && (await isDisabledIn(invite.allianceId, user.id))) {
     return (
       <Shell>
-        <h1 className="heading text-fg text-[24px] font-bold">You cannot rejoin yet</h1>
+        <h1 className="heading text-fg text-title font-bold">You cannot rejoin yet</h1>
         <p className="text-body text-fg-muted">
           You were removed from [{invite.allianceTag}] {invite.allianceName}, so an invite cannot
           bring you back. Only the Admin can let you back in: wait for them to do it.
@@ -68,7 +68,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   if (!invite || status !== "valid") {
     return (
       <Shell>
-        <h1 className="heading text-fg text-[24px] font-bold">Invite not valid</h1>
+        <h1 className="heading text-fg text-title font-bold">Invite not valid</h1>
         <p className="text-body text-fg-muted">
           {status === "expired"
             ? "This invite link has expired."
@@ -85,7 +85,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   if (invite.memberUserId && invite.memberUserId !== user?.id) {
     return (
       <Shell>
-        <h1 className="heading text-fg text-[24px] font-bold">Invite already used</h1>
+        <h1 className="heading text-fg text-title font-bold">Invite already used</h1>
         <p className="text-body text-fg-muted">
           This link was for {invite.memberName} and has already been accepted. Ask the alliance
           admin if that was not you.
@@ -100,7 +100,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         <p className="text-body text-fg-muted">
           Welcome! You have been invited to join an alliance on MCOC Alliance HUB.
         </p>
-        <h1 className="heading text-fg text-[24px] font-bold break-words">
+        <h1 className="heading text-fg text-title font-bold break-words">
           Join [{invite.allianceTag}] {invite.allianceName}
         </h1>
         {invite.memberName && (
@@ -122,7 +122,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           <p className="text-body text-fg-muted text-center">Sign in to join the alliance.</p>
           <Link
             href={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}
-            className="bg-accent text-on-accent min-h-touch-target inline-flex items-center justify-center rounded-md px-4 text-[13px] font-semibold"
+            className="bg-accent text-on-accent min-h-touch-target text-small inline-flex items-center justify-center rounded-md px-4 font-semibold"
           >
             Sign in
           </Link>

@@ -58,7 +58,7 @@ export async function AccountSummary({
     <>
       <span
         aria-hidden
-        className="bg-surface-2 border-line text-fg flex size-9 shrink-0 items-center justify-center rounded-md border text-[12px] font-semibold"
+        className="bg-surface-2 border-line text-fg text-caption flex size-9 shrink-0 items-center justify-center rounded-md border font-semibold"
       >
         {initials(name)}
       </span>

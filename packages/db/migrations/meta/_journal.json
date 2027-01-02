@@ -295,6 +295,27 @@
       "when": 1798642741302,
       "tag": "0042_player_linked_at",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798763407304,
+      "tag": "0043_fight_videos",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798840157831,
+      "tag": "0044_fight_video_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798841835211,
+      "tag": "0045_fight_video_season_optional",
+      "breakpoints": true
     }
   ]
 }

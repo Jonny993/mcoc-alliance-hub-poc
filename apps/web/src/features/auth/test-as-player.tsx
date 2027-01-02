@@ -4,12 +4,14 @@ import { Button } from "@mcoc/ui/button";
 import { Loader } from "@mcoc/ui/loader";
 import { cn } from "@mcoc/ui/lib/cn";
 import { FlaskConical } from "lucide-react";
-import { useRouter } from "next/navigation";
+import type { Route } from "next";
+import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { createPortal } from "react-dom";
 
 import { appLoaderVariant } from "@/lib/brand";
 
+import { pageAfterRightsChange } from "./after-rights-change";
 import { setTestAsPlayer } from "./player-switch";
 
 /**
@@ -27,6 +29,7 @@ export function TestAsPlayer({
   onDone?: (() => void) | undefined;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   return (
     <div
@@ -49,7 +52,9 @@ export function TestAsPlayer({
         onClick={() =>
           startTransition(async () => {
             await setTestAsPlayer(!on);
-            router.refresh();
+            const leave = pageAfterRightsChange(pathname);
+            if (leave) router.replace(leave as Route);
+            else router.refresh();
             onDone?.();
           })
         }

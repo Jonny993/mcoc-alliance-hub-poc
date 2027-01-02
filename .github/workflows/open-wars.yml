@@ -1,13 +1,11 @@
-# Asks the app to open the war of the day when matchmaking starts: Wednesday, Friday and Sunday at
-# 13:00 Pacific time. The app decides what to open (a visit does the same, in case this run is late).
-# See docs/development/war-calendar.md. Like the attack reminder, it needs REMINDER_SECRET and stays
-# off until the repository variable ATTACK_REMINDER_PRODUCTION is "true".
+# Asks the app to open the war of the day. cron-job.org calls the same address on Wednesday, Friday
+# and Sunday at 13:05 Pacific time (see docs/process/scheduled-jobs.md); this workflow is only the
+# manual fallback, so it has no schedule. The app decides what to open (a visit does the same). See
+# docs/development/war-calendar.md. Like the attack reminder, it needs REMINDER_SECRET and stays off
+# until the repository variable ATTACK_REMINDER_PRODUCTION is "true".
 name: Open wars
 
 on:
-  schedule:
-    # 13:00 Pacific is 20:00 UTC in summer and 21:00 in winter; a run that is early opens nothing.
-    - cron: "4 20,21 * * 0,3,5"
   workflow_dispatch:
 
 permissions: {}

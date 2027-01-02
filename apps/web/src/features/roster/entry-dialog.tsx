@@ -276,7 +276,7 @@ export function EntryDialog({
                     } as React.CSSProperties
                   }
                 >
-                  <span aria-hidden className="heading text-[26px] text-[var(--cls)] normal-case">
+                  <span aria-hidden className="heading text-stat text-[var(--cls)] normal-case">
                     {championInitials(champion.name)}
                   </span>
                   <ChampionPortrait

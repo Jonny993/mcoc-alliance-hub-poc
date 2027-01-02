@@ -21,7 +21,7 @@ export function DeletedAlliances({ rows }: { rows: readonly DeletedAlliance[] })
   if (rows.length === 0) return null;
   return (
     <section aria-label="Deleted alliances" className="flex flex-col gap-2">
-      <h2 className="heading text-fg text-[17px] font-bold">Deleted alliances</h2>
+      <h2 className="heading text-fg text-card-heading font-bold">Deleted alliances</h2>
       {/* Each as wide as the card of an active alliance. */}
       <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {rows.map((row) => (

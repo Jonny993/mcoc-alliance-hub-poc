@@ -4,9 +4,16 @@ import { driver, type DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
 import { useEffect, useState } from "react";
 
-import { markTourSeen } from "./actions";
+import { forgetTourSeen, markTourSeen } from "./actions";
 import { TOUR_ENDED } from "./tour-events";
-import { tourFlag, tourSteps, type TourId, type TourRole, type TourStep } from "./tours";
+import {
+  linkedTours,
+  tourFlag,
+  tourSteps,
+  type TourId,
+  type TourRole,
+  type TourStep,
+} from "./tours";
 
 /** The navigation that is on screen: bottom bar on phone, rail or sidebar from the tablet up. */
 function visibleNav(): Element | undefined {
@@ -88,6 +95,14 @@ function remembered(key: string): string | null {
     return window.localStorage.getItem(key);
   } catch {
     return null;
+  }
+}
+
+function forget(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Private mode: nothing was kept.
   }
 }
 
@@ -200,6 +215,13 @@ export function OnboardingTour({
       // not restart it. The Guide has a button to see it again. The address loses ?tour for
       // the same reason.
       void markTourSeen(id, role);
+      // Asked for from the Guide: the other screens of the subject start again too.
+      if (asked) {
+        for (const linked of linkedTours[id] ?? []) {
+          forget(`${SEEN}:${scope}:${tourFlag(linked, role)}`);
+          void forgetTourSeen(linked, role);
+        }
+      }
       const url = new URL(window.location.href);
       url.searchParams.delete("tour");
       remember(seenKey, "1");

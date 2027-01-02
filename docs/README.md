@@ -28,6 +28,8 @@ Index of the project documentation. Keep this page in sync when a document is ad
 - [Prestige](development/prestige.md) – how prestige is computed, the data it needs and the weekly import (#200)
 - [Guide and tutorials](development/guide.md) – `/guide`, the Battle Deck tutorial, its pictures and the per-account flag (#163)
 - [War defense](development/war-defense.md) – seasons, `/defense` per battlegroup, globals, image export (#93)
+- [Fight videos](development/fight-videos.md) – YouTube videos per defender, node, season and counter, played in the app (#322)
+- [What's new](development/whats-new.md) – the sheet with what a release brought, one entry per release (#338)
 - [War attack](development/war-attack.md) – wars with tier, bans, `/war` per battlegroup, attacker assignments (#102)
 - [Testing](development/testing.md) – Vitest unit tests, Playwright end-to-end tests
 - [Coding standards](development/coding-standards.md) – ESLint, Prettier, TypeScript rules and conventions
@@ -38,6 +40,7 @@ Index of the project documentation. Keep this page in sync when a document is ad
 - [Commit conventions](process/commit-conventions.md) – Conventional Commits rules
 - [Release process](process/release.md) – semantic-release, versions, changelog
 - [Environments](process/environments.md) – Vercel and Neon environments
+- [Scheduled jobs](process/scheduled-jobs.md) – the jobs that run on a timer, started by cron-job.org
 - [Backup and restore](process/backup.md) – production backup before every release, and how to restore it
 
 ## Research

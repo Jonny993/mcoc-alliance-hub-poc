@@ -46,7 +46,7 @@ export default async function WelcomePage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col items-center justify-center gap-4 p-6 text-center">
       <Logo variant={appLogoVariant} size={56} />
-      <h1 className="heading text-fg text-[24px] font-bold break-words">
+      <h1 className="heading text-fg text-title font-bold break-words">
         {waiting.length > 0 ? "Request sent" : "You are not in an alliance yet"}
       </h1>
       <p className="text-body text-fg-muted">

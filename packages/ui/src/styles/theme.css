@@ -74,6 +74,17 @@
     outline: 2px solid var(--accent-ink);
     outline-offset: 2px;
   }
+
+  /*
+   * A box that hides its overflow (truncate, line-clamp) cuts at its line box, and accents, rings
+   * and brackets rise above it: "[ZA]" or "Å" lose their top. The box gets a little room inside
+   * and gives it back with a negative margin, so nothing moves. A utility on the element wins.
+   */
+  .truncate,
+  [class*="line-clamp-"] {
+    padding-block: 0.2em;
+    margin-block: -0.2em;
+  }
 }
 
 /* Heading face with the theme's case and tracking: uppercase in Cosmic Arena. */

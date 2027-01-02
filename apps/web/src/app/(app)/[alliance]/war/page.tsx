@@ -18,6 +18,7 @@ import { LinkPending } from "@/features/shared/link-pending";
 
 import { canPlanDefense } from "@/features/defense/permissions";
 import { seasonLabel } from "@/features/defense/types";
+import { getFightVideos } from "@/features/videos/queries";
 import { loadWarPage } from "@/features/war/queries";
 import {
   exportTitle,
@@ -193,6 +194,7 @@ export default async function WarPage({
     nodeEffects,
   } = data;
   const planner = await canPlanDefense();
+  const videos = await getFightVideos();
   const canPlanSeason = planner && !season.closed;
   const canEdit = canPlanSeason && !closed;
   const quickFillGuideSeen = canEdit && (await hasSeen(QUICK_FILL_GUIDE));
@@ -316,7 +318,7 @@ export default async function WarPage({
                   {war.result ? warResultLabels[war.result] : "No result yet"}
                 </span>
               </div>
-              <p className="heading text-[18px] leading-6 font-bold">
+              <p className="heading text-card-heading leading-6 font-bold">
                 {/* Tags only on a phone, tag and name from the tablet up. */}
                 <span>{allianceTag ? `[${allianceTag}]` : allianceName}</span>
                 {allianceTag && <span className="max-md:hidden"> {allianceName}</span>}
@@ -427,6 +429,7 @@ export default async function WarPage({
             teams={teams}
             members={members}
             champions={champions}
+            videos={videos}
             onDefense={onDefense}
             fixedBanIds={tier?.fixedBanIds ?? []}
             warBanIds={war.bannedIds}

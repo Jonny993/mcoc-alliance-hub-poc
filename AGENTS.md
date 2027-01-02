@@ -38,6 +38,8 @@ A change to `packages/roster-import` runs `pnpm import:check` before the pull re
 - **Something new starts in the library.** If nothing fits, add the component to `packages/ui` first (with its story, test and docs entry), then use it from the feature.
 - **Dialogs keep their actions in sight.** A dialog is `DialogHeader`, `DialogBody` and `DialogFooter` (inside a `DialogForm` when it submits), or `FormDialog` / `ConfirmDialog`; a side panel is `PanelHeader`, `PanelBody` and `PanelFooter`. Only the body scrolls: the title, the close button and the action buttons never leave the screen. Do not lay out a dialog by hand.
 - **Add, edit and remove buttons** are `ActionButton`: icon alone on phone (add is a plus in a circle), icon and label from the tablet up. Dialog footers keep their words.
+- **Every release adds a "What's new" entry** in `apps/web/src/features/whats-new/releases.ts` (plain words for players, even for a release of fixes); see [What's new](docs/development/whats-new.md).
+- **Follow the design skill.** Before any UI work read [`.claude/skills/mcoc-ui-design/SKILL.md`](.claude/skills/mcoc-ui-design/SKILL.md): token-only colours and type sizes, mobile checks with screenshots, and the maintainer's UX rules.
 - **Extend, do not copy.** If a component almost fits, widen that component so it serves every case. Never create a second version of it in a feature folder.
 
 ## Safety

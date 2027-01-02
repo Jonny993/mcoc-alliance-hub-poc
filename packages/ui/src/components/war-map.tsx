@@ -158,7 +158,7 @@ export function WarMapSlot({
       )}
       <span
         className={cn(
-          "text-[11px] leading-none font-semibold tabular-nums",
+          "text-tag leading-none font-semibold tabular-nums",
           danger ? "text-danger" : "text-fg-muted",
         )}
       >

@@ -427,7 +427,7 @@ function TierCard({
   return (
     <div className="border-line flex flex-col gap-1 rounded-md border p-3">
       <div className="flex items-center gap-2">
-        <h4 className="heading text-[14px] font-bold whitespace-nowrap">Tier {settings.tier}</h4>
+        <h4 className="heading text-control font-bold whitespace-nowrap">Tier {settings.tier}</h4>
         <span className="text-small text-fg-muted">
           {settings.fixedBanIds.length} fixed + up to {MAX_WAR_BANS} bans per war
         </span>
@@ -491,7 +491,7 @@ export function TierSettingsEditor({
       aria-label="Bans per tier"
       className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4"
     >
-      <h3 className="heading text-[15px] font-bold">Bans per tier</h3>
+      <h3 className="heading text-body font-bold">Bans per tier</h3>
       <p className="text-small text-fg-muted">
         Fixed bans and ban-immune champions of each tier. The same for every alliance. A war takes
         them from its tier; the next period starts with a copy.

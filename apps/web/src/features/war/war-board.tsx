@@ -2,6 +2,7 @@
 
 import { Badge } from "@mcoc/ui/badge";
 import { Button } from "@mcoc/ui/button";
+import { Chip } from "@mcoc/ui/chip";
 import { championClasses, type ChampionClass } from "@mcoc/db/schema";
 import { ChampionAvatar } from "@mcoc/ui/champion-avatar";
 import { ClassIcon } from "@mcoc/ui/class-icon";
@@ -46,6 +47,8 @@ import { exportName } from "@/features/defense/types";
 import { clearWarBattlegroup } from "./actions";
 import { DeathMarks } from "./death-marks";
 import { renderAttackMapImage, renderAttackPlayersImage } from "./export-image";
+import type { VideoView } from "@/features/videos/types";
+
 import { WarNodeSheet } from "./node-sheet";
 import { PlayerSheet } from "./player-sheet";
 import { markQuickFillGuideSeen } from "@/features/guide/actions";
@@ -77,6 +80,7 @@ export function WarBoard({
   teams,
   members,
   champions,
+  videos,
   onDefense,
   fixedBanIds,
   warBanIds,
@@ -106,6 +110,8 @@ export function WarBoard({
   teams: WarTeams;
   members: readonly DefenseMember[];
   champions: readonly ChampionLite[];
+  /** The fight videos of the alliance. */
+  videos: readonly VideoView[];
   onDefense: Readonly<Record<number, readonly number[]>>;
   fixedBanIds: readonly number[];
   warBanIds: readonly number[];
@@ -577,22 +583,18 @@ export function WarBoard({
             </h2>
             <div role="group" aria-label="Class" className="flex gap-1.5">
               {championClasses.map((value) => (
-                <button
+                <Chip
                   key={value}
-                  type="button"
+                  size="icon"
                   aria-label={value}
-                  aria-pressed={onlyClass === value}
+                  selected={onlyClass === value}
                   onClick={() => setOnlyClass(onlyClass === value ? undefined : value)}
-                  className={cn(
-                    "flex size-10 cursor-pointer items-center justify-center rounded-md border",
-                    onlyClass === value
-                      ? "border-accent-ink bg-accent-soft"
-                      : "border-line hover:border-accent-ink",
-                    onlyClass !== undefined && onlyClass !== value && "opacity-50",
-                  )}
+                  className={
+                    onlyClass !== undefined && onlyClass !== value ? "opacity-50" : undefined
+                  }
                 >
                   <ClassIcon championClass={value} size={22} />
-                </button>
+                </Chip>
               ))}
             </div>
           </div>
@@ -648,6 +650,7 @@ export function WarBoard({
           defenseGlobal={defenseGlobal}
           attackGlobal={attackGlobal}
           globalIcon={globalIcon}
+          videos={videos}
           onClose={() => setNode(undefined)}
           onSaving={(saving) => setSavedFrom(saving ? nodes : undefined)}
           // With a player in focus, the focus follows the player given the node, not the old one.

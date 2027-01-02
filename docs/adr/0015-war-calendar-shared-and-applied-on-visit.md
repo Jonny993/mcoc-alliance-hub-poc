@@ -11,7 +11,7 @@ Officers typed season and war numbers, and every alliance typed the same globals
 
 - Periods, globals and tier bans are hub-wide tables. An alliance's season follows the period with the same number and kind.
 - A GitHub Actions job reads the dates from Kabam's announcements; the hub admin can override them.
-- Seasons and wars are created by a GitHub Actions call at matchmaking time. The first visit that finds them due does the same, because scheduled runs can be late and only production has them.
+- Seasons and wars are created by a call at matchmaking time (GitHub Actions at first, cron-job.org since [0017](0017-scheduled-jobs-from-cron-job-org.md)). The first visit that finds them due does the same, because scheduled runs can be late and only production has them.
 
 ## Consequences
 

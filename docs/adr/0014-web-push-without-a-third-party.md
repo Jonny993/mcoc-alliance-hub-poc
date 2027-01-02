@@ -15,7 +15,7 @@ Options considered:
 
 ## Decision
 
-- Web Push with our own VAPID keys and the `web-push` library, sent from the server actions with `after()`. No queue. The one scheduled job, for the attack reminder, is a GitHub Actions workflow that calls the app every hour: Vercel Hobby allows one run per day.
+- Web Push with our own VAPID keys and the `web-push` library, sent from the server actions with `after()`. No queue. The one scheduled job, for the attack reminder, is a call to the app every hour (a GitHub Actions workflow at first, cron-job.org since [0017](0017-scheduled-jobs-from-cron-job-org.md)): Vercel Hobby allows one run per day.
 - The database list is the source of truth and push is an extra: everything works without keys, without permission and on browsers that have no push.
 - Messages use the declarative format, which a service worker of ours reads where the browser does not. The worker handles push only, with no offline cache.
 - A device belongs to a session, so signing out stops it.

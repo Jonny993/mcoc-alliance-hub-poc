@@ -41,7 +41,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 export default async function SeasonPage({ params }: PageProps<"/[alliance]/season">) {
   const { alliance: slug } = await params;
-  await requirePlanner(slug);
+  await requirePlanner();
   let data;
   try {
     const overview = await getAlliance();
@@ -118,7 +118,7 @@ export default async function SeasonPage({ params }: PageProps<"/[alliance]/seas
         className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4"
       >
         <div className="flex items-center gap-3">
-          <h2 className="heading min-w-0 text-[17px] font-bold">
+          <h2 className="heading text-card-heading min-w-0 font-bold">
             {current ? seasonLabel(current) : "No season yet"}
             {current?.closed && (
               <span className="text-fg-muted text-small ml-2 font-normal">closed</span>

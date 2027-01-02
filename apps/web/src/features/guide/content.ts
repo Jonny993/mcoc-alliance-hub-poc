@@ -450,6 +450,37 @@ export const guideTopics: readonly GuideTopic[] = [
     ],
   },
   {
+    id: "videos",
+    title: "Fight videos",
+    steps: [
+      {
+        title: "Open Fight videos",
+        body: "On a phone it is under More. On larger screens it is in the menu on the side.",
+      },
+      {
+        title: "Find a defender",
+        body: "The screen lists the defenders that have videos. Type in the search, for example strange hulkling node 3, or tap Filters for the season, tier, node and class. Reset clears both. Tap a defender to open its videos.",
+      },
+      {
+        title: "Pick a node and watch",
+        body: "A defender can stand on different nodes: choose one in the field under its name. If you searched for a node, the page opens on it. Tap the play button to watch; on an iPhone it opens full screen, and the small button on the picture plays it in the page. Notes, when there are any, are under the names.",
+      },
+      {
+        title: "Add a video",
+        body: "Tap Add video, paste a public YouTube link, choose the defender, the counter and the node. Season, tier and notes are optional. Everybody in the alliance can add videos.",
+      },
+      {
+        title: "Change or remove",
+        body: "You can edit or remove the videos you added. The link stays as it was when you edit. Removing asks you to confirm.",
+      },
+      {
+        from: "officer",
+        title: "Officers",
+        body: "Officers can edit or remove every video of the alliance, whoever added it.",
+      },
+    ],
+  },
+  {
     id: "champions",
     title: "Look up a champion",
     steps: [

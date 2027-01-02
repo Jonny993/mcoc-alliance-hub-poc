@@ -113,9 +113,6 @@ export function PushGuide({
       >
         {status === "off" ? (
           <>
-            <Button className="flex-1" onClick={onClose}>
-              Not now
-            </Button>
             {/* Straight from the tap: Safari asks for the permission only then. */}
             <Button
               variant="primary"
@@ -124,6 +121,9 @@ export function PushGuide({
               onClick={() => void change("on", turnOnWarKinds)}
             >
               Turn on notifications
+            </Button>
+            <Button className="flex-1" onClick={onClose}>
+              Not now
             </Button>
           </>
         ) : (

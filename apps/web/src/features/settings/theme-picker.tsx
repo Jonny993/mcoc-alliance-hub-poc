@@ -34,7 +34,7 @@ export function ThemePicker() {
                 className="sr-only"
               />
               <span className="flex items-center justify-between gap-2">
-                <span className="heading text-[13px] font-bold">{option.name}</span>
+                <span className="heading text-small font-bold">{option.name}</span>
                 {selected && <Check aria-hidden className="text-accent-ink size-4" />}
               </span>
               <span className="flex items-center gap-2" aria-hidden>

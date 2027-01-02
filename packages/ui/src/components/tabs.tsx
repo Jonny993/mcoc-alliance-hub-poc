@@ -77,11 +77,11 @@ export function SegmentedControl({
           <TabsPrimitive.Trigger
             key={item.value}
             value={item.value}
-            className="data-[state=active]:bg-accent data-[state=active]:text-on-accent text-fg focus-visible:outline-accent-ink flex min-h-10 cursor-pointer flex-col items-center justify-center rounded-md px-4 py-1.5 text-[15px] leading-5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 [&[data-state=active]>small]:text-inherit [&[data-state=active]>small]:opacity-80"
+            className="data-[state=active]:bg-accent data-[state=active]:text-on-accent text-fg focus-visible:outline-accent-ink text-body flex min-h-10 cursor-pointer flex-col items-center justify-center rounded-md px-4 py-1.5 leading-5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 [&[data-state=active]>small]:text-inherit [&[data-state=active]>small]:opacity-80"
           >
             {item.label}
             {item.hint != null && (
-              <small className="text-fg-muted text-[11px] font-medium">{item.hint}</small>
+              <small className="text-fg-muted text-tag font-medium">{item.hint}</small>
             )}
           </TabsPrimitive.Trigger>
         ))}

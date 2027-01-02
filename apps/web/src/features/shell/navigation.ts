@@ -112,7 +112,7 @@ export const bottomItems: NavItem[] = [
  * Sections not built yet (they only show a placeholder): hidden from every menu, while the pages
  * stay reachable by address. Remove an id from here when its section is delivered.
  */
-export const hiddenIds: readonly string[] = ["counters", "videos", "stats"];
+export const hiddenIds: readonly string[] = ["counters", "stats"];
 
 /** The entries somebody without that right does not see, and the ones not built yet. */
 export function isShown(id: string, rights: { admin: boolean; planner: boolean }): boolean {

@@ -2,9 +2,11 @@
 
 import { X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
+import { createContext, useContext, useState } from "react";
 import type { ComponentProps, CSSProperties } from "react";
 
 import { cn } from "../lib/cn";
+import { fieldName, firstInvalid, missingMessage } from "../lib/form-validation";
 import { focusOnOpen, focusTappedField, isTouch } from "../lib/focus-field";
 import { useKeepFieldInView, useVisibleArea } from "../lib/use-panel-viewport";
 import { ActionBar } from "./action-bar";
@@ -125,21 +127,77 @@ export function DialogBody({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-/** The actions, always in sight at the bottom. `message` (an error) shows right above them. */
-export function DialogFooter({ className, ...props }: ComponentProps<typeof ActionBar>) {
-  return <ActionBar className={cn("mt-auto px-5", className)} {...props} />;
+/** The message of the form around a footer, when a required field was left empty. */
+const MissingFieldContext = createContext<string | null>(null);
+
+/**
+ * The actions, always in sight at the bottom. `message` (an error) shows right above them; inside
+ * a `DialogForm`, a missing required field shows its own message there instead.
+ */
+export function DialogFooter({ className, message, ...props }: ComponentProps<typeof ActionBar>) {
+  const missing = useContext(MissingFieldContext);
+  return (
+    <ActionBar
+      className={cn("mt-auto px-5", className)}
+      message={
+        missing !== null ? (
+          <p role="alert" className="text-small text-danger">
+            {missing}
+          </p>
+        ) : (
+          message
+        )
+      }
+      {...props}
+    />
+  );
 }
 
-/** A form around `DialogHeader`, `DialogBody` and `DialogFooter`, so the buttons submit it. */
-export function DialogForm({ className, ...props }: ComponentProps<"form">) {
-  return <form className={cn("flex min-h-0 flex-1 flex-col", className)} {...props} />;
+/**
+ * A form around `DialogHeader`, `DialogBody` and `DialogFooter`, so the buttons submit it. It
+ * never shows the browser's own validation bubble: an empty required field turns red and the
+ * footer names it.
+ */
+export function DialogForm({ className, onChange, onSubmit, ...props }: ComponentProps<"form">) {
+  const [missing, setMissing] = useState<string | null>(null);
+
+  return (
+    <MissingFieldContext.Provider value={missing}>
+      <form
+        noValidate
+        className={cn("flex min-h-0 flex-1 flex-col", className)}
+        onChange={(event) => {
+          onChange?.(event);
+          const field = event.target as HTMLElement;
+          if (field.getAttribute("aria-invalid")) {
+            field.removeAttribute("aria-invalid");
+            setMissing(null);
+          }
+        }}
+        onSubmit={(event) => {
+          const invalid = firstInvalid(event.currentTarget);
+          if (!invalid) {
+            setMissing(null);
+            onSubmit?.(event);
+            return;
+          }
+          // Stops the form action too.
+          event.preventDefault();
+          invalid.setAttribute("aria-invalid", "true");
+          setMissing(missingMessage(fieldName(invalid)));
+          invalid.focus();
+        }}
+        {...props}
+      />
+    </MissingFieldContext.Provider>
+  );
 }
 
 export function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("heading text-fg text-[22px] leading-7 font-bold", className)}
+      className={cn("heading text-fg text-section-title leading-6 font-bold", className)}
       {...props}
     />
   );

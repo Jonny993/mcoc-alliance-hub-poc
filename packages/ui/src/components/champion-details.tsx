@@ -251,7 +251,7 @@ export function DetailsPills({
         <li
           key={item}
           className={cn(
-            "rounded-pill text-fg border px-2.5 py-1 text-[13px] leading-4",
+            "rounded-pill text-fg text-small border px-2.5 py-1 leading-4",
             pillTone[tone],
           )}
         >
@@ -696,7 +696,7 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
                 label={`${relic.name}: show details`}
                 content={
                   <div className="flex flex-col gap-1">
-                    <p className="heading text-[15px] leading-5 font-bold">{relic.name}</p>
+                    <p className="heading text-body leading-5 font-bold">{relic.name}</p>
                     <p className="text-caption text-fg-muted">{relic.type}</p>
                     {relic.striker && <p className="text-small mt-1">{relic.striker}</p>}
                     {relic.action && <div className="mt-2">{relic.action}</div>}
@@ -719,7 +719,7 @@ export function DetailsRelics({ relics }: { relics: readonly DetailsRelicSpec[] 
                   className="rounded-[6px]"
                   content={
                     <div className="flex flex-col gap-1">
-                      <p className="heading text-[15px] leading-5 font-bold">{tile.name}</p>
+                      <p className="heading text-body leading-5 font-bold">{tile.name}</p>
                       <p className="text-caption text-fg-muted">{tile.kind}</p>
                       {tile.description && (
                         <p className="text-small mt-1 whitespace-pre-line">
@@ -769,7 +769,7 @@ function PartnerAvatar({ partner }: { partner: DetailsSynergyPartner }) {
       <span
         role="img"
         aria-label={partner.name}
-        className="border-line bg-surface-2 text-fg-muted flex size-6 items-center justify-center rounded-full border text-[11px] font-semibold md:hidden"
+        className="border-line bg-surface-2 text-fg-muted text-tag flex size-6 items-center justify-center rounded-full border font-semibold md:hidden"
       >
         {partner.name.charAt(0)}
       </span>
@@ -860,7 +860,7 @@ function MovesText({ text }: { text: string }) {
         part.startsWith("{") ? (
           <kbd
             key={index}
-            className="bg-surface-2 border-line text-fg mx-0.5 rounded-md border px-1.5 py-0.5 align-baseline font-sans text-[12px] font-semibold"
+            className="bg-surface-2 border-line text-fg text-caption mx-0.5 rounded-md border px-1.5 py-0.5 align-baseline font-sans font-semibold"
           >
             {part.slice(1, -1)}
           </kbd>

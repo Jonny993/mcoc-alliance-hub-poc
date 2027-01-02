@@ -1,10 +1,9 @@
 # Warns before production runs out of its Neon Free allowance: past the limit the database stops
 # answering until the next month. A failed run sends GitHub's e-mail; nothing else happens.
+# cron-job.org starts it every day (see docs/process/scheduled-jobs.md), so it has no schedule.
 name: Neon usage
 
 on:
-  schedule:
-    - cron: "23 7 * * *"
   workflow_dispatch:
 
 permissions: {}

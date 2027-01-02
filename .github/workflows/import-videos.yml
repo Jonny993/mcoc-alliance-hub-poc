@@ -1,0 +1,60 @@
+# Adds the fight videos listed in data/fight-videos.csv to an alliance of develop or production. Started
+# by hand. It only adds: a video already in the alliance is skipped, so it can be run again. Run
+# it on develop once the fight videos are merged, and on production once they are released.
+name: Import fight videos
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Which database"
+        type: choice
+        options: [develop, production]
+        default: develop
+      alliance:
+        description: "Alliance slug, or all (every active alliance); empty: the first one"
+        type: string
+        default: ""
+      dry_run:
+        description: "Only say what it would add"
+        type: boolean
+        default: true
+
+concurrency:
+  group: import-videos
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    name: Import into ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.environment == 'production' && 'main' || 'develop' }}
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Import
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ALLIANCE: ${{ inputs.alliance }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [ "$ALLIANCE" = "all" ]; then args+=(--all);
+          elif [ -n "$ALLIANCE" ]; then args+=(--alliance "$ALLIANCE"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          pnpm --filter @mcoc/db db:videos:import "${args[@]}"

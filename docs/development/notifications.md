@@ -29,9 +29,9 @@ The attack starts an hour after matchmaking (23:00 in Rome), with nobody pressin
 - Officers have the button **Joined 6/10** on the war plan of each battlegroup: who joined, who did not, who did not answer. They can change an answer and remind the missing ones at once. A reminder sent by an officer also arrives at night, and the same player cannot be reminded twice within 5 minutes.
 - The list holds one row per war: each reminder takes the place of the previous one.
 
-The workflow `attack-reminder.yml` calls `POST /api/reminders/attack` every hour with a secret, and the app decides who is due. It is free, but:
+cron-job.org calls `POST /api/reminders/attack` every hour with a secret ([Scheduled jobs](../process/scheduled-jobs.md)), and the app decides who is due. The workflow `attack-reminder.yml` makes the same call and is only a manual fallback. It is free, but:
 
-- It calls **only production**, and only while the repository variable `ATTACK_REMINDER_PRODUCTION` is `true`. GitHub starts scheduled workflows from the default branch, `develop`, so without the variable it would run before production has the reminder. Everywhere else, run it by hand (see [Setup](#setup)). GitHub can also start a run late, and it stops the schedule of a public repository after 60 days without activity.
+- It calls **only production**, and only while the repository variable `ATTACK_REMINDER_PRODUCTION` is `true`. The workflow has no schedule: GitHub started scheduled runs late or not at all, which is why cron-job.org does it. Everywhere else, run it by hand (see [Setup](#setup)).
 - Each run wakes the database for one query, about 15 of the 100 compute hours a month of Neon Free.
 
 ## The list
@@ -116,7 +116,7 @@ Use a different pair for each environment, and keep it: with a new pair, every d
 1. Print one: `openssl rand -hex 32`
 2. Vercel → Project → **Settings → Environment Variables**: add it for **Production**, marked as **Sensitive**, then redeploy.
 3. GitHub → **Settings → Environments → production**: add it as a secret with the same name.
-4. After the release that brings the reminder to production: GitHub → **Settings → Secrets and variables → Actions → Variables**, add `ATTACK_REMINDER_PRODUCTION` with the value `true`. From then it runs every hour; any other value turns it off.
+4. After the release that brings the reminder to production: GitHub → **Settings → Secrets and variables → Actions → Variables**, add `ATTACK_REMINDER_PRODUCTION` with the value `true`: it only lets the manual workflow call production. The hourly call is the cron-job.org job, whose header carries the same `REMINDER_SECRET`.
 
 To try it locally, put any value in `.env`, restart `pnpm dev` and run this in Git Bash with that value:
 
