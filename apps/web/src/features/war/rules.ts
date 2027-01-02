@@ -193,6 +193,19 @@ export function attackEnded(war: { attackEndsAt: Date | null }, now: Date = new 
 }
 
 /**
+ * Whether the defense keeps the battlegroups recorded for the latest war: only in a season war
+ * whose attack is still on. In an off season changes are frequent and the war does not count for
+ * the rating, so the defense always follows today's battlegroups.
+ */
+export function groupsFrozen(
+  war: { attackEndsAt: Date | null },
+  seasonKind: "season" | "off_season",
+  now: Date = new Date(),
+): boolean {
+  return seasonKind === "season" && !attackEnded(war, now);
+}
+
+/**
  * The members as they were placed in a war or season: in the battlegroup recorded for it, or their
  * current one when nothing was recorded.
  */

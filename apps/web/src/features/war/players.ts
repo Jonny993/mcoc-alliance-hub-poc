@@ -5,7 +5,7 @@ import { and, desc, eq, isNull, lt } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 
-import { attackEnded } from "./rules";
+import { attackEnded, groupsFrozen } from "./rules";
 
 /** Who was in which battlegroup in a war: member id to battlegroup. */
 export async function getWarGroups(warId: number): Promise<Map<number, number>> {
@@ -23,12 +23,13 @@ export async function getWarGroups(warId: number): Promise<Map<number, number>> 
  */
 export async function getSeasonGroups(seasonId: number): Promise<Map<number, number>> {
   const [latest] = await db()
-    .select({ id: wars.id, attackEndsAt: wars.attackEndsAt })
+    .select({ id: wars.id, attackEndsAt: wars.attackEndsAt, kind: seasons.kind })
     .from(wars)
+    .innerJoin(seasons, eq(seasons.id, wars.seasonId))
     .where(eq(wars.seasonId, seasonId))
     .orderBy(desc(wars.number))
     .limit(1);
-  return latest && !attackEnded(latest) ? getWarGroups(latest.id) : new Map();
+  return latest && groupsFrozen(latest, latest.kind) ? getWarGroups(latest.id) : new Map();
 }
 
 /** Active members of an alliance and their battlegroup today. */
@@ -43,7 +44,7 @@ async function getCurrentGroups(allianceId: number): Promise<Map<number, number>
 /**
  * Who changed group and still has to be placed: `before` is the group of the war the defense
  * follows, `now` the group it will have in the next one. While the attack goes on that is the
- * latest war against the one before it; once it is over, the latest war against today's groups.
+ * latest war against the one before it; once it is over, or in an off season, the latest war against today's groups.
  * Undefined while the season has no war or there is nothing to compare with.
  */
 export async function getGroupChange(
@@ -51,13 +52,14 @@ export async function getGroupChange(
   seasonId: number,
 ): Promise<{ now: Map<number, number>; before: Map<number, number> } | undefined> {
   const [latest] = await db()
-    .select({ id: wars.id, attackEndsAt: wars.attackEndsAt })
+    .select({ id: wars.id, attackEndsAt: wars.attackEndsAt, kind: seasons.kind })
     .from(wars)
+    .innerJoin(seasons, eq(seasons.id, wars.seasonId))
     .where(eq(wars.seasonId, seasonId))
     .orderBy(desc(wars.number))
     .limit(1);
   if (!latest) return undefined;
-  if (attackEnded(latest)) {
+  if (!groupsFrozen(latest, latest.kind)) {
     const [before, now] = await Promise.all([
       getWarGroups(latest.id),
       getCurrentGroups(allianceId),

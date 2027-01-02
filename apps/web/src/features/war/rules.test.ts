@@ -1,4 +1,11 @@
-import { attackEnded, countingDeaths, inGroups, isWarClosed, movedWithoutDefense } from "./rules";
+import {
+  attackEnded,
+  countingDeaths,
+  groupsFrozen,
+  inGroups,
+  isWarClosed,
+  movedWithoutDefense,
+} from "./rules";
 import { exportTitle } from "./types";
 import { describe, expect, it } from "vitest";
 
@@ -487,5 +494,19 @@ describe("attackEnded", () => {
   it("is not over before it, or without an end time", () => {
     expect(attackEnded({ attackEndsAt: new Date("2027-01-02T21:30:00Z") }, now)).toBe(false);
     expect(attackEnded({ attackEndsAt: null }, now)).toBe(false);
+  });
+});
+
+describe("groupsFrozen", () => {
+  const now = new Date("2027-01-02T20:00:00Z");
+  const running = { attackEndsAt: new Date("2027-01-02T21:30:00Z") };
+  const over = { attackEndsAt: new Date("2027-01-02T19:15:00Z") };
+  it("holds only in a season war whose attack is on", () => {
+    expect(groupsFrozen(running, "season", now)).toBe(true);
+    expect(groupsFrozen(over, "season", now)).toBe(false);
+  });
+  it("never holds in an off season", () => {
+    expect(groupsFrozen(running, "off_season", now)).toBe(false);
+    expect(groupsFrozen(over, "off_season", now)).toBe(false);
   });
 });
