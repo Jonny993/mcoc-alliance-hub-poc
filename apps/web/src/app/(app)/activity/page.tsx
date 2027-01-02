@@ -1,7 +1,7 @@
 import { PageTitle } from "@mcoc/ui/page-title";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
 import { ActivityLog, PresenceList } from "@/features/activity/activity-view";
 import { parsePageSize } from "@/features/activity/sizes";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 /** Who does what, when and where, and who is online. Only the hub admin reads it. */
 export default async function ActivityPage({ searchParams }: PageProps<"/activity">) {
-  if (!(await getViewer()).hubAdmin) redirect("/dashboard");
+  if (!(await getViewer()).hubAdmin) notFound();
   const raw = await searchParams;
   const one = (key: string) => {
     const value = raw[key];

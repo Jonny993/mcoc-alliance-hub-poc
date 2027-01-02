@@ -4,7 +4,7 @@ import { PageTitle } from "@mcoc/ui/page-title";
 import { GuideHelp } from "@/features/guide/guide-help";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { AllianceHeader } from "@/features/alliance/alliance-settings";
 import { isHubAdmin } from "@/features/alliance/permissions";
@@ -41,7 +41,7 @@ export default async function AdminPage() {
   if (!overview) redirect("/dashboard");
 
   const { alliance } = overview;
-  if (!(await isHubAdmin())) redirect("/dashboard");
+  if (!(await isHubAdmin())) notFound();
   return (
     <div className="page-container">
       <SectionTour tour="alliance-settings" role="officer" />

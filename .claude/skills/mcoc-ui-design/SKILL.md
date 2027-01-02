@@ -23,10 +23,11 @@ Read [`AGENTS.md`](../../../AGENTS.md) (UI components section) first. This skill
 - **Spacing** on the 4px grid, phone gutter 16, tablet 24, desktop 32. Pages use the shared `page-container`. Padding is even; nothing touches a border.
 - **Actions.** Add, edit and remove are `ActionButton` (icon only on phone). Dialog and panel footers use the shared footer components so the save buttons stay in sight. Actions are real buttons, not underlined links. Deletes ask to confirm; closing with unsaved data asks to confirm.
 - **Buttons look like buttons.** A button with a text label is bordered (`secondary`, or `primary` for the main action). `ghost` is only for icon-only buttons (close, help, menu). Never a bare accent-coloured word for an action; underlined text is for links inside a sentence only. Order in footers and panels: the confirming button on the left, then Reset, Clear or Cancel.
-- **Forms and dialogs.** Edit dialogs never open the keyboard or a select by themselves. Only champion searches with an empty slot, and "add" forms, take focus.
+- **Forms and dialogs.** Edit dialogs never open the keyboard or a select by themselves. Only champion searches with an empty slot, and "add" forms, take focus. Never the browser's validation bubble: `DialogForm` turns it off, so an empty required field turns red and the footer names the field ("Fill in “Name”."). Here the precise wording helps; elsewhere errors stay soft. Any new form in a dialog uses `DialogForm` and `required`, nothing of its own.
 - **Loading.** The one shared section loader; a spinner wherever a call happens. Nothing may appear late and shift the layout.
+- **No spinner on the bottom menu.** The tapped menu icon blinks until the page is ready (`nav-blink`); a spinner is fine in other sections. The full-page section loader is not touched.
 - **Cut text keeps its top.** `truncate` and `line-clamp-*` get a little vertical room from the global rule in `theme.css`, so accents, rings and brackets ("[ZA]", "Å") are not cut. Do not add `overflow-hidden` with a tight line height to a name by hand; use `truncate`. Test names with accents and symbols.
-- **Copy.** English, sentence case, short, in the game's words. No emoji, no exclamation marks.
+- **Copy.** English, sentence case, short, in the game's words. Error messages are soft and general ("The page could not be found."), never technical and never a list of instructions. No emoji, no exclamation marks.
 
 ## Mobile first, checked for real
 

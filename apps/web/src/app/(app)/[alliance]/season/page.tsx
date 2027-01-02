@@ -41,7 +41,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 export default async function SeasonPage({ params }: PageProps<"/[alliance]/season">) {
   const { alliance: slug } = await params;
-  await requirePlanner(slug);
+  await requirePlanner();
   let data;
   try {
     const overview = await getAlliance();
