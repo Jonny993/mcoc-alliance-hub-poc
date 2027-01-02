@@ -58,7 +58,7 @@ export default async function DashboardPage() {
   const greeting = playerName ?? viewer.name;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[100rem] flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-8 md:px-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[100rem] flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+2.25rem)] pb-8 md:px-8">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Logo variant={appLogoVariant} size={36} />
