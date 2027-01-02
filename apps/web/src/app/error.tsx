@@ -10,7 +10,7 @@ import { appLogoVariant } from "@/lib/brand";
 /** What shows when a page breaks while it loads, in the look of the app. */
 export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col items-center justify-center gap-4 p-6 text-center">
+    <div className="mx-auto flex min-h-[60dvh] w-full max-w-sm flex-col items-center justify-center gap-4 p-6 text-center">
       <Logo variant={appLogoVariant} size={56} />
       <h1 className="heading text-fg text-title font-bold break-words">Something went wrong</h1>
       <p className="text-body text-fg-muted">The page could not be shown. Try again.</p>
@@ -23,6 +23,6 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
           <Link href="/">Home</Link>
         </Button>
       </div>
-    </main>
+    </div>
   );
 }
