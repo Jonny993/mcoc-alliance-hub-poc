@@ -102,6 +102,23 @@ if (targets.length === 0) {
 }
 const champions = await sql`select id, name from champions`;
 const byName = new Map(champions.map((row) => [key(String(row.name)), Number(row.id)]));
+// The short names of the video titles that differ from the catalogue, each with one clear champion.
+const aliases: Record<string, string> = {
+  "Immortal Abomination": "Abomination (Immortal)",
+  Maestro: "Maestro (Cosmic)",
+  "Deathless Thanos": "Thanos (Deathless)",
+  "Future Antman": "Ant-Man (Future)",
+  Negasonic: "Negasonic Teenage Warhead",
+  "Spider Woman": "Spider-Woman (Jessica Drew)",
+  "Weapon X": "Wolverine (Weapon X)",
+  "Storm X": "Storm (Pyramid X)",
+  Elsa: "Elsa Bloodstone",
+  Werewolf: "Werewolf By Night",
+};
+for (const [short, full] of Object.entries(aliases)) {
+  const id = byName.get(key(full));
+  if (id !== undefined && !byName.has(key(short))) byName.set(key(short), id);
+}
 
 for (const alliance of targets) {
   const known = new Set(
