@@ -35,6 +35,7 @@ export const releases: readonly WhatsNewEntry[] = [
         icon: "tap",
         title: "Quick fill starts at the first empty node",
         text: "Open it and keep tapping: no more scrolling to find where you stopped.",
+        officers: true,
       },
       {
         icon: "menu",
